@@ -71,16 +71,12 @@ public class KMSEncryptionFeature extends S3EncryptionFeature {
     }
 
     @Override
-    public Algorithm getDefault(final Path file) {
+    protected Algorithm getPreference(final Path file) {
         final String setting = HostPreferencesFactory.get(session.getHost()).getProperty("s3.encryption.algorithm");
         if(StringUtils.equals(KMSEncryptionFeature.SSE_KMS_DEFAULT.algorithm, setting)) {
-            final String key = String.format("s3.encryption.key.%s", containerService.getContainer(file).getName());
-            if(StringUtils.isNotBlank(HostPreferencesFactory.get(session.getHost()).getProperty(key))) {
-                return Algorithm.fromString(HostPreferencesFactory.get(session.getHost()).getProperty(key));
-            }
             return KMSEncryptionFeature.SSE_KMS_DEFAULT;
         }
-        return super.getDefault(file);
+        return super.getPreference(file);
     }
 
     @Override

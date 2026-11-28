@@ -1,0 +1,111 @@
+package ch.cyberduck.core.s3;
+
+/*
+ * Copyright (c) 2002-2026 iterate GmbH. All rights reserved.
+ * https://cyberduck.io/
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Path;
+import ch.cyberduck.core.features.Encryption;
+import ch.cyberduck.core.ssl.DefaultX509KeyManager;
+import ch.cyberduck.core.ssl.DisabledX509TrustManager;
+
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
+import java.util.Optional;
+
+import static org.junit.Assert.*;
+
+public class S3BucketEncryptionServiceTest {
+
+    private final S3BucketEncryptionService service = new S3BucketEncryptionService(
+            new S3Session(new Host(new S3Protocol()), new DisabledX509TrustManager(), new DefaultX509KeyManager()));
+
+    private Optional<Encryption.Algorithm> parse(final String xml) throws Exception {
+        return service.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    public void testParseKmsCustomerManagedKey() throws Exception {
+        final Optional<Encryption.Algorithm> algorithm = this.parse(
+                "<ServerSideEncryptionConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">" +
+                        "<Rule><ApplyServerSideEncryptionByDefault>" +
+                        "<SSEAlgorithm>aws:kms</SSEAlgorithm>" +
+                        "<KMSMasterKeyID>arn:aws:kms:eu-west-1:930717317329:key/015fa0af-f95e-483e-8fb6-abffb46fb783</KMSMasterKeyID>" +
+                        "</ApplyServerSideEncryptionByDefault>" +
+                        "<BucketKeyEnabled>true</BucketKeyEnabled></Rule>" +
+                        "</ServerSideEncryptionConfiguration>");
+        assertTrue(algorithm.isPresent());
+        assertEquals("aws:kms", algorithm.get().algorithm);
+        assertEquals("arn:aws:kms:eu-west-1:930717317329:key/015fa0af-f95e-483e-8fb6-abffb46fb783", algorithm.get().key);
+        assertTrue(S3BucketEncryptionService.isKms(algorithm.get()));
+    }
+
+    @Test
+    public void testParseKmsManagedKey() throws Exception {
+        final Optional<Encryption.Algorithm> algorithm = this.parse(
+                "<ServerSideEncryptionConfiguration>" +
+                        "<Rule><ApplyServerSideEncryptionByDefault>" +
+                        "<SSEAlgorithm>aws:kms</SSEAlgorithm>" +
+                        "</ApplyServerSideEncryptionByDefault>" +
+                        "<BucketKeyEnabled>false</BucketKeyEnabled></Rule>" +
+                        "</ServerSideEncryptionConfiguration>");
+        assertTrue(algorithm.isPresent());
+        assertEquals("aws:kms", algorithm.get().algorithm);
+        assertNull(algorithm.get().key);
+        assertTrue(S3BucketEncryptionService.isKms(algorithm.get()));
+    }
+
+    @Test
+    public void testParseDsseKms() throws Exception {
+        final Optional<Encryption.Algorithm> algorithm = this.parse(
+                "<ServerSideEncryptionConfiguration>" +
+                        "<Rule><ApplyServerSideEncryptionByDefault>" +
+                        "<SSEAlgorithm>aws:kms:dsse</SSEAlgorithm>" +
+                        "<KMSMasterKeyID>alias/key</KMSMasterKeyID>" +
+                        "</ApplyServerSideEncryptionByDefault></Rule>" +
+                        "</ServerSideEncryptionConfiguration>");
+        assertTrue(algorithm.isPresent());
+        assertEquals("aws:kms:dsse", algorithm.get().algorithm);
+        assertEquals("alias/key", algorithm.get().key);
+        assertTrue(S3BucketEncryptionService.isKms(algorithm.get()));
+    }
+
+    @Test
+    public void testParseSseS3() throws Exception {
+        final Optional<Encryption.Algorithm> algorithm = this.parse(
+                "<ServerSideEncryptionConfiguration>" +
+                        "<Rule><ApplyServerSideEncryptionByDefault>" +
+                        "<SSEAlgorithm>AES256</SSEAlgorithm>" +
+                        "</ApplyServerSideEncryptionByDefault>" +
+                        "<BucketKeyEnabled>false</BucketKeyEnabled></Rule>" +
+                        "</ServerSideEncryptionConfiguration>");
+        assertTrue(algorithm.isPresent());
+        assertEquals("AES256", algorithm.get().algorithm);
+        assertFalse(S3BucketEncryptionService.isKms(algorithm.get()));
+    }
+
+    @Test
+    public void testParseNoRule() throws Exception {
+        assertFalse(this.parse("<ServerSideEncryptionConfiguration/>").isPresent());
+    }
+
+    @Test
+    public void testRoot() throws Exception {
+        assertFalse(service.getDefault(new Path("/", EnumSet.of(Path.Type.directory, Path.Type.volume))).isPresent());
+    }
+}
