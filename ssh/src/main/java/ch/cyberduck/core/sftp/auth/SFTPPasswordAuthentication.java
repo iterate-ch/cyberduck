@@ -63,7 +63,11 @@ public class SFTPPasswordAuthentication implements AuthenticationProvider<Boolea
                     new LoginOptions(bookmark.getProtocol()).user(false));
             if(input.isPublicKeyAuthentication()) {
                 credentials.setIdentity(input.getIdentity());
-                return new SFTPPublicKeyAuthentication(client).authenticate(bookmark, callback, cancel);
+                if(!input.isPasswordAuthentication()) {
+                    return new SFTPPublicKeyAuthentication(client).authenticate(bookmark, callback, cancel);
+                }
+                // Both password and key are required when the server is configured with AuthenticationMethods
+                // publickey,password. Continue with password and attempt public key authentication later
             }
             credentials.setSaved(input.isSaved());
             credentials.setPassword(input.getPassword());

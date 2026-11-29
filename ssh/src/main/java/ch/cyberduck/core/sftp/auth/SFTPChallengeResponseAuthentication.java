@@ -106,9 +106,14 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                                     new LoginOptions(bookmark.getProtocol()).user(false));
                             if(input.isPublicKeyAuthentication()) {
                                 credentials.setIdentity(input.getIdentity());
-                                publickey.set(true);
-                                // Return null to cancel if user wants to use public key auth
-                                return StringUtils.EMPTY.toCharArray();
+                                if(!input.isPasswordAuthentication()) {
+                                    publickey.set(true);
+                                    // Return null to cancel if user wants to use public key auth
+                                    return StringUtils.EMPTY.toCharArray();
+                                }
+                                // Both password and key are required when the server is configured with
+                                // AuthenticationMethods publickey,keyboard-interactive. Reply with password and
+                                // attempt public key authentication later
                             }
                             flag.set(true);
                             return credentials

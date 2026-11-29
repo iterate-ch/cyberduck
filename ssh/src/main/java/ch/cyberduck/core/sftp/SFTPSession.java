@@ -65,8 +65,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.hierynomus.sshj.key.KeyAlgorithm;
@@ -345,61 +348,87 @@ public class SFTPSession extends Session<SSHClient> {
         methodsMap.values().forEach(methods::addAll);
         log.debug("Attempt login with {} authentication methods {}", methods.size(), Arrays.toString(methods.toArray()));
         BackgroundException lastFailure = null;
-        for(AuthenticationProvider<Boolean> auth : methods) {
-            cancel.verify();
-            try {
-                // Obtain latest list of allowed methods
-                final Collection<String> allowed = client.getUserAuth().getAllowedMethods();
-                log.debug("Remaining authentication methods {}", Arrays.toString(allowed.toArray()));
-                if(!allowed.contains(auth.getMethod())) {
-                    log.warn("Skip authentication method {} not allowed", auth);
+        // A method not allowed initially may be allowed after partial success with another method, as with
+        // AuthenticationMethods publickey,password in sshd_config. Repeat with methods not yet attempted or with
+        // private key selected in login prompt since last attempt until no further attempt is possible
+        // Private key identity of credentials after last attempt for each method. Empty when attempted without key
+        final Map<AuthenticationProvider<Boolean>, Optional<Local>> attempted = new HashMap<>();
+        // Set when any method was attempted in a pass. Without attempt no further pass is required as the list of
+        // allowed methods on the server and the credentials have not changed since
+        boolean progress;
+        do {
+            progress = false;
+            for(AuthenticationProvider<Boolean> auth : methods) {
+                // Skip method already attempted with same private key. Matches when attempted with no key and still
+                // no key in credentials. Never matches for method not yet attempted as null is not equal to any Optional
+                // but attempt again when private key changed, e.g. selected in login prompt of another method
+                if(Optional.ofNullable(credentials.getIdentity()).equals(attempted.get(auth))) {
                     continue;
                 }
-                log.info("Attempt authentication with credentials {} and authentication method {}", credentials, auth);
+                cancel.verify();
                 try {
-                    if(auth.authenticate(host, prompt, cancel)) {
-                        log.info("Authentication succeeded with credentials {} and authentication method {}", credentials, auth);
-                        // Success
-                        break;
+                    // Obtain latest list of allowed methods
+                    final Collection<String> allowed = client.getUserAuth().getAllowedMethods();
+                    log.debug("Remaining authentication methods {}", Arrays.toString(allowed.toArray()));
+                    if(!allowed.contains(auth.getMethod())) {
+                        log.warn("Skip authentication method {} not allowed", auth);
+                        continue;
                     }
-                    else {
-                        // Check if authentication is partial
-                        if(client.getUserAuth().hadPartialSuccess()) {
-                            log.info("Partial login success with credentials {} and authentication method {}", credentials, auth);
+                    // Method is attempted in this pass. Its result may change allowed methods with partial success or
+                    // set a private key in credentials from login prompt requiring another pass
+                    progress = true;
+                    log.info("Attempt authentication with credentials {} and authentication method {}", credentials, auth);
+                    try {
+                        if(auth.authenticate(host, prompt, cancel)) {
+                            log.info("Authentication succeeded with credentials {} and authentication method {}", credentials, auth);
+                            // Success
+                            break;
                         }
                         else {
-                            log.warn("Login refused with credentials {} and authentication method {}", credentials, auth);
+                            // Check if authentication is partial
+                            if(client.getUserAuth().hadPartialSuccess()) {
+                                log.info("Partial login success with credentials {} and authentication method {}", credentials, auth);
+                            }
+                            else {
+                                log.warn("Login refused with credentials {} and authentication method {}", credentials, auth);
+                            }
+                            // Continue trying next authentication method
                         }
-                        // Continue trying next authentication method
+                    }
+                    catch(LoginFailureException e) {
+                        log.warn("Login failed with credentials {} and authentication method {}", credentials, auth);
+                        if(!client.isConnected()) {
+                            log.warn("Server disconnected after failed authentication attempt with method {}", auth);
+                            // No more connected. When changing the username the connection is closed by the server.
+                            throw e;
+                        }
+                        lastFailure = e;
+                    }
+                    finally {
+                        // Identity possibly set in login prompt of this method
+                        attempted.put(auth, Optional.ofNullable(credentials.getIdentity()));
                     }
                 }
-                catch(LoginFailureException e) {
-                    log.warn("Login failed with credentials {} and authentication method {}", credentials, auth);
-                    if(!client.isConnected()) {
-                        log.warn("Server disconnected after failed authentication attempt with method {}", auth);
-                        // No more connected. When changing the username the connection is closed by the server.
-                        throw e;
+                catch(IllegalStateException ignored) {
+                    log.warn("Server disconnected with {} while trying authentication method {}", disconnectListener.getFailure(), auth);
+                    try {
+                        if(null == disconnectListener.getFailure()) {
+                            throw new ConnectionRefusedException(LocaleFactory.localizedString("Login failed", "Credentials"), ignored);
+                        }
+                        throw new SFTPExceptionMappingService().map(LocaleFactory.localizedString("Login failed", "Credentials"),
+                                disconnectListener.getFailure());
                     }
-                    lastFailure = e;
-                }
-            }
-            catch(IllegalStateException ignored) {
-                log.warn("Server disconnected with {} while trying authentication method {}", disconnectListener.getFailure(), auth);
-                try {
-                    if(null == disconnectListener.getFailure()) {
-                        throw new ConnectionRefusedException(LocaleFactory.localizedString("Login failed", "Credentials"), ignored);
+                    catch(InteroperabilityException e) {
+                        throw new LoginFailureException(e.getDetail(false), e);
                     }
-                    throw new SFTPExceptionMappingService().map(LocaleFactory.localizedString("Login failed", "Credentials"),
-                            disconnectListener.getFailure());
                 }
                 catch(InteroperabilityException e) {
                     throw new LoginFailureException(e.getDetail(false), e);
                 }
             }
-            catch(InteroperabilityException e) {
-                throw new LoginFailureException(e.getDetail(false), e);
-            }
         }
+        // Repeat until authenticated or a pass completes with no method attempted
+        while(progress && !client.isAuthenticated());
         if(!client.isAuthenticated()) {
             if(null == lastFailure) {
                 throw new LoginFailureException(MessageFormat.format(LocaleFactory.localizedString(
