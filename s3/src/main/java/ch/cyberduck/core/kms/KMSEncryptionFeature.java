@@ -27,6 +27,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Location;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.s3.S3AccessControlListFeature;
+import ch.cyberduck.core.s3.S3BucketEncryptionService;
 import ch.cyberduck.core.s3.S3CredentialsStrategy;
 import ch.cyberduck.core.s3.S3EncryptionFeature;
 import ch.cyberduck.core.s3.S3PathContainerService;
@@ -61,7 +62,12 @@ public class KMSEncryptionFeature extends S3EncryptionFeature {
     private final Location location;
 
     public KMSEncryptionFeature(final S3Session session, final Location location, final S3AccessControlListFeature acl, final X509TrustManager trust, final X509KeyManager key) {
-        super(session, acl);
+        this(session, location, acl, trust, key, new S3BucketEncryptionService(session));
+    }
+
+    public KMSEncryptionFeature(final S3Session session, final Location location, final S3AccessControlListFeature acl, final X509TrustManager trust, final X509KeyManager key,
+                                final S3BucketEncryptionService configuration) {
+        super(session, acl, configuration);
         this.session = session;
         this.location = location;
         final Host bookmark = session.getHost();

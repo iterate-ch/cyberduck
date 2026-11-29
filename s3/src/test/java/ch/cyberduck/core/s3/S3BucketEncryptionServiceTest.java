@@ -25,7 +25,9 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.Assert.*;
@@ -107,5 +109,40 @@ public class S3BucketEncryptionServiceTest {
     @Test
     public void testRoot() throws Exception {
         assertFalse(service.getDefault(new Path("/", EnumSet.of(Path.Type.directory, Path.Type.volume))).isPresent());
+    }
+
+    @Test
+    public void testBucketInHostname() throws Exception {
+        final List<Path> lookups = new ArrayList<>();
+        final S3BucketEncryptionService service = new S3BucketEncryptionService(new S3Session(
+                new Host(new S3Protocol(), "bucket.s3.amazonaws.com"), new DisabledX509TrustManager(), new DefaultX509KeyManager())) {
+            @Override
+            protected Optional<Encryption.Algorithm> lookup(final Path bucket) {
+                lookups.add(bucket);
+                return Optional.of(new Encryption.Algorithm("aws:kms", null));
+            }
+        };
+        assertTrue(service.getDefault(new Path("/f", EnumSet.of(Path.Type.file))).isPresent());
+        assertEquals(1, lookups.size());
+        assertTrue(lookups.get(0).isRoot());
+    }
+
+    @Test
+    public void testCache() throws Exception {
+        final List<Path> lookups = new ArrayList<>();
+        final S3BucketEncryptionService service = new S3BucketEncryptionService(new S3Session(
+                new Host(new S3Protocol()), new DisabledX509TrustManager(), new DefaultX509KeyManager())) {
+            @Override
+            protected Optional<Encryption.Algorithm> lookup(final Path bucket) {
+                lookups.add(bucket);
+                return Optional.empty();
+            }
+        };
+        final Path bucket = new Path("bucket", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        assertFalse(service.getDefault(new Path(bucket, "a", EnumSet.of(Path.Type.file))).isPresent());
+        assertFalse(service.getDefault(new Path(bucket, "b", EnumSet.of(Path.Type.file))).isPresent());
+        // Missing configuration is cached
+        assertEquals(1, lookups.size());
+        assertEquals(bucket, lookups.get(0));
     }
 }

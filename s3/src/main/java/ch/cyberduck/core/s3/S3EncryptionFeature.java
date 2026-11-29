@@ -43,10 +43,14 @@ public class S3EncryptionFeature implements Encryption {
     private final S3BucketEncryptionService configuration;
 
     public S3EncryptionFeature(final S3Session session, final S3AccessControlListFeature acl) {
+        this(session, acl, new S3BucketEncryptionService(session));
+    }
+
+    public S3EncryptionFeature(final S3Session session, final S3AccessControlListFeature acl, final S3BucketEncryptionService configuration) {
         this.session = session;
         this.containerService = new S3PathContainerService(session.getHost());
         this.acl = acl;
-        this.configuration = new S3BucketEncryptionService(session);
+        this.configuration = configuration;
     }
 
     @Override

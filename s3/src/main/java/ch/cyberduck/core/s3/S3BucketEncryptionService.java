@@ -89,7 +89,11 @@ public class S3BucketEncryptionService {
         return configuration;
     }
 
-    private Optional<Encryption.Algorithm> lookup(final Path bucket) throws BackgroundException {
+    /**
+     * @param bucket Bucket or root when bucket name is in hostname
+     * @return Default encryption configured for bucket or empty if not configured or cannot be determined
+     */
+    protected Optional<Encryption.Algorithm> lookup(final Path bucket) throws BackgroundException {
         try {
             final HttpResponse response = session.getClient().performRestGet(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), null,
                     Collections.singletonMap("encryption", StringUtils.EMPTY), null, new int[]{HttpStatus.SC_OK});
