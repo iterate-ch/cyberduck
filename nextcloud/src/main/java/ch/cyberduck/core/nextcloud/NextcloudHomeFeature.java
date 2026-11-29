@@ -33,6 +33,11 @@ import java.util.EnumSet;
 
 public class NextcloudHomeFeature extends AbstractHomeFeature {
 
+    /**
+     * Credentials property with user identifier retrieved from server that may differ from login name
+     */
+    public static final String USER_ID_PROPERTY = "nextcloud.user.id";
+
     private final Host bookmark;
 
     public NextcloudHomeFeature(final Host bookmark) {
@@ -46,6 +51,18 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
 
     public <T> Path find(final Context context) throws BackgroundException {
         return context.workdir(bookmark).find();
+    }
+
+    /**
+     * @param bookmark Connection
+     * @return User identifier retrieved from server with fallback to login name
+     */
+    public static String user(final Host bookmark) {
+        final String id = bookmark.getCredentials().getProperty(USER_ID_PROPERTY);
+        if(StringUtils.isNotBlank(id)) {
+            return id;
+        }
+        return bookmark.getCredentials().getUsername();
     }
 
     public enum Context {
@@ -104,7 +121,7 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
 
         @Override
         public Path find() {
-            final String username = bookmark.getCredentials().getUsername();
+            final String username = user(bookmark);
             if(StringUtils.isBlank(username)) {
                 return null;
             }
@@ -140,7 +157,7 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
             if(StringUtils.isNotBlank(bookmark.getDefaultPath())) {
                 for(String s : Arrays.asList(home.getAbsolute(), HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"),
                         MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"), Context.files.name(),
-                                bookmark.getCredentials().getUsername()))) {
+                                user(bookmark)))) {
                     if(StringUtils.contains(bookmark.getDefaultPath(), PathNormalizer.normalize(s))) {
                         final String prefix = StringUtils.substringBefore(bookmark.getDefaultPath(), PathNormalizer.normalize(s));
                         if(StringUtils.isBlank((prefix))) {
@@ -169,7 +186,7 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
             if(StringUtils.isNotBlank(bookmark.getDefaultPath())) {
                 for(String s : Arrays.asList(home.getAbsolute(), HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"),
                         MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"), Context.files.name(),
-                                bookmark.getCredentials().getUsername()))) {
+                                user(bookmark)))) {
                     if(StringUtils.contains(bookmark.getDefaultPath(), s)) {
                         final String suffix = StringUtils.substringAfter(bookmark.getDefaultPath(), s);
                         if(StringUtils.isBlank((suffix))) {

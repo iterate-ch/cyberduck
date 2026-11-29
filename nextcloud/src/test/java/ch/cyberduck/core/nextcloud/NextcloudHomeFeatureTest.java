@@ -49,6 +49,18 @@ public class NextcloudHomeFeatureTest {
     }
 
     @Test
+    public void testFindWithUserIdentifier() throws Exception {
+        final Credentials credentials = new Credentials("u@example.com");
+        credentials.setProperty(NextcloudHomeFeature.USER_ID_PROPERTY, "u");
+        final NextcloudHomeFeature feature = new NextcloudHomeFeature(new Host(new NextcloudProtocol(), credentials));
+        assertEquals(new Path("/ocs/v1.php", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.ocs));
+        assertEquals(new Path("/remote.php/dav/files/u", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.files));
+        assertEquals(new Path("/remote.php/dav/meta", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.meta));
+        assertEquals(new Path("/remote.php/dav/versions/u", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.versions));
+        assertEquals(new Path("/remote.php/dav/uploads/u", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.uploads));
+    }
+
+    @Test
     public void testFindWithDefaultPath() throws Exception {
         final Host bookmark = new Host(new NextcloudProtocol(), new Credentials("u"));
         final NextcloudHomeFeature feature = new NextcloudHomeFeature(bookmark);

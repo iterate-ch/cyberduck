@@ -75,9 +75,9 @@ public class OwncloudHomeFeature extends NextcloudHomeFeature {
             }
             final Path virtual = mapper.toVirtual(home.getAbsolute(),
                     HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"),
-                    StringUtils.isBlank(bookmark.getCredentials().getUsername()) ? null :
+                    StringUtils.isBlank(user(bookmark)) ? null :
                             MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"),
-                                    Context.files.name(), bookmark.getCredentials().getUsername()));
+                                    Context.files.name(), user(bookmark)));
             if(null != virtual) {
                 log.debug("Map {} to {}", home, virtual);
                 return virtual;
