@@ -74,7 +74,11 @@ public class S3BucketEncryptionService {
     public Optional<Encryption.Algorithm> getDefault(final Path file) throws BackgroundException {
         final Path bucket = containerService.getContainer(file);
         if(bucket.isRoot()) {
-            return Optional.empty();
+            if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+                // Account root with no bucket
+                return Optional.empty();
+            }
+            // Bucket name in hostname
         }
         final Optional<Encryption.Algorithm> cached = cache.get(bucket);
         if(null != cached) {
@@ -87,7 +91,7 @@ public class S3BucketEncryptionService {
 
     private Optional<Encryption.Algorithm> lookup(final Path bucket) throws BackgroundException {
         try {
-            final HttpResponse response = session.getClient().performRestGet(bucket.getName(), null,
+            final HttpResponse response = session.getClient().performRestGet(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), null,
                     Collections.singletonMap("encryption", StringUtils.EMPTY), null, new int[]{HttpStatus.SC_OK});
             try (final InputStream in = response.getEntity().getContent()) {
                 return this.parse(in);
