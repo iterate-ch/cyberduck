@@ -17,16 +17,21 @@ package ch.cyberduck.core.s3;
 
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.exception.RetriableAccessDeniedException;
 import ch.cyberduck.core.features.Encryption;
 import ch.cyberduck.core.ssl.DefaultX509KeyManager;
 import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 
+import org.apache.http.HttpResponse;
+import org.jets3t.service.ServiceException;
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 
@@ -144,5 +149,66 @@ public class S3BucketEncryptionServiceTest {
         // Missing configuration is cached
         assertEquals(1, lookups.size());
         assertEquals(bucket, lookups.get(0));
+    }
+
+    private static ServiceException failure(final int code, final String error) {
+        final ServiceException f = new ServiceException("m", "<null/>");
+        f.setResponseCode(code);
+        f.setErrorMessage("m");
+        f.setErrorCode(error);
+        return f;
+    }
+
+    /**
+     * @param failures Failure returned for each request in order
+     */
+    private static S3BucketEncryptionService failing(final List<Path> requests, final ServiceException... failures) {
+        final Iterator<ServiceException> iterator = Arrays.asList(failures).iterator();
+        return new S3BucketEncryptionService(new S3Session(
+                new Host(new S3Protocol()), new DisabledX509TrustManager(), new DefaultX509KeyManager())) {
+            @Override
+            protected HttpResponse request(final Path bucket) throws ServiceException {
+                requests.add(bucket);
+                throw iterator.next();
+            }
+        };
+    }
+
+    @Test
+    public void testServerErrorNotCached() throws Exception {
+        final List<Path> requests = new ArrayList<>();
+        final S3BucketEncryptionService service = failing(requests,
+                failure(503, "SlowDown"), failure(404, "ServerSideEncryptionConfigurationNotFoundError"));
+        final Path bucket = new Path("bucket", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        try {
+            service.getDefault(bucket);
+            fail();
+        }
+        catch(RetriableAccessDeniedException e) {
+            // Expected
+        }
+        // Lookup is repeated after server error
+        assertFalse(service.getDefault(bucket).isPresent());
+        assertEquals(2, requests.size());
+    }
+
+    @Test
+    public void testNotFoundCached() throws Exception {
+        final List<Path> requests = new ArrayList<>();
+        final S3BucketEncryptionService service = failing(requests, failure(404, "ServerSideEncryptionConfigurationNotFoundError"));
+        final Path bucket = new Path("bucket", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        assertFalse(service.getDefault(bucket).isPresent());
+        assertFalse(service.getDefault(bucket).isPresent());
+        assertEquals(1, requests.size());
+    }
+
+    @Test
+    public void testAccessDeniedCached() throws Exception {
+        final List<Path> requests = new ArrayList<>();
+        final S3BucketEncryptionService service = failing(requests, failure(403, "AccessDenied"));
+        final Path bucket = new Path("bucket", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        assertFalse(service.getDefault(bucket).isPresent());
+        assertFalse(service.getDefault(bucket).isPresent());
+        assertEquals(1, requests.size());
     }
 }

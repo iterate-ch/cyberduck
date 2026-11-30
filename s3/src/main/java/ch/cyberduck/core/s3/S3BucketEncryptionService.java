@@ -23,6 +23,7 @@ import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.NotfoundException;
+import ch.cyberduck.core.exception.RetriableAccessDeniedException;
 import ch.cyberduck.core.features.Encryption;
 
 import org.apache.commons.lang3.StringUtils;
@@ -95,8 +96,7 @@ public class S3BucketEncryptionService {
      */
     protected Optional<Encryption.Algorithm> lookup(final Path bucket) throws BackgroundException {
         try {
-            final HttpResponse response = session.getClient().performRestGet(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), null,
-                    Collections.singletonMap("encryption", StringUtils.EMPTY), null, new int[]{HttpStatus.SC_OK});
+            final HttpResponse response = this.request(bucket);
             try (final InputStream in = response.getEntity().getContent()) {
                 return this.parse(in);
             }
@@ -120,11 +120,25 @@ public class S3BucketEncryptionService {
                 log.debug("No default encryption configuration for bucket {}", bucket);
                 return Optional.empty();
             }
+            catch(RetriableAccessDeniedException r) {
+                // Server error must not be cached as missing configuration
+                throw r;
+            }
             catch(AccessDeniedException | InteroperabilityException l) {
                 log.warn("Missing permission to read bucket encryption configuration for {} {}", bucket.getName(), e.getMessage());
                 return Optional.empty();
             }
         }
+    }
+
+    /**
+     * GET Bucket encryption
+     *
+     * @param bucket Bucket or root when bucket name is in hostname
+     */
+    protected HttpResponse request(final Path bucket) throws ServiceException {
+        return session.getClient().performRestGet(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), null,
+                Collections.singletonMap("encryption", StringUtils.EMPTY), null, new int[]{HttpStatus.SC_OK});
     }
 
     protected Optional<Encryption.Algorithm> parse(final InputStream in) throws IOException {
