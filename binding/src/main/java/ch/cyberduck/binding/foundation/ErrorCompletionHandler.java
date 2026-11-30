@@ -18,7 +18,6 @@ package ch.cyberduck.binding.foundation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
-import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSInteger;
@@ -55,12 +54,6 @@ public final class ErrorCompletionHandler {
      */
     private static final NSInteger NSFileWriteUnknownError = new NSInteger(512);
 
-    private static final _Class NSErrorClass = Rococoa.createClass("NSError", _Class.class);
-
-    public interface _Class extends ObjCClass {
-        NSError errorWithDomain_code_userInfo(String domain, NSInteger code, NSDictionary userInfo);
-    }
-
     private final Pointer block;
     private final AtomicBoolean invoked = new AtomicBoolean();
 
@@ -84,10 +77,10 @@ public final class ErrorCompletionHandler {
      * @param description Localized description of failure
      */
     public void failure(final String description) {
-        final NSError error = NSErrorClass.errorWithDomain_code_userInfo("NSCocoaErrorDomain", NSFileWriteUnknownError,
-                NSDictionary.dictionaryWithObjectsForKeys(
+        final NSError error = NSError.CLASS.errorWithDomain_code_userInfo("NSCocoaErrorDomain", NSFileWriteUnknownError,
+                Rococoa.cast(NSDictionary.dictionaryWithObjectsForKeys(
                         NSArray.arrayWithObject(description),
-                        NSArray.arrayWithObject("NSLocalizedDescription")));
+                        NSArray.arrayWithObject("NSLocalizedDescription")), org.rococoa.cocoa.foundation.NSDictionary.class));
         this.invoke(new Pointer(error.id().longValue()));
     }
 
