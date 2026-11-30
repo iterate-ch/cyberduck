@@ -20,6 +20,7 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -57,7 +58,7 @@ public final class ErrorCompletionHandler {
     private static final _Class NSErrorClass = Rococoa.createClass("NSError", _Class.class);
 
     public interface _Class extends ObjCClass {
-        org.rococoa.cocoa.foundation.NSError errorWithDomain_code_userInfo(String domain, NSInteger code, NSDictionary userInfo);
+        NSError errorWithDomain_code_userInfo(String domain, NSInteger code, NSDictionary userInfo);
     }
 
     private final Pointer block;
@@ -83,7 +84,7 @@ public final class ErrorCompletionHandler {
      * @param description Localized description of failure
      */
     public void failure(final String description) {
-        final org.rococoa.cocoa.foundation.NSError error = NSErrorClass.errorWithDomain_code_userInfo("NSCocoaErrorDomain", NSFileWriteUnknownError,
+        final NSError error = NSErrorClass.errorWithDomain_code_userInfo("NSCocoaErrorDomain", NSFileWriteUnknownError,
                 NSDictionary.dictionaryWithObjectsForKeys(
                         NSArray.arrayWithObject(description),
                         NSArray.arrayWithObject("NSLocalizedDescription")));
