@@ -137,4 +137,59 @@ public class MetadataSizeFilterTest {
         metadata.put("k", StringUtils.repeat('v', 5));
         assertTrue(new MetadataSizeFilter().withMaximumTotalSize(10).withOverhead(5).filter(file, metadata).isEmpty());
     }
+
+    @Test
+    public void testKeepExistingWhenAddingSmallerEntry() {
+        final Path file = new Path("/f", EnumSet.of(Path.Type.file));
+        final Map<String, String> existing = new HashMap<>();
+        existing.put("a", StringUtils.repeat('v', 1499));
+        existing.put("b", StringUtils.repeat('v', 399));
+        file.attributes().setMetadata(existing);
+        final Map<String, String> metadata = new HashMap<>(existing);
+        metadata.put("c", StringUtils.repeat('v', 199));
+        // New entry skipped instead of dropping existing entry
+        assertEquals(existing, new MetadataSizeFilter().withMaximumTotalSize(2048).filter(file, metadata));
+    }
+
+    @Test
+    public void testKeepExistingWhenExceedingCount() {
+        final Path file = new Path("/f", EnumSet.of(Path.Type.file));
+        final Map<String, String> existing = new HashMap<>();
+        existing.put("long", StringUtils.repeat('v', 10));
+        existing.put("b", "2");
+        file.attributes().setMetadata(existing);
+        final Map<String, String> metadata = new HashMap<>(existing);
+        metadata.put("a", "1");
+        assertEquals(existing, new MetadataSizeFilter().withMaximumCount(2).filter(file, metadata));
+    }
+
+    @Test
+    public void testKeepPreviousValueOfUpdateExceedingLimit() {
+        final Path file = new Path("/f", EnumSet.of(Path.Type.file));
+        final Map<String, String> existing = new HashMap<>();
+        existing.put("a", "1");
+        existing.put("b", "2");
+        file.attributes().setMetadata(existing);
+        final Map<String, String> metadata = new HashMap<>();
+        metadata.put("a", StringUtils.repeat('v', 5));
+        metadata.put("b", "3");
+        final Map<String, String> filtered = new MetadataSizeFilter().withMaximumValueSize(4).filter(file, metadata);
+        assertEquals("1", filtered.get("a"));
+        assertEquals("3", filtered.get("b"));
+        assertEquals("1", new MetadataSizeFilter().withMaximumTotalSize(5).filter(file, metadata).get("a"));
+        assertEquals("3", new MetadataSizeFilter().withMaximumTotalSize(5).filter(file, metadata).get("b"));
+        assertEquals(metadata, new MetadataSizeFilter().withMaximumTotalSize(8).filter(file, metadata));
+    }
+
+    @Test
+    public void testRemovedExistingEntry() {
+        final Path file = new Path("/f", EnumSet.of(Path.Type.file));
+        final Map<String, String> existing = new HashMap<>();
+        existing.put("a", "1");
+        existing.put("b", "2");
+        file.attributes().setMetadata(existing);
+        final Map<String, String> metadata = new HashMap<>();
+        metadata.put("a", "1");
+        assertEquals(metadata, new MetadataSizeFilter().withMaximumTotalSize(2).filter(file, metadata));
+    }
 }

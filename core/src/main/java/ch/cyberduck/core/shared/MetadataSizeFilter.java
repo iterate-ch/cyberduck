@@ -32,8 +32,8 @@ import java.util.function.Predicate;
 
 /**
  * Skip metadata entries exceeding size limits of a protocol. Sizes are measured as the number of bytes of key and value
- * in UTF-8 after encoding of values. Entries are added in order of their size, starting with the smallest, until the limit of the total size or
- * number of entries is reached.
+ * in UTF-8 after encoding of values. Existing metadata of the file is always kept. New entries are added in order of
+ * their size, starting with the smallest, until the limit of the total size or number of entries is reached.
  */
 public final class MetadataSizeFilter {
     private static final Logger log = LogManager.getLogger(MetadataSizeFilter.class);
@@ -151,12 +151,19 @@ public final class MetadataSizeFilter {
     }
 
     /**
-     * @param file     File to write metadata for
+     * Existing metadata of the file is kept to not delete entries on the server when all metadata is replaced. An
+     * updated value of an existing entry exceeding limits is skipped and the previous value is kept instead.
+     *
+     * @param file     File to write metadata for with existing metadata in attributes
      * @param metadata Metadata to write
-     * @return Metadata with entries exceeding limits removed
+     * @return Metadata with new entries exceeding limits removed
      */
     public Map<String, String> filter(final Path file, final Map<String, String> metadata) {
+        final Map<String, String> existing = file.attributes().getMetadata();
         final Map<String, String> result = new HashMap<>();
+        // Existing entries with updated value
+        final List<Map.Entry<String, String>> updates = new ArrayList<>();
+        // New entries
         final List<Map.Entry<String, String>> candidates = new ArrayList<>();
         int count = 0;
         int total = 0;
@@ -168,33 +175,49 @@ public final class MetadataSizeFilter {
             if(required.test(entry.getKey())) {
                 result.put(entry.getKey(), entry.getValue());
                 count++;
-                total += this.size(entry);
+                total += this.size(entry.getKey(), entry.getValue());
                 continue;
             }
-            final int key = size(name.apply(entry.getKey()));
-            if(maximumKeySize != UNLIMITED && key > maximumKeySize) {
-                log.warn("Skip metadata {} for {} with key size {} exceeding limit {}", entry.getKey(), file, key, maximumKeySize);
+            final String previous = existing.get(entry.getKey());
+            if(null != previous) {
+                // Keep previous value accepted by server until update is known to fit
+                result.put(entry.getKey(), previous);
+                count++;
+                total += this.size(entry.getKey(), previous);
+                if(!StringUtils.equals(previous, entry.getValue())) {
+                    if(this.accept(file, entry)) {
+                        updates.add(entry);
+                    }
+                    else {
+                        log.warn("Keep previous value of metadata {} for {}", entry.getKey(), file);
+                    }
+                }
                 continue;
             }
-            final int value = size(encoder.apply(entry.getValue()));
-            if(maximumValueSize != UNLIMITED && value > maximumValueSize) {
-                log.warn("Skip metadata {} for {} with value size {} exceeding limit {}", entry.getKey(), file, value, maximumValueSize);
-                continue;
+            if(this.accept(file, entry)) {
+                candidates.add(entry);
             }
-            if(maximumEntrySize != UNLIMITED && overhead + key + value > maximumEntrySize) {
-                log.warn("Skip metadata {} for {} with size {} exceeding limit {}", entry.getKey(), file, overhead + key + value, maximumEntrySize);
-                continue;
-            }
-            candidates.add(entry);
         }
         // Prefer smaller entries to keep as many entries as possible
-        candidates.sort(Comparator.<Map.Entry<String, String>>comparingInt(this::size).thenComparing(Map.Entry::getKey));
+        final Comparator<Map.Entry<String, String>> comparator = Comparator.<Map.Entry<String, String>>comparingInt(
+                entry -> this.size(entry.getKey(), entry.getValue())).thenComparing(Map.Entry::getKey);
+        updates.sort(comparator);
+        for(Map.Entry<String, String> entry : updates) {
+            final int delta = this.size(entry.getKey(), entry.getValue()) - this.size(entry.getKey(), existing.get(entry.getKey()));
+            if(maximumTotalSize != UNLIMITED && total + delta > maximumTotalSize) {
+                log.warn("Keep previous value of metadata {} for {} with updated size exceeding limit {} of total size", entry.getKey(), file, maximumTotalSize);
+                continue;
+            }
+            result.put(entry.getKey(), entry.getValue());
+            total += delta;
+        }
+        candidates.sort(comparator);
         for(Map.Entry<String, String> entry : candidates) {
             if(maximumCount != UNLIMITED && count + 1 > maximumCount) {
                 log.warn("Skip metadata {} for {} exceeding limit of {} entries", entry.getKey(), file, maximumCount);
                 continue;
             }
-            final int size = this.size(entry);
+            final int size = this.size(entry.getKey(), entry.getValue());
             if(maximumTotalSize != UNLIMITED && total + size > maximumTotalSize) {
                 log.warn("Skip metadata {} for {} with size {} exceeding limit {} of total size", entry.getKey(), file, size, maximumTotalSize);
                 continue;
@@ -206,8 +229,29 @@ public final class MetadataSizeFilter {
         return result;
     }
 
-    private int size(final Map.Entry<String, String> entry) {
-        return overhead + size(name.apply(entry.getKey())) + size(encoder.apply(entry.getValue()));
+    /**
+     * @return False if key, value or entry exceeds limits for single entry
+     */
+    private boolean accept(final Path file, final Map.Entry<String, String> entry) {
+        final int key = size(name.apply(entry.getKey()));
+        if(maximumKeySize != UNLIMITED && key > maximumKeySize) {
+            log.warn("Skip metadata {} for {} with key size {} exceeding limit {}", entry.getKey(), file, key, maximumKeySize);
+            return false;
+        }
+        final int value = size(encoder.apply(entry.getValue()));
+        if(maximumValueSize != UNLIMITED && value > maximumValueSize) {
+            log.warn("Skip metadata {} for {} with value size {} exceeding limit {}", entry.getKey(), file, value, maximumValueSize);
+            return false;
+        }
+        if(maximumEntrySize != UNLIMITED && overhead + key + value > maximumEntrySize) {
+            log.warn("Skip metadata {} for {} with size {} exceeding limit {}", entry.getKey(), file, overhead + key + value, maximumEntrySize);
+            return false;
+        }
+        return true;
+    }
+
+    private int size(final String key, final String value) {
+        return overhead + size(name.apply(key)) + size(encoder.apply(value));
     }
 
     private static int size(final String value) {
