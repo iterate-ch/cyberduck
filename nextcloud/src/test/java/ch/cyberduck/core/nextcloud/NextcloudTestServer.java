@@ -64,6 +64,12 @@ public enum NextcloudTestServer {
                     throw new IOException(String.format("Failure enabling files_lock: %s", enable.getStderr() + enable.getStdout()));
                 }
             }
+            // Allow login with e-mail address instead of user identifier
+            final Container.ExecResult email = container.execInContainer("runuser", "-u", "www-data", "--",
+                    "php", "/var/www/html/occ", "user:setting", USER, "settings", "email", EMAIL);
+            if(email.getExitCode() != 0) {
+                throw new IOException(String.format("Failure setting e-mail address: %s", email.getStderr() + email.getStdout()));
+            }
             this.awaitLockingCapability(container);
             return container;
         }
@@ -91,6 +97,7 @@ public enum NextcloudTestServer {
 
     public static final String USER = "admin";
     public static final String PASSWORD = "admin-password";
+    public static final String EMAIL = "admin@example.com";
 
     private final int port;
     private GenericContainer<?> container;
