@@ -19,10 +19,10 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSError;
 import ch.cyberduck.binding.foundation.NSObject;
 
 import org.rococoa.ID;
-import org.rococoa.cocoa.foundation.NSError;
 
 /// <i>native declaration : :11</i>
 public abstract class NSResponder extends NSObject {

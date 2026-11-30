@@ -20,13 +20,13 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSArray;
+import ch.cyberduck.binding.foundation.NSError;
 import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.StringAppender;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
-import org.rococoa.cocoa.foundation.NSError;
 
 /// <i>native declaration : :20</i>
 public abstract class NSAlert extends NSObject {

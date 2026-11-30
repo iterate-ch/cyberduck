@@ -15,6 +15,7 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSError;
 import ch.cyberduck.binding.foundation.NSFileManager;
 import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.Local;
@@ -24,7 +25,6 @@ import ch.cyberduck.core.local.features.Trash;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ObjCObjectByReference;
-import org.rococoa.cocoa.foundation.NSError;
 
 public class FileManagerTrashFeature implements Trash {
     private static final Logger log = LogManager.getLogger(FileManagerTrashFeature.class);
