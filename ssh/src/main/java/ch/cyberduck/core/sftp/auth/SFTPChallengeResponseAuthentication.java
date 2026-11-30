@@ -15,10 +15,10 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.LoginOptions;
@@ -44,7 +44,7 @@ import net.schmizz.sshj.userauth.method.AuthKeyboardInteractive;
 import net.schmizz.sshj.userauth.method.ChallengeResponseProvider;
 import net.schmizz.sshj.userauth.password.Resource;
 
-public class SFTPChallengeResponseAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPChallengeResponseAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPChallengeResponseAuthentication.class);
 
     private static final Pattern DEFAULT_PROMPT_PATTERN = Pattern.compile(".*[pP]assword.*", Pattern.DOTALL);
@@ -106,9 +106,14 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                                     new LoginOptions(bookmark.getProtocol()).user(false));
                             if(input.isPublicKeyAuthentication()) {
                                 credentials.setIdentity(input.getIdentity());
-                                publickey.set(true);
-                                // Return null to cancel if user wants to use public key auth
-                                return StringUtils.EMPTY.toCharArray();
+                                if(!input.isPasswordAuthentication()) {
+                                    publickey.set(true);
+                                    // Return null to cancel if user wants to use public key auth
+                                    return StringUtils.EMPTY.toCharArray();
+                                }
+                                // Both password and key are required when the server is configured with
+                                // AuthenticationMethods publickey,keyboard-interactive. Reply with password and
+                                // attempt public key authentication later
                             }
                             flag.set(true);
                             return credentials
@@ -158,7 +163,8 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
         }
         catch(IOException e) {
             if(publickey.get()) {
-                return new SFTPPublicKeyAuthentication(client).authenticate(bookmark, callback, cancel);
+                // Selected key is attempted with public key authentication in next pass over authentication methods
+                return false;
             }
             if(canceled.get()) {
                 throw new LoginCanceledException();
@@ -166,6 +172,12 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
             throw new SFTPExceptionMappingService().map(e);
         }
         return client.isAuthenticated();
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        // Authenticate with password. Selected private key is used with public key authentication
+        return false;
     }
 
     @Override
