@@ -526,7 +526,9 @@ public abstract class BrowserTableDataSource extends ProxyController {
     private Set<FilePromiseProviderDelegate> promised = new HashSet<>();
     /**
      * Delegates for file promises of the previous drag session. Kept until the next drag session ends as a drop
-     * target may request the promised files after the drag session has ended.
+     * target may request the promised files after the drag session has ended. Never read but only holds a strong
+     * reference to prevent delegates from being garbage collected while still referenced by the file promise
+     * provider.
      */
     private Set<FilePromiseProviderDelegate> ended = new HashSet<>();
     /**
