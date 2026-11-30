@@ -15,9 +15,11 @@ package ch.cyberduck.core.googledrive;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -31,15 +33,6 @@ import com.google.api.services.drive.model.File;
 import static com.google.api.client.util.Data.NULL_STRING;
 
 public class DriveMetadataFeature implements Metadata {
-
-    /**
-     * Maximum number of bytes of key and value of a property in UTF-8
-     */
-    public static final int MAXIMUM_PROPERTY_SIZE = 124;
-    /**
-     * Maximum number of public properties of a file
-     */
-    public static final int MAXIMUM_PROPERTIES = 30;
 
     private final DriveSession session;
     private final DriveFileIdProvider fileid;
@@ -75,7 +68,7 @@ public class DriveMetadataFeature implements Metadata {
         try {
             final String fileid = this.fileid.getFileId(file);
             final File body = new File();
-            final Map<String, String> properties = filter(file, status.getMetadata());
+            final Map<String, String> properties = filter(session.getHost(), file, status.getMetadata());
             for(String key : file.attributes().getMetadata().keySet()) {
                 if(!properties.containsKey(key)) {
                     // Entries with null values are cleared in update and copy requests
@@ -94,14 +87,16 @@ public class DriveMetadataFeature implements Metadata {
     }
 
     /**
+     * @param host     Bookmark with limits in preferences
      * @param file     File
      * @param metadata Properties to write
      * @return Properties with entries exceeding limits removed
      */
-    public static Map<String, String> filter(final Path file, final Map<String, String> metadata) {
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
         return new MetadataSizeFilter()
-                .withMaximumEntrySize(MAXIMUM_PROPERTY_SIZE)
-                .withMaximumCount(MAXIMUM_PROPERTIES)
+                .withMaximumEntrySize(preferences.getInteger("googledrive.metadata.limit.entry"))
+                .withMaximumCount(preferences.getInteger("googledrive.metadata.limit.count"))
                 .filter(file, metadata);
     }
 }

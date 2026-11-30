@@ -156,7 +156,7 @@ public class S3WriteFeature extends AbstractHttpWriteFeature<StorageObject> impl
             final Header header = S3TimestampFeature.toHeader(S3TimestampFeature.METADATA_CREATION_DATE, status.getCreated());
             metadata.put(String.format("%s%s", session.getRestMetadataPrefix(), header.getName()), header.getValue());
         }
-        for(Map.Entry<String, String> m : S3MetadataFeature.filter(file, metadata).entrySet()) {
+        for(Map.Entry<String, String> m : S3MetadataFeature.filter(session.getHost(), file, metadata).entrySet()) {
             object.addMetadata(m.getKey(), m.getValue());
         }
         return object;

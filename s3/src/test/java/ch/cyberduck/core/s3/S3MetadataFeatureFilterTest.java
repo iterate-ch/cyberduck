@@ -15,7 +15,9 @@ package ch.cyberduck.core.s3;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.junit.Test;
@@ -30,12 +32,13 @@ public class S3MetadataFeatureFilterTest {
 
     @Test
     public void testFilter() {
+        final Host host = new Host(new S3Protocol());
         final Map<String, String> metadata = new HashMap<>();
         metadata.put("Content-Type", "text/plain");
         metadata.put("x-amz-meta-Mtime", "1780553043");
         metadata.put("user_tags", "Red%0A6");
-        metadata.put("xattr_large", StringUtils.repeat('v', S3MetadataFeature.MAXIMUM_TOTAL_SIZE));
-        final Map<String, String> filtered = S3MetadataFeature.filter(new Path("/b/f", EnumSet.of(Path.Type.file)), metadata);
+        metadata.put("xattr_large", StringUtils.repeat('v', HostPreferencesFactory.get(host).getInteger("s3.metadata.limit.total")));
+        final Map<String, String> filtered = S3MetadataFeature.filter(host, new Path("/b/f", EnumSet.of(Path.Type.file)), metadata);
         assertEquals(3, filtered.size());
         assertTrue(filtered.containsKey("Content-Type"));
         assertTrue(filtered.containsKey("x-amz-meta-Mtime"));
@@ -44,8 +47,9 @@ public class S3MetadataFeatureFilterTest {
 
     @Test
     public void testFilterPrefixNotCounted() {
+        final Host host = new Host(new S3Protocol());
         final Map<String, String> metadata = new HashMap<>();
-        metadata.put("x-amz-meta-k", StringUtils.repeat('v', S3MetadataFeature.MAXIMUM_TOTAL_SIZE - 1));
-        assertEquals(metadata, S3MetadataFeature.filter(new Path("/b/f", EnumSet.of(Path.Type.file)), metadata));
+        metadata.put("x-amz-meta-k", StringUtils.repeat('v', HostPreferencesFactory.get(host).getInteger("s3.metadata.limit.total") - 1));
+        assertEquals(metadata, S3MetadataFeature.filter(host, new Path("/b/f", EnumSet.of(Path.Type.file)), metadata));
     }
 }

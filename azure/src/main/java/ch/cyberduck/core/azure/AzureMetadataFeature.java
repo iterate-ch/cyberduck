@@ -16,10 +16,12 @@ package ch.cyberduck.core.azure;
  */
 
 import ch.cyberduck.core.DirectoryDelimiterPathContainerService;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -35,11 +37,6 @@ import com.azure.storage.blob.models.BlobHttpHeaders;
 import com.azure.storage.blob.models.BlobProperties;
 
 public class AzureMetadataFeature implements Metadata {
-
-    /**
-     * Maximum number of bytes of names and values of all metadata
-     */
-    public static final int MAXIMUM_TOTAL_SIZE = 8192;
 
     private final AzureSession session;
 
@@ -82,7 +79,7 @@ public class AzureMetadataFeature implements Metadata {
         try {
             if(containerService.isContainer(file)) {
                 session.getClient().getBlobServiceClient().getBlobContainerClient(containerService.getContainer(file).getName())
-                        .setMetadata(filter(file, status.getMetadata()));
+                        .setMetadata(filter(session.getHost(), file, status.getMetadata()));
             }
             else {
                 final BlobClient client = session.getClient().getBlobServiceClient().getBlobContainerClient(containerService.getContainer(file).getName())
@@ -101,7 +98,7 @@ public class AzureMetadataFeature implements Metadata {
                     }
                     pruned.put(m.getKey(), m.getValue());
                 }
-                client.setMetadata(filter(file, pruned));
+                client.setMetadata(filter(session.getHost(), file, pruned));
             }
         }
         catch(RuntimeException e) {
@@ -110,13 +107,15 @@ public class AzureMetadataFeature implements Metadata {
     }
 
     /**
+     * @param host     Bookmark with limits in preferences
      * @param file     File
      * @param metadata Metadata to write
      * @return Metadata with entries exceeding limits removed. Properties set as HTTP headers are not subject to limits
      */
-    public static Map<String, String> filter(final Path file, final Map<String, String> metadata) {
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
         return new MetadataSizeFilter()
-                .withMaximumTotalSize(MAXIMUM_TOTAL_SIZE)
+                .withMaximumTotalSize(preferences.getInteger("azure.metadata.limit.total"))
                 .withExcluded(key -> StringUtils.equalsAnyIgnoreCase(key, HttpHeaders.CACHE_CONTROL, HttpHeaders.CONTENT_TYPE))
                 .filter(file, metadata);
     }

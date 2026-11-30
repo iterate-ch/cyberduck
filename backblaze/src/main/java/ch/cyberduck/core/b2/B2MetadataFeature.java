@@ -16,6 +16,7 @@ package ch.cyberduck.core.b2;
  */
 
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
@@ -23,6 +24,7 @@ import ch.cyberduck.core.URIEncoder;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -47,14 +49,6 @@ public class B2MetadataFeature implements Metadata {
     public static final String X_BZ_INFO_SRC_CREATION_DATE_MILLIS = "src_creation_date_millis";
     public static final String X_BZ_INFO_LARGE_FILE_SHA1 = "large_file_sha1";
 
-    /**
-     * Maximum number of file info entries
-     */
-    public static final int MAXIMUM_COUNT = 10;
-    /**
-     * Maximum number of bytes of all file info headers including header names with prefix X-Bz-Info-
-     */
-    public static final int MAXIMUM_TOTAL_SIZE = 7000;
     private static final String X_BZ_INFO_PREFIX = "X-Bz-Info-";
 
     /**
@@ -122,7 +116,7 @@ public class B2MetadataFeature implements Metadata {
             }
             log.debug("Replace metadata of {} with {}", file, fileInfo);
             final B2FileResponse response = new B2CopyFileReplaceMetadataRequest(session.getHttpClient(), session.getAuthorization(),
-                    info.getFileId(), info.getBucketId(), info.getFileName(), contentType, filter(file, fileInfo)).getResponse();
+                    info.getFileId(), info.getBucketId(), info.getFileName(), contentType, filter(session.getHost(), file, fileInfo)).getResponse();
             fileid.cache(file, response.getFileId());
             status.setResponse(new B2AttributesFinderFeature(session, fileid).toAttributes(response));
         }
@@ -135,14 +129,16 @@ public class B2MetadataFeature implements Metadata {
     }
 
     /**
+     * @param host     Bookmark with limits in preferences
      * @param file     File
      * @param fileinfo File info to write
      * @return File info with entries exceeding limits removed. Timestamps and checksum are always kept
      */
-    public static Map<String, String> filter(final Path file, final Map<String, String> fileinfo) {
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> fileinfo) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
         return new MetadataSizeFilter()
-                .withMaximumCount(MAXIMUM_COUNT)
-                .withMaximumTotalSize(MAXIMUM_TOTAL_SIZE)
+                .withMaximumCount(preferences.getInteger("b2.metadata.limit.count"))
+                .withMaximumTotalSize(preferences.getInteger("b2.metadata.limit.total"))
                 // Prefix of header name counted for each entry
                 .withOverhead(X_BZ_INFO_PREFIX.length())
                 .withRequired(key -> StringUtils.equalsAny(key,

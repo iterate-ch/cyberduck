@@ -19,6 +19,7 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.PathContainerService;
@@ -26,6 +27,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Encryption;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -45,11 +47,6 @@ import java.util.TreeMap;
 
 public class S3MetadataFeature implements Metadata {
     private static final Logger log = LogManager.getLogger(S3MetadataFeature.class);
-
-    /**
-     * Maximum number of bytes of keys and values of all user-defined metadata
-     */
-    public static final int MAXIMUM_TOTAL_SIZE = 2048;
 
     private static final String METADATA_PREFIX = "x-amz-meta-";
 
@@ -88,7 +85,7 @@ public class S3MetadataFeature implements Metadata {
         log.debug("Write metadata {} for file {}", status, file);
         try {
             final S3Object target = new S3Object(containerService.getKey(file));
-            target.replaceAllMetadata(new HashMap<>(filter(file, status.getMetadata())));
+            target.replaceAllMetadata(new HashMap<>(filter(session.getHost(), file, status.getMetadata())));
             if(Acl.EMPTY == status.getAcl()) {
                 status.setAcl(acl.getPermission(file));
             }
@@ -126,13 +123,15 @@ public class S3MetadataFeature implements Metadata {
     }
 
     /**
+     * @param host     Bookmark with limits in preferences
      * @param file     File
      * @param metadata Metadata to write
      * @return Metadata with user-defined entries exceeding limits removed. Timestamps are always kept
      */
-    public static Map<String, String> filter(final Path file, final Map<String, String> metadata) {
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
         return new MetadataSizeFilter()
-                .withMaximumTotalSize(MAXIMUM_TOTAL_SIZE)
+                .withMaximumTotalSize(preferences.getInteger("s3.metadata.limit.total"))
                 // Prefix added for transport is not part of user-defined key
                 .withName(key -> StringUtils.removeStartIgnoreCase(key, METADATA_PREFIX))
                 .withExcluded(S3MetadataFeature::isHeader)

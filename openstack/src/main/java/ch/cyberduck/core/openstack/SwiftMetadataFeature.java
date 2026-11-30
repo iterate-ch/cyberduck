@@ -20,10 +20,12 @@ package ch.cyberduck.core.openstack;
 
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.DefaultPathContainerService;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -44,23 +46,6 @@ import ch.iterate.openstack.swift.model.ContainerMetadata;
 
 public class SwiftMetadataFeature implements Metadata {
     private static final Logger log = LogManager.getLogger(SwiftMetadataFeature.class);
-
-    /**
-     * Maximum number of bytes of metadata name with default cluster constraints
-     */
-    public static final int MAXIMUM_NAME_SIZE = 128;
-    /**
-     * Maximum number of bytes of metadata value with default cluster constraints
-     */
-    public static final int MAXIMUM_VALUE_SIZE = 256;
-    /**
-     * Maximum number of metadata entries with default cluster constraints
-     */
-    public static final int MAXIMUM_COUNT = 90;
-    /**
-     * Maximum number of bytes of all metadata names and values with default cluster constraints
-     */
-    public static final int MAXIMUM_TOTAL_SIZE = 4096;
 
     private final SwiftSession session;
     private final PathContainerService containerService = new DefaultPathContainerService();
@@ -105,7 +90,6 @@ public class SwiftMetadataFeature implements Metadata {
         }
     }
 
-
     @Override
     public void setMetadata(final Path file, final TransferStatus status) throws BackgroundException {
         try {
@@ -126,12 +110,12 @@ public class SwiftMetadataFeature implements Metadata {
                 }
                 log.debug("Write metadata {} for file {}", status, file);
                 session.getClient().updateContainerMetadata(regionService.lookup(file),
-                    containerService.getContainer(file).getName(), filter(file, status.getMetadata()));
+                    containerService.getContainer(file).getName(), filter(session.getHost(), file, status.getMetadata()));
             }
             else {
                 log.debug("Write metadata {} for file {}", status, file);
                 session.getClient().updateObjectMetadata(regionService.lookup(file),
-                    containerService.getContainer(file).getName(), containerService.getKey(file), filter(file, status.getMetadata()));
+                    containerService.getContainer(file).getName(), containerService.getKey(file), filter(session.getHost(), file, status.getMetadata()));
             }
         }
         catch(GenericException e) {
@@ -143,16 +127,18 @@ public class SwiftMetadataFeature implements Metadata {
     }
 
     /**
+     * @param host     Bookmark with limits in preferences
      * @param file     File
      * @param metadata Metadata to write
      * @return Metadata with entries exceeding limits removed. Editable HTTP headers are not subject to limits
      */
-    public static Map<String, String> filter(final Path file, final Map<String, String> metadata) {
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
         return new MetadataSizeFilter()
-                .withMaximumKeySize(MAXIMUM_NAME_SIZE)
-                .withMaximumValueSize(MAXIMUM_VALUE_SIZE)
-                .withMaximumCount(MAXIMUM_COUNT)
-                .withMaximumTotalSize(MAXIMUM_TOTAL_SIZE)
+                .withMaximumKeySize(preferences.getInteger("openstack.metadata.limit.key"))
+                .withMaximumValueSize(preferences.getInteger("openstack.metadata.limit.value"))
+                .withMaximumCount(preferences.getInteger("openstack.metadata.limit.count"))
+                .withMaximumTotalSize(preferences.getInteger("openstack.metadata.limit.total"))
                 .withExcluded(key -> Constants.HTTP_HEADER_EDITABLE_NAMES.contains(StringUtils.lowerCase(key)))
                 // Limits apply to name without prefix of header read back from server
                 .withName(key -> StringUtils.removeStartIgnoreCase(StringUtils.removeStartIgnoreCase(key, Constants.X_OBJECT_META), Constants.X_CONTAINER_META))

@@ -15,7 +15,9 @@ package ch.cyberduck.core.openstack;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.junit.Test;
@@ -30,13 +32,14 @@ public class SwiftMetadataFeatureFilterTest {
 
     @Test
     public void testFilter() {
+        final Host host = new Host(new SwiftProtocol());
         final Map<String, String> metadata = new HashMap<>();
         metadata.put("Content-Type", StringUtils.repeat('t', 300));
         metadata.put("user_tags", "Red%0A6");
-        metadata.put("xattr_fits", StringUtils.repeat('v', SwiftMetadataFeature.MAXIMUM_VALUE_SIZE));
+        metadata.put("xattr_fits", StringUtils.repeat('v', HostPreferencesFactory.get(host).getInteger("openstack.metadata.limit.value")));
         // Percent encoded to three bytes per character
-        metadata.put("xattr_encoded", StringUtils.repeat('+', SwiftMetadataFeature.MAXIMUM_VALUE_SIZE / 2));
-        final Map<String, String> filtered = SwiftMetadataFeature.filter(new Path("/c/f", EnumSet.of(Path.Type.file)), metadata);
+        metadata.put("xattr_encoded", StringUtils.repeat('+', HostPreferencesFactory.get(host).getInteger("openstack.metadata.limit.value") / 2));
+        final Map<String, String> filtered = SwiftMetadataFeature.filter(host, new Path("/c/f", EnumSet.of(Path.Type.file)), metadata);
         assertEquals(3, filtered.size());
         assertTrue(filtered.containsKey("Content-Type"));
         assertTrue(filtered.containsKey("user_tags"));
@@ -45,9 +48,10 @@ public class SwiftMetadataFeatureFilterTest {
 
     @Test
     public void testFilterPrefixNotCounted() {
+        final Host host = new Host(new SwiftProtocol());
         final Map<String, String> metadata = new HashMap<>();
         // Name of maximum length read back from server with prefix
-        metadata.put("X-Object-Meta-" + StringUtils.repeat('k', SwiftMetadataFeature.MAXIMUM_NAME_SIZE), "v");
-        assertEquals(metadata, SwiftMetadataFeature.filter(new Path("/c/f", EnumSet.of(Path.Type.file)), metadata));
+        metadata.put("X-Object-Meta-" + StringUtils.repeat('k', HostPreferencesFactory.get(host).getInteger("openstack.metadata.limit.key")), "v");
+        assertEquals(metadata, SwiftMetadataFeature.filter(host, new Path("/c/f", EnumSet.of(Path.Type.file)), metadata));
     }
 }
