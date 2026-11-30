@@ -58,6 +58,7 @@ import ch.cyberduck.core.threading.TransferBackgroundAction;
 import ch.cyberduck.core.threading.TransferCollectionBackgroundAction;
 import ch.cyberduck.core.threading.WindowMainAction;
 import ch.cyberduck.core.transfer.DownloadTransfer;
+import ch.cyberduck.core.transfer.OnceTransferCallback;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferCallback;
 import ch.cyberduck.core.transfer.TransferItem;
@@ -566,6 +567,7 @@ public class TransferController extends WindowController implements TransferList
     }
 
     public void start(final Transfer transfer, final TransferOptions options, final TransferCallback callback) {
+        final TransferCallback once = new OnceTransferCallback(callback);
         final ProgressController progress = transferTableModel.getController(transfer);
         final Host source = transfer.getSource();
         final Host destination = transfer.getDestination();
@@ -582,13 +584,23 @@ public class TransferController extends WindowController implements TransferList
             }
 
             @Override
+            public void cancel() {
+                final boolean running = this.isRunning();
+                super.cancel();
+                if(!running) {
+                    // Canceled before start will not run finish
+                    once.incomplete(transfer);
+                }
+            }
+
+            @Override
             public void finish() {
                 super.finish();
                 if(transfer.isComplete()) {
-                    callback.complete(transfer);
+                    once.complete(transfer);
                 }
                 else {
-                    callback.incomplete(transfer);
+                    once.incomplete(transfer);
                 }
             }
 

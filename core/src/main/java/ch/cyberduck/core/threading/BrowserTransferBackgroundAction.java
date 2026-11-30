@@ -23,6 +23,7 @@ import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferAdapter;
 import ch.cyberduck.core.transfer.TransferCallback;
+import ch.cyberduck.core.transfer.OnceTransferCallback;
 import ch.cyberduck.core.transfer.TransferOptions;
 import ch.cyberduck.core.transfer.TransferProgress;
 import ch.cyberduck.core.transfer.TransferPrompt;
@@ -43,7 +44,17 @@ public class BrowserTransferBackgroundAction extends TransferBackgroundAction {
             transfer.getType() == Transfer.Type.copy ? SessionPoolFactory.create(controller, transfer.getDestination()) : SessionPool.DISCONNECTED,
                 queue, new BrowserTransferAdapter(controller), controller, transfer, new TransferOptions(), prompt);
         this.transfer = transfer;
-        this.callback = callback;
+        this.callback = new OnceTransferCallback(callback);
+    }
+
+    @Override
+    public void cancel() {
+        final boolean running = this.isRunning();
+        super.cancel();
+        if(!running) {
+            // Canceled before start will not run finish
+            callback.incomplete(transfer);
+        }
     }
 
     @Override
