@@ -18,9 +18,6 @@ package ch.cyberduck.binding.foundation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
-import org.rococoa.Rococoa;
-import org.rococoa.cocoa.foundation.NSError;
-import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -49,11 +46,6 @@ public final class ErrorCompletionHandler {
      */
     private static final long BLOCK_INVOKE_OFFSET = Native.POINTER_SIZE + 4 + 4;
 
-    /**
-     * NSFileWriteUnknownError
-     */
-    private static final NSInteger NSFileWriteUnknownError = new NSInteger(512);
-
     private final Pointer block;
     private final AtomicBoolean invoked = new AtomicBoolean();
 
@@ -77,10 +69,7 @@ public final class ErrorCompletionHandler {
      * @param description Localized description of failure
      */
     public void failure(final String description) {
-        final NSError error = NSError.CLASS.errorWithDomain_code_userInfo("NSCocoaErrorDomain", NSFileWriteUnknownError,
-                Rococoa.cast(NSDictionary.dictionaryWithObjectsForKeys(
-                        NSArray.arrayWithObject(description),
-                        NSArray.arrayWithObject("NSLocalizedDescription")), org.rococoa.cocoa.foundation.NSDictionary.class));
+        final NSError error = NSError.errorWithDescription(NSError.NSCocoaErrorDomain, NSError.NSFileWriteUnknownError, description);
         this.invoke(new Pointer(error.id().longValue()));
     }
 
