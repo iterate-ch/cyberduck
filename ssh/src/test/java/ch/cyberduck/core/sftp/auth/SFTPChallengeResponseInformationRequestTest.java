@@ -22,6 +22,8 @@ import net.schmizz.sshj.common.SSHPacket;
 import net.schmizz.sshj.userauth.UserAuthException;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class SFTPChallengeResponseInformationRequestTest {
 
@@ -38,6 +40,7 @@ public class SFTPChallengeResponseInformationRequestTest {
         assertEquals("", request.name);
         assertEquals("Open your Authenticator app, and enter the number '70' to sign in.", request.instruction);
         assertEquals(0, request.prompts);
+        assertTrue(request.isInformational());
         // Buffer not consumed
         assertEquals(rpos, buf.rpos());
     }
@@ -57,8 +60,36 @@ public class SFTPChallengeResponseInformationRequestTest {
         assertEquals("n", request.name);
         assertEquals("", request.instruction);
         assertEquals(1, request.prompts);
+        assertFalse(request.isInformational());
         assertEquals(rpos, buf.rpos());
         assertEquals("n", buf.readString());
+    }
+
+    @Test
+    public void testParseNameWithoutInstructionAndPrompts() throws Exception {
+        final SSHPacket buf = new SSHPacket(Message.USERAUTH_60)
+                .putString("Microsoft Entra ID")
+                .putString("")
+                .putString("")
+                .putUInt32(0);
+        buf.readMessageID();
+        final SFTPChallengeResponseAuthentication.InformationRequest request = SFTPChallengeResponseAuthentication.InformationRequest.parse(buf);
+        assertEquals("Microsoft Entra ID", request.name);
+        assertEquals("", request.instruction);
+        assertEquals(0, request.prompts);
+        assertTrue(request.isInformational());
+    }
+
+    @Test
+    public void testParseEmptyWithoutPrompts() throws Exception {
+        final SSHPacket buf = new SSHPacket(Message.USERAUTH_60)
+                .putString("")
+                .putString(" ")
+                .putString("")
+                .putUInt32(0);
+        buf.readMessageID();
+        final SFTPChallengeResponseAuthentication.InformationRequest request = SFTPChallengeResponseAuthentication.InformationRequest.parse(buf);
+        assertFalse(request.isInformational());
     }
 
     @Test(expected = UserAuthException.class)

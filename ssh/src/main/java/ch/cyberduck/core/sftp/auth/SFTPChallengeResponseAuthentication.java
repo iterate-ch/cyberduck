@@ -162,9 +162,9 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                 public void handle(final Message cmd, final SSHPacket buf) throws UserAuthException, TransportException {
                     if(cmd == Message.USERAUTH_60) {
                         final InformationRequest request = InformationRequest.parse(buf);
-                        if(0 == request.prompts && StringUtils.isNotBlank(request.instruction)) {
+                        if(request.isInformational()) {
                             // Information request without prompts must still display name and instruction to the user
-                            log.debug("Display instruction '{}' for information request without prompts", request.instruction);
+                            log.debug("Display name '{}' and instruction '{}' for information request without prompts", request.name, request.instruction);
                             try {
                                 callback.warn(bookmark,
                                         LocaleFactory.localizedString("Provide additional login credentials", "Credentials"),
@@ -207,6 +207,13 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
             this.name = name;
             this.instruction = instruction;
             this.prompts = prompts;
+        }
+
+        /**
+         * @return True if request has no prompts but name or instruction to display to the user
+         */
+        boolean isInformational() {
+            return 0 == prompts && (StringUtils.isNotBlank(name) || StringUtils.isNotBlank(instruction));
         }
 
         /**
