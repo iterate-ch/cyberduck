@@ -31,6 +31,7 @@ import ch.cyberduck.core.exception.LoginFailureException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.proxy.ProxyFinder;
 import ch.cyberduck.core.proxy.ProxySocketFactory;
+import ch.cyberduck.core.sftp.auth.IdentityAuthenticationProvider;
 import ch.cyberduck.core.sftp.auth.SFTPAgentAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPChallengeResponseAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPNoneAuthentication;
@@ -359,11 +360,23 @@ public class SFTPSession extends Session<SSHClient> {
         do {
             progress = false;
             for(AuthenticationProvider<Boolean> auth : methods) {
+                final Optional<Local> identity = Optional.ofNullable(credentials.getIdentity());
                 // Skip method already attempted with same private key. Matches when attempted with no key and still
                 // no key in credentials. Never matches for method not yet attempted as null is not equal to any Optional
-                // but attempt again when private key changed, e.g. selected in login prompt of another method
-                if(Optional.ofNullable(credentials.getIdentity()).equals(attempted.get(auth))) {
+                if(identity.equals(attempted.get(auth))) {
                     continue;
+                }
+                if(attempted.containsKey(auth)) {
+                    // Private key changed since last attempt, e.g. selected in login prompt of another method. Only
+                    // attempt again with public key authentication using the selected key. Otherwise, agent would offer
+                    // all its keys again exceeding MaxAuthTries before the selected key is tried
+                    if(!(auth instanceof IdentityAuthenticationProvider)
+                            || !identity.filter(key -> ((IdentityAuthenticationProvider) auth).accepts(host, key)).isPresent()) {
+                        log.debug("Skip authentication method {} not using private key {}", auth, identity);
+                        // Mark as done with selected key
+                        attempted.put(auth, identity);
+                        continue;
+                    }
                 }
                 cancel.verify();
                 try {
