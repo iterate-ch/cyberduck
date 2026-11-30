@@ -30,7 +30,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.List;
 
 public class OwncloudHomeFeature extends NextcloudHomeFeature {
     private static final Logger log = LogManager.getLogger(OwncloudHomeFeature.class);
@@ -73,11 +74,10 @@ public class OwncloudHomeFeature extends NextcloudHomeFeature {
                 // Path within virtual folder
                 return home;
             }
-            final Path virtual = mapper.toVirtual(home.getAbsolute(),
-                    HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"),
-                    StringUtils.isBlank(user(bookmark)) ? null :
-                            MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"),
-                                    Context.files.name(), user(bookmark)));
+            // Saved paths may contain login name instead of user identifier
+            final List<String> aliases = new ArrayList<>(aliases(bookmark));
+            aliases.add(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"));
+            final Path virtual = mapper.toVirtual(home.getAbsolute(), aliases.toArray(new String[0]));
             if(null != virtual) {
                 log.debug("Map {} to {}", home, virtual);
                 return virtual;

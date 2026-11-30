@@ -28,8 +28,11 @@ import ch.cyberduck.core.shared.DelegatingHomeFeature;
 import org.apache.commons.lang3.StringUtils;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 public class NextcloudHomeFeature extends AbstractHomeFeature {
 
@@ -63,6 +66,53 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
             return id;
         }
         return bookmark.getCredentials().getUsername();
+    }
+
+    /**
+     * @param bookmark Connection
+     * @return WebDAV roots for files of user built with user identifier and login name if different
+     */
+    public static List<String> aliases(final Host bookmark) {
+        final List<String> aliases = new ArrayList<>();
+        for(String user : new LinkedHashSet<>(Arrays.asList(user(bookmark), bookmark.getCredentials().getUsername()))) {
+            if(StringUtils.isNotBlank(user)) {
+                aliases.add(MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"),
+                        Context.files.name(), user));
+            }
+        }
+        return aliases;
+    }
+
+    /**
+     * @param home Home folder for context
+     * @return Known WebDAV roots to match in default path. Saved default paths may contain login name instead of user identifier
+     */
+    private static List<String> roots(final Host bookmark, final Path home) {
+        final List<String> roots = new ArrayList<>(Arrays.asList(home.getAbsolute(),
+                HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default")));
+        roots.addAll(aliases(bookmark));
+        return roots;
+    }
+
+    /**
+     * @param path Default path
+     * @param root WebDAV root
+     * @return Index of root in path delimited by path separator or -1 if not found
+     */
+    private static int indexOf(final String path, final String root) {
+        final String segment = StringUtils.strip(root, String.valueOf(Path.DELIMITER));
+        if(StringUtils.isBlank(segment)) {
+            return -1;
+        }
+        int index = StringUtils.indexOf(path, segment);
+        while(index != -1) {
+            final int end = index + segment.length();
+            if((index == 0 || path.charAt(index - 1) == Path.DELIMITER) && (end == path.length() || path.charAt(end) == Path.DELIMITER)) {
+                return index;
+            }
+            index = StringUtils.indexOf(path, segment, index + 1);
+        }
+        return -1;
     }
 
     public enum Context {
@@ -155,11 +205,10 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
         @Override
         public Path find() {
             if(StringUtils.isNotBlank(bookmark.getDefaultPath())) {
-                for(String s : Arrays.asList(home.getAbsolute(), HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"),
-                        MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"), Context.files.name(),
-                                user(bookmark)))) {
-                    if(StringUtils.contains(bookmark.getDefaultPath(), PathNormalizer.normalize(s))) {
-                        final String prefix = StringUtils.substringBefore(bookmark.getDefaultPath(), PathNormalizer.normalize(s));
+                for(String s : roots(bookmark, home)) {
+                    final int index = indexOf(bookmark.getDefaultPath(), s);
+                    if(index != -1) {
+                        final String prefix = StringUtils.removeEnd(StringUtils.substring(bookmark.getDefaultPath(), 0, index), String.valueOf(Path.DELIMITER));
                         if(StringUtils.isBlank((prefix))) {
                             return null;
                         }
@@ -184,11 +233,10 @@ public class NextcloudHomeFeature extends AbstractHomeFeature {
         @Override
         public Path find() {
             if(StringUtils.isNotBlank(bookmark.getDefaultPath())) {
-                for(String s : Arrays.asList(home.getAbsolute(), HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.default"),
-                        MessageFormat.format(HostPreferencesFactory.get(bookmark).getProperty("nextcloud.root.webdav.user"), Context.files.name(),
-                                user(bookmark)))) {
-                    if(StringUtils.contains(bookmark.getDefaultPath(), s)) {
-                        final String suffix = StringUtils.substringAfter(bookmark.getDefaultPath(), s);
+                for(String s : roots(bookmark, home)) {
+                    final int index = indexOf(bookmark.getDefaultPath(), s);
+                    if(index != -1) {
+                        final String suffix = StringUtils.substring(bookmark.getDefaultPath(), index + StringUtils.strip(s, String.valueOf(Path.DELIMITER)).length());
                         if(StringUtils.isBlank((suffix))) {
                             return null;
                         }

@@ -61,6 +61,35 @@ public class NextcloudHomeFeatureTest {
     }
 
     @Test
+    public void testFindWithUserIdentifierAndDefaultPath() throws Exception {
+        final Credentials credentials = new Credentials("u@example.com");
+        credentials.setProperty(NextcloudHomeFeature.USER_ID_PROPERTY, "u");
+        final Host bookmark = new Host(new NextcloudProtocol(), credentials);
+        final NextcloudHomeFeature feature = new NextcloudHomeFeature(bookmark);
+        // Default path saved with login name or user identifier
+        for(String s : variants("remote.php/dav/files/u@example.com")) {
+            bookmark.setDefaultPath(s);
+            assertEquals(new Path("/remote.php/dav/files/u/", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.files));
+        }
+        for(String path : new String[]{"remote.php/dav/files/u@example.com/d", "remote.php/dav/files/u/d"}) {
+            for(String s : variants(path)) {
+                bookmark.setDefaultPath(s);
+                assertEquals(new Path("/ocs/v1.php", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.ocs));
+                assertEquals(new Path("/remote.php/dav/files/u/d", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.files));
+                assertEquals(new Path("/remote.php/dav/versions/u", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.versions));
+            }
+        }
+        for(String path : new String[]{"w/remote.php/dav/files/u@example.com/d", "w/remote.php/dav/files/u/d"}) {
+            for(String s : variants(path)) {
+                bookmark.setDefaultPath(s);
+                assertEquals(new Path("/w/ocs/v1.php", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.ocs));
+                assertEquals(new Path("/w/remote.php/dav/files/u/d", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.files));
+                assertEquals(new Path("/w/remote.php/dav/versions/u", EnumSet.of(Path.Type.directory)), feature.find(NextcloudHomeFeature.Context.versions));
+            }
+        }
+    }
+
+    @Test
     public void testFindWithDefaultPath() throws Exception {
         final Host bookmark = new Host(new NextcloudProtocol(), new Credentials("u"));
         final NextcloudHomeFeature feature = new NextcloudHomeFeature(bookmark);
