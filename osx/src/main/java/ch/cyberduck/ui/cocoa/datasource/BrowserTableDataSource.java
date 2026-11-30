@@ -55,11 +55,14 @@ import ch.cyberduck.core.local.FileDescriptor;
 import ch.cyberduck.core.local.FileDescriptorFactory;
 import ch.cyberduck.core.pasteboard.PathPasteboard;
 import ch.cyberduck.core.pasteboard.PathPasteboardFactory;
+import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.preferences.TemporarySupportDirectoryFinder;
 import ch.cyberduck.core.resources.IconCache;
 import ch.cyberduck.core.resources.IconCacheFactory;
+import ch.cyberduck.core.threading.ControllerMainAction;
+import ch.cyberduck.core.threading.ScheduledThreadPool;
 import ch.cyberduck.core.transfer.CopyTransfer;
 import ch.cyberduck.core.transfer.DownloadTransfer;
 import ch.cyberduck.core.transfer.Transfer;
@@ -87,13 +90,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 public abstract class BrowserTableDataSource extends ProxyController {
     private static final Logger log = LogManager.getLogger(BrowserTableDataSource.class);
@@ -520,21 +524,25 @@ public abstract class BrowserTableDataSource extends ProxyController {
             NSDraggingInfo.NSDragOperationCopy.intValue() | NSDraggingInfo.NSDragOperationDelete.intValue());
 
     /**
-     * Delegates for file promises of the drag session in progress. The file promise provider only keeps a weak
-     * reference to its delegate.
+     * Delay to wait for further write requests of the same drag session before starting the download
      */
-    private Set<FilePromiseProviderDelegate> promised = new HashSet<>();
+    private static final long FILE_PROMISE_WRITE_DELAY_MILLISECONDS = 500L;
+
     /**
-     * Delegates for file promises of the previous drag session. Kept until the next drag session ends as a drop
-     * target may request the promised files after the drag session has ended. Never read but only holds a strong
-     * reference to prevent delegates from being garbage collected while still referenced by the file promise
-     * provider.
+     * Schedules download of promised files not all requested by drop target
      */
-    private Set<FilePromiseProviderDelegate> ended = new HashSet<>();
+    private static final ScheduledThreadPool timer = new ScheduledThreadPool("filepromise");
+
     /**
-     * Delegates with promised file currently written
+     * File promises of the drag session in progress
      */
-    private final Set<FilePromiseProviderDelegate> writing = ConcurrentHashMap.newKeySet();
+    private FilePromiseSession promised;
+    /**
+     * File promises of the previous drag session. Kept until the next drag session ends as a drop target may request
+     * the promised files after the drag session has ended. Never read but only holds a strong reference to prevent
+     * delegates from being garbage collected while still referenced by the file promise provider.
+     */
+    private FilePromiseSession ended;
 
     /**
      * @param file Dragged file
@@ -547,9 +555,10 @@ public abstract class BrowserTableDataSource extends ProxyController {
         if(!controller.isMounted()) {
             return null;
         }
-        final FilePromiseProviderDelegate delegate = new FilePromiseProviderDelegate(file);
-        promised.add(delegate);
-        return delegate.provider;
+        if(null == promised) {
+            promised = new FilePromiseSession(controller.getSession());
+        }
+        return promised.add(file).provider;
     }
 
     /**
@@ -575,7 +584,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     protected void draggingSessionEnded(final NSUInteger operation) {
         log.debug("Dragging session ended with operation {}", operation);
         ended = promised;
-        promised = new HashSet<>();
+        promised = null;
         final PathPasteboard pasteboard = controller.getPasteboard();
         if(NSDraggingInfo.NSDragOperationDelete.intValue() == operation.intValue()) {
             new DeleteController(controller, controller.getSession(), controller.getCache()).delete(pasteboard, new ReloadCallback() {
@@ -606,15 +615,118 @@ public abstract class BrowserTableDataSource extends ProxyController {
     }
 
     /**
-     * Writes the promised file when requested by the drop target. The file is downloaded to the destination given
-     * by the drop target and the completion handler is only invoked after the transfer has finished. The receiving
-     * application waits for the completion handler before reading the file.
+     * File promises of a single drag session. Write requests by the drop target are collected into a single download
+     * transfer started when all promised files have been requested or no further request was received within
+     * {@link #FILE_PROMISE_WRITE_DELAY_MILLISECONDS}. The receiving application waits for the completion handlers
+     * which are only invoked after the transfer has finished.
+     */
+    private final class FilePromiseSession {
+        /**
+         * Session of browser when drag started
+         */
+        private final SessionPool pool;
+        /**
+         * Delegates for file promises. The file promise provider only keeps a weak reference to its delegate.
+         */
+        private final List<FilePromiseProviderDelegate> delegates = new ArrayList<>();
+        /**
+         * Write requests not yet included in a transfer with completion handler to invoke when written
+         */
+        private final Map<TransferItem, ErrorCompletionHandler> requests = new LinkedHashMap<>();
+        /**
+         * Number of promised files not yet requested by drop target
+         */
+        private int pending;
+        private ScheduledFuture<?> scheduled;
+
+        public FilePromiseSession(final SessionPool pool) {
+            this.pool = pool;
+        }
+
+        public FilePromiseProviderDelegate add(final Path file) {
+            final FilePromiseProviderDelegate delegate = new FilePromiseProviderDelegate(this, file);
+            delegates.add(delegate);
+            pending++;
+            return delegate;
+        }
+
+        /**
+         * Invoked on main thread for every file promise requested by the drop target
+         */
+        public synchronized void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
+            log.debug("Write promised file {} to {}", file, local);
+            requests.put(new TransferItem(file, local), handler);
+            pending--;
+            if(scheduled != null) {
+                scheduled.cancel(false);
+                scheduled = null;
+            }
+            if(pending > 0) {
+                log.debug("Await {} further write requests", pending);
+                scheduled = timer.schedule(() -> controller.invoke(new ControllerMainAction(controller) {
+                    @Override
+                    public void run() {
+                        FilePromiseSession.this.transfer();
+                    }
+                }), FILE_PROMISE_WRITE_DELAY_MILLISECONDS, TimeUnit.MILLISECONDS);
+            }
+            else {
+                this.transfer();
+            }
+        }
+
+        /**
+         * Download all requested files in a single transfer
+         */
+        private synchronized void transfer() {
+            if(requests.isEmpty()) {
+                return;
+            }
+            final Map<TransferItem, ErrorCompletionHandler> handlers = new LinkedHashMap<>(requests);
+            requests.clear();
+            if(!controller.isMounted() || controller.getSession() != pool) {
+                log.warn("Fail to write promised files {} with session {} closed", handlers.keySet(), pool);
+                this.failure(handlers);
+                return;
+            }
+            final Host host = pool.getHost();
+            final DownloadFilterOptions options = new DownloadFilterOptions(host);
+            final Local temporary = new TemporarySupportDirectoryFinder().find();
+            if(handlers.keySet().stream().anyMatch(item -> item.local.isChild(temporary))) {
+                options.segments = false;
+            }
+            controller.transfer(new DownloadTransfer(host, new ArrayList<>(handlers.keySet()))
+                    .withOptions(options), new TransferCallback() {
+                @Override
+                public void complete(final Transfer transfer) {
+                    log.debug("Promised files {} written", handlers.keySet());
+                    handlers.values().forEach(ErrorCompletionHandler::success);
+                }
+
+                @Override
+                public void incomplete(final Transfer transfer) {
+                    log.warn("Failure writing promised files {}", handlers.keySet());
+                    failure(handlers);
+                }
+            });
+        }
+
+        private void failure(final Map<TransferItem, ErrorCompletionHandler> handlers) {
+            handlers.forEach((item, handler) -> handler.failure(MessageFormat.format(
+                    LocaleFactory.localizedString("Download {0} failed", "Error"), item.remote.getName())));
+        }
+    }
+
+    /**
+     * Delegate for a single file promise forwarding write requests to the drag session
      */
     private final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+        private final FilePromiseSession session;
         private final Path file;
         private final NSFilePromiseProvider provider;
 
-        public FilePromiseProviderDelegate(final Path file) {
+        public FilePromiseProviderDelegate(final FilePromiseSession session, final Path file) {
+            this.session = session;
             this.file = file;
             this.provider = NSFilePromiseProvider.create(toFileType(file), this.id());
         }
@@ -626,36 +738,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
 
         @Override
         public void filePromiseProvider_writePromiseToURL_completionHandler(final NSFilePromiseProvider provider, final NSURL url, final ID completionHandler) {
-            final ErrorCompletionHandler handler = new ErrorCompletionHandler(completionHandler);
-            final Local local = LocalFactory.get(url.path());
-            log.debug("Write promised file {} to {}", file, local);
-            if(!controller.isMounted()) {
-                log.warn("Fail to write promised file {} with no session", file);
-                handler.failure(MessageFormat.format(LocaleFactory.localizedString("Download {0} failed", "Error"), file.getName()));
-                return;
-            }
-            writing.add(this);
-            final Host host = controller.getSession().getHost();
-            final DownloadFilterOptions options = new DownloadFilterOptions(host);
-            if(local.isChild(new TemporarySupportDirectoryFinder().find())) {
-                options.segments = false;
-            }
-            controller.transfer(new DownloadTransfer(host, Collections.singletonList(new TransferItem(file, local)))
-                    .withOptions(options), new TransferCallback() {
-                @Override
-                public void complete(final Transfer transfer) {
-                    log.debug("Promised file {} written to {}", file, local);
-                    writing.remove(FilePromiseProviderDelegate.this);
-                    handler.success();
-                }
-
-                @Override
-                public void incomplete(final Transfer transfer) {
-                    log.warn("Failure writing promised file {} to {}", file, local);
-                    writing.remove(FilePromiseProviderDelegate.this);
-                    handler.failure(MessageFormat.format(LocaleFactory.localizedString("Download {0} failed", "Error"), file.getName()));
-                }
-            });
+            session.write(file, LocalFactory.get(url.path()), new ErrorCompletionHandler(completionHandler));
         }
     }
 }
