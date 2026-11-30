@@ -19,12 +19,12 @@ import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.dav.DAVClient;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.http.DefaultHttpResponseExceptionMappingService;
 import ch.cyberduck.core.http.HttpExceptionMappingService;
 import ch.cyberduck.core.nextcloud.NextcloudHomeFeature;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpStatus;
 import org.apache.http.client.HttpResponseException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -63,9 +63,7 @@ public class OcsUserService {
             log.debug("Query OCS user at {}", request);
             final String id = client.execute(request, new OcsUserResponseHandler());
             if(StringUtils.isBlank(id)) {
-                log.warn("Missing user identifier in response for {}", host);
-                credentials.setProperty(NextcloudHomeFeature.USER_ID_PROPERTY, null);
-                return;
+                throw new InteroperabilityException("Missing user identifier in response");
             }
             log.debug("Set user identifier to {} from server", id);
             credentials.setProperty(NextcloudHomeFeature.USER_ID_PROPERTY, id);
@@ -78,12 +76,8 @@ public class OcsUserService {
             }
         }
         catch(HttpResponseException e) {
-            if(e.getStatusCode() == HttpStatus.SC_UNAUTHORIZED) {
-                throw new DefaultHttpResponseExceptionMappingService().map(e);
-            }
-            // Fallback to login name for WebDAV paths
-            log.warn("Failure {} retrieving user for {}", e, host);
-            credentials.setProperty(NextcloudHomeFeature.USER_ID_PROPERTY, null);
+            // No fallback to login name or username from ID token claims that may not match the user identifier in WebDAV paths
+            throw new DefaultHttpResponseExceptionMappingService().map(e);
         }
         catch(IOException e) {
             throw new HttpExceptionMappingService().map(e);

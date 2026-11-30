@@ -30,8 +30,10 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.dav.DAVDeleteFeature;
+import ch.cyberduck.core.exception.LoginFailureException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.io.StreamCopier;
+import ch.cyberduck.core.proxy.DisabledProxyFinder;
 import ch.cyberduck.core.shared.DefaultHomeFinderService;
 import ch.cyberduck.core.ssl.DefaultX509KeyManager;
 import ch.cyberduck.core.ssl.DisabledX509TrustManager;
@@ -59,6 +61,24 @@ public class NextcloudSessionTest extends AbstractNextcloudTest {
     @Test
     public void testUserIdentifier() {
         assertEquals(NextcloudTestServer.USER, session.getHost().getCredentials().getProperty(NextcloudHomeFeature.USER_ID_PROPERTY));
+    }
+
+    @Test(expected = LoginFailureException.class)
+    public void testLoginFailure() throws Exception {
+        final Host host = new Host(new NextcloudProtocol() {
+            @Override
+            public Scheme getScheme() {
+                return Scheme.http;
+            }
+        }, server.host(), server.port(), new Credentials(NextcloudTestServer.USER, "invalid"));
+        final NextcloudSession session = new NextcloudSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
+        session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop);
+        try {
+            session.login(LoginCallback.noop, CancelCallback.noop);
+        }
+        finally {
+            session.close();
+        }
     }
 
     @Test
