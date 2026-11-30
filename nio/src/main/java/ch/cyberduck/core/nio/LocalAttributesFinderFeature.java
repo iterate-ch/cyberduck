@@ -22,14 +22,11 @@ import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.Permission;
-import ch.cyberduck.core.ProxyPathAttributes;
+import ch.cyberduck.core.StaticPermission;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.AttributesAdapter;
 import ch.cyberduck.core.features.AttributesFinder;
-
-import org.apache.commons.lang3.concurrent.ConcurrentException;
-import org.apache.commons.lang3.concurrent.LazyInitializer;
 
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -53,92 +50,50 @@ public class LocalAttributesFinderFeature implements AttributesFinder, Attribute
         return this.toAttributes(path);
     }
 
+    /**
+     * @return Snapshot of attributes read from filesystem
+     */
     @Override
     public PathAttributes toAttributes(final java.nio.file.Path file) {
-        return new ProxyLocalAttributes(new LazyInitializer<LocalAttributes>() {
-            @Override
-            protected LocalAttributes initialize() {
-                return LocalFactory.get(file.toString()).attributes();
-            }
-        });
+        final LocalAttributes local = LocalFactory.get(file.toString()).attributes();
+        return new DefaultPathAttributes()
+                .setSize(local.getSize())
+                .setModificationDate(local.getModificationDate())
+                .setCreationDate(local.getCreationDate())
+                .setAccessedDate(local.getAccessedDate())
+                .setOwner(local.getOwner())
+                .setGroup(local.getGroup())
+                .setPermission(new SnapshotPermission(local.getPermission()));
     }
 
-    private static final class ProxyLocalAttributes extends ProxyPathAttributes {
-        private final LazyInitializer<LocalAttributes> proxy;
+    /**
+     * Permission read once retaining effective access checks not derived from mode
+     */
+    private static final class SnapshotPermission extends StaticPermission {
+        private final boolean readable;
+        private final boolean writable;
+        private final boolean executable;
 
-        public ProxyLocalAttributes(final LazyInitializer<LocalAttributes> proxy) {
-            super(new DefaultPathAttributes());
-            this.proxy = proxy;
+        public SnapshotPermission(final Permission other) {
+            super(other);
+            this.readable = other.isReadable();
+            this.writable = other.isWritable();
+            this.executable = other.isExecutable();
         }
 
         @Override
-        public long getModificationDate() {
-            try {
-                return proxy.get().getModificationDate();
-            }
-            catch(ConcurrentException e) {
-                throw new RuntimeException(e);
-            }
+        public boolean isReadable() {
+            return readable;
         }
 
         @Override
-        public long getCreationDate() {
-            try {
-                return proxy.get().getCreationDate();
-            }
-            catch(ConcurrentException e) {
-                return -1L;
-            }
+        public boolean isWritable() {
+            return writable;
         }
 
         @Override
-        public long getAccessedDate() {
-            try {
-                return proxy.get().getAccessedDate();
-            }
-            catch(ConcurrentException e) {
-                return -1L;
-            }
-        }
-
-        @Override
-        public long getSize() {
-            try {
-                return proxy.get().getSize();
-            }
-            catch(ConcurrentException e) {
-                return -1L;
-            }
-        }
-
-        @Override
-        public Permission getPermission() {
-            try {
-                return proxy.get().getPermission();
-            }
-            catch(ConcurrentException e) {
-                return Permission.EMPTY;
-            }
-        }
-
-        @Override
-        public String getOwner() {
-            try {
-                return proxy.get().getOwner();
-            }
-            catch(ConcurrentException e) {
-                return null;
-            }
-        }
-
-        @Override
-        public String getGroup() {
-            try {
-                return proxy.get().getGroup();
-            }
-            catch(ConcurrentException e) {
-                return null;
-            }
+        public boolean isExecutable() {
+            return executable;
         }
     }
 }
