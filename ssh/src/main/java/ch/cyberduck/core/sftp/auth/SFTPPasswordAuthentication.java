@@ -64,7 +64,8 @@ public class SFTPPasswordAuthentication implements IdentityAuthenticationProvide
             if(input.isPublicKeyAuthentication()) {
                 credentials.setIdentity(input.getIdentity());
                 if(!input.isPasswordAuthentication()) {
-                    return new SFTPPublicKeyAuthentication(client).authenticate(bookmark, callback, cancel);
+                    // Selected key is attempted with public key authentication in next pass over authentication methods
+                    return false;
                 }
                 // Both password and key are required when the server is configured with AuthenticationMethods
                 // publickey,password. Continue with password and attempt public key authentication later

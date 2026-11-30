@@ -163,7 +163,8 @@ public class SFTPChallengeResponseAuthentication implements IdentityAuthenticati
         }
         catch(IOException e) {
             if(publickey.get()) {
-                return new SFTPPublicKeyAuthentication(client).authenticate(bookmark, callback, cancel);
+                // Selected key is attempted with public key authentication in next pass over authentication methods
+                return false;
             }
             if(canceled.get()) {
                 throw new LoginCanceledException();

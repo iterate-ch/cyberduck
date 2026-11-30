@@ -184,6 +184,24 @@ public class SFTPSessionMultipleAuthenticationMethodsTest {
         assertEquals(1, prompts.get());
     }
 
+    /**
+     * Server allowing public key or password authentication. No password and no key in bookmark. Only key selected
+     * in password prompt is attempted with public key authentication without prompting again.
+     */
+    @Test
+    public void testLoginPublicKeySelectedInPasswordPrompt() throws Exception {
+        final AtomicInteger prompts = new AtomicInteger();
+        this.login(SFTPTestServer.OPENSSH.container(), new Credentials(SFTPTestServer.USER), new DisabledLoginCallback() {
+            @Override
+            public Credentials prompt(final Host bookmark, final String username, final String title, final String reason, final LoginOptions options) {
+                prompts.incrementAndGet();
+                return new Credentials(SFTPTestServer.USER).setIdentity(key);
+            }
+        });
+        assertTrue(session.getClient().isAuthenticated());
+        assertEquals(1, prompts.get());
+    }
+
     private void login(final GenericContainer<?> container, final Credentials credentials, final DisabledLoginCallback prompt) throws Exception {
         final Host host = new Host(new SFTPProtocol(), container.getHost(), container.getMappedPort(SSH_PORT), credentials);
         session = new SFTPSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());

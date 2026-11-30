@@ -437,6 +437,12 @@ public class SFTPSession extends Session<SSHClient> {
                 catch(InteroperabilityException e) {
                     throw new LoginFailureException(e.getDetail(false), e);
                 }
+                if(!identity.equals(Optional.ofNullable(credentials.getIdentity()))) {
+                    // Private key selected in login prompt of this method. Restart with first method to attempt public
+                    // key authentication with selected key before the next method prompts again
+                    log.debug("Restart with private key {} selected in authentication method {}", credentials.getIdentity(), auth);
+                    break;
+                }
             }
         }
         // Repeat until authenticated or a pass completes with no method attempted
