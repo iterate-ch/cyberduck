@@ -16,7 +16,9 @@ package ch.cyberduck.core.sftp.auth;
  */
 
 import ch.cyberduck.core.Credentials;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
+import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.sftp.openssh.OpenSSHAgentAuthenticator;
 
@@ -26,8 +28,11 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import com.jcraft.jsch.agentproxy.AgentProxy;
 import com.jcraft.jsch.agentproxy.Identity;
@@ -35,6 +40,8 @@ import net.schmizz.sshj.SSHClient;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -99,6 +106,36 @@ public class SFTPAgentAuthenticationTest {
 
         final Collection<Identity> filtered = authentication.filter(credentials, identities);
         assertEquals(2, filtered.size());
+    }
+
+    /**
+     * Agent must only be attempted again with selected key in agent. Otherwise all identities in agent are offered
+     */
+    @Test
+    public void testAccepts() {
+        final Identity nomatch = mock(Identity.class);
+        when(nomatch.getBlob()).thenReturn(NO_MATCH_BLOB);
+        final Identity match = mock(Identity.class);
+        when(match.getBlob()).thenReturn(MATCH_BLOB);
+        final Local key = new Local("mykey") {
+            @Override
+            public boolean exists() {
+                return true;
+            }
+
+            @Override
+            public InputStream getInputStream() {
+                return new ByteArrayInputStream(PUBLIC_KEY_LINE.getBytes(StandardCharsets.UTF_8));
+            }
+        };
+        final Host host = new Host(new TestProtocol(), UUID.randomUUID().toString());
+        final AgentAuthenticator agent = mock(AgentAuthenticator.class);
+        when(agent.getIdentities()).thenReturn(Arrays.asList(nomatch, match));
+        assertTrue(new SFTPAgentAuthentication(new SSHClient(), agent).accepts(host, key));
+        when(agent.getIdentities()).thenReturn(Arrays.asList(nomatch, nomatch));
+        assertFalse(new SFTPAgentAuthentication(new SSHClient(), agent).accepts(host, key));
+        when(agent.getIdentities()).thenReturn(Collections.emptyList());
+        assertFalse(new SFTPAgentAuthentication(new SSHClient(), agent).accepts(host, key));
     }
 
     @Test

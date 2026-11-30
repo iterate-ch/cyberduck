@@ -15,7 +15,6 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Host;
@@ -57,7 +56,7 @@ import net.schmizz.sshj.userauth.method.AuthPublickey;
 import net.schmizz.sshj.userauth.password.PasswordFinder;
 import net.schmizz.sshj.userauth.password.Resource;
 
-public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPPublicKeyAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPPublicKeyAuthentication.class);
 
     private static final int MAX_PASSPHRASE_ATTEMPTS = 2;
@@ -189,6 +188,12 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        // Authenticate with selected private key file
+        return true;
     }
 
     @Override

@@ -15,7 +15,6 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.Host;
@@ -43,6 +42,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import com.hierynomus.sshj.userauth.keyprovider.OpenSSHKeyFileUtil;
 import com.jcraft.jsch.agentproxy.CustomIdentity;
@@ -55,7 +55,7 @@ import net.schmizz.sshj.userauth.UserAuthException;
 import net.schmizz.sshj.userauth.keyprovider.KeyFormat;
 import net.schmizz.sshj.userauth.keyprovider.KeyProviderUtil;
 
-public class SFTPAgentAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPAgentAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPAgentAuthentication.class);
 
     private final SSHClient client;
@@ -124,32 +124,53 @@ public class SFTPAgentAuthentication implements AuthenticationProvider<Boolean> 
     }
 
     @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        if(new OpenSSHIdentitiesOnlyConfigurator().isIdentitiesOnly(bookmark.getHostname())) {
+            // Selected key is not used but only key from IdentityFile configuration
+            return false;
+        }
+        // Otherwise all identities in agent are offered again as fallback
+        return this.find(identity, agent.getIdentities()).isPresent();
+    }
+
+    @Override
     public String getMethod() {
         return "publickey";
     }
 
     protected Collection<Identity> filter(final Credentials credentials, final Collection<Identity> identities) {
         if(credentials.isPublicKeyAuthentication()) {
-            final Local selected = credentials.getIdentity();
-            try {
-                final Identity configured = isPrivateKey(selected) ?
-                        identityFromPrivateKey(selected) :
-                        identityFromPublicKey(selected);
-                if(configured != null) {
-                    for(Identity identity : identities) {
-                        if(Arrays.equals(identity.getBlob(), configured.getBlob())) {
-                            log.debug("Matching identity found by public key blob for {}", selected);
-                            return Collections.singletonList(identity);
-                        }
-                    }
-                    log.warn("No agent identity matches public key blob for {}", selected);
-                }
-            }
-            catch(IOException | AccessDeniedException e) {
-                log.warn("Failure reading identity {} for key blob matching", selected, e);
+            final Optional<Identity> match = this.find(credentials.getIdentity(), identities);
+            if(match.isPresent()) {
+                return Collections.singletonList(match.get());
             }
         }
         return identities;
+    }
+
+    /**
+     * @param selected Private or public key file
+     * @return Identity in agent with public key matching selected key
+     */
+    protected Optional<Identity> find(final Local selected, final Collection<Identity> identities) {
+        try {
+            final Identity configured = isPrivateKey(selected) ?
+                    identityFromPrivateKey(selected) :
+                    identityFromPublicKey(selected);
+            if(configured != null) {
+                for(Identity identity : identities) {
+                    if(Arrays.equals(identity.getBlob(), configured.getBlob())) {
+                        log.debug("Matching identity found by public key blob for {}", selected);
+                        return Optional.of(identity);
+                    }
+                }
+                log.warn("No agent identity matches public key blob for {}", selected);
+            }
+        }
+        catch(IOException | AccessDeniedException e) {
+            log.warn("Failure reading identity {} for key blob matching", selected, e);
+        }
+        return Optional.empty();
     }
 
     static boolean isPrivateKey(final Local identity) throws AccessDeniedException, IOException {
