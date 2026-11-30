@@ -167,9 +167,8 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                             log.debug("Display instruction '{}' for information request without prompts", request.instruction);
                             try {
                                 callback.warn(bookmark,
-                                        StringUtils.isNotBlank(request.name) ? request.name :
-                                                LocaleFactory.localizedString("Provide additional login credentials", "Credentials"),
-                                        request.instruction,
+                                        LocaleFactory.localizedString("Provide additional login credentials", "Credentials"),
+                                        new StringAppender().append(request.name).append(request.instruction).toString(),
                                         LocaleFactory.localizedString("Continue", "Credentials"),
                                         LocaleFactory.localizedString("Cancel", "Localizable"),
                                         null);
