@@ -297,7 +297,7 @@ public class SFTPSession extends Session<SSHClient> {
             // Expected. The main purpose of sending this request is to get the list of supported methods from the server
         }
         // Ordered list of preferred authentication methods
-        final List<AuthenticationProvider<Boolean>> defaultMethods = new ArrayList<>();
+        final List<IdentityAuthenticationProvider> defaultMethods = new ArrayList<>();
         if(preferences.getBoolean("ssh.authentication.agent.enable")) {
             final String configuration = new OpenSSHIdentityAgentConfigurator().getIdentityAgent(host.getHostname());
             if(configuration != null) {
@@ -333,14 +333,14 @@ public class SFTPSession extends Session<SSHClient> {
             defaultMethods.add(new SFTPChallengeResponseAuthentication(client));
             defaultMethods.add(new SFTPPasswordAuthentication(client));
         }
-        final LinkedHashMap<String, List<AuthenticationProvider<Boolean>>> methodsMap = new LinkedHashMap<>();
+        final LinkedHashMap<String, List<IdentityAuthenticationProvider>> methodsMap = new LinkedHashMap<>();
         defaultMethods.forEach(m -> methodsMap.computeIfAbsent(m.getMethod(), k -> new ArrayList<>()).add(m));
-        final List<AuthenticationProvider<Boolean>> methods = new ArrayList<>();
+        final List<IdentityAuthenticationProvider> methods = new ArrayList<>();
         final String[] preferred = new OpenSSHPreferredAuthenticationsConfigurator().getPreferred(host.getHostname());
         if(preferred != null) {
             log.debug("Filter authentication methods with {}", Arrays.toString(preferred));
             for(String p : preferred) {
-                final List<AuthenticationProvider<Boolean>> providers = methodsMap.remove(p);
+                final List<IdentityAuthenticationProvider> providers = methodsMap.remove(p);
                 if(providers != null) {
                     methods.addAll(providers);
                 }
@@ -353,13 +353,13 @@ public class SFTPSession extends Session<SSHClient> {
         // AuthenticationMethods publickey,password in sshd_config. Repeat with methods not yet attempted or with
         // private key selected in login prompt since last attempt until no further attempt is possible
         // Private key identity of credentials after last attempt for each method. Empty when attempted without key
-        final Map<AuthenticationProvider<Boolean>, Optional<Local>> attempted = new HashMap<>();
+        final Map<IdentityAuthenticationProvider, Optional<Local>> attempted = new HashMap<>();
         // Set when any method was attempted in a pass. Without attempt no further pass is required as the list of
         // allowed methods on the server and the credentials have not changed since
         boolean progress;
         do {
             progress = false;
-            for(AuthenticationProvider<Boolean> auth : methods) {
+            for(IdentityAuthenticationProvider auth : methods) {
                 final Optional<Local> identity = Optional.ofNullable(credentials.getIdentity());
                 // Skip method already attempted with same private key. Matches when attempted with no key and still
                 // no key in credentials. Never matches for method not yet attempted as null is not equal to any Optional
@@ -370,8 +370,7 @@ public class SFTPSession extends Session<SSHClient> {
                     // Private key changed since last attempt, e.g. selected in login prompt of another method. Only
                     // attempt again with public key authentication using the selected key. Otherwise, agent would offer
                     // all its keys again exceeding MaxAuthTries before the selected key is tried
-                    if(!(auth instanceof IdentityAuthenticationProvider)
-                            || !identity.filter(key -> ((IdentityAuthenticationProvider) auth).accepts(host, key)).isPresent()) {
+                    if(!identity.filter(key -> auth.accepts(host, key)).isPresent()) {
                         log.debug("Skip authentication method {} not using private key {}", auth, identity);
                         // Mark as done with selected key
                         attempted.put(auth, identity);

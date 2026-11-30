@@ -20,7 +20,7 @@ import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 
 /**
- * Public key authentication using the private key selected in the credentials
+ * SSH authentication method aware of the private key selected in the credentials
  */
 public interface IdentityAuthenticationProvider extends AuthenticationProvider<Boolean> {
 

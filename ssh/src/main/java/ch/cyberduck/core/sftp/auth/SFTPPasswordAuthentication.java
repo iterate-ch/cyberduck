@@ -15,10 +15,10 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.LoginOptions;
@@ -41,7 +41,7 @@ import net.schmizz.sshj.userauth.password.PasswordFinder;
 import net.schmizz.sshj.userauth.password.PasswordUpdateProvider;
 import net.schmizz.sshj.userauth.password.Resource;
 
-public class SFTPPasswordAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPPasswordAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPPasswordAuthentication.class);
 
     private final SSHClient client;
@@ -73,6 +73,12 @@ public class SFTPPasswordAuthentication implements AuthenticationProvider<Boolea
             credentials.setPassword(input.getPassword());
         }
         return this.authenticate(bookmark, credentials, callback, cancel);
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        // Authenticate with password. Selected private key is used with public key authentication
+        return false;
     }
 
     @Override
