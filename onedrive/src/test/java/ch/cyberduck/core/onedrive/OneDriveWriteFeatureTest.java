@@ -187,6 +187,29 @@ public class OneDriveWriteFeatureTest extends AbstractOneDriveTest {
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
+    @Test
+    public void testWriteTimestamp() throws Exception {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        assertTrue(feature.timestamp(new Path("/f", EnumSet.of(Path.Type.file))));
+        final Path container = new OneDriveHomeFinderService().find();
+        final byte[] content = RandomUtils.nextBytes(2048);
+        final TransferStatus status = new TransferStatus()
+                .setLength(content.length)
+                .setCreated(1695159781000L)
+                .setModified(1695161463000L);
+        final Path file = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final StatusOutputStream<DriveItem.Metadata> out = feature.write(file, status, ConnectionCallback.noop);
+        new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
+        assertNotNull(out.getStatus());
+        final PathAttributes response = new GraphAttributesFinderFeature(session, fileid).toAttributes(out.getStatus());
+        assertEquals(1695159781000L, response.getCreationDate());
+        assertEquals(1695161463000L, response.getModificationDate());
+        final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
+        assertEquals(1695159781000L, attributes.getCreationDate());
+        assertEquals(1695161463000L, attributes.getModificationDate());
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
     @Test(expected = InteroperabilityException.class)
     public void testWriteUnknownLength() throws Exception {
         final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
