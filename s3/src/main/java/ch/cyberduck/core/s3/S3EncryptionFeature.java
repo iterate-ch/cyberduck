@@ -32,6 +32,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 public class S3EncryptionFeature implements Encryption {
@@ -39,11 +40,17 @@ public class S3EncryptionFeature implements Encryption {
     private final PathContainerService containerService;
     private final S3Session session;
     private final S3AccessControlListFeature acl;
+    private final S3BucketEncryptionService configuration;
 
     public S3EncryptionFeature(final S3Session session, final S3AccessControlListFeature acl) {
+        this(session, acl, new S3BucketEncryptionService(session));
+    }
+
+    public S3EncryptionFeature(final S3Session session, final S3AccessControlListFeature acl, final S3BucketEncryptionService configuration) {
         this.session = session;
         this.containerService = new S3PathContainerService(session.getHost());
         this.acl = acl;
+        this.configuration = configuration;
     }
 
     @Override
@@ -52,16 +59,36 @@ public class S3EncryptionFeature implements Encryption {
     }
 
     /**
+     * Resolve default encryption setting in order of precedence
+     * <ol>
+     *     <li>Key for bucket set in preferences</li>
+     *     <li>SSE-KMS default encryption configured for bucket</li>
+     *     <li>Default algorithm set in preferences</li>
+     * </ol>
+     *
      * @param file Default encryption setting for file
-     * @return Return custom key for AWS-KMS if set for bucket in preferences. Otherwise default SSE algorithm.
+     * @return Return custom key for AWS-KMS if set for bucket in preferences or bucket default encryption
+     * configuration. Otherwise default SSE algorithm.
      */
     @Override
-    public Algorithm getDefault(final Path file) {
+    public Algorithm getDefault(final Path file) throws BackgroundException {
         final String key = String.format("s3.encryption.key.%s", containerService.getContainer(file).getName());
         if(StringUtils.isNotBlank(HostPreferencesFactory.get(session.getHost()).getProperty(key))) {
             return Algorithm.fromString(HostPreferencesFactory.get(session.getHost()).getProperty(key));
         }
-        // Return default setting in preferences
+        // SSE-S3 is the default for all buckets and should not override the algorithm chosen in preferences
+        final Optional<Algorithm> bucket = configuration.getDefault(file);
+        if(bucket.isPresent() && S3BucketEncryptionService.isKms(bucket.get())) {
+            return bucket.get();
+        }
+        return this.getPreference(file);
+    }
+
+    /**
+     * @param file File
+     * @return Default SSE algorithm set in preferences
+     */
+    protected Algorithm getPreference(final Path file) {
         final String setting = HostPreferencesFactory.get(session.getHost()).getProperty("s3.encryption.algorithm");
         if(StringUtils.equals(SSE_AES256.algorithm, setting)) {
             return SSE_AES256;

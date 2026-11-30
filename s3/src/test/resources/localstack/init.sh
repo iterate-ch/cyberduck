@@ -21,4 +21,13 @@ create test-lifecycle-us-east-1-cyberduck us-east-1
 create test-eu-central-1-cyberduck-unsupportedprefix eu-central-1
 create test-eu-central-1-cyberduck-ownerenforced eu-central-1 "--object-ownership BucketOwnerEnforced"
 create test-eu-central-1-acl-disabled eu-central-1 "--object-ownership BucketOwnerEnforced"
+# Buckets with SSE-KMS default encryption using a customer managed key
+KEY_ARN=$(awslocal kms create-key --region eu-central-1 --description "cyberduck test" --query KeyMetadata.Arn --output text)
+encryption() {
+    awslocal s3api put-bucket-encryption --region eu-central-1 --bucket "$1" --server-side-encryption-configuration "$2"
+}
+create test-eu-central-1-sse-kms-cyberduck eu-central-1
+encryption test-eu-central-1-sse-kms-cyberduck '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms","KMSMasterKeyID":"'"$KEY_ARN"'"},"BucketKeyEnabled":true}]}'
+create test-eu-central-1-sse-kms-managed-cyberduck eu-central-1
+encryption test-eu-central-1-sse-kms-managed-cyberduck '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms"}}]}'
 echo "localstack init done"
