@@ -26,6 +26,7 @@ import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
+import ch.cyberduck.core.DescriptiveUrlBag;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.pool.SessionPool;
@@ -106,11 +107,24 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
     }
 
     private List<DescriptiveUrl> getURLs(final NSInteger index, final List<Path> selected) {
-        List<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
-        for(final Path file : selected) {
-            final List<DescriptiveUrl> urls = this.getURLs(file);
-            final DescriptiveUrl url = urls.get(index.intValue() / 2);
-            list.add(url);
+        final List<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
+        if(selected.isEmpty()) {
+            return list;
+        }
+        final Iterator<Path> iter = selected.iterator();
+        // Menu items are populated from URLs of first selected file
+        final List<DescriptiveUrl> reference = this.getURLs(iter.next());
+        if(index.intValue() < 0 || index.intValue() / 2 >= reference.size()) {
+            return list;
+        }
+        final DescriptiveUrl url = reference.get(index.intValue() / 2);
+        list.add(url);
+        while(iter.hasNext()) {
+            // Available URLs may differ for other selected files
+            final DescriptiveUrl match = new DescriptiveUrlBag(this.getURLs(iter.next())).find(reference, url);
+            if(!DescriptiveUrl.EMPTY.equals(match)) {
+                list.add(match);
+            }
         }
         return list;
     }
