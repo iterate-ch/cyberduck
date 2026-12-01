@@ -424,6 +424,10 @@ public class OpenSshConfigTest {
         assertEquals("cloudflared access ssh --hostname user-a --user DOMAIN\\user", config.lookup("user-a", "DOMAIN\\user", 22).getProxyCommand());
         for(String username : new String[]{
                 "-oProxyCommand=id",
+                // sh removes the backslash leaving a leading dash
+                "\\--help",
+                "\\-oProxyCommand=id",
+                "\\\\-oProxyCommand=id",
                 "fred;id",
                 "fred`id`",
                 "$(id)",

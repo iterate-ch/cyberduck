@@ -400,7 +400,8 @@ public class OpenSshConfig {
     /**
      * Allow list for a login name substituted in a command passed to the user's shell. ASCII letters, digits, dots,
      * dashes, underscores, at signs and backslashes (domain accounts), not starting with a dash that the command would
-     * read as an option and not ending with a backslash that would escape the character following in the command.
+     * read as an option, not starting with a backslash that the shell removes to leave a leading dash, and not ending
+     * with a backslash that would escape the character following in the command.
      * Non-ASCII characters are refused as best-fit mapping on Windows can turn them into quotes or separators.
      *
      * @param username Login name
@@ -410,7 +411,7 @@ public class OpenSshConfig {
         if(StringUtils.isEmpty(username)) {
             return false;
         }
-        if(username.charAt(0) == '-') {
+        if(username.charAt(0) == '-' || username.charAt(0) == '\\') {
             return false;
         }
         if(username.charAt(username.length() - 1) == '\\') {
