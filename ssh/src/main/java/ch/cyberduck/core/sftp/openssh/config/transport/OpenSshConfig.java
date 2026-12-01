@@ -45,6 +45,7 @@ import ch.cyberduck.core.sftp.openssh.config.errors.InvalidTokenException;
 import ch.cyberduck.core.sftp.openssh.config.fnmatch.FileNameMatcher;
 
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.CharUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -371,8 +372,10 @@ public class OpenSshConfig {
     }
 
     /**
-     * Allow list for a host name substituted in a command passed to the user's shell. Letters, digits, dots, dashes,
-     * underscores and colons (IPv6), not starting with a dash that the command would read as an option.
+     * Allow list for a host name substituted in a command passed to the user's shell. ASCII letters, digits, dots,
+     * dashes, underscores and colons (IPv6), not starting with a dash that the command would read as an option.
+     * Non-ASCII characters are refused as best-fit mapping on Windows can turn them into quotes or separators. IDN
+     * host names must be given in punycode.
      *
      * @param hostname Host name
      * @return False if the value is not safe to pass to {@code sh -c} or {@code cmd /c}
@@ -386,7 +389,7 @@ public class OpenSshConfig {
         }
         for(int i = 0; i < hostname.length(); i++) {
             final char c = hostname.charAt(i);
-            if(!Character.isLetterOrDigit(c) && c != '.' && c != '-' && c != '_' && c != ':') {
+            if(!CharUtils.isAsciiAlphanumeric(c) && c != '.' && c != '-' && c != '_' && c != ':') {
                 return false;
             }
         }
@@ -394,9 +397,10 @@ public class OpenSshConfig {
     }
 
     /**
-     * Allow list for a login name substituted in a command passed to the user's shell. Letters, digits, dots, dashes,
-     * underscores, at signs and backslashes (domain accounts), not starting with a dash that the command would read as
-     * an option and not ending with a backslash that would escape the character following in the command.
+     * Allow list for a login name substituted in a command passed to the user's shell. ASCII letters, digits, dots,
+     * dashes, underscores, at signs and backslashes (domain accounts), not starting with a dash that the command would
+     * read as an option and not ending with a backslash that would escape the character following in the command.
+     * Non-ASCII characters are refused as best-fit mapping on Windows can turn them into quotes or separators.
      *
      * @param username Login name
      * @return False if the value is not safe to pass to {@code sh -c} or {@code cmd /c}
@@ -413,7 +417,7 @@ public class OpenSshConfig {
         }
         for(int i = 0; i < username.length(); i++) {
             final char c = username.charAt(i);
-            if(!Character.isLetterOrDigit(c) && c != '.' && c != '-' && c != '_' && c != '@' && c != '\\') {
+            if(!CharUtils.isAsciiAlphanumeric(c) && c != '.' && c != '-' && c != '_' && c != '@' && c != '\\') {
                 return false;
             }
         }

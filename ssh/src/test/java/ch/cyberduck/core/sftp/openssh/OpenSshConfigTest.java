@@ -381,7 +381,7 @@ public class OpenSshConfigTest {
         assertEquals("nc 10.0.0.1 22", config.lookup("10.0.0.1").getProxyCommand());
         assertEquals("nc fe80::1 22", config.lookup("fe80::1").getProxyCommand());
         assertEquals("nc host_name.example.org. 22", config.lookup("host_name.example.org.").getProxyCommand());
-        assertEquals("nc bücher.example 22", config.lookup("bücher.example").getProxyCommand());
+        assertEquals("nc xn--bcher-kva.example 22", config.lookup("xn--bcher-kva.example").getProxyCommand());
         for(String hostname : new String[]{
                 "internal.example; touch /tmp/cyberduck_poc; #",
                 "internal.example & echo poc > %TEMP%\\cyberduck_poc & rem",
@@ -396,7 +396,11 @@ public class OpenSshConfigTest {
                 "example.org^",
                 "example.org*",
                 "~example.org",
-                "[::1]"
+                "[::1]",
+                // Non-ASCII is refused as best-fit mapping on Windows can turn it into quotes or separators
+                "bücher.example",
+                "example\u02BAorg",
+                "\uFF45xample.org"
         }) {
             final InvalidTokenException e = assertThrows(hostname, InvalidTokenException.class, () -> config.lookup(hostname).getProxyCommand());
             assertEquals(hostname, e.getValue());
@@ -418,7 +422,6 @@ public class OpenSshConfigTest {
         assertEquals("cloudflared access ssh --hostname user-a --user ec2-user", config.lookup("user-a", "ec2-user", 22).getProxyCommand());
         assertEquals("cloudflared access ssh --hostname user-a --user user@example.org", config.lookup("user-a", "user@example.org", 22).getProxyCommand());
         assertEquals("cloudflared access ssh --hostname user-a --user DOMAIN\\user", config.lookup("user-a", "DOMAIN\\user", 22).getProxyCommand());
-        assertEquals("cloudflared access ssh --hostname user-a --user jürgen", config.lookup("user-a", "jürgen", 22).getProxyCommand());
         for(String username : new String[]{
                 "-oProxyCommand=id",
                 "fred;id",
@@ -437,7 +440,10 @@ public class OpenSshConfigTest {
                 "fred\\",
                 "fred\nid",
                 "fred'",
-                "fred\""
+                "fred\"",
+                "jürgen",
+                "fred\u02BA",
+                "\uFF46red"
         }) {
             final InvalidTokenException e = assertThrows(username, InvalidTokenException.class, () -> config.lookup("user-a", username, 22).getProxyCommand());
             assertEquals(username, e.getValue());
