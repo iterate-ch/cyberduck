@@ -701,7 +701,7 @@ namespace Ch.Cyberduck.Ui.Controller
             {
                 others.Add(toUrl(selected[i]));
             }
-            foreach (DescriptiveUrl url in reference.toArray())
+            foreach (DescriptiveUrl url in reference)
             {
                 KeyValuePair<String, List<DescriptiveUrl>> entry =
                     new KeyValuePair<string, List<DescriptiveUrl>>(url.getHelp(), new List<DescriptiveUrl>());
