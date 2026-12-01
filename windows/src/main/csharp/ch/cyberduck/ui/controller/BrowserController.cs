@@ -657,18 +657,8 @@ namespace Ch.Cyberduck.Ui.Controller
                 UrlProvider urlProvider = ((UrlProvider)Pool.getFeature(typeof(UrlProvider)));
                 if (urlProvider != null)
                 {
-                    DescriptiveUrlBag urls = urlProvider.toUrl(SelectedPath);
-                    for (int i = 0; i < urls.size(); i++)
-                    {
-                        DescriptiveUrl descUrl = (DescriptiveUrl)urls.toArray()[i];
-                        KeyValuePair<String, List<DescriptiveUrl>> entry =
-                            new KeyValuePair<string, List<DescriptiveUrl>>(descUrl.getHelp(), new List<DescriptiveUrl>());
-                        items.Add(entry);
-                        foreach (Path path in selected)
-                        {
-                            entry.Value.Add(((DescriptiveUrl)urlProvider.toUrl(path).toArray()[i]));
-                        }
-                    }
+                    DescriptiveUrlBag urls = urlProvider.toUrl(selected[0]);
+                    PopulateUrls(items, urls, selected, path => urlProvider.toUrl(path));
                 }
             }
             return items;
@@ -693,23 +683,39 @@ namespace Ch.Cyberduck.Ui.Controller
                 UrlProvider urlProvider = ((UrlProvider)Pool.getFeature(typeof(UrlProvider)));
                 if (urlProvider != null)
                 {
-                    DescriptiveUrlBag urls = urlProvider.toUrl(SelectedPath)
-                            .filter(DescriptiveUrl.Type.http, DescriptiveUrl.Type.cname, DescriptiveUrl.Type.cdn,
-                                DescriptiveUrl.Type.signed, DescriptiveUrl.Type.authenticated);
-                    for (int i = 0; i < urls.size(); i++)
-                    {
-                        DescriptiveUrl descUrl = (DescriptiveUrl)urls.toArray()[i];
-                        KeyValuePair<String, List<DescriptiveUrl>> entry = new KeyValuePair<string, List<DescriptiveUrl>>(
-                            descUrl.getHelp(), new List<DescriptiveUrl>());
-                        items.Add(entry);
-                        foreach (Path path in selected)
-                        {
-                            entry.Value.Add(((DescriptiveUrl)urls.toArray()[i]));
-                        }
-                    }
+                    Func<Path, DescriptiveUrlBag> toUrl = path => urlProvider.toUrl(path)
+                        .filter(DescriptiveUrl.Type.http, DescriptiveUrl.Type.cname, DescriptiveUrl.Type.cdn,
+                            DescriptiveUrl.Type.signed, DescriptiveUrl.Type.authenticated);
+                    PopulateUrls(items, toUrl(selected[0]), selected, toUrl);
                 }
             }
             return items;
+        }
+
+        private static void PopulateUrls(ICollection<KeyValuePair<string, List<DescriptiveUrl>>> items,
+            DescriptiveUrlBag reference, IList<Path> selected, Func<Path, DescriptiveUrlBag> toUrl)
+        {
+            // URLs available may differ for each selected file
+            IList<DescriptiveUrlBag> others = new List<DescriptiveUrlBag>();
+            for (int i = 1; i < selected.Count; i++)
+            {
+                others.Add(toUrl(selected[i]));
+            }
+            foreach (DescriptiveUrl url in reference)
+            {
+                KeyValuePair<String, List<DescriptiveUrl>> entry =
+                    new KeyValuePair<string, List<DescriptiveUrl>>(url.getHelp(), new List<DescriptiveUrl>());
+                items.Add(entry);
+                entry.Value.Add(url);
+                foreach (DescriptiveUrlBag other in others)
+                {
+                    DescriptiveUrl match = other.find(reference, url);
+                    if (!DescriptiveUrl.EMPTY.equals(match))
+                    {
+                        entry.Value.Add(match);
+                    }
+                }
+            }
         }
 
         public void UpdateBookmarks()
