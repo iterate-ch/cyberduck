@@ -145,7 +145,6 @@ public class DAVSession extends HttpSession<DAVClient> {
         final Credentials credentials = host.getCredentials();
         if(host.getProtocol().isOAuthConfigurable()) {
             credentials.setOauth(authorizationService.validate(credentials.getOauth(), cancel));
-            this.authorized();
         }
         if(host.getProtocol().isTokenConfigurable()) {
             for(String scheme : Arrays.asList(AuthSchemes.NTLM, AuthSchemes.SPNEGO)) {
@@ -193,6 +192,7 @@ public class DAVSession extends HttpSession<DAVClient> {
                 client.disablePreemptiveAuthentication();
             }
         }
+        this.authorized();
         try {
             final Path home = this.getFeature(Home.class).find();
             final HttpHead head = new HttpHead(new DAVPathEncoder(this).encode(home));
@@ -249,7 +249,7 @@ public class DAVSession extends HttpSession<DAVClient> {
     }
 
     /**
-     * Invoked with OAuth tokens retrieved prior to verifying login with request for home folder
+     * Invoked with OAuth tokens retrieved or credentials configured prior to verifying login with request for home folder
      */
     protected void authorized() throws BackgroundException {
         //

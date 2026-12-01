@@ -97,4 +97,12 @@ public class KMSEncryptionFeatureTest extends AbstractS3Test {
         assertTrue(keys.contains(S3EncryptionFeature.SSE_AES256));
         assertEquals(2, keys.size());
     }
+
+    @Test
+    public void testGetDefaultBucketSseS3() throws Exception {
+        final KMSEncryptionFeature kms = new KMSEncryptionFeature(session, new S3LocationFeature(session), new S3AccessControlListFeature(session), new DisabledX509TrustManager(), new DefaultX509KeyManager());
+        final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.volume, Path.Type.directory));
+        // SSE-S3 bucket default does not override algorithm in preferences
+        assertEquals(Encryption.Algorithm.NONE, kms.getDefault(new Path(container, "f", EnumSet.of(Path.Type.file))));
+    }
 }

@@ -15,12 +15,12 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LoginCallback;
+import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.sftp.SFTPExceptionMappingService;
 import ch.cyberduck.core.sftp.openssh.OpenSSHCredentialsConfigurator;
@@ -61,11 +61,16 @@ import net.schmizz.sshj.userauth.UserAuthException;
  * Likewise with a public key file selected in the bookmark only the matching key on the token is offered. The token is
  * not used with a private key file selected in the bookmark to not prompt for the PIN of the token.
  */
-public class SFTPPKCS11Authentication implements AuthenticationProvider<Boolean> {
+public class SFTPPKCS11Authentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPPKCS11Authentication.class);
 
     private final SSHClient client;
     private final String library;
+
+    /**
+     * Public keys of all keys found on token in last authentication attempt
+     */
+    private final List<byte[]> available = new ArrayList<>();
 
     /**
      * @param library Native PKCS#11 library name or path
@@ -128,7 +133,17 @@ public class SFTPPKCS11Authentication implements AuthenticationProvider<Boolean>
             log.warn("Skip authentication with PKCS11 library {} failing with {}", library, e.getMessage());
             return false;
         }
-        final List<PKCS11KeyProvider> identities = this.filter(this.list(store), configured);
+        final List<PKCS11KeyProvider> keys = this.list(store);
+        available.clear();
+        for(PKCS11KeyProvider key : keys) {
+            try {
+                available.add(key.getBlob());
+            }
+            catch(IOException e) {
+                log.warn("Failure {} reading public key for identity {}", e.getMessage(), key);
+            }
+        }
+        final List<PKCS11KeyProvider> identities = this.filter(keys, configured);
         if(identities.isEmpty()) {
             log.warn("No identity found in PKCS11 token for library {}", library);
             return false;
@@ -212,6 +227,31 @@ public class SFTPPKCS11Authentication implements AuthenticationProvider<Boolean>
             return Collections.emptyList();
         }
         return identities;
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        if(new OpenSSHIdentitiesOnlyConfigurator().isIdentitiesOnly(bookmark.getHostname())) {
+            // Selected key is not used but only key from IdentityFile configuration
+            return false;
+        }
+        try {
+            if(SFTPAgentAuthentication.isPrivateKey(identity)) {
+                // Private key file cannot be on token
+                return false;
+            }
+            final Identity selected = SFTPAgentAuthentication.identityFromPublicKey(identity);
+            if(null == selected) {
+                return false;
+            }
+            // Match with keys from previous attempt to not load token again possibly prompting for PIN
+            final byte[] blob = selected.getBlob();
+            return available.stream().anyMatch(key -> Arrays.equals(key, blob));
+        }
+        catch(IOException | AccessDeniedException e) {
+            log.warn("Failure {} reading public key {}", e.getMessage(), identity);
+            return false;
+        }
     }
 
     @Override

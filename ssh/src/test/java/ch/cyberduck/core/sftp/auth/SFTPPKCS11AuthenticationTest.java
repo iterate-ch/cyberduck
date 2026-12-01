@@ -43,6 +43,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import net.schmizz.sshj.SSHClient;
 
@@ -107,6 +108,45 @@ public class SFTPPKCS11AuthenticationTest {
         }
         finally {
             key.delete();
+        }
+    }
+
+    /**
+     * Token must only be attempted again with selected public key matching key found on token in previous attempt
+     */
+    @Test
+    public void testAccepts() throws Exception {
+        final KeyPair token = ecdsa();
+        final KeyStore store = store(token);
+        final Local notOnToken = write(openssh(ecdsa()));
+        final Local onToken = write(openssh(token));
+        final Local privateKey = write(String.format("-----BEGIN PRIVATE KEY-----\n%s\n-----END PRIVATE KEY-----\n",
+                Base64.getMimeEncoder().encodeToString(token.getPrivate().getEncoded())));
+        try {
+            final Host host = new Host(new TestProtocol());
+            host.getCredentials().setIdentity(notOnToken);
+            final AtomicInteger loaded = new AtomicInteger();
+            final SFTPPKCS11Authentication authentication = new SFTPPKCS11Authentication(new SSHClient(), "n.so") {
+                @Override
+                protected KeyStore load(final Host bookmark, final LoginCallback prompt) {
+                    loaded.incrementAndGet();
+                    return store;
+                }
+            };
+            // Token not loaded before first attempt
+            assertFalse(authentication.accepts(host, onToken));
+            assertFalse(authentication.authenticate(host, new DisabledLoginCallback(), new DisabledCancelCallback()));
+            assertEquals(1, loaded.get());
+            assertTrue(authentication.accepts(host, onToken));
+            assertFalse(authentication.accepts(host, notOnToken));
+            assertFalse(authentication.accepts(host, privateKey));
+            // Must not load token again
+            assertEquals(1, loaded.get());
+        }
+        finally {
+            notOnToken.delete();
+            onToken.delete();
+            privateKey.delete();
         }
     }
 
