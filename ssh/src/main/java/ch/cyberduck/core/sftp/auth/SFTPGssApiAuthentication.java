@@ -15,7 +15,6 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Host;
@@ -49,7 +48,7 @@ import java.util.Map;
 import net.schmizz.sshj.SSHClient;
 import net.schmizz.sshj.userauth.method.AuthGssApiWithMic;
 
-public class SFTPGssApiAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPGssApiAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPGssApiAuthentication.class);
 
     /**
@@ -206,5 +205,10 @@ public class SFTPGssApiAuthentication implements AuthenticationProvider<Boolean>
     @Override
     public String getMethod() {
         return "gssapi-with-mic";
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        return false;
     }
 }
