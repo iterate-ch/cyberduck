@@ -159,7 +159,8 @@ public class OpenSshConfig {
             final String command = expand(h.proxyCommand, tokens, substituted);
             // The command is passed to the user's shell. Refuse values from the connection that could change it, as
             // OpenSSH does since 9.6 (CVE-2023-51385). Only values substituted are checked. Values from the
-            // configuration and the local user are trusted.
+            // configuration and the local user are trusted. A login name given that equals the configured User is
+            // trusted, as it may have been copied to the bookmark from the configuration.
             if(substituted.contains('h') && hostNameGiven && !isValidHostname(h.hostName)) {
                 h.proxyCommandFailure = new InvalidTokenException(String.format(
                         "Hostname %s contains characters not allowed in ProxyCommand", h.hostName), h.hostName);
@@ -168,7 +169,7 @@ public class OpenSshConfig {
                 h.proxyCommandFailure = new InvalidTokenException(String.format(
                         "Hostname %s contains characters not allowed in ProxyCommand", hostName), hostName);
             }
-            else if(substituted.contains('r') && user != null && !isValidUsername(user)) {
+            else if(substituted.contains('r') && user != null && !user.equals(h.user) && !isValidUsername(user)) {
                 h.proxyCommandFailure = new InvalidTokenException(String.format(
                         "Username %s contains characters not allowed in ProxyCommand", user), user);
             }

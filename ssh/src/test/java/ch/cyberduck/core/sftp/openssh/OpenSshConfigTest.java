@@ -468,6 +468,10 @@ public class OpenSshConfigTest {
         final OpenSshConfig config = proxyCommandConfig();
         // User from the configuration is not checked, same as in OpenSSH
         assertEquals("cloudflared access ssh --hostname user-a --user configured user$", config.lookup("user-a").getProxyCommand());
+        // Login name copied to the bookmark from the configuration
+        assertEquals("cloudflared access ssh --hostname user-a --user configured user$", config.lookup("user-a", "configured user$", 22).getProxyCommand());
+        // A different login name given is checked
+        assertThrows(InvalidTokenException.class, () -> config.lookup("user-a", "configured user$;id", 22).getProxyCommand());
     }
 
     @Test

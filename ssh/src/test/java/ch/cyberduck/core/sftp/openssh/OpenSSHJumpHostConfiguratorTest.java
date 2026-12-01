@@ -77,4 +77,21 @@ public class OpenSSHJumpHostConfiguratorTest {
         assertEquals("nc internal.example 22", c.getProxyCommand(new Host(new SFTPProtocol(), "internal.example", 22)));
         assertThrows(ProxyException.class, () -> c.getProxyCommand(new Host(new SFTPProtocol(), "internal.example; touch /tmp/cyberduck_poc; #", 22)));
     }
+
+    @Test
+    public void testProxyCommandTrustsConfiguredUser() throws Exception {
+        final File config = tmp.newFile();
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host *\n    User first last\n    ProxyCommand cloudflared access ssh --hostname %h --user %r\n");
+        }
+        final OpenSshConfig configuration = new OpenSshConfig(new Local(config.getAbsolutePath()));
+        final OpenSSHJumpHostConfigurator c = new OpenSSHJumpHostConfigurator(configuration);
+        final Host bookmark = new Host(new SFTPProtocol(), "internal.example", 22);
+        // Username copied to the bookmark from the configuration
+        bookmark.setCredentials(new OpenSSHCredentialsConfigurator(configuration).configure(bookmark));
+        assertEquals("first last", bookmark.getCredentials().getUsername());
+        assertEquals("cloudflared access ssh --hostname internal.example --user first last", c.getProxyCommand(bookmark));
+        bookmark.getCredentials().setUsername("first last;id");
+        assertThrows(ProxyException.class, () -> c.getProxyCommand(bookmark));
+    }
 }
