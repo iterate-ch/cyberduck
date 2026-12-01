@@ -23,6 +23,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.exception.TransferCanceledException;
 import ch.cyberduck.core.exception.TransferStatusCanceledException;
+import ch.cyberduck.core.features.Bulk;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.local.IconService;
 import ch.cyberduck.core.local.IconServiceFactory;
@@ -53,6 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
     private static final Logger log = LogManager.getLogger(AbstractTransferWorker.class);
@@ -81,6 +83,15 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
     private final Cache<TransferItem> cache;
     private final ProgressListener progress;
     private final StreamListener stream;
+    /**
+     * Transfer files while still listing directories
+     */
+    private volatile boolean incremental;
+    /**
+     * Incremented for every run to discard tasks submitted by a previous run that failed while tasks were still
+     * listing directories or preparing files
+     */
+    private final AtomicInteger generation = new AtomicInteger();
 
     public AbstractTransferWorker(final Transfer transfer, final TransferOptions options,
                                   final TransferPrompt prompt, final TransferSpeedometer meter,
@@ -196,11 +207,16 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             // Normalize Paths before preparing
             transfer.normalize();
 
-            // Calculate information about the files in advance to give progress information
+            final int run = generation.incrementAndGet();
+            incremental = this.isIncremental(source);
+            log.debug("Transfer files while listing directories {}", incremental);
+            transfer.setListing(incremental);
+            // Calculate information about the files in advance to give progress information. When transferring
+            // incrementally, only root items are prepared before starting to transfer
             for(TransferItem next : transfer.getRoots()) {
                 // Check if parent directory is found in set to determine status
                 this.prepare(next.remote, next.local, new TransferStatus()
-                        .setExists(transfer.getRoots().stream().noneMatch(f -> next.remote.isChild(f.remote))), action);
+                        .setExists(transfer.getRoots().stream().noneMatch(f -> next.remote.isChild(f.remote))), action, true, run);
             }
             this.await();
             meter.reset();
@@ -209,7 +225,17 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             for(TransferItem next : transfer.getRoots()) {
                 this.transfer(next, action);
             }
+            if(incremental) {
+                for(TransferItem next : transfer.getRoots()) {
+                    final TransferStatus status = table.get(next);
+                    if(null != status && next.remote.isDirectory()) {
+                        // Prepare and transfer children while listing
+                        this.list(next.remote, next.local, status, action, run);
+                    }
+                }
+            }
             this.await();
+            transfer.setListing(false);
             transfer.post(source, destination, table, error, progress, connect);
             // Close transfer thread pool
             this.shutdown(true);
@@ -223,6 +249,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                         "Transfer incomplete", transfer.getName());
             }
             sleep.release(lock);
+            transfer.setListing(false);
             table.clear();
             cache.clear();
         }
@@ -236,6 +263,20 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
      * @param action Transfer action for existing files
      */
     public Future<TransferStatus> prepare(final Path file, final Local local, final TransferStatus parent, final TransferAction action) throws BackgroundException {
+        return this.prepare(file, local, parent, action, true, generation.get());
+    }
+
+    /**
+     * @param file   File to transfer
+     * @param local  Local file
+     * @param parent Transfer status of parent directory
+     * @param action Transfer action for existing files
+     * @param root   Root item of transfer. When transferring incrementally, directories for root items are created and
+     *               root items are transferred after all root items are prepared.
+     * @param run    Generation of run submitting task
+     */
+    private Future<TransferStatus> prepare(final Path file, final Local local, final TransferStatus parent, final TransferAction action,
+                                           final boolean root, final int run) throws BackgroundException {
         log.debug("Find transfer status of {} for transfer {}", file, this);
         if(this.isCanceled()) {
             throw new TransferStatusCanceledException();
@@ -243,7 +284,42 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
         if(prompt.isSelected(new TransferItem(file, local))) {
             return this.submit(new RetryTransferCallable(transfer.getSource()) {
                 @Override
+                public int getDepth() {
+                    return depth(file);
+                }
+
+                @Override
                 public TransferStatus call() throws BackgroundException {
+                    if(isStale(run)) {
+                        return null;
+                    }
+                    final TransferStatus status = this.prepare();
+                    if(null == status) {
+                        return null;
+                    }
+                    if(isStale(run)) {
+                        return null;
+                    }
+                    if(incremental && !root) {
+                        // Start transfer without awaiting the status of other files
+                        transfer(new TransferItem(file, local), action);
+                        if(file.isDirectory()) {
+                            // Prepare and transfer children
+                            list(file, local, status, action, run);
+                        }
+                    }
+                    return status;
+                }
+
+                @Override
+                public Priority getPriority() {
+                    return Priority.prepare;
+                }
+
+                /**
+                 * @return Transfer status determined by filter or null when skipped
+                 */
+                private TransferStatus prepare() throws BackgroundException {
                     parent.validate();
                     progress.message(MessageFormat.format(LocaleFactory.localizedString("Prepare {0} ({1})", "Status"),
                             file.getName(), action.getTitle()));
@@ -264,6 +340,10 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                             // Transfer
                             // Determine transfer status
                             final TransferStatus status = filter.prepare(file, local, parent, progress);
+                            if(isStale(run)) {
+                                // Do not add to transfer status of subsequent run
+                                return null;
+                            }
                             table.put(new TransferItem(file, local), status);
                             final TransferItem item = new TransferItem(
                                     status.getRename().remote != null ? status.getRename().remote : file,
@@ -271,12 +351,13 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                             );
                             // Apply filter
                             filter.apply(item.remote, item.local, status, progress);
-                            // Add transfer length to total bytes
-                            transfer.addSize(status.getLength() + status.getOffset());
-                            // Add skipped bytes
-                            transfer.addTransferred(status.getOffset());
-                            // Recursive
-                            if(file.isDirectory()) {
+                            if(incremental) {
+                                if(!root) {
+                                    // Bulk features for file and create directory prior listing and transferring children
+                                    transfer.pre(source, destination, new TransferItem(file, local), status, parent, filter, progress, connect);
+                                }
+                            }
+                            else if(file.isDirectory()) {
                                 // Call recursively for all children
                                 final List<TransferItem> children = transfer.list(source, file, local, new WorkerListProgressListener(AbstractTransferWorker.this, progress));
                                 // Put into cache for later reference when transferring
@@ -284,9 +365,14 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                                 // Call recursively
                                 for(TransferItem f : children) {
                                     // Change download path relative to parent local folder
-                                    prepare(f.remote, f.local, status, action);
+                                    AbstractTransferWorker.this.prepare(f.remote, f.local, status, action, false, run);
                                 }
                             }
+                            // Add transfer length to total bytes. Only after creating directory and listing children to
+                            // not count twice when retrying after failure
+                            transfer.addSize(status.getLength() + status.getOffset());
+                            // Add skipped bytes
+                            transfer.addTransferred(status.getOffset());
                             log.info("Determined transfer status {} of {} for transfer {}", status, file, this);
                             return status;
                         }
@@ -294,7 +380,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                     catch(BackgroundException e) {
                         if(this.retry(e, progress, new TransferBackgroundActionState(parent))) {
                             // Retry immediately
-                            return call();
+                            return this.prepare();
                         }
                         // Prompt to continue or abort for application errors with status of file instead of parent
                         else if(error.prompt(new TransferItem(file, local), failed(file, local, e), e, table.size())) {
@@ -326,6 +412,133 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             log.info("Skip unchecked file {} for transfer {}", file, this);
         }
         return null;
+    }
+
+    /**
+     * List children of directory and submit to prepare and transfer each child when transferring incrementally
+     *
+     * @param directory Directory to list
+     * @param local     Local directory
+     * @param status    Transfer status of directory
+     * @param action    Transfer action for existing files
+     * @param run       Generation of run submitting task
+     */
+    private Future<TransferStatus> list(final Path directory, final Local local, final TransferStatus status, final TransferAction action,
+                                        final int run) throws BackgroundException {
+        if(this.isCanceled()) {
+            throw new TransferStatusCanceledException();
+        }
+        return this.submit(new RetryTransferCallable(transfer.getSource()) {
+            @Override
+            public int getDepth() {
+                return depth(directory);
+            }
+
+            @Override
+            public TransferStatus call() throws BackgroundException {
+                if(isStale(run)) {
+                    return null;
+                }
+                status.validate();
+                final List<TransferItem> children = this.list();
+                if(null == children) {
+                    return null;
+                }
+                for(TransferItem f : children) {
+                    if(isStale(run)) {
+                        return null;
+                    }
+                    // Change download path relative to parent local folder
+                    prepare(f.remote, f.local, status, action, false, run);
+                }
+                return status;
+            }
+
+            @Override
+            public Priority getPriority() {
+                return Priority.list;
+            }
+
+            /**
+             * @return Children or null when failure is ignored
+             */
+            private List<TransferItem> list() throws BackgroundException {
+                final Session<?> source = borrow(Connection.source);
+                try {
+                    return transfer.list(source, directory, local, new WorkerListProgressListener(AbstractTransferWorker.this, progress));
+                }
+                catch(BackgroundException e) {
+                    if(this.retry(e, progress, new TransferBackgroundActionState(status))) {
+                        // Retry immediately
+                        return this.list();
+                    }
+                    // Prompt to continue or abort for application errors with status of directory
+                    else if(error.prompt(new TransferItem(directory, local), failed(directory, local, e), e, table.size())) {
+                        // Continue
+                        log.warn("Ignore failure listing {}. {}", directory, e.getMessage());
+                        return null;
+                    }
+                    else {
+                        throw new TransferCanceledException(e);
+                    }
+                }
+                finally {
+                    release(source, Connection.source, null);
+                }
+            }
+
+            @Override
+            public String toString() {
+                final StringBuilder sb = new StringBuilder("ListTransferCallable{");
+                sb.append("directory=").append(directory);
+                sb.append(", local=").append(local);
+                sb.append('}');
+                return sb.toString();
+            }
+        });
+    }
+
+    /**
+     * @param run Generation of run that submitted task
+     * @return True if task was submitted by a previous run and must not add work to the current run
+     */
+    private boolean isStale(final int run) {
+        if(run != generation.get()) {
+            log.warn("Discard task submitted by previous run {}", run);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * @param source Connection to source server of transfer
+     * @return True to transfer files while still listing directories
+     */
+    protected boolean isIncremental(final Session<?> source) throws BackgroundException {
+        switch(transfer.getType()) {
+            case download:
+            case upload:
+                break;
+            default:
+                // Requires comparing both sides or bulk features of destination
+                return false;
+        }
+        // Separate setting for downloads and uploads
+        if(!HostPreferencesFactory.get(transfer.getSource()).getBoolean(String.format("queue.%s.incremental", transfer.getType().name()))) {
+            return false;
+        }
+        final Bulk<?> bulk = source.getFeature(Bulk.class);
+        if(null == bulk) {
+            return true;
+        }
+        return bulk.isIncremental(transfer.getType(), transfer.getRoots());
+    }
+
+    /**
+     * @return Number of path segments
+     */
+    private static int depth(final Path file) {
+        return StringUtils.countMatches(file.getAbsolute(), Path.DELIMITER);
     }
 
     /**
@@ -377,6 +590,11 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             for(final TransferStatus segment : segments) {
                 this.submit(new RetryTransferCallable(transfer.getSource()) {
                     @Override
+                    public int getDepth() {
+                        return depth(item.remote);
+                    }
+
+                    @Override
                     public TransferStatus call() throws BackgroundException {
                         status.validate();
                         if(segment.isComplete()) {
@@ -401,8 +619,8 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                                 release(destination, Connection.destination, null);
                             }
                         }
-                        // Recursive
-                        if(item.remote.isDirectory()) {
+                        // Recursive. Children are submitted after listing when transferring incrementally
+                        if(item.remote.isDirectory() && !incremental) {
                             if(!cache.isCached(item)) {
                                 log.warn("Missing entry for {} in cache", item);
                             }
@@ -521,6 +739,11 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                 });
             }
             return this.submit(new TransferCallable() {
+                @Override
+                public int getDepth() {
+                    return depth(item.remote);
+                }
+
                 @Override
                 public TransferStatus call() throws BackgroundException {
                     status.validate();
