@@ -170,12 +170,10 @@ public class SFTPSession extends Session<SSHClient> {
             }
             else {
                 // Look for proxy command configuration (OpenSSH ProxyCommand)
-                final String command = JumpHostConfiguratorFactory.get(host.getProtocol()).getProxyCommand(host.getHostname());
+                final String command = JumpHostConfiguratorFactory.get(host.getProtocol()).getProxyCommand(host);
                 if(null != command) {
                     log.info("Connect using proxy command {}", command);
-                    proxycommand = new OpenSSHProxyCommandConnector().connect(command,
-                            new OpenSSHHostnameConfigurator().getHostname(host.getHostname()), host.getPort(),
-                            host.getCredentials().getUsername());
+                    proxycommand = new OpenSSHProxyCommandConnector().connect(command);
                     // Tunnel the transport through the standard streams of the helper process
                     connection.connectVia(proxycommand.getInputStream(), proxycommand.getOutputStream());
                 }

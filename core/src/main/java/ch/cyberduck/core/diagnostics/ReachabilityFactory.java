@@ -67,7 +67,7 @@ public class ReachabilityFactory extends Factory<Reachability> {
                         new ChainedReachability(new HostnameReachability(), monitor, new ResolverReachability(proxy), new TcpReachability(proxy)).test(jumphost);
                         return;
                     }
-                    if(null != configurator.getProxyCommand(bookmark.getHostname())) {
+                    if(null != configurator.getProxyCommand(bookmark)) {
                         // Target is reached through an external proxy command and may not be resolvable or
                         // reachable directly. Nothing to test.
                         log.warn("Skip reachability check for {} connecting through proxy command", bookmark);

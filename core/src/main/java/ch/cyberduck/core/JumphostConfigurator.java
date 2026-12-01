@@ -18,6 +18,7 @@ package ch.cyberduck.core;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 
 /**
@@ -28,12 +29,12 @@ public interface JumphostConfigurator {
     Host getJumphost(String alias);
 
     /**
-     * @param alias Hostname of bookmark used as alias in configuration
+     * @param bookmark Bookmark with hostname used as alias in configuration
      * @return Command to execute to connect to the server through a proxy such as an OpenSSH {@code ProxyCommand}
-     * directive. The returned value may still contain unresolved tokens such as {@code %h}, {@code %p} and {@code %r}.
-     * Null if no proxy command is configured.
+     * directive with tokens resolved for the bookmark. Null if no proxy command is configured.
+     * @throws BackgroundException if the proxy command cannot be used to connect to the bookmark
      */
-    default String getProxyCommand(String alias) {
+    default String getProxyCommand(Host bookmark) throws BackgroundException {
         return null;
     }
 

@@ -16,6 +16,7 @@ package ch.cyberduck.core.sftp.openssh;
  */
 
 import ch.cyberduck.core.Local;
+import ch.cyberduck.core.sftp.openssh.config.errors.InvalidTokenException;
 import ch.cyberduck.core.sftp.openssh.config.transport.OpenSshConfig;
 
 import org.junit.Rule;
@@ -28,6 +29,7 @@ import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 
 public class OpenSshConfigTest {
 
@@ -181,16 +183,19 @@ public class OpenSshConfigTest {
     }
 
     @Test
-    public void testProxyCommand() {
+    public void testProxyCommand() throws Exception {
         final OpenSshConfig config = new OpenSshConfig(new Local("src/test/resources", "openssh/config"));
-        assertEquals("ssh -W %h:%p bastion.example.org", config.lookup("proxycommand-host").getProxyCommand());
+        // Tokens are substituted with the HostName, the configured user and the default port
+        assertEquals("ssh -W internal-hostname:22 bastion.example.org", config.lookup("proxycommand-host").getProxyCommand());
+        // Port and user given override the configuration
+        assertEquals("ssh -W internal-hostname:2222 bastion.example.org", config.lookup("proxycommand-host", "alice", 2222).getProxyCommand());
         // ProxyCommand none disables any inherited proxy command
         assertNull(config.lookup("proxycommand-none").getProxyCommand());
         assertNull(config.lookup("server2").getProxyCommand());
     }
 
     @Test
-    public void testWildcard() {
+    public void testWildcard() throws Exception {
         final OpenSshConfig config = new OpenSshConfig(new Local("src/test/resources", "openssh/config-wildcard"));
         assertEquals("one", config.lookup("one").getUser());
         // First appearance takes precedence over the later Host two block
@@ -203,7 +208,7 @@ public class OpenSshConfigTest {
         final OpenSshConfig.Host other = config.lookup("y");
         assertEquals("/other.sock", other.getIdentityAgent());
         assertEquals("bastion", other.getProxyJump());
-        assertEquals("ssh -W %h:%p bastion.example.org", other.getProxyCommand());
+        assertEquals("ssh -W y:22 bastion.example.org", other.getProxyCommand());
     }
 
     @Test
@@ -243,7 +248,7 @@ public class OpenSshConfigTest {
     }
 
     @Test
-    public void testTrailingComment() {
+    public void testTrailingComment() throws Exception {
         final OpenSshConfig config = new OpenSshConfig(new Local("src/test/resources", "openssh/config"));
         final OpenSshConfig.Host host = config.lookup("comment");
         assertEquals("alice", host.getUser());
@@ -253,7 +258,7 @@ public class OpenSshConfigTest {
         // Escaped space before # within argument
         assertEquals("/tmp/a #b.pem", host.getIdentityFile());
         // The command is passed to the user's shell unmodified
-        assertEquals("nc %h %p # passed to the shell", host.getProxyCommand());
+        assertEquals("nc a # b 22 # passed to the shell", host.getProxyCommand());
         // Option with only a comment is ignored, # within an argument is kept
         assertEquals("bob#alice", config.lookup("comment-only").getUser());
     }
@@ -294,5 +299,180 @@ public class OpenSshConfigTest {
             w.write("Host win\n  IdentityFile C:\\Users\\me\\.ssh\\id_rsa\n");
         }
         assertEquals("C:\\Users\\me\\.ssh\\id_rsa", new OpenSshConfig(new Local(config.getAbsolutePath())).lookup("win").getIdentityFile());
+    }
+
+    @Test
+    public void testHostNameToken() throws Exception {
+        final File config = tmp.newFile("config-hostname-token");
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host 192.168.1.1 192.168.1.2\n" +
+                    "    User root\n" +
+                    "    HostName %h\n" +
+                    "Host *.*\n" +
+                    "    HostName %h\n" +
+                    "Host *\n" +
+                    "    HostName %h.example.com\n");
+        }
+        final OpenSshConfig sshConfig = new OpenSshConfig(new Local(config.getAbsolutePath()));
+        assertEquals("192.168.1.2", sshConfig.lookup("192.168.1.2").getHostName());
+        assertEquals("root", sshConfig.lookup("192.168.1.2").getUser());
+        assertEquals("foo.bar.com", sshConfig.lookup("foo.bar.com").getHostName());
+        assertEquals("foo.example.com", sshConfig.lookup("foo").getHostName());
+    }
+
+    @Test
+    public void testHostNameTokenMatchHost() throws Exception {
+        final File config = tmp.newFile("config-hostname-token-match");
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host *\n" +
+                    "    HostName %h.example.com\n" +
+                    "Match host *.example.com\n" +
+                    "    User matched\n");
+        }
+        final OpenSshConfig sshConfig = new OpenSshConfig(new Local(config.getAbsolutePath()));
+        final OpenSshConfig.Host host = sshConfig.lookup("foo");
+        assertEquals("foo.example.com", host.getHostName());
+        assertEquals("matched", host.getUser());
+    }
+
+    @Test
+    public void testProxyCommandTokens() throws Exception {
+        final File config = tmp.newFile("config-proxycommand-tokens");
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host alias\n" +
+                    "    HostName %h.example.com\n" +
+                    "    User configured\n" +
+                    "    Port 2200\n" +
+                    "    ProxyCommand cloudflared access ssh --hostname %h --alias %n --port %p --user %r\n" +
+                    "Host percent\n" +
+                    "    ProxyCommand echo 100%% >&2; echo %%h %%p %%r %%%h %k; nc %h %p\n");
+        }
+        final OpenSshConfig sshConfig = new OpenSshConfig(new Local(config.getAbsolutePath()));
+        assertEquals("cloudflared access ssh --hostname alias.example.com --alias alias --port 2200 --user configured",
+                sshConfig.lookup("alias").getProxyCommand());
+        assertEquals("cloudflared access ssh --hostname alias.example.com --alias alias --port 22 --user fred",
+                sshConfig.lookup("alias", "fred", 22).getProxyCommand());
+        // Escaped percent sign is not misread as a token, unknown tokens are left as is
+        assertEquals("echo 100% >&2; echo %h %p %r %percent %k; nc percent 22",
+                sshConfig.lookup("percent", "fred", 22).getProxyCommand());
+    }
+
+    private OpenSshConfig proxyCommandConfig() throws Exception {
+        final File config = tmp.newFile();
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host user-*\n" +
+                    "    User configured user$\n" +
+                    "    ProxyCommand cloudflared access ssh --hostname %h --user %r\n" +
+                    "Host alias-*\n" +
+                    "    HostName internal.example.org\n" +
+                    "    ProxyCommand nc %h %p # %n\n" +
+                    "Host noop-*\n" +
+                    "    ProxyCommand nc internal.example.org %p\n" +
+                    "Host *\n" +
+                    "    ProxyCommand nc %h %p\n");
+        }
+        return new OpenSshConfig(new Local(config.getAbsolutePath()));
+    }
+
+    @Test
+    public void testProxyCommandRefusesHostnameWithShellSyntax() throws Exception {
+        final OpenSshConfig config = proxyCommandConfig();
+        assertEquals("nc internal.example.org 22", config.lookup("internal.example.org").getProxyCommand());
+        assertEquals("nc 10.0.0.1 22", config.lookup("10.0.0.1").getProxyCommand());
+        assertEquals("nc fe80::1 22", config.lookup("fe80::1").getProxyCommand());
+        assertEquals("nc host_name.example.org. 22", config.lookup("host_name.example.org.").getProxyCommand());
+        assertEquals("nc bücher.example 22", config.lookup("bücher.example").getProxyCommand());
+        for(String hostname : new String[]{
+                "internal.example; touch /tmp/cyberduck_poc; #",
+                "internal.example & echo poc > %TEMP%\\cyberduck_poc & rem",
+                "-oProxyCommand=id",
+                "example.org`id`",
+                "$(id).example.org",
+                "x$IFS-oProxyCommand=id",
+                "example.org id",
+                "example.org\nid",
+                "example.org|id",
+                "%PATH%",
+                "example.org^",
+                "example.org*",
+                "~example.org",
+                "[::1]"
+        }) {
+            final InvalidTokenException e = assertThrows(hostname, InvalidTokenException.class, () -> config.lookup(hostname).getProxyCommand());
+            assertEquals(hostname, e.getValue());
+        }
+    }
+
+    @Test
+    public void testProxyCommandRefusesOriginalHostnameWithShellSyntax() throws Exception {
+        final OpenSshConfig config = proxyCommandConfig();
+        assertEquals("nc internal.example.org 22 # alias-a", config.lookup("alias-a").getProxyCommand());
+        // %h is the HostName from the configuration and trusted but %n is the name given
+        assertThrows(InvalidTokenException.class, () -> config.lookup("alias-a;id").getProxyCommand());
+    }
+
+    @Test
+    public void testProxyCommandRefusesUsernameWithShellSyntax() throws Exception {
+        final OpenSshConfig config = proxyCommandConfig();
+        assertEquals("cloudflared access ssh --hostname user-a --user fred", config.lookup("user-a", "fred", 22).getProxyCommand());
+        assertEquals("cloudflared access ssh --hostname user-a --user ec2-user", config.lookup("user-a", "ec2-user", 22).getProxyCommand());
+        assertEquals("cloudflared access ssh --hostname user-a --user user@example.org", config.lookup("user-a", "user@example.org", 22).getProxyCommand());
+        assertEquals("cloudflared access ssh --hostname user-a --user DOMAIN\\user", config.lookup("user-a", "DOMAIN\\user", 22).getProxyCommand());
+        assertEquals("cloudflared access ssh --hostname user-a --user jürgen", config.lookup("user-a", "jürgen", 22).getProxyCommand());
+        for(String username : new String[]{
+                "-oProxyCommand=id",
+                "fred;id",
+                "fred`id`",
+                "$(id)",
+                "fred|id",
+                "first last",
+                "fred -oProxyCommand=id",
+                "x$IFS-oProxyCommand=id",
+                "fred*",
+                "fred?",
+                "~fred",
+                "fred!",
+                "%PATH%",
+                "fred^",
+                "fred\\",
+                "fred\nid",
+                "fred'",
+                "fred\""
+        }) {
+            final InvalidTokenException e = assertThrows(username, InvalidTokenException.class, () -> config.lookup("user-a", username, 22).getProxyCommand());
+            assertEquals(username, e.getValue());
+        }
+    }
+
+    @Test
+    public void testProxyCommandChecksHostNameIncludingNameGiven() throws Exception {
+        final File file = tmp.newFile();
+        try(final FileWriter w = new FileWriter(file)) {
+            w.write("Host *\n" +
+                    "    HostName %h.example.org\n" +
+                    "    ProxyCommand nc %h %p\n");
+        }
+        final OpenSshConfig config = new OpenSshConfig(new Local(file.getAbsolutePath()));
+        assertEquals("nc a.example.org 22", config.lookup("a").getProxyCommand());
+        assertThrows(InvalidTokenException.class, () -> config.lookup("a;id;").getProxyCommand());
+    }
+
+    @Test
+    public void testProxyCommandTrustsConfiguredUser() throws Exception {
+        final OpenSshConfig config = proxyCommandConfig();
+        // User from the configuration is not checked, same as in OpenSSH
+        assertEquals("cloudflared access ssh --hostname user-a --user configured user$", config.lookup("user-a").getProxyCommand());
+    }
+
+    @Test
+    public void testProxyCommandChecksSubstitutedValuesOnly() throws Exception {
+        final OpenSshConfig config = proxyCommandConfig();
+        // Username is not checked when the command has no %r
+        for(String username : new String[]{"first last", "svc$", "user+tag", "o'neil"}) {
+            assertEquals("nc internal.example.org 22", config.lookup("internal.example.org", username, 22).getProxyCommand());
+        }
+        // Hostname is not checked when the command has no %h or %n
+        assertEquals("nc internal.example.org 22", config.lookup("noop-a b").getProxyCommand());
+        assertEquals("nc internal.example.org 22", config.lookup("noop-a;id", "o'neil", 22).getProxyCommand());
     }
 }
