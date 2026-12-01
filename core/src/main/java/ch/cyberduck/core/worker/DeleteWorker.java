@@ -18,6 +18,7 @@ package ch.cyberduck.core.worker;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.ListProgressListener;
@@ -31,6 +32,7 @@ import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
+import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Trash;
 import ch.cyberduck.core.features.Versioning;
@@ -225,7 +227,20 @@ public class DeleteWorker extends Worker<List<Path>> {
         }
         else if(file.isDirectory()) {
             if(!delete.features(file).contains(Delete.Flags.recursive) || file.getType().contains(Path.Type.decrypted)) {
-                for(Path child : list.list(file, listener).filter(filter)) {
+                final AttributedList<Path> children;
+                try {
+                    children = list.list(file, listener);
+                }
+                catch(NotfoundException e) {
+                    if(file.getType().contains(Path.Type.decrypted)) {
+                        // Missing data directory in vault left behind by interrupted directory creation
+                        log.warn("Ignore failure {} listing directory {} in vault", e, file);
+                        recursive.put(file, new TransferStatus().setLockId(this.getLockId(file)));
+                        return recursive;
+                    }
+                    throw e;
+                }
+                for(Path child : children.filter(filter)) {
                     if(this.isCanceled()) {
                         throw new ConnectionCanceledException();
                     }
