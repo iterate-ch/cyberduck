@@ -58,4 +58,27 @@ public class DescriptiveUrlBagTest {
         assertEquals(otherSigned2, other.find(file, fileSigned2));
         assertEquals(DescriptiveUrl.EMPTY, other.find(file, new DescriptiveUrl("https://unknown")));
     }
+
+    @Test
+    public void testFindCorrespondingSameTypeReordered() {
+        final DescriptiveUrlBag reference = new DescriptiveUrlBag();
+        final DescriptiveUrl referenceOrigin = new DescriptiveUrl("https://a.example.net/f", DescriptiveUrl.Type.cdn, "Origin URL");
+        final DescriptiveUrl referenceStreaming = new DescriptiveUrl("rtmp://a.example.net/f", DescriptiveUrl.Type.cdn, "Streaming URL");
+        reference.add(referenceOrigin);
+        reference.add(referenceStreaming);
+        final DescriptiveUrlBag other = new DescriptiveUrlBag();
+        final DescriptiveUrl otherStreaming = new DescriptiveUrl("rtmp://b.example.net/f", DescriptiveUrl.Type.cdn, "Streaming URL");
+        final DescriptiveUrl otherOrigin = new DescriptiveUrl("https://b.example.net/f", DescriptiveUrl.Type.cdn, "Origin URL");
+        other.add(otherStreaming);
+        other.add(otherOrigin);
+        assertEquals(otherOrigin, other.find(reference, referenceOrigin));
+        assertEquals(otherStreaming, other.find(reference, referenceStreaming));
+        // Only streaming available
+        final DescriptiveUrlBag streaming = new DescriptiveUrlBag();
+        final DescriptiveUrl streamingOnly = new DescriptiveUrl("rtmp://c.example.net/f", DescriptiveUrl.Type.cdn, "Streaming URL");
+        streaming.add(streamingOnly);
+        assertEquals(streamingOnly, streaming.find(reference, referenceStreaming));
+        // Falls back to position among same type when description differs
+        assertEquals(streamingOnly, streaming.find(reference, referenceOrigin));
+    }
 }

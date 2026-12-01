@@ -20,6 +20,7 @@ package ch.cyberduck.core;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 
 public class DescriptiveUrlBag extends LinkedHashSet<DescriptiveUrl> {
     private static final long serialVersionUID = 6056908616987839368L;
@@ -68,15 +69,21 @@ public class DescriptiveUrlBag extends LinkedHashSet<DescriptiveUrl> {
     }
 
     /**
-     * Find URL corresponding to a URL selected from the URLs of another file. Matches by type and by position among
-     * URLs of the same type as the list of URLs may differ between files (e.g. file and directory).
+     * Find URL corresponding to a URL selected from the URLs of another file as the list of URLs may differ between
+     * files (e.g. file and directory). Matches by type and description first and falls back to the position among
+     * URLs of the same type.
      *
      * @param reference URLs of other file
      * @param url       URL selected from reference
-     * @return Empty if no URL of same type at same position
+     * @return Empty if no URL of same type with same description or at same position
      * @see DescriptiveUrl#EMPTY
      */
     public DescriptiveUrl find(final Collection<DescriptiveUrl> reference, final DescriptiveUrl url) {
+        for(DescriptiveUrl u : this) {
+            if(u.getType().equals(url.getType()) && Objects.equals(u.getHelp(), url.getHelp())) {
+                return u;
+            }
+        }
         int ordinal = 0;
         boolean found = false;
         for(DescriptiveUrl r : reference) {
