@@ -76,7 +76,7 @@ public class SFTPProtocol extends AbstractProtocol {
 
     @Override
     public boolean isKerberosConfigurable() {
-        return true;
+        return false;
     }
 
     @Override
