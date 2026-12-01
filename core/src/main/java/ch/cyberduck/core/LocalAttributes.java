@@ -207,7 +207,18 @@ public class LocalAttributes implements Attributes {
                     return Action.none;
                 }
             }
-            return Action.none;
+            // Derive from access checks for filesystem without POSIX permissions
+            Action action = Action.none;
+            if(this.isReadable()) {
+                action = action.or(Action.read);
+            }
+            if(this.isWritable()) {
+                action = action.or(Action.write);
+            }
+            if(this.isExecutable()) {
+                action = action.or(Action.execute);
+            }
+            return action;
         }
 
         @Override
