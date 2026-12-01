@@ -1233,10 +1233,7 @@ namespace Ch.Cyberduck.Ui.Winforms
                             Log.error("Could not copy URL to clipboard", exception);
                         }
                     };
-                    foreach (DescriptiveUrl url in pair.Value)
-                    {
-                        mainItem.MenuItems.Add(url.getPreview()).Enabled = false;
-                    }
+                    AddUrlPreviewMenuItems(mainItem, pair.Value);
                 }
                 else
                 {
@@ -1273,16 +1270,27 @@ namespace Ch.Cyberduck.Ui.Winforms
                             BrowserLauncherFactory.get().open(pair1.Value[i].getUrl());
                         }
                     };
-                    foreach (DescriptiveUrl url in pair.Value)
-                    {
-                        mainItem.MenuItems.Add(url.getPreview()).Enabled = false;
-                    }
+                    AddUrlPreviewMenuItems(mainItem, pair.Value);
                 }
                 else
                 {
                     item.Enabled = false;
                 }
                 c++;
+            }
+        }
+
+        private static void AddUrlPreviewMenuItems(MenuItem mainItem, IList<DescriptiveUrl> urls)
+        {
+            // Limit number of disabled preview items for large selections
+            int limit = PreferencesFactory.get().getInteger("browser.menu.url.preview.limit");
+            for (int i = 0; i < urls.Count && i < limit; i++)
+            {
+                mainItem.MenuItems.Add(urls[i].getPreview()).Enabled = false;
+            }
+            if (urls.Count > limit)
+            {
+                mainItem.MenuItems.Add("\u2026").Enabled = false;
             }
         }
 
