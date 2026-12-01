@@ -99,10 +99,10 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
             else {
                 // Dummy menu item to preview URL only
                 final int limit = PreferencesFactory.get().getInteger("browser.menu.url.preview.limit");
-                // Only resolve URLs for files previewed plus one to determine if list is truncated
-                final List<DescriptiveUrl> urls = this.getURLs(index, selected, limit + 1);
-                final List<String> target = urls.stream().limit(limit).map(DescriptiveUrl::getPreview).distinct().collect(Collectors.toList());
-                if(urls.size() > limit) {
+                // Only resolve URLs for previewed files
+                final List<String> target = this.getURLs(index, selected.subList(0, Math.min(limit, selected.size()))).stream()
+                        .map(DescriptiveUrl::getPreview).distinct().collect(Collectors.toList());
+                if(selected.size() > limit) {
                     target.add("\u2026");
                 }
                 item.setAttributedTitle(NSAttributedString.attributedStringWithAttributes(
@@ -113,13 +113,6 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
     }
 
     private List<DescriptiveUrl> getURLs(final NSInteger index, final List<Path> selected) {
-        return this.getURLs(index, selected, Integer.MAX_VALUE);
-    }
-
-    /**
-     * @param limit Maximum number of URLs to return
-     */
-    private List<DescriptiveUrl> getURLs(final NSInteger index, final List<Path> selected, final int limit) {
         final List<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
         if(selected.isEmpty()) {
             return list;
@@ -132,7 +125,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
         }
         final DescriptiveUrl url = reference.get(index.intValue() / 2);
         list.add(url);
-        while(iter.hasNext() && list.size() < limit) {
+        while(iter.hasNext()) {
             // Available URLs may differ for other selected files
             final DescriptiveUrl match = new DescriptiveUrlBag(this.getURLs(iter.next())).find(reference, url);
             if(!DescriptiveUrl.EMPTY.equals(match)) {
