@@ -3136,6 +3136,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @return The object that can send and receive the specified types or nil if the receiver knows of no object that
      * can send and receive data of that type.
      */
+    @Delegate
     public ID validRequestorForSendType_returnType(String sendType, String returnType) {
         log.debug("validRequestorForSendType_returnType:{},{}", sendType, returnType);
         if(StringUtils.isNotEmpty(sendType)) {
@@ -3144,7 +3145,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         }
         if(StringUtils.isNotEmpty(returnType)) {
             // Can receive filenames
-            if(NSPasteboard.NSPasteboardTypeFileURL.equals(sendType)) {
+            if(NSPasteboard.NSPasteboardTypeFileURL.equals(returnType)) {
                 return this.id();
             }
         }
@@ -3159,6 +3160,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @param pboard Pasteboard
      * @return YES if your implementation was able to read the pasteboard data successfully; otherwise, NO.
      */
+    @Delegate
     public boolean readSelectionFromPasteboard(NSPasteboard pboard) {
         return this.upload(pboard);
     }
@@ -3172,6 +3174,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @param types  Types in pasteboard
      * @return YES if your implementation was able to write one or more types to the pasteboard; otherwise, NO.
      */
+    @Delegate
     public boolean writeSelectionToPasteboard_types(NSPasteboard pboard, NSArray types) {
         return false;
     }

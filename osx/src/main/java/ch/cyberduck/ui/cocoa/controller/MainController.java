@@ -922,6 +922,9 @@ public class MainController extends BundleController implements NSApplication.De
                 sessions.clear();
                 // Set delegate for NSService
                 NSApplication.sharedApplication().setServicesProvider(MainController.this.id());
+                // Accept files returned from services to upload to the working directory of the browser
+                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.array(),
+                        NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL));
             }
         });
         this.background(new AbstractBackgroundAction<Void>() {
