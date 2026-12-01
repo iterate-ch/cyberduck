@@ -76,20 +76,25 @@ public final class QuartzQuickLook implements QuickLook {
     @Override
     public void open() {
         final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
+        log.debug("Set data source {} for panel {}", model, panel);
+        // Set data source prior ordering front as the panel reloads data from its current data source when opened
+        panel.setDataSource(model.id());
         log.debug("Order front panel {}", panel);
         panel.makeKeyAndOrderFront(null);
-        panel.setDataSource(model.id());
         log.debug("Reload data for panel {}", panel);
         panel.reloadData();
     }
 
     @Override
     public void close() {
-        final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
-        if(null != panel.currentController()) {
-            log.debug("Order out panel {}", panel);
-            panel.setDataSource(null);
-            panel.orderOut(null);
+        if(QLPreviewPanel.sharedPreviewPanelExists()) {
+            final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
+            // Only reset panel when our data source is set and not when controlled by another instance
+            if(model.id().equals(panel.dataSource())) {
+                log.debug("Order out panel {}", panel);
+                panel.orderOut(null);
+                panel.setDataSource(null);
+            }
         }
         log.debug("Clear previews");
         previews.clear();
