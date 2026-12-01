@@ -206,7 +206,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             }
         }
         // Passing to super to look for URLs to mount
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
             view.setDropItem(null, NSOutlineView.NSOutlineViewDropOnItemIndex);
         }
         return super.validateDrop(view, null, row, draggingInfo);

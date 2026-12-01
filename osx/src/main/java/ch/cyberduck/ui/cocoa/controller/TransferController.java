@@ -406,9 +406,9 @@ public class TransferController extends WindowController implements TransferList
         // in fact we are not interested in file promises, but because the browser only writes file promises
         // to the dragging pasteboard, we listen for those events and then use the private pasteboard instead.
         this.transferTable.registerForDraggedTypes(NSArray.arrayWithObjects(
-            NSPasteboard.StringPboardType,
+            NSPasteboard.NSPasteboardTypeString,
             // Accept file promises made myself
-            NSPasteboard.FilesPromisePboardType));
+            NSPasteboard.kPasteboardTypeFilePromiseContent));
         // No grid lines until list is loaded
         this.transferTable.setGridStyleMask(NSTableView.NSTableViewGridNone);
         // Set sselection properties

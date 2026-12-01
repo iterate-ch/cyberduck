@@ -131,13 +131,7 @@ public class BrowserToolbarValidator implements ToolbarValidator {
             if(this.isBrowser() && controller.isMounted()) {
                 if(controller.getPasteboard().isEmpty()) {
                     NSPasteboard pboard = NSPasteboard.generalPasteboard();
-                    if(pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-                        Object o = pboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-                        if(o != null) {
-                            return true;
-                        }
-                    }
-                    return false;
+                    return pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null;
                 }
                 return true;
             }
