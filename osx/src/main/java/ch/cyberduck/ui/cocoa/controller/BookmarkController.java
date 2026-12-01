@@ -910,7 +910,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
             this.privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-            this.privateKeyPopup.lastItem().setRepresentedObject(key.getAbsolute());
+            this.privateKeyPopup.lastItem().setRepresentedObject(String.format("%s#", key.getAbsolute()));
         }
         // Choose another folder
         this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
@@ -918,20 +918,54 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.addObserver(bookmark -> {
             privateKeyPopup.setEnabled(options.publickey);
             if(bookmark.getCredentials().isPublicKeyAuthentication()) {
-                privateKeyPopup.selectItemAtIndex(privateKeyPopup.indexOfItemWithRepresentedObject(bookmark.getCredentials().getIdentity().getAbsolute()));
+                selectPrivateKey(privateKeyPopup, bookmark.getCredentials().getIdentity());
             }
             else {
                 privateKeyPopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
             }
-            if(bookmark.getCredentials().isPublicKeyAuthentication()) {
-                final Local key = bookmark.getCredentials().getIdentity();
-                if(-1 == privateKeyPopup.indexOfItemWithRepresentedObject(key.getAbsolute()).intValue()) {
-                    final NSInteger index = new NSInteger(0);
-                    privateKeyPopup.insertItemWithTitle_atIndex(key.getAbbreviatedPath(), index);
-                    privateKeyPopup.itemAtIndex(index).setRepresentedObject(key.getAbsolute());
-                }
-            }
         });
+    }
+
+    /**
+     * Select menu item for private key. Represented object is path#bookmark to retain security scoped bookmark.
+     * Inserts a new item if no item references the file and updates an existing item with the current bookmark.
+     *
+     * @param popup Private key popup
+     * @param key   Private key file
+     */
+    static void selectPrivateKey(final NSPopUpButton popup, final Local key) {
+        final String represented = String.format("%s#%s", key.getAbsolute(), StringUtils.defaultString(key.getBookmark()));
+        NSInteger index = new NSInteger(-1);
+        for(int i = 0; i < popup.numberOfItems().intValue(); i++) {
+            final NSMenuItem item = popup.itemAtIndex(new NSInteger(i));
+            if(StringUtils.equals(key.getAbsolute(), StringUtils.substringBeforeLast(item.representedObject(), "#"))) {
+                index = new NSInteger(i);
+                break;
+            }
+        }
+        if(-1 == index.intValue()) {
+            index = new NSInteger(0);
+            popup.insertItemWithTitle_atIndex(key.getAbbreviatedPath(), index);
+            popup.itemAtIndex(index).setRepresentedObject(represented);
+        }
+        else if(StringUtils.isNotBlank(key.getBookmark())) {
+            // Update existing item with current bookmark
+            popup.itemAtIndex(index).setRepresentedObject(represented);
+        }
+        popup.selectItemAtIndex(index);
+    }
+
+    /**
+     * @param represented Represented object path#bookmark of private key menu item
+     * @return Private key file with security scoped bookmark if any
+     */
+    static Local toPrivateKey(final String represented) {
+        final Local key = LocalFactory.get(StringUtils.substringBeforeLast(represented, "#"));
+        final String data = StringUtils.substringAfterLast(represented, "#");
+        if(StringUtils.isNotBlank(data)) {
+            key.setBookmark(data);
+        }
+        return key;
     }
 
     @Action
@@ -947,8 +981,12 @@ public abstract class BookmarkController extends SheetController implements NSTa
             privateKeyOpenPanel.beginSheetForDirectory(LocalFactory.get("~/.ssh").getAbsolute(), null, window, this.id(),
                     Foundation.selector("privateKeyPanelDidEnd:returnCode:contextInfo:"), null);
         }
+        else if(StringUtils.isBlank(selected)) {
+            bookmark.getCredentials().setIdentity(null);
+        }
         else {
-            bookmark.getCredentials().setIdentity(StringUtils.isBlank(selected) ? null : LocalFactory.get(selected));
+            // Retain security scoped bookmark from represented object
+            bookmark.getCredentials().setIdentity(toPrivateKey(selected));
         }
         this.update();
     }
