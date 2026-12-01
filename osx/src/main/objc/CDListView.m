@@ -154,23 +154,28 @@ static NSTableColumn *localSelectionColumn;
 	return localSelectionColumn;
 }
 
-- (NSImage *)dragImageForRows:(NSArray *)dragRows
-						event:(NSEvent *)dragEvent
-			  dragImageOffset:(NSPointPointer)dragImageOffset
+/**
+ * Show the icon of the promised file type at the mouse location for each dragged row instead of the rendered row
+ */
+- (void)draggingSession:(NSDraggingSession *)session willBeginAtPoint:(NSPoint)screenPoint
 {
-	NSImage *img = [NSImage imageNamed: @"transparent.tiff"];
-	[img setCacheMode:NSImageCacheNever];
-	return img;
-}
-
-- (NSImage *)dragImageForRowsWithIndexes:(NSIndexSet *)dragRows
-							tableColumns:(NSArray *)tableColumns
-								   event:(NSEvent*)dragEvent
-								  offset:(NSPointPointer)dragImageOffset
-{
-	NSImage *img = [NSImage imageNamed: @"transparent.tiff"];
-	[img setCacheMode:NSImageCacheNever];
-	return img;
+	[super draggingSession:session willBeginAtPoint:screenPoint];
+	const NSPoint location = [self convertPoint:[[self window] convertPointFromScreen:screenPoint] fromView:nil];
+	[session enumerateDraggingItemsWithOptions:0
+									   forView:self
+									   classes:@[[NSPasteboardItem class]]
+								 searchOptions:@{}
+									usingBlock:^(NSDraggingItem *draggingItem, NSInteger idx, BOOL *stop) {
+		// Type written by NSFilePromiseProvider
+		NSString *identifier = [(NSPasteboardItem *)[draggingItem item] stringForType:@"com.apple.pasteboard.promised-file-content-type"];
+		if(nil == identifier) {
+			return;
+		}
+		// Accepts uniform type identifier. Not using iconForContentType: to avoid linking UniformTypeIdentifiers
+		NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFileType:identifier];
+		const NSRect row = [draggingItem draggingFrame];
+		[draggingItem setDraggingFrame:NSMakeRect(location.x - 16, NSMidY(row) - 16, 32, 32) contents:icon];
+	}];
 }
 
 @end
