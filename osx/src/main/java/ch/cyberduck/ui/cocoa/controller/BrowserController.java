@@ -906,11 +906,16 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      */
     @Action
     public NSUInteger draggingUpdated(final NSDraggingInfo sender) {
+        if(HostPasteboard.getPasteboard().isEmpty()) {
+            // No bookmarks dragged from bookmark table
+            return NSDraggingInfo.NSDragOperationNone;
+        }
         final NSPasteboard pasteboard = sender.draggingPasteboard();
         if(pasteboard.types().indexOfObject(NSString.stringWithString(NSPasteboard.FilesPromisePboardType)) != null) {
-            final NSView hit = sender.draggingDestinationWindow().contentView().hitTest(sender.draggingLocation());
+            // Hit test in frame view including toolbar where tab switch view is placed and not in content view
+            final NSView hit = sender.draggingDestinationWindow().contentView().superview().hitTest(sender.draggingLocation());
             if(hit != null) {
-                if(hit.equals(bookmarkSwitchView)) {
+                if(hit.isDescendantOf(bookmarkSwitchView)) {
                     return NSDraggingInfo.NSDragOperationCopy;
                 }
             }
