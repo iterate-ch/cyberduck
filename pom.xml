@@ -45,7 +45,6 @@
         <module>backblaze</module>
         <module>dropbox</module>
         <module>nio</module>
-        <module>hubic</module>
         <module>onedrive</module>
         <module>dracoon</module>
         <module>storegate</module>
