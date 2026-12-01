@@ -37,7 +37,7 @@ static NSTableColumn *localSelectionColumn;
 	if(! [[NSUserDefaults standardUserDefaults] boolForKey:@"browser.view.autoexpand"]) {
 		return;
 	}
-	if(NSLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
+	if(NSEventTypeLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
 		if([[NSUserDefaults standardUserDefaults] boolForKey:@"browser.view.autoexpand.delay.enable"]) {
 			if(nil == autoexpand_timer) {
 				autoexpand_timer = [[NSTimer scheduledTimerWithTimeInterval:[[NSUserDefaults standardUserDefaults] floatForKey:@"browser.view.autoexpand.delay"]
@@ -58,7 +58,7 @@ static NSTableColumn *localSelectionColumn;
 
 - (void)_scheduleAutoExpandTimerForItemDelayed:(NSTimer *)sender
 {
-	if(NSLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
+	if(NSEventTypeLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
         NSInteger previousRow = [self rowAtPoint:[[sender userInfo] pointValue]];
 		if(previousRow == [self rowAtPoint:[self convertPoint:[[NSApp currentEvent] locationInWindow] fromView:nil]]) {
 			// Still dragging onto the same row; finally expand the item
@@ -145,7 +145,7 @@ static NSTableColumn *localSelectionColumn;
 		if([[path string] isEqualToString:[url lastPathComponent]]) {
 			frame           = [self rectOfRow:row];
 			frame.origin    = [self convertPoint:frame.origin toView:nil];
-			frame.origin    = [[self window] convertBaseToScreen:frame.origin];
+			frame.origin    = [[self window] convertPointToScreen:frame.origin];
 			frame.origin.y -= frame.size.height;
 			break;
 		}
