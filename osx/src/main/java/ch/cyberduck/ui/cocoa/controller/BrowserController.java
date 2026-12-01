@@ -1964,6 +1964,10 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                 // Accept file promises made myself
                 NSPasteboard.FilesPromisePboardType
         ));
+        // Move or copy within the bookmark table. Updated for collection when drag begins
+        bookmarkTable.setDraggingSourceOperationMask_forLocal(BookmarkTableDataSource.DRAG_OPERATION_MASK_LOCAL, true);
+        // Copy bookmark file to a thirdparty application or drag to trash to delete. Updated for collection when drag begins
+        bookmarkTable.setDraggingSourceOperationMask_forLocal(BookmarkTableDataSource.DRAG_OPERATION_MASK_EXTERNAL, false);
 
         bookmarkTable.setTarget(bookmarkTableDelegate.id());
         bookmarkTable.setDoubleAction(Foundation.selector("tableRowDoubleClicked:"));
