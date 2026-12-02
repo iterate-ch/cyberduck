@@ -23,6 +23,7 @@ import ch.cyberduck.core.ListService;
 import ch.cyberduck.core.PasswordCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
+import ch.cyberduck.core.SimplePathPredicate;
 import ch.cyberduck.core.VersioningConfiguration;
 import ch.cyberduck.core.date.DateFormatter;
 import ch.cyberduck.core.date.InvalidDateException;
@@ -79,6 +80,11 @@ public class DefaultVersioningFeature implements Versioning {
             return VersioningConfiguration.empty();
         }
         if(file.isDirectory()) {
+            final Path directory = provider.provide(file);
+            if(new SimplePathPredicate(directory).test(file) || directory.isChild(file)) {
+                // No versioning for directory containing previous versions
+                return VersioningConfiguration.empty();
+            }
             return new VersioningConfiguration(true);
         }
         if(include.matcher(file.getName()).matches()) {
