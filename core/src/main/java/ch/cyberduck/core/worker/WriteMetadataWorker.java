@@ -102,6 +102,8 @@ public class WriteMetadataWorker extends Worker<Boolean> {
             // Metadata not retrieved such as for children in listing. Read current metadata to keep entries requested with null value
             log.debug("Read metadata for {} to keep existing values", file);
             current = feature.getMetadata(file);
+            // Existing entries are kept when skipping metadata exceeding size limits of protocol
+            file.attributes().setMetadata(current);
         }
         else {
             current = file.attributes().getMetadata();
