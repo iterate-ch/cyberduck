@@ -110,10 +110,22 @@ public class NextcloudSessionTest extends AbstractNextcloudTest {
         assertEquals(new Path("/remote.php/dav/files/admin", EnumSet.of(Path.Type.directory)), home.find(NextcloudHomeFeature.Context.files));
         assertEquals(new Path("/remote.php/dav/versions/admin", EnumSet.of(Path.Type.directory)), home.find(NextcloudHomeFeature.Context.versions));
         final Path test = new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
-        final byte[] content = RandomUtils.nextBytes(128);
-        final TransferStatus status = new TransferStatus().setLength(content.length);
-        new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), new NextcloudWriteFeature(session).write(test, status, ConnectionCallback.noop));
-        assertEquals(1, new NextcloudVersioningFeature(session).list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener()).size());
+        final NextcloudVersioningFeature versioning = new NextcloudVersioningFeature(session);
+        {
+            final byte[] content = RandomUtils.nextBytes(128);
+            final TransferStatus status = new TransferStatus().setLength(content.length);
+            new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), new NextcloudWriteFeature(session).write(test, status, ConnectionCallback.noop));
+        }
+        // Current version is not listed
+        assertEquals(0, versioning.list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener()).size());
+        // Versions are named by modification date with a resolution of seconds. Writes within the same second would overwrite a version
+        Thread.sleep(1100L);
+        {
+            final byte[] content = RandomUtils.nextBytes(64);
+            final TransferStatus status = new TransferStatus().setLength(content.length).setExists(true);
+            new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), new NextcloudWriteFeature(session).write(test, status, ConnectionCallback.noop));
+        }
+        assertEquals(1, versioning.list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener()).size());
         new DAVDeleteFeature(session).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
         session.close();
     }
