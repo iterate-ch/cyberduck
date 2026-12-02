@@ -106,6 +106,39 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
         return URI.create(String.format("http://%s.%s", container.getName(), bookmark.getProtocol().getDefaultHostname()));
     }
 
+    /**
+     * @param hostname Domain name of S3 origin configured in distribution
+     * @return True if the hostname matches the default origin or references the bucket using any global,
+     * regional or dual-stack S3 endpoint such as {@code <bucketname>.s3.<region>.amazonaws.com}
+     */
+    protected boolean isS3Origin(final String hostname, final Path container, final Distribution.Method method) throws BackgroundException {
+        if(StringUtils.equalsIgnoreCase(hostname, this.getOrigin(container, method).getHost())) {
+            return true;
+        }
+        return isS3Endpoint(hostname, container.getName());
+    }
+
+    /**
+     * @param hostname Origin domain name
+     * @param bucket   Bucket name
+     * @return True if hostname is the bucket name followed by an AWS S3 endpoint such as {@code <bucket>.s3.amazonaws.com},
+     * {@code <bucket>.s3.<region>.amazonaws.com}, {@code <bucket>.s3-<region>.amazonaws.com} or
+     * {@code <bucket>.s3.dualstack.<region>.amazonaws.com}
+     * @see S3Session#isAwsHostname(String)
+     */
+    static boolean isS3Endpoint(final String hostname, final String bucket) {
+        if(StringUtils.isBlank(hostname)) {
+            return false;
+        }
+        final String prefix = String.format("%s.", bucket);
+        if(!StringUtils.startsWithIgnoreCase(hostname, prefix)) {
+            return false;
+        }
+        final String endpoint = StringUtils.substring(hostname, prefix.length());
+        // Endpoint must start with the service label, e.g. s3.eu-south-1.amazonaws.com
+        return StringUtils.startsWithIgnoreCase(endpoint, "s3") && S3Session.isAwsHostname(endpoint);
+    }
+
     @Override
     public List<Distribution.Method> getMethods(final Path container) {
         return Arrays.asList(Distribution.DOWNLOAD, Distribution.STREAMING);
@@ -122,8 +155,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                         new ListStreamingDistributionsRequest()).getStreamingDistributionList().getItems()) {
                     final S3Origin config = d.getS3Origin();
                     if(config != null) {
-                        final URI origin = this.getOrigin(container, method);
-                        if(config.getDomainName().equals(origin.getHost())) {
+                        if(this.isS3Origin(config.getDomainName(), container, method)) {
                             // We currently only support one distribution per bucket
                             return this.readStreamingDistribution(client, d, container, method);
                         }
@@ -137,7 +169,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                     for(Origin o : d.getOrigins().getItems()) {
                         final S3OriginConfig config = o.getS3OriginConfig();
                         if(config != null) {
-                            if(o.getDomainName().equals(this.getOrigin(container, method).getHost())) {
+                            if(this.isS3Origin(o.getDomainName(), container, method)) {
                                 // We currently only support one distribution per bucket
                                 return this.readDownloadDistribution(client, d, container, method);
                             }
