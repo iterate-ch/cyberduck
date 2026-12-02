@@ -41,6 +41,7 @@ import javax.xml.namespace.QName;
 import java.io.IOException;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -118,8 +119,9 @@ public class NextcloudVersioningFeature implements Versioning {
             }
             body.setProp(prop);
             final Path parent = this.versions(file);
+            final long modified = this.modified(file);
             for(DavResource resource : session.getClient().propfind(URIEncoder.encode(parent.getAbsolute()), 1, body)) {
-                if(!this.filter(file, resource)) {
+                if(!this.filter(file, resource, modified)) {
                     continue;
                 }
                 final PathAttributes attributes = new NextcloudAttributesFinderFeature(session).toAttributes(resource);
@@ -146,13 +148,44 @@ public class NextcloudVersioningFeature implements Versioning {
         }
     }
 
-    protected boolean filter(final Path file, final DavResource resource) {
+    /**
+     * Server-side modification date of the file. Differs from the modification date in the file attributes when a
+     * custom timestamp has been set with {@link DAVTimestampFeature}.
+     *
+     * @param file File
+     * @return Modification date in milliseconds or -1 if unknown
+     */
+    protected long modified(final Path file) throws IOException, BackgroundException {
+        for(DavResource resource : new NextcloudAttributesFinderFeature(session).list(file)) {
+            if(null != resource.getModified()) {
+                return resource.getModified().getTime();
+            }
+        }
+        return -1L;
+    }
+
+    /**
+     * @param file     File with attributes including file ID
+     * @param resource Entry in versions collection
+     * @param modified Server-side modification date of the file in milliseconds or -1 if unknown
+     * @return False for entries not to be listed as a version
+     */
+    protected boolean filter(final Path file, final DavResource resource, final long modified) {
         if(resource.getStatusCode() == HttpStatus.SC_NOT_FOUND) {
             return false;
         }
-        if(StringUtils.equals(file.attributes().getFileId(), PathNormalizer.name(resource.getHref().getPath()))) {
-            // No version
+        final String name = PathNormalizer.name(resource.getHref().getPath());
+        if(StringUtils.equals(file.attributes().getFileId(), name)) {
+            // Versions collection itself
             return false;
+        }
+        if(modified > 0) {
+            // Versions are named by server-side modification date in seconds. The current version is listed with
+            // the modification date of the file but cannot be downloaded from the versions collection
+            if(StringUtils.equals(String.valueOf(TimeUnit.MILLISECONDS.toSeconds(modified)), name)) {
+                // Current version
+                return false;
+            }
         }
         return true;
     }

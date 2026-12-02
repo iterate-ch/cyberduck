@@ -56,12 +56,22 @@ public class OwncloudVersioningFeature extends NextcloudVersioningFeature {
         }
     }
 
+    /**
+     * The current version is not listed in the versions collection
+     *
+     * @return -1 to skip lookup of server-side modification date
+     */
     @Override
-    protected boolean filter(final Path file, final DavResource resource) {
+    protected long modified(final Path file) {
+        return -1L;
+    }
+
+    @Override
+    protected boolean filter(final Path file, final DavResource resource, final long modified) {
         if(StringUtils.equals("v", PathNormalizer.name(resource.getHref().getPath()))) {
             return false;
         }
-        return super.filter(file, resource);
+        return super.filter(file, resource, modified);
     }
 
     @Override

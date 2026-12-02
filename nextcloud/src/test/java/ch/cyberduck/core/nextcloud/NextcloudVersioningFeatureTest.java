@@ -55,7 +55,8 @@ public class NextcloudVersioningFeatureTest extends AbstractNextcloudTest {
             new StreamCopier(status, status).transfer(new ByteArrayInputStream(initialContent), writer.write(test, status.setLength(initialContent.length), ConnectionCallback.noop));
         }
         final NextcloudVersioningFeature feature = new NextcloudVersioningFeature(session);
-        assertEquals(1, feature.list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener()).size());
+        // Current version is not listed
+        assertEquals(0, feature.list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener()).size());
         final PathAttributes initialAttributes = new NextcloudAttributesFinderFeature(session).find(test);
         final byte[] contentUpdate = RandomUtils.nextBytes(16258);
         // Versions are named by modification date with a resolution of seconds. Writes within the same second would overwrite a version
@@ -63,15 +64,19 @@ public class NextcloudVersioningFeatureTest extends AbstractNextcloudTest {
         {
             new StreamCopier(status, status).transfer(new ByteArrayInputStream(contentUpdate), writer.write(test, status.setLength(contentUpdate.length).setExists(true), ConnectionCallback.noop));
             final AttributedList<Path> versions = feature.list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener());
-            assertEquals(2, versions.size());
+            assertEquals(1, versions.size());
         }
         Thread.sleep(1100L);
         {
             final byte[] contentLatest = RandomUtils.nextBytes(13247);
             new StreamCopier(status, status).transfer(new ByteArrayInputStream(contentLatest), writer.write(test, status.setLength(contentLatest.length).setExists(true), ConnectionCallback.noop));
         }
-        final AttributedList<Path> versions = feature.list(test.withAttributes(new NextcloudAttributesFinderFeature(session).find(test)), new DisabledListProgressListener());
-        assertEquals(3, versions.size());
+        final PathAttributes latestAttributes = new NextcloudAttributesFinderFeature(session).find(test);
+        final AttributedList<Path> versions = feature.list(test.withAttributes(latestAttributes), new DisabledListProgressListener());
+        assertEquals(2, versions.size());
+        // Current version is not listed
+        assertTrue(versions.toList().stream().noneMatch(v -> v.attributes().getSize() == latestAttributes.getSize()));
+        assertTrue(versions.toList().stream().noneMatch(v -> v.attributes().getVersionId().equals(String.valueOf(latestAttributes.getModificationDate() / 1000))));
         // Nextcloud records the initial content as a version when creating the file. Modification dates of versions have
         // a resolution of seconds, so the order is not guaranteed. Lookup by size
         final Path initialVersion = versions.toList().stream().filter(v -> v.attributes().getSize() == initialContent.length).findFirst().orElseThrow(AssertionError::new);
@@ -96,6 +101,39 @@ public class NextcloudVersioningFeatureTest extends AbstractNextcloudTest {
         }
         feature.revert(initialVersion);
         assertEquals(initialVersion.attributes().getModificationDate(), new NextcloudAttributesFinderFeature(session).find(test).getModificationDate());
+        new DAVDeleteFeature(session).delete(Arrays.asList(test, directory), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testListCustomTimestamp() throws Exception {
+        this.assumeOnly(NextcloudTestServer.NEXTCLOUD, "Versions of ownCloud are listed with OwncloudVersioningFeature");
+        final Path directory = new DAVDirectoryFeature(session).mkdir(new NextcloudWriteFeature(session), new Path(new DefaultHomeFinderService(session).find(),
+                new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final Path test = new Path(directory, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final TransferStatus status = new TransferStatus();
+        final NextcloudWriteFeature writer = new NextcloudWriteFeature(session);
+        final byte[] initialContent = RandomUtils.nextBytes(1024);
+        new StreamCopier(status, status).transfer(new ByteArrayInputStream(initialContent), writer.write(test, status.setLength(initialContent.length), ConnectionCallback.noop));
+        // Versions are named by modification date with a resolution of seconds
+        Thread.sleep(1100L);
+        final byte[] contentLatest = RandomUtils.nextBytes(2048);
+        new StreamCopier(status, status).transfer(new ByteArrayInputStream(contentLatest), writer.write(test, status.setLength(contentLatest.length).setExists(true), ConnectionCallback.noop));
+        // Custom timestamp is saved in property and does not change server-side modification date used to name versions
+        final long timestamp = 1704067200000L;
+        new NextcloudTimestampFeature(session).setTimestamp(test, new TransferStatus().setModified(timestamp));
+        final PathAttributes latestAttributes = new NextcloudAttributesFinderFeature(session).find(test);
+        assertEquals(timestamp, latestAttributes.getModificationDate());
+        final NextcloudVersioningFeature feature = new NextcloudVersioningFeature(session);
+        final AttributedList<Path> versions = feature.list(test.withAttributes(latestAttributes), new DisabledListProgressListener());
+        // Current version is not listed
+        assertEquals(1, versions.size());
+        final Path initialVersion = versions.get(0);
+        assertEquals(initialContent.length, initialVersion.attributes().getSize());
+        {
+            final InputStream reader = new NextcloudReadFeature(session).read(initialVersion, new TransferStatus(), LoginCallback.noop);
+            assertArrayEquals(initialContent, IOUtils.readFully(reader, initialContent.length));
+            reader.close();
+        }
         new DAVDeleteFeature(session).delete(Arrays.asList(test, directory), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
