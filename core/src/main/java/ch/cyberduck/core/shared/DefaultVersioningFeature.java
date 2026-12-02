@@ -97,10 +97,6 @@ public class DefaultVersioningFeature implements Versioning {
     public boolean save(final Path file) throws BackgroundException {
         final Path version = new Path(provider.provide(file), formatter.toVersion(file.getName()), file.getType());
         final Move feature = session.getFeature(Move.class);
-        if(!feature.isSupported(file, Optional.of(version))) {
-            log.warn("Skip saving version for {}", file);
-            return false;
-        }
         if(file.isDirectory()) {
             if(!feature.isRecursive(file, version)) {
                 log.warn("Skip saving version for directory {}", file);
@@ -110,7 +106,12 @@ public class DefaultVersioningFeature implements Versioning {
         final Path directory = version.getParent();
         if(!session.getFeature(Find.class).find(directory)) {
             log.debug("Create directory {} for versions", directory);
+            // Create before preflight as resolving the target in an encrypted vault requires the parent directory to exist
             session.getFeature(Directory.class).mkdir(session.getFeature(Write.class), directory, new TransferStatus());
+        }
+        if(!feature.isSupported(file, Optional.of(version))) {
+            log.warn("Skip saving version for {}", file);
+            return false;
         }
         log.debug("Rename existing file {} to {}", file, version);
         feature.move(file, version,
