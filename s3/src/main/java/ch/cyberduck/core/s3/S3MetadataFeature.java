@@ -19,6 +19,7 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -84,8 +85,10 @@ public class S3MetadataFeature implements Metadata {
         }
         log.debug("Write metadata {} for file {}", status, file);
         try {
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
             final S3Object target = new S3Object(containerService.getKey(file));
-            target.replaceAllMetadata(new HashMap<>(filter(session.getHost(), file, status.getMetadata())));
+            target.replaceAllMetadata(new HashMap<>(status.getMetadata()));
             if(Acl.EMPTY == status.getAcl()) {
                 status.setAcl(acl.getPermission(file));
             }
@@ -103,7 +106,9 @@ public class S3MetadataFeature implements Metadata {
             target.setServerSideEncryptionKmsKeyId(status.getEncryption().key);
             final Path bucket = containerService.getContainer(file);
             final Map<String, Object> result = session.getClient().updateObjectMetadata(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), target);
-            final PathAttributes attributes = new S3AttributesAdapter(session.getHost()).toAttributes(target);
+            // Request object has no attributes of file such as size and checksum. Update only metadata and version
+            final PathAttributes attributes = new DefaultPathAttributes(file.attributes());
+            attributes.setMetadata(S3AttributesAdapter.metadata(target));
             // HTTP header names are case-insensitive
             final Map<String, Object> complete = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             complete.putAll((Map<String, Object>) result.get(Constants.KEY_FOR_COMPLETE_METADATA));

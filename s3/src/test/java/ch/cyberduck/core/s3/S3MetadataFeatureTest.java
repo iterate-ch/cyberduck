@@ -175,7 +175,15 @@ public class S3MetadataFeatureTest extends AbstractS3Test {
         metadata.put("k", StringUtils.repeat('a', 4096));
         metadata.put("small", "v");
         // Entry exceeding limit of user-defined metadata is skipped
-        feature.setMetadata(test, metadata);
+        final TransferStatus status = new TransferStatus().setMetadata(metadata);
+        feature.setMetadata(test, status);
+        // Metadata written reported in status
+        assertFalse(status.getMetadata().containsKey("k"));
+        assertEquals("v", status.getMetadata().get("small"));
+        // Response keeps attributes of file not included in request
+        assertEquals(test.attributes().getSize(), status.getResponse().getSize());
+        assertEquals(test.attributes().getETag(), status.getResponse().getETag());
+        assertFalse(status.getResponse().getMetadata().containsKey("k"));
         final Map<String, String> result = feature.getMetadata(test);
         assertFalse(result.containsKey("k"));
         assertEquals("v", result.get("small"));
