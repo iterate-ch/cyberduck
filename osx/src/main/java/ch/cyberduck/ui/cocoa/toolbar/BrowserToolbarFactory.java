@@ -33,7 +33,6 @@ import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.DefaultCharsetProvider;
-import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.ApplicationFinder;
@@ -45,6 +44,7 @@ import ch.cyberduck.ui.cocoa.controller.BrowserController;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
+import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSRect;
@@ -465,21 +465,19 @@ public class BrowserToolbarFactory extends AbstractToolbarFactory implements Too
     }
 
     @Override
-    public NSToolbarItem create(final String identifier) {
-        if(!toolbarItems.containsKey(identifier)) {
-            switch(BrowserToolbarItem.valueOf(identifier)) {
-                case search:
-                    if(!Factory.Platform.osversion.matches("(10)\\..*")) {
-                        toolbarItems.put(identifier, NSSearchToolbarItem.itemWithIdentifier(identifier));
-                        break;
-                    }
-                    // Break through
-                default:
-                    toolbarItems.put(identifier, CDToolbarItem.itemWithIdentifier(identifier));
-            }
-        }
-        final NSToolbarItem item = toolbarItems.get(identifier);
+    public NSToolbarItem create(final String identifier, final boolean inserted) {
+        final NSToolbarItem item;
         try {
+            if(inserted) {
+                if(!toolbarItems.containsKey(identifier)) {
+                    toolbarItems.put(identifier, this.alloc(identifier));
+                }
+                item = toolbarItems.get(identifier);
+            }
+            else {
+                // Return new item for customization palette. Must not share item or views with the window toolbar
+                item = this.alloc(identifier);
+            }
             final BrowserToolbarItem type = BrowserToolbarItem.valueOf(identifier);
             switch(type) {
                 case browserview: {
@@ -516,19 +514,22 @@ public class BrowserToolbarFactory extends AbstractToolbarFactory implements Too
                     item.setToolTip(tools.tooltip());
                     item.setTarget(controller.id());
                     item.setAction(tools.action());
-                    final NSMenu menu = controller.getSelectedBrowserView().menu();
-                    // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(tools.label(), null, StringUtils.EMPTY);
-                    toolbarMenu.setSubmenu(menu);
                     final NSSegmentedControl button = NSSegmentedControl.segmentedControl();
                     button.setSegmentCount(1);
                     button.setImage_forSegment(tools.image(), 0);
                     button.sizeToFit();
-                    button.setMenu_forSegment(menu, 0);
                     button.setTarget(controller.id());
                     button.setAction(tools.action());
+                    if(inserted) {
+                        // Context menu of browser cannot be shared with item in customization palette
+                        final NSMenu menu = controller.getSelectedBrowserView().menu();
+                        button.setMenu_forSegment(menu, 0);
+                        // Add a menu representation for text mode of toolbar
+                        final NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(tools.label(), null, StringUtils.EMPTY);
+                        toolbarMenu.setSubmenu(menu);
+                        item.setMenuFormRepresentation(toolbarMenu);
+                    }
                     item.setView(button);
-                    item.setMenuFormRepresentation(toolbarMenu);
                     return item;
                 }
                 case quickconnect: {
@@ -629,13 +630,29 @@ public class BrowserToolbarFactory extends AbstractToolbarFactory implements Too
                 case search: {
                     item.setLabel(search.label());
                     item.setPaletteLabel(search.label());
-                    item.setView(controller.getSearchField());
+                    if(inserted) {
+                        Rococoa.cast(item, NSSearchToolbarItem.class).setSearchField(controller.getSearchField());
+                    }
+                    // Else keep default search field for customization palette
                     return item;
                 }
                 case tabswitch: {
                     item.setLabel(tabswitch.label());
                     item.setPaletteLabel(tabswitch.label());
-                    item.setView(controller.getBookmarkSwitchView());
+                    if(inserted) {
+                        item.setView(controller.getBookmarkSwitchView());
+                    }
+                    else {
+                        // Copy of segmented control for customization palette
+                        final NSSegmentedControl view = controller.getBookmarkSwitchView();
+                        final NSSegmentedControl button = NSSegmentedControl.segmentedControl();
+                        button.setSegmentCount(view.segmentCount());
+                        for(int i = 0; i < view.segmentCount(); i++) {
+                            button.setImage_forSegment(view.imageForSegment(i), i);
+                        }
+                        button.sizeToFit();
+                        item.setView(button);
+                    }
                     if(item.respondsToSelector(Foundation.selector("setNavigational:"))) {
                         item.setNavigational(true);
                     }
@@ -658,6 +675,15 @@ public class BrowserToolbarFactory extends AbstractToolbarFactory implements Too
         catch(IllegalArgumentException e) {
             // Returning null will inform the toolbar this kind of item is not supported.
             return null;
+        }
+    }
+
+    private NSToolbarItem alloc(final String identifier) {
+        switch(BrowserToolbarItem.valueOf(identifier)) {
+            case search:
+                return NSSearchToolbarItem.itemWithIdentifier(identifier);
+            default:
+                return CDToolbarItem.itemWithIdentifier(identifier);
         }
     }
 

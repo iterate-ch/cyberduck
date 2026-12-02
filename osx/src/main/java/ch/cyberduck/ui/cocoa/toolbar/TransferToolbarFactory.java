@@ -21,6 +21,7 @@ import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.binding.application.NSPopUpButton;
+import ch.cyberduck.binding.application.NSSearchField;
 import ch.cyberduck.binding.application.NSSearchToolbarItem;
 import ch.cyberduck.binding.application.NSToolbarItem;
 import ch.cyberduck.binding.foundation.NSArray;
@@ -35,6 +36,7 @@ import ch.cyberduck.ui.cocoa.controller.TransferController;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
+import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSSize;
 
@@ -216,24 +218,29 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
     }
 
     @Override
-    public NSToolbarItem create(final String identifier) {
-        if(!toolbarItems.containsKey(identifier)) {
-            switch(TransferToolbarFactory.TransferToolbarItem.valueOf(identifier)) {
-                default:
-                    toolbarItems.put(identifier, CDToolbarItem.itemWithIdentifier(identifier));
-                    break;
-                case search:
-                    toolbarItems.put(identifier, NSSearchToolbarItem.itemWithIdentifier(identifier));
-            }
-        }
-        final NSToolbarItem item = toolbarItems.get(identifier);
+    public NSToolbarItem create(final String identifier, final boolean inserted) {
+        final NSToolbarItem item;
         try {
+            if(inserted) {
+                if(!toolbarItems.containsKey(identifier)) {
+                    toolbarItems.put(identifier, this.alloc(identifier));
+                }
+                item = toolbarItems.get(identifier);
+            }
+            else {
+                // Return new item for customization palette. Must not share item or views with the window toolbar
+                item = this.alloc(identifier);
+            }
             final TransferToolbarItem type = TransferToolbarItem.valueOf(identifier);
             switch(type) {
                 case search: {
                     item.setLabel(search.label());
                     item.setPaletteLabel(search.label());
-                    item.setView(controller.getFilterField());
+                    if(inserted) {
+                        Rococoa.cast(item, NSSearchToolbarItem.class).setSearchField(
+                            Rococoa.cast(controller.getFilterField(), NSSearchField.class));
+                    }
+                    // Else keep default search field for customization palette
                     return item;
                 }
                 case bandwidth: {
@@ -327,6 +334,15 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
         catch(IllegalArgumentException e) {
             // Returning null will inform the toolbar this kind of item is not supported.
             return null;
+        }
+    }
+
+    private NSToolbarItem alloc(final String identifier) {
+        switch(TransferToolbarItem.valueOf(identifier)) {
+            case search:
+                return NSSearchToolbarItem.itemWithIdentifier(identifier);
+            default:
+                return CDToolbarItem.itemWithIdentifier(identifier);
         }
     }
 

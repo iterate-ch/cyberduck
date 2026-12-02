@@ -631,7 +631,7 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String identifier, final boolean flag) {
-        return toolbarFactory.create(identifier);
+        return toolbarFactory.create(identifier, flag);
     }
 
     @Action

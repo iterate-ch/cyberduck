@@ -3663,7 +3663,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     @Override
     public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String itemIdentifier, boolean inserted) {
         log.debug("toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar:{}", itemIdentifier);
-        return browserToolbarFactory.create(itemIdentifier);
+        return browserToolbarFactory.create(itemIdentifier, inserted);
     }
 
     /**
