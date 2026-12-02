@@ -16,13 +16,17 @@ package ch.cyberduck.core.b2;
  */
 
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
+import ch.cyberduck.core.URIEncoder;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
@@ -44,6 +48,8 @@ public class B2MetadataFeature implements Metadata {
     public static final String X_BZ_INFO_SRC_LAST_MODIFIED_MILLIS = "src_last_modified_millis";
     public static final String X_BZ_INFO_SRC_CREATION_DATE_MILLIS = "src_creation_date_millis";
     public static final String X_BZ_INFO_LARGE_FILE_SHA1 = "large_file_sha1";
+
+    private static final String X_BZ_INFO_PREFIX = "X-Bz-Info-";
 
     /**
      * Maximum size of source file for b2_copy_file
@@ -110,7 +116,7 @@ public class B2MetadataFeature implements Metadata {
             }
             log.debug("Replace metadata of {} with {}", file, fileInfo);
             final B2FileResponse response = new B2CopyFileReplaceMetadataRequest(session.getHttpClient(), session.getAuthorization(),
-                    info.getFileId(), info.getBucketId(), info.getFileName(), contentType, fileInfo).getResponse();
+                    info.getFileId(), info.getBucketId(), info.getFileName(), contentType, filter(session.getHost(), file, fileInfo)).getResponse();
             fileid.cache(file, response.getFileId());
             status.setResponse(new B2AttributesFinderFeature(session, fileid).toAttributes(response));
         }
@@ -120,5 +126,25 @@ public class B2MetadataFeature implements Metadata {
         catch(IOException e) {
             throw new DefaultIOExceptionMappingService().map("Failure to write attributes of {0}", e, file);
         }
+    }
+
+    /**
+     * @param host     Bookmark with limits in preferences
+     * @param file     File
+     * @param fileinfo File info to write
+     * @return File info with entries exceeding limits removed. Timestamps and checksum are always kept
+     */
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> fileinfo) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
+        return new MetadataSizeFilter()
+                .withMaximumCount(preferences.getInteger("b2.metadata.limit.count"))
+                .withMaximumTotalSize(preferences.getInteger("b2.metadata.limit.total"))
+                // Prefix of header name counted for each entry
+                .withOverhead(X_BZ_INFO_PREFIX.length())
+                .withRequired(key -> StringUtils.equalsAny(key,
+                        X_BZ_INFO_SRC_LAST_MODIFIED_MILLIS, X_BZ_INFO_SRC_CREATION_DATE_MILLIS, X_BZ_INFO_LARGE_FILE_SHA1))
+                // Values are percent encoded in headers
+                .withEncoder(URIEncoder::encode)
+                .filter(file, fileinfo);
     }
 }
