@@ -34,7 +34,6 @@ import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.features.Move;
-import ch.cyberduck.core.features.Touch;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.shared.DefaultFindFeature;
 import ch.cyberduck.core.shared.DefaultHomeFinderService;
@@ -44,6 +43,7 @@ import ch.cyberduck.core.vault.DefaultVaultRegistry;
 import ch.cyberduck.core.vault.VaultCredentials;
 import ch.cyberduck.core.vault.VaultVersion;
 
+import org.apache.commons.lang3.RandomUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -104,8 +104,9 @@ public class DAVMoveFeatureTest extends AbstractDAVTest {
         final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
         final DefaultVaultRegistry registry = new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator);
         session.withRegistry(registry);
-        final Path file = session.getFeature(Touch.class).touch(session.getFeature(Write.class),
-                new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        final Path file = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final byte[] content = RandomUtils.nextBytes(40500);
+        VaultTestContent.write(session, cryptomator, file, content);
         assertTrue(session.getFeature(Find.class).find(file));
         final Path renamed = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
         final Move move = session.getFeature(Move.class);
@@ -122,6 +123,7 @@ public class DAVMoveFeatureTest extends AbstractDAVTest {
         final AbstractVault reopened = provider.load(session, renamed, new VaultVersion(vaultVersion), new VaultCredentials("test"));
         final Path moved = new Path(renamed, file.getName(), EnumSet.of(Path.Type.file));
         assertTrue(reopened.getFeature(session, Find.class, new DAVFindFeature(session)).find(moved));
+        VaultTestContent.verify(session, reopened, moved, content);
         reopened.getFeature(session, Delete.class, new DAVDeleteFeature(session)).delete(Arrays.asList(moved, renamed),
                 LoginCallback.noop, new Delete.DisabledCallback());
     }

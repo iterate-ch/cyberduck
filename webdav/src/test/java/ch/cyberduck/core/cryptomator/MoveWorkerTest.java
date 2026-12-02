@@ -25,22 +25,13 @@ import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathCache;
 import ch.cyberduck.core.ProgressListener;
-import ch.cyberduck.core.cryptomator.features.CryptoBulkFeature;
-import ch.cyberduck.core.cryptomator.features.CryptoReadFeature;
-import ch.cyberduck.core.cryptomator.features.CryptoWriteFeature;
 import ch.cyberduck.core.dav.AbstractDAVTest;
 import ch.cyberduck.core.dav.DAVFindFeature;
-import ch.cyberduck.core.dav.DAVReadFeature;
-import ch.cyberduck.core.dav.DAVWriteFeature;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.features.Write;
-import ch.cyberduck.core.io.StreamCopier;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.shared.DefaultHomeFinderService;
-import ch.cyberduck.core.shared.DisabledBulkFeature;
-import ch.cyberduck.core.transfer.Transfer;
-import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.DefaultVaultRegistry;
 import ch.cyberduck.core.vault.VaultCredentials;
@@ -48,14 +39,11 @@ import ch.cyberduck.core.vault.VaultVersion;
 import ch.cyberduck.core.worker.DeleteWorker;
 import ch.cyberduck.core.worker.MoveWorker;
 
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.util.Collections;
 import java.util.EnumSet;
 
@@ -84,10 +72,8 @@ public class MoveWorkerTest extends AbstractDAVTest {
         session.getFeature(Directory.class).mkdir(session.getFeature(Write.class), folder, new TransferStatus());
         final Path file = new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] content = RandomUtils.nextBytes(40500);
-        final TransferStatus status = new TransferStatus();
-        new CryptoBulkFeature<>(session, new DisabledBulkFeature(), source).pre(Transfer.Type.upload, Collections.singletonMap(new TransferItem(file), status), ConnectionCallback.noop);
-        new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content),
-                new CryptoWriteFeature<>(session, new DAVWriteFeature(session), source).write(file, status.setLength(content.length), ConnectionCallback.noop));
+        VaultTestContent.write(session, source, file, content);
+        VaultTestContent.verify(session, source, file, content);
         assertTrue(session.getFeature(Find.class).find(file));
         // Move source vault into target vault
         final Path moved = new Path(targetVault, sourceVault.getName(), EnumSet.of(Path.Type.directory));
@@ -108,10 +94,7 @@ public class MoveWorkerTest extends AbstractDAVTest {
         assertEquals(1, list.size());
         assertEquals(folder.getName(), list.get(0).getName());
         // Content decrypted from source and re-encrypted with keys of target vault
-        final ByteArrayOutputStream out = new ByteArrayOutputStream(content.length);
-        assertEquals(content.length, IOUtils.copy(new CryptoReadFeature(session, new DAVReadFeature(session), target).read(movedFile,
-                new TransferStatus().setLength(content.length), ConnectionCallback.noop), out));
-        assertArrayEquals(content, out.toByteArray());
+        VaultTestContent.verify(session, target, movedFile, content);
         new DeleteWorker(LoginCallback.noop, Collections.singletonList(targetVault), ProgressListener.noop).run(session);
         session.getRegistry().clear();
     }
