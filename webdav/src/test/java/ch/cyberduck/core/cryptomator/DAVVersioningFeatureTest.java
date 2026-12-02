@@ -23,8 +23,11 @@ import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.dav.AbstractDAVTest;
 import ch.cyberduck.core.dav.DAVAttributesFinderFeature;
+import ch.cyberduck.core.dav.DAVDeleteFeature;
+import ch.cyberduck.core.dav.DAVDirectoryFeature;
 import ch.cyberduck.core.dav.DAVFindFeature;
 import ch.cyberduck.core.dav.DAVListService;
+import ch.cyberduck.core.dav.DAVWriteFeature;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
@@ -103,5 +106,36 @@ public class DAVVersioningFeatureTest extends AbstractDAVTest {
         assertTrue(feature.list(file, new DisabledListProgressListener()).isEmpty());
         session.getFeature(Delete.class).delete(Arrays.asList(file, version.getParent(), folder, vault),
                 LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testSaveVault() throws Exception {
+        final Path home = new DefaultHomeFinderService(session).find();
+        final Path parent = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        new DAVDirectoryFeature(session).mkdir(new DAVWriteFeature(session), parent, new TransferStatus());
+        final Path vault = new Path(parent, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final DefaultVaultRegistry registry = new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator);
+        session.withRegistry(registry);
+        final Path file = session.getFeature(Touch.class).touch(session.getFeature(Write.class),
+                new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        // Save version of vault when deleting vault folder
+        final Versioning feature = session.getFeature(Versioning.class);
+        assertTrue(feature.getConfiguration(vault).isEnabled());
+        assertTrue(feature.save(vault));
+        assertFalse(registry.contains(vault));
+        assertFalse(new DAVFindFeature(session).find(vault));
+        final Path versions = new Path(parent, ".duckversions", EnumSet.of(Path.Type.directory));
+        final AttributedList<Path> list = new DAVListService(session).list(versions, new DisabledListProgressListener());
+        assertEquals(1, list.size());
+        final Path version = list.get(0);
+        // Vault moved with contents still encrypted
+        assertFalse(new DAVFindFeature(session).find(new Path(version, file.getName(), EnumSet.of(Path.Type.file))));
+        assertTrue(new DAVFindFeature(session).find(new Path(version, "d", EnumSet.of(Path.Type.directory))));
+        final AbstractVault reopened = provider.load(session, version, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        assertTrue(reopened.getFeature(session, Find.class, new DAVFindFeature(session)).find(new Path(version, file.getName(), EnumSet.of(Path.Type.file))));
+        new DAVDeleteFeature(session).delete(Arrays.asList(version, versions, parent), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
