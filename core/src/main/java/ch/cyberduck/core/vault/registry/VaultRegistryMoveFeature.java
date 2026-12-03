@@ -60,7 +60,13 @@ public class VaultRegistryMoveFeature implements Move {
             // Rename vault directory on server keeping contents encrypted
             final Path renamed = proxy.move(source, target, status, delete, callback);
             // Vault home is no longer valid
-            registry.close(source);
+            if(registry.close(source)) {
+                // Do not autoload vault from previous location
+                final EnumSet<Path.Type> type = source.getType();
+                type.remove(Path.Type.vault);
+                source.setType(type);
+                source.attributes().setVaultVersion(null);
+            }
             return renamed;
         }
         final Vault vault = registry.find(session, source);

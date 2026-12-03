@@ -18,20 +18,32 @@ package ch.cyberduck.core.cryptomator;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.DisabledListProgressListener;
+import ch.cyberduck.core.DisabledLoginCallback;
 import ch.cyberduck.core.DisabledPasswordCallback;
+import ch.cyberduck.core.DisabledPasswordStore;
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.HostKeyCallback;
 import ch.cyberduck.core.ListService;
 import ch.cyberduck.core.LoginCallback;
+import ch.cyberduck.core.LoginConnectionService;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathCache;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.dav.AbstractDAVTest;
 import ch.cyberduck.core.dav.DAVFindFeature;
+import ch.cyberduck.core.dav.DAVProtocol;
+import ch.cyberduck.core.dav.DAVSession;
+import ch.cyberduck.core.dav.DAVTestServer;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.shared.DefaultHomeFinderService;
+import ch.cyberduck.core.ssl.DefaultX509KeyManager;
+import ch.cyberduck.core.ssl.DisabledX509TrustManager;
+import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.DefaultVaultRegistry;
 import ch.cyberduck.core.vault.VaultCredentials;
@@ -97,5 +109,45 @@ public class MoveWorkerTest extends AbstractDAVTest {
         VaultTestContent.verify(session, target, movedFile, content);
         new DeleteWorker(LoginCallback.noop, Collections.singletonList(targetVault), ProgressListener.noop).run(session);
         session.getRegistry().clear();
+    }
+
+    @Test
+    public void testRenameVaultWithVersioning() throws Exception {
+        // Dedicated connection to not change preferences of shared connection
+        final Host host = new Host(new DAVProtocol(), server.host(), server.port(), new Credentials(DAVTestServer.USER, DAVTestServer.PASSWORD));
+        host.setProperty("versioning.enable", String.valueOf(true));
+        host.setProperty("versioning.move.enable", String.valueOf(true));
+        final DAVSession connection = new DAVSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
+        new LoginConnectionService(new DisabledLoginCallback(), HostKeyCallback.noop, new DisabledPasswordStore(), ProgressListener.noop)
+                .check(connection, CancelCallback.noop);
+        try {
+            final Path home = new DefaultHomeFinderService(connection).find();
+            final DefaultVaultProvider provider = new DefaultVaultProvider(connection);
+            final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+            provider.create(connection, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+            final AbstractVault cryptomator = provider.load(connection, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+            final DefaultVaultRegistry registry = new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator);
+            connection.withRegistry(registry);
+            // Mark as vault as done when unlocked from browser
+            vault.setType(EnumSet.of(Path.Type.directory, Path.Type.vault));
+            vault.attributes().setVaultVersion(cryptomator.getVersion());
+            final Path file = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+            final byte[] content = RandomUtils.nextBytes(40500);
+            VaultTestContent.write(connection, cryptomator, file, content);
+            final Path renamed = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+            // Previous versions of renamed vault are looked up after the move completed
+            new MoveWorker(Collections.singletonMap(vault, renamed), new SessionPool.SingleSessionPool(connection, connection.getRegistry()),
+                    PathCache.empty(), ProgressListener.noop, ConnectionCallback.noop).run(connection);
+            assertFalse(registry.contains(vault));
+            assertFalse(new DAVFindFeature(connection).find(vault));
+            assertTrue(new DAVFindFeature(connection).find(renamed));
+            final AbstractVault reopened = provider.load(connection, renamed, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+            VaultTestContent.verify(connection, reopened, new Path(renamed, file.getName(), EnumSet.of(Path.Type.file)), content);
+            new DeleteWorker(LoginCallback.noop, Collections.singletonList(renamed), ProgressListener.noop).run(connection);
+            connection.getRegistry().clear();
+        }
+        finally {
+            connection.close();
+        }
     }
 }
