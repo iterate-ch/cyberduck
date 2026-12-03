@@ -41,9 +41,11 @@ import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.sftp.openssh.config.errors.InvalidPatternException;
+import ch.cyberduck.core.sftp.openssh.config.errors.InvalidTokenException;
 import ch.cyberduck.core.sftp.openssh.config.fnmatch.FileNameMatcher;
 
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.CharUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -55,8 +57,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -64,6 +68,8 @@ import java.util.Set;
  */
 public class OpenSshConfig {
     private static final Logger log = LogManager.getLogger(OpenSshConfig.class);
+
+    private static final int DEFAULT_PORT = 22;
 
     /**
      * The .ssh/config file we read and monitor for updates.
@@ -98,6 +104,19 @@ public class OpenSshConfig {
     }
 
     public Host lookup(final String hostName, final String user) {
+        return this.lookup(hostName, user, -1);
+    }
+
+    /**
+     * Locate the configuration for a specific host request with tokens in option values substituted.
+     *
+     * @param hostName the name the user has supplied to the SSH tool. This may be a real host name, or it may just be
+     *                 a "Host" block in the configuration file.
+     * @param user     Login name given for the target host or null to use the configured or local user
+     * @param port     Port given for the target host or -1 to use the configured or default port
+     * @return r configuration for the requested name. Never null.
+     */
+    public Host lookup(final String hostName, final String user, final int port) {
         final Host h = new Host();
         // Blocks applicable to this lookup. Blocks from included files can only match
         // if the block enclosing the
@@ -116,9 +135,65 @@ public class OpenSshConfig {
             applied.add(b);
             h.copyFrom(b.host);
         }
+        // Whether the target host name includes the name given rather than only being taken from the configuration
+        final boolean hostNameGiven;
         if(h.hostName == null) {
             // Defaults to the name given on the command line
             h.hostName = hostName;
+            hostNameGiven = true;
+        }
+        else {
+            // HostName accepts the tokens %% and %h
+            final Set<Character> substituted = new HashSet<>();
+            final String expanded = expandHostName(h.hostName, hostName, substituted);
+            if(null == expanded) {
+                // Ignore the option rather than connecting to a host name with an unexpanded token
+                h.hostName = hostName;
+                hostNameGiven = true;
+            }
+            else {
+                h.hostName = expanded;
+                hostNameGiven = substituted.contains('h');
+            }
+        }
+        if(StringUtils.isNotEmpty(h.proxyCommand)) {
+            // ProxyCommand accepts the tokens %%, %h, %n, %p, and %r
+            final Map<Character, String> tokens = new HashMap<>();
+            tokens.put('h', h.hostName);
+            tokens.put('n', hostName);
+            tokens.put('p', String.valueOf(port > 0 ? port : h.port > 0 ? h.port : DEFAULT_PORT));
+            tokens.put('r', user != null ? user : h.user != null ? h.user : System.getProperty("user.name"));
+            final Set<Character> substituted = new HashSet<>();
+            String command = null;
+            try {
+                command = expand(h.proxyCommand, tokens, substituted);
+            }
+            catch(InvalidTokenException e) {
+                // Do not run a command with an unexpanded token, as OpenSSH does
+                h.proxyCommandFailure = e;
+            }
+            // The command is passed to the user's shell. Refuse values from the connection that could change it, as
+            // OpenSSH does since 9.6 (CVE-2023-51385). Only values substituted are checked. Values from the
+            // configuration and the local user are trusted. A login name given that equals the configured User is
+            // trusted, as it may have been copied to the bookmark from the configuration.
+            if(null == command) {
+                log.warn("Refuse ProxyCommand {}. {}", h.proxyCommand, h.proxyCommandFailure.getMessage());
+            }
+            else if(substituted.contains('h') && hostNameGiven && !isValidHostname(h.hostName)) {
+                h.proxyCommandFailure = new InvalidTokenException(String.format(
+                        "Hostname %s contains characters not allowed in ProxyCommand", h.hostName), h.hostName);
+            }
+            else if(substituted.contains('n') && !isValidHostname(hostName)) {
+                h.proxyCommandFailure = new InvalidTokenException(String.format(
+                        "Hostname %s contains characters not allowed in ProxyCommand", hostName), hostName);
+            }
+            else if(substituted.contains('r') && user != null && !user.equals(h.user) && !isValidUsername(user)) {
+                h.proxyCommandFailure = new InvalidTokenException(String.format(
+                        "Username %s contains characters not allowed in ProxyCommand", user), user);
+            }
+            else {
+                h.proxyCommand = command;
+            }
         }
         if(h.port == 0) {
             h.port = -1;
@@ -280,6 +355,117 @@ public class OpenSshConfig {
     }
 
     /**
+     * Substitute the tokens accepted by the HostName option
+     *
+     * @param value       HostName as found in the configuration file
+     * @param hostName    Host name given for the lookup
+     * @param substituted Accumulator for the tokens replaced in the value
+     * @return Host name with tokens substituted or null if the value contains a token not accepted
+     */
+    private static String expandHostName(final String value, final String hostName, final Set<Character> substituted) {
+        try {
+            return expand(value, Collections.singletonMap('h', hostName), substituted);
+        }
+        catch(InvalidTokenException e) {
+            log.warn("Ignore HostName {}. {}", value, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Substitute tokens in an option value. {@code %%} is replaced with a literal percent sign.
+     *
+     * @param value       Option value as found in the configuration file
+     * @param tokens      Replacement for each token character accepted by the option
+     * @param substituted Accumulator for the tokens replaced in the value
+     * @return Value with tokens substituted
+     * @throws InvalidTokenException if the value contains a token not accepted by the option or ends with a single
+     *                               percent sign
+     */
+    private static String expand(final String value, final Map<Character, String> tokens, final Set<Character> substituted) throws InvalidTokenException {
+        if(!StringUtils.contains(value, '%')) {
+            return value;
+        }
+        final StringBuilder result = new StringBuilder();
+        for(int i = 0; i < value.length(); i++) {
+            final char c = value.charAt(i);
+            if(c != '%') {
+                result.append(c);
+                continue;
+            }
+            if(i + 1 == value.length()) {
+                throw new InvalidTokenException(String.format("Invalid format %s ending with %%", value), value);
+            }
+            final char token = value.charAt(++i);
+            if(token == '%') {
+                result.append('%');
+                continue;
+            }
+            final String replacement = tokens.get(token);
+            if(replacement == null) {
+                throw new InvalidTokenException(String.format("Unknown token %%%s in %s", token, value), value);
+            }
+            result.append(replacement);
+            substituted.add(token);
+        }
+        return result.toString();
+    }
+
+    /**
+     * Allow list for a host name substituted in a command passed to the user's shell. ASCII letters, digits, dots,
+     * dashes, underscores and colons (IPv6), not starting with a dash that the command would read as an option.
+     * Non-ASCII characters are refused as best-fit mapping on Windows can turn them into quotes or separators. IDN
+     * host names must be given in punycode.
+     *
+     * @param hostname Host name
+     * @return False if the value is not safe to pass to {@code sh -c} or {@code cmd /c}
+     */
+    static boolean isValidHostname(final String hostname) {
+        if(StringUtils.isEmpty(hostname)) {
+            return false;
+        }
+        if(hostname.charAt(0) == '-') {
+            return false;
+        }
+        for(int i = 0; i < hostname.length(); i++) {
+            final char c = hostname.charAt(i);
+            if(!CharUtils.isAsciiAlphanumeric(c) && c != '.' && c != '-' && c != '_' && c != ':') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Allow list for a login name substituted in a command passed to the user's shell. ASCII letters, digits, dots,
+     * dashes, underscores, at signs and backslashes (domain accounts), not starting with a dash that the command would
+     * read as an option, not starting with a backslash that the shell removes to leave a leading dash, and not ending
+     * with a backslash that would escape the character following in the command.
+     * Non-ASCII characters are refused as best-fit mapping on Windows can turn them into quotes or separators.
+     *
+     * @param username Login name
+     * @return False if the value is not safe to pass to {@code sh -c} or {@code cmd /c}
+     */
+    static boolean isValidUsername(final String username) {
+        if(StringUtils.isEmpty(username)) {
+            return false;
+        }
+        if(username.charAt(0) == '-' || username.charAt(0) == '\\') {
+            return false;
+        }
+        if(username.charAt(username.length() - 1) == '\\') {
+            return false;
+        }
+        for(int i = 0; i < username.length(); i++) {
+            final char c = username.charAt(i);
+            if(!CharUtils.isAsciiAlphanumeric(c) && c != '.' && c != '-' && c != '_' && c != '@' && c != '\\') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Add comma-separated patterns to the given list
      */
     private static void patterns(final String value, final List<String> patterns) {
@@ -338,7 +524,7 @@ public class OpenSshConfig {
     private static boolean isApplicable(final Block mb, final String hostName, final Host h, final String user) {
         // Host criteria are matched against the target hostname, after any substitution
         // by the Hostname option
-        if(!mb.hostPatterns.isEmpty() && !isPatternsMatch(mb.hostPatterns, h.hostName != null ? h.hostName : hostName)) {
+        if(!mb.hostPatterns.isEmpty() && !isPatternsMatch(mb.hostPatterns, h.hostName != null ? StringUtils.defaultString(expandHostName(h.hostName, hostName, new HashSet<>()), hostName) : hostName)) {
             return false;
         }
         if(!mb.originalHostPatterns.isEmpty() && !isPatternsMatch(mb.originalHostPatterns, hostName)) {
@@ -492,6 +678,10 @@ public class OpenSshConfig {
         String hostName;
         String proxyJump;
         String proxyCommand;
+        /**
+         * Set by lookup if the proxy command contains a token not accepted or a value substituted is refused
+         */
+        InvalidTokenException proxyCommandFailure;
         int port;
         String identityFile;
         String identityAgent;
@@ -557,12 +747,17 @@ public class OpenSshConfig {
         }
 
         /**
-         * @return the command to use to connect to the server, or null if a direct connection or {@code ProxyJump}
-         * should be used, or if disabled with {@code ProxyCommand none}. The returned value may still contain the
-         * tokens {@code %h}, {@code %p} and {@code %r}.
+         * @return the command to use to connect to the server with tokens substituted, or null if a direct connection
+         * or {@code ProxyJump} should be used, or if disabled with {@code ProxyCommand none}.
+         * @throws InvalidTokenException if the command contains a token not accepted, or the host name or login name
+         *                               to substitute contains characters not allowed in a command passed to the
+         *                               user's shell
          */
-        public String getProxyCommand() {
+        public String getProxyCommand() throws InvalidTokenException {
             // Normalize the `none` sentinel (empty string) back to null for callers
+            if(proxyCommandFailure != null) {
+                throw proxyCommandFailure;
+            }
             return StringUtils.isEmpty(proxyCommand) ? null : proxyCommand;
         }
 

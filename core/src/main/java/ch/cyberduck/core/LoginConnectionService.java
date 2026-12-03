@@ -135,7 +135,7 @@ public class LoginConnectionService implements ConnectionService {
             // Only try to resolve target hostname if direct connection
             final JumphostConfigurator jumphost = JumpHostConfiguratorFactory.get(bookmark.getProtocol());
             if(null == jumphost.getJumphost(bookmark.getHostname())
-                    && null == jumphost.getProxyCommand(bookmark.getHostname())) {
+                    && null == jumphost.getProxyCommand(bookmark)) {
                 // Do not attempt to resolve hostname that may only be reachable in internal network from jump host
                 try {
                     resolver.resolve(hostname, cancel);
