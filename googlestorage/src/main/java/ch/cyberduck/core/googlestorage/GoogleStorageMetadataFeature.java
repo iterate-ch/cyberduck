@@ -74,8 +74,10 @@ public class GoogleStorageMetadataFeature implements Metadata {
     public void setMetadata(final Path file, final TransferStatus status) throws BackgroundException {
         log.debug("Write metadata {} for file {}", status, file);
         try {
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
             final Storage.Objects.Patch request = session.getClient().objects().patch(containerService.getContainer(file).getName(), containerService.getKey(file),
-                    new StorageObject().setMetadata(filter(session.getHost(), file, status.getMetadata())));
+                    new StorageObject().setMetadata(status.getMetadata()));
             if(containerService.getContainer(file).attributes().getCustom().containsKey(GoogleStorageAttributesFinderFeature.KEY_REQUESTER_PAYS)) {
                 request.setUserProject(session.getHost().getCredentials().getUsername());
             }

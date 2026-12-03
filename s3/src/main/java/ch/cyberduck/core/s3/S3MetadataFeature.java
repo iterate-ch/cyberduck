@@ -41,6 +41,7 @@ import org.jets3t.service.model.S3Object;
 import org.jets3t.service.utils.RestUtils;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -84,8 +85,10 @@ public class S3MetadataFeature implements Metadata {
         }
         log.debug("Write metadata {} for file {}", status, file);
         try {
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
             final S3Object target = new S3Object(containerService.getKey(file));
-            target.replaceAllMetadata(new HashMap<>(filter(session.getHost(), file, status.getMetadata())));
+            target.replaceAllMetadata(new HashMap<>(status.getMetadata()));
             if(Acl.EMPTY == status.getAcl()) {
                 status.setAcl(acl.getPermission(file));
             }
@@ -103,6 +106,15 @@ public class S3MetadataFeature implements Metadata {
             target.setServerSideEncryptionKmsKeyId(status.getEncryption().key);
             final Path bucket = containerService.getContainer(file);
             final Map<String, Object> result = session.getClient().updateObjectMetadata(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), target);
+            // Size is unchanged by copy in place
+            target.setContentLength(file.attributes().getSize());
+            // New ETag and modification date from copy result
+            if(result.get("ETag") instanceof String) {
+                target.setETag((String) result.get("ETag"));
+            }
+            if(result.get("Last-Modified") instanceof Date) {
+                target.setLastModifiedDate((Date) result.get("Last-Modified"));
+            }
             final PathAttributes attributes = new S3AttributesAdapter(session.getHost()).toAttributes(target);
             // HTTP header names are case-insensitive
             final Map<String, Object> complete = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);

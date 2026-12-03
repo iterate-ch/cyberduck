@@ -128,15 +128,17 @@ public class WriteMetadataWorker extends Worker<Boolean> {
                     .setMetadata(update)
                     .setLockId(this.getLockId(file));
             feature.setMetadata(file, status);
+            // Metadata written by feature with entries exceeding limits of protocol removed
+            final Map<String, String> written = status.getMetadata();
             if(!PathAttributes.EMPTY.equals(status.getResponse())) {
                 file.withAttributes(status.getResponse());
                 if(Metadata.EMPTY == file.attributes().getMetadata()) {
                     // Metadata missing in response
-                    file.attributes().setMetadata(update);
+                    file.attributes().setMetadata(written);
                 }
             }
             else {
-                file.attributes().setMetadata(update);
+                file.attributes().setMetadata(written);
             }
         }
         if(file.isDirectory()) {
