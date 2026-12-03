@@ -15,12 +15,11 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSButtonCell;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
+import ch.cyberduck.binding.application.NSMenuToolbarItem;
+import ch.cyberduck.binding.application.NSSearchField;
 import ch.cyberduck.binding.application.NSSearchToolbarItem;
 import ch.cyberduck.binding.application.NSToolbarItem;
 import ch.cyberduck.binding.foundation.NSArray;
@@ -35,6 +34,7 @@ import ch.cyberduck.ui.cocoa.controller.TransferController;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
+import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSSize;
 
@@ -43,10 +43,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
 
-import static ch.cyberduck.binding.application.NSButton.NSTexturedRoundedBezelStyle;
 import static ch.cyberduck.ui.cocoa.toolbar.TransferToolbarFactory.TransferToolbarItem.*;
 
-public class TransferToolbarFactory extends AbstractToolbarFactory implements ToolbarFactory {
+public class TransferToolbarFactory implements ToolbarFactory {
 
     private final TransferController controller;
 
@@ -61,6 +60,12 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
      */
     private final Map<String, NSToolbarItem> toolbarItems
         = new HashMap<>();
+
+    /**
+     * Keep reference to items returned for the customization palette until the next request for the same identifier.
+     * The toolbar does not retain the item before it is returned from the delegate.
+     */
+    private final Map<String, NSToolbarItem> paletteItems = new HashMap<>();
 
     public enum TransferToolbarItem {
         resume {
@@ -216,24 +221,30 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
     }
 
     @Override
-    public NSToolbarItem create(final String identifier) {
-        if(!toolbarItems.containsKey(identifier)) {
-            switch(TransferToolbarFactory.TransferToolbarItem.valueOf(identifier)) {
-                default:
-                    toolbarItems.put(identifier, CDToolbarItem.itemWithIdentifier(identifier));
-                    break;
-                case search:
-                    toolbarItems.put(identifier, NSSearchToolbarItem.itemWithIdentifier(identifier));
-            }
-        }
-        final NSToolbarItem item = toolbarItems.get(identifier);
+    public NSToolbarItem create(final String identifier, final boolean inserted) {
+        final NSToolbarItem item;
         try {
+            if(inserted) {
+                if(!toolbarItems.containsKey(identifier)) {
+                    toolbarItems.put(identifier, this.alloc(identifier));
+                }
+                item = toolbarItems.get(identifier);
+            }
+            else {
+                // Return new item for customization palette. Must not share item or views with the window toolbar
+                item = this.alloc(identifier);
+                paletteItems.put(identifier, item);
+            }
             final TransferToolbarItem type = TransferToolbarItem.valueOf(identifier);
             switch(type) {
                 case search: {
                     item.setLabel(search.label());
                     item.setPaletteLabel(search.label());
-                    item.setView(controller.getFilterField());
+                    if(inserted) {
+                        Rococoa.cast(item, NSSearchToolbarItem.class).setSearchField(
+                            Rococoa.cast(controller.getFilterField(), NSSearchField.class));
+                    }
+                    // Else keep default search field for customization palette
                     return item;
                 }
                 case bandwidth: {
@@ -263,13 +274,9 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
                     }
                     toolbarMenu.setSubmenu(bandwidthMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
-                    final NSPopUpButton button = NSPopUpButton.buttonPullsDown(false);
-                    button.setBezelStyle(NSTexturedRoundedBezelStyle);
-                    button.setImage(bandwidth.image());
-                    button.setMenu(bandwidthMenu);
-                    button.setTarget(controller.id());
-                    button.setAction(bandwidth.action());
-                    item.setView(button);
+                    item.setImage(bandwidth.image());
+                    // Selected bandwidth is marked by menu item validation
+                    Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(bandwidthMenu);
                     return item;
                 }
                 case connections: {
@@ -299,14 +306,9 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
                     }
                     toolbarMenu.setSubmenu(connectionsMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
-                    final NSPopUpButton button = NSPopUpButton.buttonPullsDown(false);
-                    button.setBezelStyle(NSTexturedRoundedBezelStyle);
-                    button.setImage(connections.image());
-                    button.setMenu(connectionsMenu);
-                    button.setTarget(controller.id());
-                    button.setAction(connections.action());
-                    button.selectItemAtIndex(button.indexOfItemWithRepresentedObject(String.valueOf(preferences.getInteger("queue.connections.limit"))));
-                    item.setView(button);
+                    item.setImage(connections.image());
+                    // Selected number of connections is marked by menu item validation
+                    Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(connectionsMenu);
                     return item;
                 }
                 default: {
@@ -316,10 +318,7 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
                     item.setImage(type.image());
                     item.setTarget(controller.id());
                     item.setAction(type.action());
-                    final NSButton button = NSButton.buttonWithImageTargetAction(type.image(), controller.id(), type.action());
-                    button.setBezelStyle(NSButtonCell.NSTexturedRoundedBezelStyle);
-                    button.sizeToFit();
-                    item.setView(button);
+                    item.setBordered(true);
                     return item;
                 }
             }
@@ -327,6 +326,18 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
         catch(IllegalArgumentException e) {
             // Returning null will inform the toolbar this kind of item is not supported.
             return null;
+        }
+    }
+
+    private NSToolbarItem alloc(final String identifier) {
+        switch(TransferToolbarItem.valueOf(identifier)) {
+            case search:
+                return NSSearchToolbarItem.itemWithIdentifier(identifier);
+            case bandwidth:
+            case connections:
+                return NSMenuToolbarItem.itemWithIdentifier(identifier);
+            default:
+                return NSToolbarItem.itemWithIdentifier(identifier);
         }
     }
 
