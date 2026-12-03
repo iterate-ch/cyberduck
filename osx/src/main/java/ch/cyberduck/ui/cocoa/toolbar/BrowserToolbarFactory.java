@@ -455,6 +455,12 @@ public class BrowserToolbarFactory implements ToolbarFactory {
      */
     private final Map<String, NSToolbarItem> toolbarItems = new HashMap<>();
 
+    /**
+     * Keep reference to items returned for the customization palette until the next request for the same identifier.
+     * The toolbar does not retain the item before it is returned from the delegate.
+     */
+    private final Map<String, NSToolbarItem> paletteItems = new HashMap<>();
+
 
     public BrowserToolbarFactory(final BrowserController controller, final AbstractHostCollection bookmarks) {
         this.controller = controller;
@@ -474,6 +480,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
             else {
                 // Return new item for customization palette. Must not share item or views with the window toolbar
                 item = this.alloc(identifier);
+                paletteItems.put(identifier, item);
             }
             final BrowserToolbarItem type = BrowserToolbarItem.valueOf(identifier);
             switch(type) {
