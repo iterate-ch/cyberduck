@@ -67,16 +67,24 @@ public final class QuartzQuickLook implements QuickLook {
         }
     };
 
+    /**
+     * @return True when the shared panel is visible and showing previews of this instance
+     */
     @Override
     public boolean isOpen() {
-        return QLPreviewPanel.sharedPreviewPanelExists()
-            && QLPreviewPanel.sharedPreviewPanel().isVisible();
+        if(QLPreviewPanel.sharedPreviewPanelExists()) {
+            final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
+            return panel.isVisible() && model.id().equals(panel.dataSource());
+        }
+        return false;
     }
 
     @Override
     public void open() {
         final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
-        log.debug("Set data source {} for panel {}", model, panel);
+        // Look up controller in responder chain of key window prior changing the state of the panel
+        panel.updateController();
+        log.debug("Set data source {} for panel {} with controller {}", model, panel, panel.currentController());
         // Set data source prior ordering front as the panel reloads data from its current data source when opened
         panel.setDataSource(model.id());
         log.debug("Order front panel {}", panel);
