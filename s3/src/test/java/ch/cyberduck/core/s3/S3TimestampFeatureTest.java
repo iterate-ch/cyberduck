@@ -64,6 +64,11 @@ public class S3TimestampFeatureTest extends AbstractS3Test {
         assertNotEquals(versionId, status.getResponse().getVersionId());
         assertEquals("1630305150", status.getResponse().getMetadata().get("mtime"));
         assertEquals("1530305160", status.getResponse().getMetadata().get("btime"));
+        // Dates in response parsed from written headers
+        assertEquals(1630305150000L, status.getResponse().getModificationDate());
+        assertEquals(1530305160000L, status.getResponse().getCreationDate());
+        // Size unchanged by update of metadata
+        assertEquals(test.attributes().getSize(), status.getResponse().getSize());
         final PathAttributes attributesAfterSettingNewTimestamps = new S3AttributesFinderFeature(session, acl).find(test.withAttributes(status.getResponse()));
         assertNotEquals(metadata, attributesAfterSettingNewTimestamps.getMetadata());
         assertEquals("1630305150", attributesAfterSettingNewTimestamps.getMetadata().get("mtime"));

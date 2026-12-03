@@ -19,7 +19,6 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Acl;
-import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -42,6 +41,7 @@ import org.jets3t.service.model.S3Object;
 import org.jets3t.service.utils.RestUtils;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -106,9 +106,16 @@ public class S3MetadataFeature implements Metadata {
             target.setServerSideEncryptionKmsKeyId(status.getEncryption().key);
             final Path bucket = containerService.getContainer(file);
             final Map<String, Object> result = session.getClient().updateObjectMetadata(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), target);
-            // Request object has no attributes of file such as size and checksum. Update only metadata and version
-            final PathAttributes attributes = new DefaultPathAttributes(file.attributes());
-            attributes.setMetadata(S3AttributesAdapter.metadata(target));
+            // Size is unchanged by copy in place
+            target.setContentLength(file.attributes().getSize());
+            // New ETag and modification date from copy result
+            if(result.get("ETag") instanceof String) {
+                target.setETag((String) result.get("ETag"));
+            }
+            if(result.get("Last-Modified") instanceof Date) {
+                target.setLastModifiedDate((Date) result.get("Last-Modified"));
+            }
+            final PathAttributes attributes = new S3AttributesAdapter(session.getHost()).toAttributes(target);
             // HTTP header names are case-insensitive
             final Map<String, Object> complete = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             complete.putAll((Map<String, Object>) result.get(Constants.KEY_FOR_COMPLETE_METADATA));

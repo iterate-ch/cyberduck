@@ -184,6 +184,8 @@ public class S3MetadataFeatureTest extends AbstractS3Test {
         assertEquals(test.attributes().getSize(), status.getResponse().getSize());
         assertEquals(test.attributes().getETag(), status.getResponse().getETag());
         assertFalse(status.getResponse().getMetadata().containsKey("k"));
+        // No headers of copy result in metadata
+        assertFalse(status.getResponse().getMetadata().keySet().stream().anyMatch(key -> StringUtils.equalsAnyIgnoreCase(key, "ETag", "Last-Modified", "Content-Length")));
         final Map<String, String> result = feature.getMetadata(test);
         assertFalse(result.containsKey("k"));
         assertEquals("v", result.get("small"));
