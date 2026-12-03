@@ -15,12 +15,10 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSButtonCell;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
+import ch.cyberduck.binding.application.NSMenuToolbarItem;
 import ch.cyberduck.binding.application.NSSearchField;
 import ch.cyberduck.binding.application.NSSearchToolbarItem;
 import ch.cyberduck.binding.application.NSToolbarItem;
@@ -45,10 +43,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
 
-import static ch.cyberduck.binding.application.NSButton.NSTexturedRoundedBezelStyle;
 import static ch.cyberduck.ui.cocoa.toolbar.TransferToolbarFactory.TransferToolbarItem.*;
 
-public class TransferToolbarFactory extends AbstractToolbarFactory implements ToolbarFactory {
+public class TransferToolbarFactory implements ToolbarFactory {
 
     private final TransferController controller;
 
@@ -270,13 +267,9 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
                     }
                     toolbarMenu.setSubmenu(bandwidthMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
-                    final NSPopUpButton button = NSPopUpButton.buttonPullsDown(false);
-                    button.setBezelStyle(NSTexturedRoundedBezelStyle);
-                    button.setImage(bandwidth.image());
-                    button.setMenu(bandwidthMenu);
-                    button.setTarget(controller.id());
-                    button.setAction(bandwidth.action());
-                    item.setView(button);
+                    item.setImage(bandwidth.image());
+                    // Selected bandwidth is marked by menu item validation
+                    Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(bandwidthMenu);
                     return item;
                 }
                 case connections: {
@@ -306,14 +299,9 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
                     }
                     toolbarMenu.setSubmenu(connectionsMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
-                    final NSPopUpButton button = NSPopUpButton.buttonPullsDown(false);
-                    button.setBezelStyle(NSTexturedRoundedBezelStyle);
-                    button.setImage(connections.image());
-                    button.setMenu(connectionsMenu);
-                    button.setTarget(controller.id());
-                    button.setAction(connections.action());
-                    button.selectItemAtIndex(button.indexOfItemWithRepresentedObject(String.valueOf(preferences.getInteger("queue.connections.limit"))));
-                    item.setView(button);
+                    item.setImage(connections.image());
+                    // Selected number of connections is marked by menu item validation
+                    Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(connectionsMenu);
                     return item;
                 }
                 default: {
@@ -323,10 +311,7 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
                     item.setImage(type.image());
                     item.setTarget(controller.id());
                     item.setAction(type.action());
-                    final NSButton button = NSButton.buttonWithImageTargetAction(type.image(), controller.id(), type.action());
-                    button.setBezelStyle(NSButtonCell.NSTexturedRoundedBezelStyle);
-                    button.sizeToFit();
-                    item.setView(button);
+                    item.setBordered(true);
                     return item;
                 }
             }
@@ -341,8 +326,11 @@ public class TransferToolbarFactory extends AbstractToolbarFactory implements To
         switch(TransferToolbarItem.valueOf(identifier)) {
             case search:
                 return NSSearchToolbarItem.itemWithIdentifier(identifier);
+            case bandwidth:
+            case connections:
+                return NSMenuToolbarItem.itemWithIdentifier(identifier);
             default:
-                return CDToolbarItem.itemWithIdentifier(identifier);
+                return NSToolbarItem.itemWithIdentifier(identifier);
         }
     }
 

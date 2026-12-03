@@ -180,6 +180,17 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
     public abstract NSImage image();
 
     /**
+     * When set on an item without a custom view, the button produced will have a bordered style. Items without a
+     * custom view are validated by sending <code>-validateToolbarItem:</code> to the toolbar delegate.
+     *
+     * @param bordered Defaults to false
+     * @since macOS 10.15
+     */
+    public abstract void setBordered(boolean bordered);
+
+    public abstract boolean isBordered();
+
+    /**
      * Original signature : <code>void setView(NSView*)</code><br>
      * <i>native declaration : :107</i>
      */

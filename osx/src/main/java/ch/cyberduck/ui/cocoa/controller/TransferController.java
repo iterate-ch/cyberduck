@@ -838,6 +838,10 @@ public class TransferController extends WindowController implements TransferList
                 item.setTitle(LocaleFactory.localizedString("Paste"));
             }
         }
+        else if(action.equals(TransferToolbarFactory.TransferToolbarItem.connections.action())) {
+            item.setState(StringUtils.equals(item.representedObject(), preferences.getProperty("queue.connections.limit")) ?
+                NSCell.NSOnState : NSCell.NSOffState);
+        }
         return toolbarValidator.validate(action);
     }
 
