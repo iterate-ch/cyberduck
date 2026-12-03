@@ -29,6 +29,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.shared.DefaultTouchFeature;
+import ch.cyberduck.core.shared.DefaultVersioningFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.logging.log4j.LogManager;
@@ -384,6 +385,10 @@ public abstract class AbstractVault implements Vault {
                 return (T) new CryptoTransferAccelerationFeature<>(session, (TransferAcceleration) delegate, this);
             }
             if(type == Versioning.class) {
+                if(delegate instanceof DefaultVersioningFeature) {
+                    // Operates on cleartext paths using vault aware features from session
+                    return delegate;
+                }
                 return (T) new CryptoVersioningFeature(session, (Versioning) delegate, this);
             }
         }
