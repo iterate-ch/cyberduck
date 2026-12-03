@@ -345,14 +345,14 @@ public class OpenSshConfigTest {
                     "    Port 2200\n" +
                     "    ProxyCommand cloudflared access ssh --hostname %h --alias %n --port %p --user %r\n" +
                     "Host percent\n" +
-                    "    ProxyCommand echo 100%% >&2; echo %%h %%p %%r %%%h %k; nc %h %p\n");
+                    "    ProxyCommand echo 100%% >&2; echo %%h %%p %%r %%%h %%k; nc %h %p\n");
         }
         final OpenSshConfig sshConfig = new OpenSshConfig(new Local(config.getAbsolutePath()));
         assertEquals("cloudflared access ssh --hostname alias.example.com --alias alias --port 2200 --user configured",
                 sshConfig.lookup("alias").getProxyCommand());
         assertEquals("cloudflared access ssh --hostname alias.example.com --alias alias --port 22 --user fred",
                 sshConfig.lookup("alias", "fred", 22).getProxyCommand());
-        // Escaped percent sign is not misread as a token, unknown tokens are left as is
+        // Escaped percent sign is not misread as a token
         assertEquals("echo 100% >&2; echo %h %p %r %percent %k; nc percent 22",
                 sshConfig.lookup("percent", "fred", 22).getProxyCommand());
     }
@@ -488,5 +488,45 @@ public class OpenSshConfigTest {
         // Hostname is not checked when the command has no %h or %n
         assertEquals("nc internal.example.org 22", config.lookup("noop-a b").getProxyCommand());
         assertEquals("nc internal.example.org 22", config.lookup("noop-a;id", "o'neil", 22).getProxyCommand());
+    }
+
+    @Test
+    public void testProxyCommandRefusesUnknownToken() throws Exception {
+        final File file = tmp.newFile();
+        try(final FileWriter w = new FileWriter(file)) {
+            w.write("Host home\n" +
+                    "    ProxyCommand ssh -i %d/.ssh/key -W %h:%p bastion\n" +
+                    "Host path\n" +
+                    "    ProxyCommand nc %h %p %PATH%\n" +
+                    "Host trailing\n" +
+                    "    ProxyCommand nc %h %p %\n" +
+                    "Host escaped\n" +
+                    "    ProxyCommand nc %h %p %%d %%\n");
+        }
+        final OpenSshConfig config = new OpenSshConfig(new Local(file.getAbsolutePath()));
+        // Tokens not accepted by ProxyCommand fail as in OpenSSH instead of running the command with the literal token
+        final InvalidTokenException e = assertThrows(InvalidTokenException.class, () -> config.lookup("home").getProxyCommand());
+        assertEquals("ssh -i %d/.ssh/key -W %h:%p bastion", e.getValue());
+        assertThrows(InvalidTokenException.class, () -> config.lookup("path").getProxyCommand());
+        assertThrows(InvalidTokenException.class, () -> config.lookup("trailing").getProxyCommand());
+        assertEquals("nc escaped 22 %d %", config.lookup("escaped").getProxyCommand());
+    }
+
+    @Test
+    public void testHostNameUnknownTokenIgnored() throws Exception {
+        final File file = tmp.newFile();
+        try(final FileWriter w = new FileWriter(file)) {
+            w.write("Host alias\n" +
+                    "    HostName %p.example.org\n" +
+                    "    ProxyCommand nc %h %p\n" +
+                    "Host trailing\n" +
+                    "    HostName example.org%\n");
+        }
+        final OpenSshConfig config = new OpenSshConfig(new Local(file.getAbsolutePath()));
+        // HostName only accepts %% and %h. The option is ignored rather than resolving a name with a literal token
+        assertEquals("alias", config.lookup("alias").getHostName());
+        // The name given replaces the HostName and is checked when substituted
+        assertEquals("nc alias 22", config.lookup("alias").getProxyCommand());
+        assertEquals("trailing", config.lookup("trailing").getHostName());
     }
 }

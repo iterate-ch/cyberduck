@@ -145,8 +145,16 @@ public class OpenSshConfig {
         else {
             // HostName accepts the tokens %% and %h
             final Set<Character> substituted = new HashSet<>();
-            h.hostName = expand(h.hostName, Collections.singletonMap('h', hostName), substituted);
-            hostNameGiven = substituted.contains('h');
+            final String expanded = expandHostName(h.hostName, hostName, substituted);
+            if(null == expanded) {
+                // Ignore the option rather than connecting to a host name with an unexpanded token
+                h.hostName = hostName;
+                hostNameGiven = true;
+            }
+            else {
+                h.hostName = expanded;
+                hostNameGiven = substituted.contains('h');
+            }
         }
         if(StringUtils.isNotEmpty(h.proxyCommand)) {
             // ProxyCommand accepts the tokens %%, %h, %n, %p, and %r
@@ -156,12 +164,22 @@ public class OpenSshConfig {
             tokens.put('p', String.valueOf(port > 0 ? port : h.port > 0 ? h.port : DEFAULT_PORT));
             tokens.put('r', user != null ? user : h.user != null ? h.user : System.getProperty("user.name"));
             final Set<Character> substituted = new HashSet<>();
-            final String command = expand(h.proxyCommand, tokens, substituted);
+            String command = null;
+            try {
+                command = expand(h.proxyCommand, tokens, substituted);
+            }
+            catch(InvalidTokenException e) {
+                // Do not run a command with an unexpanded token, as OpenSSH does
+                h.proxyCommandFailure = e;
+            }
             // The command is passed to the user's shell. Refuse values from the connection that could change it, as
             // OpenSSH does since 9.6 (CVE-2023-51385). Only values substituted are checked. Values from the
             // configuration and the local user are trusted. A login name given that equals the configured User is
             // trusted, as it may have been copied to the bookmark from the configuration.
-            if(substituted.contains('h') && hostNameGiven && !isValidHostname(h.hostName)) {
+            if(null == command) {
+                log.warn("Refuse ProxyCommand {}. {}", h.proxyCommand, h.proxyCommandFailure.getMessage());
+            }
+            else if(substituted.contains('h') && hostNameGiven && !isValidHostname(h.hostName)) {
                 h.proxyCommandFailure = new InvalidTokenException(String.format(
                         "Hostname %s contains characters not allowed in ProxyCommand", h.hostName), h.hostName);
             }
@@ -337,37 +355,58 @@ public class OpenSshConfig {
     }
 
     /**
-     * Substitute tokens in an option value. {@code %%} is replaced with a literal percent sign. Tokens not given are
-     * left as is.
+     * Substitute the tokens accepted by the HostName option
+     *
+     * @param value       HostName as found in the configuration file
+     * @param hostName    Host name given for the lookup
+     * @param substituted Accumulator for the tokens replaced in the value
+     * @return Host name with tokens substituted or null if the value contains a token not accepted
+     */
+    private static String expandHostName(final String value, final String hostName, final Set<Character> substituted) {
+        try {
+            return expand(value, Collections.singletonMap('h', hostName), substituted);
+        }
+        catch(InvalidTokenException e) {
+            log.warn("Ignore HostName {}. {}", value, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Substitute tokens in an option value. {@code %%} is replaced with a literal percent sign.
      *
      * @param value       Option value as found in the configuration file
-     * @param tokens      Replacement for each token character
+     * @param tokens      Replacement for each token character accepted by the option
      * @param substituted Accumulator for the tokens replaced in the value
      * @return Value with tokens substituted
+     * @throws InvalidTokenException if the value contains a token not accepted by the option or ends with a single
+     *                               percent sign
      */
-    private static String expand(final String value, final Map<Character, String> tokens, final Set<Character> substituted) {
+    private static String expand(final String value, final Map<Character, String> tokens, final Set<Character> substituted) throws InvalidTokenException {
         if(!StringUtils.contains(value, '%')) {
             return value;
         }
         final StringBuilder result = new StringBuilder();
         for(int i = 0; i < value.length(); i++) {
             final char c = value.charAt(i);
-            if(c == '%' && i + 1 < value.length()) {
-                final char token = value.charAt(i + 1);
-                if(token == '%') {
-                    result.append('%');
-                    i++;
-                    continue;
-                }
-                final String replacement = tokens.get(token);
-                if(replacement != null) {
-                    result.append(replacement);
-                    substituted.add(token);
-                    i++;
-                    continue;
-                }
+            if(c != '%') {
+                result.append(c);
+                continue;
             }
-            result.append(c);
+            if(i + 1 == value.length()) {
+                throw new InvalidTokenException(String.format("Invalid format %s ending with %%", value), value);
+            }
+            final char token = value.charAt(++i);
+            if(token == '%') {
+                result.append('%');
+                continue;
+            }
+            final String replacement = tokens.get(token);
+            if(replacement == null) {
+                throw new InvalidTokenException(String.format("Unknown token %%%s in %s", token, value), value);
+            }
+            result.append(replacement);
+            substituted.add(token);
         }
         return result.toString();
     }
@@ -485,7 +524,7 @@ public class OpenSshConfig {
     private static boolean isApplicable(final Block mb, final String hostName, final Host h, final String user) {
         // Host criteria are matched against the target hostname, after any substitution
         // by the Hostname option
-        if(!mb.hostPatterns.isEmpty() && !isPatternsMatch(mb.hostPatterns, h.hostName != null ? expand(h.hostName, Collections.singletonMap('h', hostName), new HashSet<>()) : hostName)) {
+        if(!mb.hostPatterns.isEmpty() && !isPatternsMatch(mb.hostPatterns, h.hostName != null ? StringUtils.defaultString(expandHostName(h.hostName, hostName, new HashSet<>()), hostName) : hostName)) {
             return false;
         }
         if(!mb.originalHostPatterns.isEmpty() && !isPatternsMatch(mb.originalHostPatterns, hostName)) {
@@ -640,7 +679,7 @@ public class OpenSshConfig {
         String proxyJump;
         String proxyCommand;
         /**
-         * Set by lookup if a value substituted in the proxy command is refused
+         * Set by lookup if the proxy command contains a token not accepted or a value substituted is refused
          */
         InvalidTokenException proxyCommandFailure;
         int port;
@@ -710,8 +749,9 @@ public class OpenSshConfig {
         /**
          * @return the command to use to connect to the server with tokens substituted, or null if a direct connection
          * or {@code ProxyJump} should be used, or if disabled with {@code ProxyCommand none}.
-         * @throws InvalidTokenException if the host name or login name to substitute contains characters not allowed
-         *                               in a command passed to the user's shell
+         * @throws InvalidTokenException if the command contains a token not accepted, or the host name or login name
+         *                               to substitute contains characters not allowed in a command passed to the
+         *                               user's shell
          */
         public String getProxyCommand() throws InvalidTokenException {
             // Normalize the `none` sentinel (empty string) back to null for callers
