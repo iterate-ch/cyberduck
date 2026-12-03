@@ -98,10 +98,29 @@ public class DefaultThreadPool extends ExecutorServiceThreadPool {
         return new ThreadPoolExecutor(size, size,
                 PreferencesFactory.get().getLong("threading.pool.keepalive.seconds"), TimeUnit.SECONDS,
                 queue, new NamedThreadFactory(prefix, priority, handler), policy) {
+
+            /**
+             * Worker threads are never terminated. Objects autoreleased by a task with no pool in place
+             * are only released when the thread exits.
+             */
+            private final ThreadLocal<ActionOperationBatcher> autorelease = ThreadLocal.withInitial(ActionOperationBatcherFactory::get);
+
+            @Override
+            protected void beforeExecute(final Thread t, final Runnable r) {
+                // Make sure there is a pool in place before running the task
+                autorelease.get();
+            }
+
             @Override
             protected void afterExecute(final Runnable r, final Throwable t) {
-                if(t != null) {
-                    handler.uncaughtException(Thread.currentThread(), t);
+                try {
+                    if(t != null) {
+                        handler.uncaughtException(Thread.currentThread(), t);
+                    }
+                }
+                finally {
+                    // Release objects autoreleased by the task
+                    autorelease.get().operate();
                 }
             }
 
