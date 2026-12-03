@@ -43,12 +43,14 @@ import ch.cyberduck.core.vault.DefaultVaultRegistry;
 import ch.cyberduck.core.vault.VaultCredentials;
 import ch.cyberduck.core.vault.VaultVersion;
 
+import org.apache.commons.lang3.RandomUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Optional;
 
 import static org.junit.Assert.*;
 
@@ -91,5 +93,38 @@ public class DAVMoveFeatureTest extends AbstractDAVTest {
         assertTrue(cryptomator.getFeature(session, Find.class, new DAVFindFeature(session)).find(fileRenamedInRenamedFolder));
         cryptomator.getFeature(session, Delete.class, new DAVDeleteFeature(session)).delete(Arrays.asList(
                 fileRenamedInRenamedFolder, folderRenamed, vault), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testRenameVault() throws Exception {
+        final Path home = new DefaultHomeFinderService(session).find();
+        final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final DefaultVaultRegistry registry = new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator);
+        session.withRegistry(registry);
+        final Path file = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final byte[] content = RandomUtils.nextBytes(40500);
+        VaultTestContent.write(session, cryptomator, file, content);
+        assertTrue(session.getFeature(Find.class).find(file));
+        final Path renamed = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final Move move = session.getFeature(Move.class);
+        assertTrue(move.isSupported(vault, Optional.of(renamed)));
+        assertTrue(move.isRecursive(vault, renamed));
+        move.move(vault, renamed, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        // Vault is closed after rename
+        assertFalse(registry.contains(vault));
+        assertFalse(new DAVFindFeature(session).find(vault));
+        // Contents are not decrypted
+        assertFalse(new DAVFindFeature(session).find(new Path(renamed, file.getName(), EnumSet.of(Path.Type.file))));
+        assertTrue(new DAVFindFeature(session).find(new Path(renamed, "d", EnumSet.of(Path.Type.directory))));
+        // Unlock vault in new location
+        final AbstractVault reopened = provider.load(session, renamed, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final Path moved = new Path(renamed, file.getName(), EnumSet.of(Path.Type.file));
+        assertTrue(reopened.getFeature(session, Find.class, new DAVFindFeature(session)).find(moved));
+        VaultTestContent.verify(session, reopened, moved, content);
+        reopened.getFeature(session, Delete.class, new DAVDeleteFeature(session)).delete(Arrays.asList(moved, renamed),
+                LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
