@@ -55,7 +55,7 @@ public class VaultRegistryMoveFeature implements Move {
 
     @Override
     public Path move(final Path source, final Path target, final TransferStatus status, final Delete.Callback delete, final ConnectionCallback callback) throws BackgroundException {
-        if(this.isVaultRename(source, target)) {
+        if(this.isVault(source) && Vault.DISABLED.equals(registry.find(session, target, false))) {
             log.debug("Rename vault {} to {}", source, target);
             // Rename vault directory on server keeping contents encrypted
             final Path renamed = proxy.move(source, target, status, delete, callback);
@@ -81,7 +81,7 @@ public class VaultRegistryMoveFeature implements Move {
     @Override
     public EnumSet<Flags> features(final Path source, final Path target) {
         try {
-            if(this.isVaultRename(source, target)) {
+            if(this.isVault(source) && Vault.DISABLED.equals(registry.find(session, target, false))) {
                 return proxy.features(source, target);
             }
             if(registry.find(session, source, false).equals(registry.find(session, target, false))) {
@@ -105,8 +105,12 @@ public class VaultRegistryMoveFeature implements Move {
         if(optional.isPresent()) {
             try {
                 final Path target = optional.get();
-                if(this.isVaultRename(source, target)) {
-                    this.preflightVaultRename(source, target);
+                if(this.isVault(source) && Vault.DISABLED.equals(registry.find(session, target, false))) {
+                    // Moving contents one by one would decrypt files from the vault to the target
+                    if(!proxy.isRecursive(source, target)) {
+                        throw new UnsupportedException(MessageFormat.format(LocaleFactory.localizedString("Cannot rename {0}", "Error"),
+                                source.getName())).withFile(source);
+                    }
                     proxy.preflight(source, optional);
                     return;
                 }
@@ -131,7 +135,11 @@ public class VaultRegistryMoveFeature implements Move {
         else {
             try {
                 if(this.isVault(source)) {
-                    this.preflightVaultRename(source, source);
+                    // Moving contents one by one would decrypt files from the vault to the target
+                    if(!proxy.isRecursive(source, source)) {
+                        throw new UnsupportedException(MessageFormat.format(LocaleFactory.localizedString("Cannot rename {0}", "Error"),
+                                source.getName())).withFile(source);
+                    }
                     proxy.preflight(source, optional);
                     return;
                 }
@@ -144,18 +152,6 @@ public class VaultRegistryMoveFeature implements Move {
     }
 
     /**
-     * @param source Source file or folder
-     * @param target Target file or folder
-     * @return True if source is the home of a vault moved to a location outside any vault
-     */
-    private boolean isVaultRename(final Path source, final Path target) throws VaultUnlockCancelException {
-        if(this.isVault(source)) {
-            return Vault.DISABLED.equals(registry.find(session, target, false));
-        }
-        return false;
-    }
-
-    /**
      * @param directory Folder
      * @return True if directory is the home of a vault
      */
@@ -164,17 +160,6 @@ public class VaultRegistryMoveFeature implements Move {
             return false;
         }
         return registry.contains(directory, false) || directory.getType().contains(Path.Type.vault);
-    }
-
-    /**
-     * Renaming a vault requires moving the encrypted contents on the server in a single operation. Moving contents
-     * one by one would decrypt files from the vault to the target.
-     */
-    private void preflightVaultRename(final Path source, final Path target) throws BackgroundException {
-        if(!proxy.isRecursive(source, target)) {
-            throw new UnsupportedException(MessageFormat.format(LocaleFactory.localizedString("Cannot rename {0}", "Error"),
-                    source.getName())).withFile(source);
-        }
     }
 
     @Override
