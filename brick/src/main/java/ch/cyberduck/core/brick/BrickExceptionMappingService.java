@@ -35,7 +35,11 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 import java.io.StringReader;
 import java.net.SocketException;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -71,13 +75,10 @@ public class BrickExceptionMappingService extends AbstractExceptionMappingServic
         this.parse(buffer, failure.getResponseBody());
         switch(failure.getCode()) {
             case HttpStatus.SC_UNPROCESSABLE_ENTITY:
-                if(failure.getResponseHeaders().containsKey(ERROR_CLASS_RESPONSE_HEADER)) {
-                    final List<String> type = failure.getResponseHeaders().get(ERROR_CLASS_RESPONSE_HEADER);
-                    for(String t : type) {
-                        switch(t) {
-                            case "processing-failure/destination-exists":
-                                return new ConflictException(StringUtils.EMPTY, failure);
-                        }
+                for(String t : getHeader(failure.getResponseHeaders(), ERROR_CLASS_RESPONSE_HEADER)) {
+                    switch(t) {
+                        case "processing-failure/destination-exists":
+                            return new ConflictException(StringUtils.EMPTY, failure);
                     }
                 }
                 return new LockedException(StringUtils.EMPTY, failure);
@@ -108,5 +109,24 @@ public class BrickExceptionMappingService extends AbstractExceptionMappingServic
         catch(JsonParseException e) {
             // Ignore
         }
+    }
+
+    /**
+     * Case-insensitive lookup of response headers as header names are not guaranteed to be returned in canonical case
+     *
+     * @param headers Response headers
+     * @param name    Header name
+     * @return All values for header matching name ignoring case or empty list
+     */
+    public static List<String> getHeader(final Map<String, List<String>> headers, final String name) {
+        if(null == headers) {
+            return Collections.emptyList();
+        }
+        return headers.entrySet().stream()
+                .filter(entry -> StringUtils.equalsIgnoreCase(entry.getKey(), name))
+                .map(Map.Entry::getValue)
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .collect(Collectors.toList());
     }
 }
