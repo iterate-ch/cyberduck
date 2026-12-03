@@ -631,7 +631,7 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String identifier, final boolean flag) {
-        return toolbarFactory.create(identifier);
+        return toolbarFactory.create(identifier, flag);
     }
 
     @Action
@@ -837,6 +837,10 @@ public class TransferController extends WindowController implements TransferList
             else {
                 item.setTitle(LocaleFactory.localizedString("Paste"));
             }
+        }
+        else if(action.equals(TransferToolbarFactory.TransferToolbarItem.connections.action())) {
+            item.setState(StringUtils.equals(item.representedObject(), preferences.getProperty("queue.connections.limit")) ?
+                NSCell.NSOnState : NSCell.NSOffState);
         }
         return toolbarValidator.validate(action);
     }
