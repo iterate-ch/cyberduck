@@ -77,9 +77,11 @@ public class AzureMetadataFeature implements Metadata {
     @Override
     public void setMetadata(final Path file, final TransferStatus status) throws BackgroundException {
         try {
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
             if(containerService.isContainer(file)) {
                 session.getClient().getBlobServiceClient().getBlobContainerClient(containerService.getContainer(file).getName())
-                        .setMetadata(filter(session.getHost(), file, status.getMetadata()));
+                        .setMetadata(new HashMap<>(status.getMetadata()));
             }
             else {
                 final BlobClient client = session.getClient().getBlobServiceClient().getBlobContainerClient(containerService.getContainer(file).getName())
@@ -98,7 +100,7 @@ public class AzureMetadataFeature implements Metadata {
                     }
                     pruned.put(m.getKey(), m.getValue());
                 }
-                client.setMetadata(filter(session.getHost(), file, pruned));
+                client.setMetadata(pruned);
             }
         }
         catch(RuntimeException e) {

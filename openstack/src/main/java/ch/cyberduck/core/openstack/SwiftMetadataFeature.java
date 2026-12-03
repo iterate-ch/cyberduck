@@ -108,14 +108,18 @@ public class SwiftMetadataFeature implements Metadata {
                     session.getClient().updateContainerMetadata(regionService.lookup(file),
                         containerService.getContainer(file).getName(), removal);
                 }
+                // Metadata written with entries exceeding limits removed
+                status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
                 log.debug("Write metadata {} for file {}", status, file);
                 session.getClient().updateContainerMetadata(regionService.lookup(file),
-                    containerService.getContainer(file).getName(), filter(session.getHost(), file, status.getMetadata()));
+                    containerService.getContainer(file).getName(), status.getMetadata());
             }
             else {
+                // Metadata written with entries exceeding limits removed
+                status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
                 log.debug("Write metadata {} for file {}", status, file);
                 session.getClient().updateObjectMetadata(regionService.lookup(file),
-                    containerService.getContainer(file).getName(), containerService.getKey(file), filter(session.getHost(), file, status.getMetadata()));
+                    containerService.getContainer(file).getName(), containerService.getKey(file), status.getMetadata());
             }
         }
         catch(GenericException e) {

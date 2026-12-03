@@ -408,4 +408,65 @@ public class WriteMetadataWorkerTest {
             assertEquals(expected, written.get("unlisted"));
         }
     }
+
+    @Test
+    public void testRunSkippedEntryWithoutResponse() throws Exception {
+        final Path p = new Path("a", EnumSet.of(Path.Type.file));
+        p.attributes().setMetadata(new HashMap<>());
+        final Map<String, String> updated = new HashMap<>();
+        updated.put("small", "v");
+        updated.put("large", "vvvvvvvvvv");
+        final WriteMetadataWorker worker = new WriteMetadataWorker(Collections.singletonList(p), updated, false, ProgressListener.noop);
+        assertTrue(worker.run(this.session(new PathAttributes[]{PathAttributes.EMPTY})));
+        // Only metadata written by feature is set on file
+        assertEquals(Collections.singletonMap("small", "v"), p.attributes().getMetadata());
+    }
+
+    @Test
+    public void testRunSkippedEntryWithResponseWithoutMetadata() throws Exception {
+        final Path p = new Path("a", EnumSet.of(Path.Type.file));
+        p.attributes().setMetadata(new HashMap<>());
+        final Map<String, String> updated = new HashMap<>();
+        updated.put("small", "v");
+        updated.put("large", "vvvvvvvvvv");
+        final WriteMetadataWorker worker = new WriteMetadataWorker(Collections.singletonList(p), updated, false, ProgressListener.noop);
+        assertTrue(worker.run(this.session(new PathAttributes[]{new DefaultPathAttributes().setVersionId("v2")})));
+        assertEquals("v2", p.attributes().getVersionId());
+        assertEquals(Collections.singletonMap("small", "v"), p.attributes().getMetadata());
+    }
+
+    /**
+     * @param response Response set by feature
+     * @return Session with metadata feature skipping entries with values larger than 1 byte
+     */
+    private NullSession session(final PathAttributes[] response) {
+        return new NullSession(new Host(new TestProtocol())) {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T _getFeature(final Class<T> type) {
+                if(type == Metadata.class) {
+                    return (T) new Metadata() {
+                        @Override
+                        public Map<String, String> getDefault(final Path file) {
+                            return Collections.emptyMap();
+                        }
+
+                        @Override
+                        public Map<String, String> getMetadata(final Path file) {
+                            throw new UnsupportedOperationException();
+                        }
+
+                        @Override
+                        public void setMetadata(final Path file, final TransferStatus status) {
+                            final Map<String, String> written = new HashMap<>(status.getMetadata());
+                            written.values().removeIf(value -> value.length() > 1);
+                            status.setMetadata(written);
+                            status.setResponse(response[0]);
+                        }
+                    };
+                }
+                return super._getFeature(type);
+            }
+        };
+    }
 }

@@ -114,9 +114,11 @@ public class B2MetadataFeature implements Metadata {
                     fileInfo.putIfAbsent(key, info.getFileInfo().get(key));
                 }
             }
-            log.debug("Replace metadata of {} with {}", file, fileInfo);
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, fileInfo));
+            log.debug("Replace metadata of {} with {}", file, status.getMetadata());
             final B2FileResponse response = new B2CopyFileReplaceMetadataRequest(session.getHttpClient(), session.getAuthorization(),
-                    info.getFileId(), info.getBucketId(), info.getFileName(), contentType, filter(session.getHost(), file, fileInfo)).getResponse();
+                    info.getFileId(), info.getBucketId(), info.getFileName(), contentType, status.getMetadata()).getResponse();
             fileid.cache(file, response.getFileId());
             status.setResponse(new B2AttributesFinderFeature(session, fileid).toAttributes(response));
         }

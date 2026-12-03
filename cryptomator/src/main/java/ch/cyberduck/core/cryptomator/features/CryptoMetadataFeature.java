@@ -50,7 +50,10 @@ public class CryptoMetadataFeature implements Metadata {
 
     @Override
     public void setMetadata(final Path file, final TransferStatus status) throws BackgroundException {
-        delegate.setMetadata(vault.encrypt(session, file, true), new CryptoTransferStatus(vault, file, status));
+        final TransferStatus encrypted = new CryptoTransferStatus(vault, file, status);
+        delegate.setMetadata(vault.encrypt(session, file, true), encrypted);
+        // Metadata written with entries exceeding limits removed
+        status.setMetadata(encrypted.getMetadata());
     }
 
     @Override

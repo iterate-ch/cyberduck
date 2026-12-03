@@ -26,6 +26,7 @@ import ch.cyberduck.core.transfer.TransferStatus;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import com.google.api.services.drive.model.File;
@@ -69,6 +70,8 @@ public class DriveMetadataFeature implements Metadata {
             final String fileid = this.fileid.getFileId(file);
             final File body = new File();
             final Map<String, String> properties = filter(session.getHost(), file, status.getMetadata());
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(new HashMap<>(properties));
             for(String key : file.attributes().getMetadata().keySet()) {
                 if(!properties.containsKey(key)) {
                     // Entries with null values are cleared in update and copy requests
