@@ -109,7 +109,7 @@ public class LoginController extends AlertController {
             privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
             for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
                 privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-                privateKeyPopup.lastItem().setRepresentedObject(String.format("%s#", key.getAbsolute()));
+                privateKeyPopup.lastItem().setRepresentedObject(BookmarkController.toRepresentedObject(key));
             }
             // Choose another folder
             privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
@@ -220,7 +220,7 @@ public class LoginController extends AlertController {
     }
 
     @Action
-    public void privateKeyPanelDidEnprivateKeyPanelDidEnd_returnCode_contextInfo(NSOpenPanel sheet, final int returncode, ID contextInfo) {
+    public void privateKeyPanelDidEnd_returnCode_contextInfo(NSOpenPanel sheet, final int returncode, ID contextInfo) {
         switch(returncode) {
             case SheetCallback.DEFAULT_OPTION:
                 final NSObject url = privateKeyOpenPanel.URLs().lastObject();
@@ -232,8 +232,13 @@ public class LoginController extends AlertController {
                 }
                 break;
             case SheetCallback.ALTERNATE_OPTION:
-                bookmark.getCredentials().setIdentity(null);
-                privateKeyPopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
+                // Panel canceled (NSCancelButton). Keep current identity and reselect it
+                if(bookmark.getCredentials().isPublicKeyAuthentication()) {
+                    BookmarkController.selectPrivateKey(privateKeyPopup, bookmark.getCredentials().getIdentity());
+                }
+                else {
+                    privateKeyPopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
+                }
                 break;
         }
     }

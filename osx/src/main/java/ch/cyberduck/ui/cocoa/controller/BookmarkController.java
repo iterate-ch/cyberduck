@@ -910,7 +910,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
             this.privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-            this.privateKeyPopup.lastItem().setRepresentedObject(String.format("%s#", key.getAbsolute()));
+            this.privateKeyPopup.lastItem().setRepresentedObject(toRepresentedObject(key));
         }
         // Choose another folder
         this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
@@ -934,7 +934,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
      * @param key   Private key file
      */
     static void selectPrivateKey(final NSPopUpButton popup, final Local key) {
-        final String represented = String.format("%s#%s", key.getAbsolute(), StringUtils.defaultString(key.getBookmark()));
+        final String represented = toRepresentedObject(key);
         NSInteger index = new NSInteger(-1);
         for(int i = 0; i < popup.numberOfItems().intValue(); i++) {
             final NSMenuItem item = popup.itemAtIndex(new NSInteger(i));
@@ -953,6 +953,14 @@ public abstract class BookmarkController extends SheetController implements NSTa
             popup.itemAtIndex(index).setRepresentedObject(represented);
         }
         popup.selectItemAtIndex(index);
+    }
+
+    /**
+     * @param key Private key file
+     * @return Represented object path#bookmark for private key menu item. Bookmark is empty if not set
+     */
+    static String toRepresentedObject(final Local key) {
+        return String.format("%s#%s", key.getAbsolute(), StringUtils.defaultString(key.getBookmark()));
     }
 
     /**
@@ -1003,7 +1011,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
                 }
                 break;
             case SheetCallback.ALTERNATE_OPTION:
-                bookmark.getCredentials().setIdentity(null);
+                // Panel canceled (NSCancelButton). Keep current identity to be reselected in update
                 break;
         }
         this.update();
