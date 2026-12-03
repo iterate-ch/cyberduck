@@ -124,19 +124,14 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
      * @return True if hostname is the bucket name followed by an AWS S3 endpoint such as {@code <bucket>.s3.amazonaws.com},
      * {@code <bucket>.s3.<region>.amazonaws.com}, {@code <bucket>.s3-<region>.amazonaws.com} or
      * {@code <bucket>.s3.dualstack.<region>.amazonaws.com}
-     * @see S3Session#isAwsHostname(String)
+     * @see S3Session#findBucketInAwsHostname(String)
      */
     static boolean isS3Endpoint(final String hostname, final String bucket) {
         if(StringUtils.isBlank(hostname)) {
             return false;
         }
-        final String prefix = String.format("%s.", bucket);
-        if(!StringUtils.startsWithIgnoreCase(hostname, prefix)) {
-            return false;
-        }
-        final String endpoint = StringUtils.substring(hostname, prefix.length());
-        // Endpoint must start with the service label, e.g. s3.eu-south-1.amazonaws.com
-        return StringUtils.startsWithIgnoreCase(endpoint, "s3") && S3Session.isAwsHostname(endpoint);
+        // Compare with the complete bucket name parsed from the hostname to not match a bucket with the same prefix
+        return StringUtils.equalsIgnoreCase(bucket, S3Session.findBucketInAwsHostname(hostname));
     }
 
     @Override
@@ -503,7 +498,6 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
         final GetStreamingDistributionConfigResult response = client.getStreamingDistributionConfig(new GetStreamingDistributionConfigRequest(distribution.getId()));
         final StreamingDistributionConfig config = response.getStreamingDistributionConfig()
                 .withEnabled(distribution.isEnabled())
-                .withS3Origin(new S3Origin(origin.getHost(), StringUtils.EMPTY))
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         if(distribution.isLogging()) {
             // Make bucket name fully qualified

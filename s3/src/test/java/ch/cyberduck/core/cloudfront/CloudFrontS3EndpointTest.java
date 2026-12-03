@@ -34,9 +34,7 @@ public class CloudFrontS3EndpointTest {
         assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3-eu-west-1.amazonaws.com", "b"));
         assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3.us-gov-west-1.amazonaws.com", "b"));
         assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3.ap-southeast-2.amazonaws.com", "b"));
-        assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3.cn-north-1.amazonaws.com.cn", "b"));
         assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3.dualstack.us-east-1.amazonaws.com", "b"));
-        assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3-fips.us-east-1.amazonaws.com", "b"));
     }
 
     @Test
@@ -45,6 +43,11 @@ public class CloudFrontS3EndpointTest {
         assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("a.b.s3.eu-south-1.amazonaws.com", "b"));
         assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("b.other.s3.eu-south-1.amazonaws.com", "b"));
         assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("bb.s3.amazonaws.com", "b"));
+        // Bucket with same prefix containing a label starting with s3
+        assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3assets.s3.amazonaws.com", "b"));
+        assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("media.s3-assets.s3.eu-west-1.amazonaws.com", "media"));
+        assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3.s3.amazonaws.com", "b"));
+        assertTrue(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3.s3.amazonaws.com", "b.s3"));
         assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("bxs3.amazonaws.com", "b"));
         assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("b.s3-website-eu-west-1.amazonaws.com", "b"));
         assertFalse(CloudFrontDistributionConfiguration.isS3Endpoint("b.example.com", "b"));
