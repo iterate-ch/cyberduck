@@ -29,6 +29,8 @@ import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.binding.foundation.NSNotificationCenter;
 import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSString;
+import ch.cyberduck.binding.quicklook.QLPreviewPanel;
+import ch.cyberduck.binding.quicklook.QLPreviewPanelController;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.cdn.Distribution;
 import ch.cyberduck.core.cdn.DistributionConfiguration;
@@ -103,7 +105,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TimeZone;
 
-public class InfoController extends ToolbarWindowController {
+public class InfoController extends ToolbarWindowController implements QLPreviewPanelController {
     private static final Logger log = LogManager.getLogger(InfoController.class);
 
     private static NSPoint cascade = new NSPoint(0, 0);
@@ -317,6 +319,24 @@ public class InfoController extends ToolbarWindowController {
         temporary.shutdown();
         quicklook.close();
         super.invalidate();
+    }
+
+    /**
+     * Accept control of the Quick Look panel when opened from the versions tab
+     *
+     * @param panel The Preview Panel looking for a controller.
+     */
+    @Override
+    public boolean acceptsPreviewPanelControl(final QLPreviewPanel panel) {
+        return true;
+    }
+
+    @Override
+    public void beginPreviewPanelControl(final QLPreviewPanel panel) {
+    }
+
+    @Override
+    public void endPreviewPanelControl(final QLPreviewPanel panel) {
     }
 
     private Path getSelected() {
