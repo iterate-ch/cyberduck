@@ -635,6 +635,16 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     }
                     return item;
                 }
+                case transfers: {
+                    item.setLabel(transfers.label());
+                    item.setPaletteLabel(LocaleFactory.localizedString(transfers.label()));
+                    item.setToolTip(transfers.tooltip());
+                    // No target to send action to first responder with action implemented in application delegate
+                    item.setAction(transfers.action());
+                    item.setImage(transfers.image());
+                    item.setBordered(true);
+                    return item;
+                }
                 default: {
                     item.setLabel(type.label());
                     item.setPaletteLabel(LocaleFactory.localizedString(type.label()));
