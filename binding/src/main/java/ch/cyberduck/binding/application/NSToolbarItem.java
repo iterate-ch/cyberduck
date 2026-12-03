@@ -188,6 +188,16 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
      */
     public abstract void setBordered(boolean bordered);
 
+    /**
+     * Title of the button produced for an item without a custom view
+     *
+     * @param title Button title
+     * @since macOS 10.15
+     */
+    public abstract void setTitle(String title);
+
+    public abstract String title();
+
     public abstract boolean isBordered();
 
     /**

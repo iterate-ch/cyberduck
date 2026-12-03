@@ -554,8 +554,8 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     }
                     toolbarMenu.setSubmenu(charsetMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
-                    item.setImage(encoding.image());
-                    // Selected encoding is marked by menu item validation
+                    // Display current encoding as button title. Selected encoding is marked by menu item validation
+                    item.setTitle(this.getEncoding());
                     Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(charsetMenu);
                     return item;
                 }
@@ -661,6 +661,20 @@ public class BrowserToolbarFactory implements ToolbarFactory {
             // Returning null will inform the toolbar this kind of item is not supported.
             return null;
         }
+    }
+
+    /**
+     * Update title of encoding toolbar item in window toolbar with current encoding
+     */
+    public void updateEncoding() {
+        final NSToolbarItem item = toolbarItems.get(encoding.name());
+        if(null != item) {
+            item.setTitle(this.getEncoding());
+        }
+    }
+
+    private String getEncoding() {
+        return controller.isMounted() ? controller.getSession().getHost().getEncoding() : preferences.getProperty("browser.charset.encoding");
     }
 
     private NSToolbarItem alloc(final String identifier) {

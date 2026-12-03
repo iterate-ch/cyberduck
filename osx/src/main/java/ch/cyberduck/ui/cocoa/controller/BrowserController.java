@@ -3415,6 +3415,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                                     pasteboard = PathPasteboardFactory.getPasteboard(bookmark);
                                     // Set the working directory
                                     setWorkdir(workdir);
+                                    browserToolbarFactory.updateEncoding();
                                     selectBrowser(BrowserSwitchSegement.byPosition(preferences.getInteger("browser.view")));
                                     if(preferences.getBoolean("browser.disconnect.confirm")) {
                                         window.setDocumentEdited(true);
@@ -3502,6 +3503,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                 window.saveFrameUsingName(pool.getHost().getUuid());
                 pool = SessionPool.DISCONNECTED;
                 setWorkdir(null);
+                browserToolbarFactory.updateEncoding();
                 cache.clear();
                 for(Editor editor : editors.values()) {
                     editor.close();
