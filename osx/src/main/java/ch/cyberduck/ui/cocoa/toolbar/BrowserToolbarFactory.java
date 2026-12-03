@@ -561,7 +561,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     }
                     toolbarMenu.setSubmenu(charsetMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
-                    // Display current encoding as button title. Selected encoding is marked by menu item validation
+                    // Display current encoding as button title. Menu items are enabled and selected encoding is marked by menu item validation
                     item.setTitle(this.getEncoding());
                     Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(charsetMenu);
                     return item;

@@ -141,7 +141,8 @@ public class BrowserToolbarValidator implements ToolbarValidator {
             return false;
         }
         else if(action.equals(encoding.action())) {
-            return this.isBrowser();
+            return this.isBrowser() && controller.isMounted()
+                    && controller.getSession().getHost().getProtocol().isEncodingConfigurable();
         }
         else if(action.equals(Foundation.selector("connectBookmarkButtonClicked:"))) {
             if(this.isBookmarks()) {
