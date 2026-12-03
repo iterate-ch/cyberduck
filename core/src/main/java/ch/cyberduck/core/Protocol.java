@@ -326,7 +326,6 @@ public interface Protocol extends FeatureFactory, Comparable<Protocol>, Serializ
         brick,
         nextcloud,
         owncloud,
-        manta,
         eue,
         freenet,
         ctera,

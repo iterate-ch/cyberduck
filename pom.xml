@@ -52,7 +52,6 @@
         <module>nextcloud</module>
         <module>owncloud</module>
         <module>tus</module>
-        <module>manta</module>
         <module>box</module>
         <module>ctera</module>
         <module>eue</module>
