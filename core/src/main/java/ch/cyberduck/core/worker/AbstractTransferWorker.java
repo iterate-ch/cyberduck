@@ -430,12 +430,15 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                         final BytecountStreamListener counter = new TransferStreamListener(transfer,
                                 new IconServiceStreamListener(segment, icon, stream));
                         try {
-                            transfer.transfer(s, d,
-                                    segment.getRename().remote != null ? segment.getRename().remote : item.remote,
-                                    segment.getRename().local != null ? segment.getRename().local : item.local,
-                                    options, segment, connect, progress, counter);
-                            if(transfer.isComplete()) {
-                                // Remove custom icon if complete
+                            try {
+                                transfer.transfer(s, d,
+                                        segment.getRename().remote != null ? segment.getRename().remote : item.remote,
+                                        segment.getRename().local != null ? segment.getRename().local : item.local,
+                                        options, segment, connect, progress, counter);
+                            }
+                            finally {
+                                // Remove progress after every attempt regardless of other files in transfer. A retry
+                                // obtains a new icon.
                                 icon.remove();
                             }
                         }
