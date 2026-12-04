@@ -23,7 +23,11 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.net.ftp.FTPCmd;
+
 import java.io.IOException;
+import java.util.EnumSet;
 import java.util.Map;
 
 public class FTPDeleteFeature implements Delete {
@@ -45,12 +49,20 @@ public class FTPDeleteFeature implements Delete {
                     }
                 }
                 else if(file.isDirectory()) {
-                    // Change working directory to parent
+                    // Change working directory to parent to not remain within the deleted directory tree
                     if(!session.getClient().changeWorkingDirectory(file.getParent().getAbsolute())) {
                         throw new FTPException(session.getClient().getReplyCode(), session.getClient().getReplyString());
                     }
-                    if(!session.getClient().removeDirectory(file.getAbsolute())) {
-                        throw new FTPException(session.getClient().getReplyCode(), session.getClient().getReplyString());
+                    if(this.isRecursive(file)) {
+                        // Remove directory including its contents with SITE RMDIR from ProFTPD mod_site_misc
+                        if(!session.getClient().sendSiteCommand(String.format("RMDIR %s", file.getAbsolute()))) {
+                            throw new FTPException(session.getClient().getReplyCode(), session.getClient().getReplyString());
+                        }
+                    }
+                    else {
+                        if(!session.getClient().removeDirectory(file.getAbsolute())) {
+                            throw new FTPException(session.getClient().getReplyCode(), session.getClient().getReplyString());
+                        }
                     }
                 }
             }
@@ -59,6 +71,26 @@ public class FTPDeleteFeature implements Delete {
 
             }
         }
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Path file) {
+        if(this.isRecursive(file)) {
+            return EnumSet.of(Flags.recursive);
+        }
+        return EnumSet.noneOf(Flags.class);
+    }
+
+    /**
+     * @return True if server advertises SITE RMDIR to remove directories recursively and the path is passed verbatim
+     */
+    private boolean isRecursive(final Path file) {
+        if(!session.getClient().hasFeature(FTPCmd.SITE.getCommand(), "RMDIR")) {
+            return false;
+        }
+        // ProFTPD splits SITE arguments into words, handling quotes and joining them with a single space. Fall back to
+        // RMD for paths that would not survive this tokenization to not delete a different directory recursively
+        return !StringUtils.containsAny(file.getAbsolute(), '"', ' ', '\t', '\n', '\r');
     }
 
     @Override
