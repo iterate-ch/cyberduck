@@ -50,11 +50,17 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.text.MessageFormat;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.stream.Collectors;
 
 public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
     private static final Logger log = LogManager.getLogger(AbstractTransferWorker.class);
@@ -88,10 +94,19 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
      */
     private volatile boolean incremental;
     /**
-     * Incremented for every run to discard tasks submitted by a previous run that failed while tasks were still
-     * listing directories or preparing files
+     * Identifier of run for logging
      */
     private final AtomicInteger generation = new AtomicInteger();
+    /**
+     * Replaced when a run starts and when it finishes to discard tasks submitted by a previous run that failed while
+     * tasks were still listing directories, preparing or transferring files
+     */
+    private volatile Run current = new Run();
+    /**
+     * Shared lock held by tasks while checking their run is current and updating the transfer table or size. Exclusive
+     * lock held to invalidate the run before clearing the table.
+     */
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
     public AbstractTransferWorker(final Transfer transfer, final TransferOptions options,
                                   final TransferPrompt prompt, final TransferSpeedometer meter,
@@ -207,7 +222,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             // Normalize Paths before preparing
             transfer.normalize();
 
-            final int run = generation.incrementAndGet();
+            final Run run = this.invalidate();
             incremental = this.isIncremental(source);
             log.debug("Transfer files while listing directories {}", incremental);
             transfer.setListing(incremental);
@@ -221,18 +236,24 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             this.await();
             meter.reset();
             transfer.pre(source, destination, table, transfer.filter(source, destination, action, progress), error, progress, connect);
+            // Root directories to list when transferring incrementally
+            final List<TransferItem> directories = incremental ? transfer.getRoots().stream()
+                    .filter(next -> next.remote.isDirectory() && table.containsKey(next)).collect(Collectors.toList()) : Collections.emptyList();
+            if(directories.isEmpty()) {
+                // Size of transfer determined before transferring any file
+                run.discovered();
+            }
             // Transfer all files sequentially
             for(TransferItem next : transfer.getRoots()) {
-                this.transfer(next, action);
+                this.transfer(next, action, run);
             }
-            if(incremental) {
-                for(TransferItem next : transfer.getRoots()) {
-                    final TransferStatus status = table.get(next);
-                    if(null != status && next.remote.isDirectory()) {
-                        // Prepare and transfer children while listing
-                        this.list(next.remote, next.local, status, action, run);
-                    }
+            if(!directories.isEmpty()) {
+                for(TransferItem next : directories) {
+                    // Prepare and transfer children while listing
+                    this.list(next.remote, next.local, table.get(next), action, run);
                 }
+                // Clear listing flag once all directories are listed and files prepared while files are still transferred
+                run.discovered();
             }
             this.await();
             transfer.setListing(false);
@@ -241,6 +262,8 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             this.shutdown(true);
         }
         finally {
+            // Discard tasks of failed run still listing or preparing before clearing its state
+            this.invalidate();
             this.release(source, Connection.source, null);
             this.release(destination, Connection.destination, null);
             if(transfer.isReset()) {
@@ -263,7 +286,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
      * @param action Transfer action for existing files
      */
     public Future<TransferStatus> prepare(final Path file, final Local local, final TransferStatus parent, final TransferAction action) throws BackgroundException {
-        return this.prepare(file, local, parent, action, true, generation.get());
+        return this.prepare(file, local, parent, action, true, current);
     }
 
     /**
@@ -273,16 +296,16 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
      * @param action Transfer action for existing files
      * @param root   Root item of transfer. When transferring incrementally, directories for root items are created and
      *               root items are transferred after all root items are prepared.
-     * @param run    Generation of run submitting task
+     * @param run    Run submitting task
      */
     private Future<TransferStatus> prepare(final Path file, final Local local, final TransferStatus parent, final TransferAction action,
-                                           final boolean root, final int run) throws BackgroundException {
+                                           final boolean root, final Run run) throws BackgroundException {
         log.debug("Find transfer status of {} for transfer {}", file, this);
         if(this.isCanceled()) {
             throw new TransferStatusCanceledException();
         }
         if(prompt.isSelected(new TransferItem(file, local))) {
-            return this.submit(new RetryTransferCallable(transfer.getSource()) {
+            return this.discover(run, new RetryTransferCallable(transfer.getSource()) {
                 @Override
                 public int getDepth() {
                     return depth(file);
@@ -297,12 +320,9 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                     if(null == status) {
                         return null;
                     }
-                    if(isStale(run)) {
-                        return null;
-                    }
                     if(incremental && !root) {
                         // Start transfer without awaiting the status of other files
-                        transfer(new TransferItem(file, local), action);
+                        transfer(new TransferItem(file, local), action, run);
                         if(file.isDirectory()) {
                             // Prepare and transfer children
                             list(file, local, status, action, run);
@@ -317,85 +337,92 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                 }
 
                 /**
+                 * Retry with new connections released before with failure
+                 *
                  * @return Transfer status determined by filter or null when skipped
                  */
                 private TransferStatus prepare() throws BackgroundException {
                     parent.validate();
                     progress.message(MessageFormat.format(LocaleFactory.localizedString("Prepare {0} ({1})", "Status"),
                             file.getName(), action.getTitle()));
-                    final Session<?> source = borrow(Connection.source);
-                    final Session<?> destination = borrow(Connection.destination);
-                    try {
-                        // Determine transfer filter implementation from selected overwrite action
-                        final TransferPathFilter filter = transfer.filter(source, destination, action, progress);
-                        // Only prepare the path it will be actually transferred
-                        if(!filter.accept(file, local, parent, progress)) {
-                            log.info("Skip file {} by filter {} for transfer {}", file, filter, this);
-                            transfer.addSize(0L);
-                            transfer.addTransferred(0L);
-                            return null;
+                    while(true) {
+                        final Session<?> source = borrow(Connection.source);
+                        final Session<?> destination = borrow(Connection.destination);
+                        BackgroundException failure = null;
+                        try {
+                            return this.prepare(source, destination);
                         }
-                        else {
-                            log.info("Accepted file {} in transfer {}", file, this);
-                            // Transfer
-                            // Determine transfer status
-                            final TransferStatus status = filter.prepare(file, local, parent, progress);
-                            if(isStale(run)) {
-                                // Do not add to transfer status of subsequent run
-                                return null;
-                            }
-                            table.put(new TransferItem(file, local), status);
-                            final TransferItem item = new TransferItem(
-                                    status.getRename().remote != null ? status.getRename().remote : file,
-                                    status.getRename().local != null ? status.getRename().local : local
-                            );
-                            // Apply filter
-                            filter.apply(item.remote, item.local, status, progress);
-                            if(incremental) {
-                                if(!root) {
-                                    // Bulk features for file and create directory prior listing and transferring children
-                                    transfer.pre(source, destination, new TransferItem(file, local), status, parent, filter, progress, connect);
-                                }
-                            }
-                            else if(file.isDirectory()) {
-                                // Call recursively for all children
-                                final List<TransferItem> children = transfer.list(source, file, local, new WorkerListProgressListener(AbstractTransferWorker.this, progress));
-                                // Put into cache for later reference when transferring
-                                cache.put(item, new AttributedList<>(children));
-                                // Call recursively
-                                for(TransferItem f : children) {
-                                    // Change download path relative to parent local folder
-                                    AbstractTransferWorker.this.prepare(f.remote, f.local, status, action, false, run);
-                                }
-                            }
-                            // Add transfer length to total bytes. Only after creating directory and listing children to
-                            // not count twice when retrying after failure
-                            transfer.addSize(status.getLength() + status.getOffset());
-                            // Add skipped bytes
-                            transfer.addTransferred(status.getOffset());
-                            log.info("Determined transfer status {} of {} for transfer {}", status, file, this);
-                            return status;
+                        catch(BackgroundException e) {
+                            failure = e;
                         }
-                    }
-                    catch(BackgroundException e) {
-                        if(this.retry(e, progress, new TransferBackgroundActionState(parent))) {
+                        finally {
+                            release(source, Connection.source, failure);
+                            release(destination, Connection.destination, failure);
+                        }
+                        if(this.retry(failure, progress, new TransferBackgroundActionState(parent))) {
                             // Retry immediately
-                            return this.prepare();
+                            continue;
                         }
                         // Prompt to continue or abort for application errors with status of file instead of parent
-                        else if(error.prompt(new TransferItem(file, local), failed(file, local, e), e, table.size())) {
+                        if(error.prompt(new TransferItem(file, local), failed(file, local, failure), failure, table.size())) {
                             // Continue
-                            log.warn("Ignore transfer failure {}", e.getMessage());
+                            log.warn("Ignore transfer failure {}", failure.getMessage());
                             return null;
                         }
-                        else {
-                            throw new TransferCanceledException(e);
+                        throw new TransferCanceledException(failure);
+                    }
+                }
+
+                /**
+                 * @return Transfer status determined by filter or null when skipped
+                 */
+                private TransferStatus prepare(final Session<?> source, final Session<?> destination) throws BackgroundException {
+                    // Determine transfer filter implementation from selected overwrite action
+                    final TransferPathFilter filter = transfer.filter(source, destination, action, progress);
+                    // Only prepare the path it will be actually transferred
+                    if(!filter.accept(file, local, parent, progress)) {
+                        log.info("Skip file {} by filter {} for transfer {}", file, filter, this);
+                        transfer.addSize(0L);
+                        transfer.addTransferred(0L);
+                        return null;
+                    }
+                    log.info("Accepted file {} in transfer {}", file, this);
+                    // Determine transfer status
+                    final TransferStatus status = filter.prepare(file, local, parent, progress);
+                    if(!put(run, new TransferItem(file, local), status)) {
+                        // Do not add to transfer status of subsequent run
+                        return null;
+                    }
+                    final TransferItem item = new TransferItem(
+                            status.getRename().remote != null ? status.getRename().remote : file,
+                            status.getRename().local != null ? status.getRename().local : local
+                    );
+                    // Apply filter
+                    filter.apply(item.remote, item.local, status, progress);
+                    if(incremental) {
+                        if(!root) {
+                            // Bulk features for file and create directory prior listing and transferring children
+                            transfer.pre(source, destination, new TransferItem(file, local), status, parent, filter, progress, connect);
                         }
                     }
-                    finally {
-                        release(source, Connection.source, null);
-                        release(destination, Connection.destination, null);
+                    else if(file.isDirectory()) {
+                        // Call recursively for all children
+                        final List<TransferItem> children = transfer.list(source, file, local, new WorkerListProgressListener(AbstractTransferWorker.this, progress));
+                        // Put into cache for later reference when transferring
+                        cache.put(item, new AttributedList<>(children));
+                        // Call recursively
+                        for(TransferItem f : children) {
+                            // Change download path relative to parent local folder
+                            AbstractTransferWorker.this.prepare(f.remote, f.local, status, action, false, run);
+                        }
                     }
+                    // Add transfer length to total bytes. Only after creating directory and listing children to
+                    // not count twice when retrying after failure
+                    if(!count(run, status)) {
+                        return null;
+                    }
+                    log.info("Determined transfer status {} of {} for transfer {}", status, file, this);
+                    return status;
                 }
 
                 @Override
@@ -421,14 +448,14 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
      * @param local     Local directory
      * @param status    Transfer status of directory
      * @param action    Transfer action for existing files
-     * @param run       Generation of run submitting task
+     * @param run       Run submitting task
      */
     private Future<TransferStatus> list(final Path directory, final Local local, final TransferStatus status, final TransferAction action,
-                                        final int run) throws BackgroundException {
+                                        final Run run) throws BackgroundException {
         if(this.isCanceled()) {
             throw new TransferStatusCanceledException();
         }
-        return this.submit(new RetryTransferCallable(transfer.getSource()) {
+        return this.discover(run, new RetryTransferCallable(transfer.getSource()) {
             @Override
             public int getDepth() {
                 return depth(directory);
@@ -460,30 +487,34 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
             }
 
             /**
+             * Retry with new connection released before with failure
+             *
              * @return Children or null when failure is ignored
              */
             private List<TransferItem> list() throws BackgroundException {
-                final Session<?> source = borrow(Connection.source);
-                try {
-                    return transfer.list(source, directory, local, new WorkerListProgressListener(AbstractTransferWorker.this, progress));
-                }
-                catch(BackgroundException e) {
-                    if(this.retry(e, progress, new TransferBackgroundActionState(status))) {
+                while(true) {
+                    final Session<?> source = borrow(Connection.source);
+                    BackgroundException failure = null;
+                    try {
+                        return transfer.list(source, directory, local, new WorkerListProgressListener(AbstractTransferWorker.this, progress));
+                    }
+                    catch(BackgroundException e) {
+                        failure = e;
+                    }
+                    finally {
+                        release(source, Connection.source, failure);
+                    }
+                    if(this.retry(failure, progress, new TransferBackgroundActionState(status))) {
                         // Retry immediately
-                        return this.list();
+                        continue;
                     }
                     // Prompt to continue or abort for application errors with status of directory
-                    else if(error.prompt(new TransferItem(directory, local), failed(directory, local, e), e, table.size())) {
+                    if(error.prompt(new TransferItem(directory, local), failed(directory, local, failure), failure, table.size())) {
                         // Continue
-                        log.warn("Ignore failure listing {}. {}", directory, e.getMessage());
+                        log.warn("Ignore failure listing {}. {}", directory, failure.getMessage());
                         return null;
                     }
-                    else {
-                        throw new TransferCanceledException(e);
-                    }
-                }
-                finally {
-                    release(source, Connection.source, null);
+                    throw new TransferCanceledException(failure);
                 }
             }
 
@@ -499,15 +530,154 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
     }
 
     /**
-     * @param run Generation of run that submitted task
+     * Submit task listing directory or preparing file counted as pending discovery of run until completed
+     *
+     * @param run      Run submitting task
+     * @param callable Task listing directory or preparing file
+     */
+    private Future<TransferStatus> discover(final Run run, final TransferCallable callable) throws BackgroundException {
+        // Count only once when run inline and rejected or failing
+        final AtomicBoolean pending = new AtomicBoolean(true);
+        run.discover();
+        try {
+            return this.submit(new TransferCallable() {
+                @Override
+                public TransferStatus call() throws BackgroundException {
+                    try {
+                        return callable.call();
+                    }
+                    finally {
+                        if(pending.compareAndSet(true, false)) {
+                            run.discovered();
+                        }
+                    }
+                }
+
+                @Override
+                public Priority getPriority() {
+                    return callable.getPriority();
+                }
+
+                @Override
+                public int getDepth() {
+                    return callable.getDepth();
+                }
+
+                @Override
+                public String toString() {
+                    return callable.toString();
+                }
+            });
+        }
+        catch(BackgroundException e) {
+            if(pending.compareAndSet(true, false)) {
+                run.discovered();
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Add transfer status of file to table
+     *
+     * @return False if task was submitted by a previous run and status is discarded
+     */
+    private boolean put(final Run run, final TransferItem item, final TransferStatus status) {
+        final Lock shared = lock.readLock();
+        shared.lock();
+        try {
+            if(isStale(run)) {
+                return false;
+            }
+            table.put(item, status);
+            return true;
+        }
+        finally {
+            shared.unlock();
+        }
+    }
+
+    /**
+     * Add length of file to size of transfer and skipped bytes to transferred
+     *
+     * @return False if task was submitted by a previous run and the size of the current run is unchanged
+     */
+    private boolean count(final Run run, final TransferStatus status) {
+        final Lock shared = lock.readLock();
+        shared.lock();
+        try {
+            if(isStale(run)) {
+                return false;
+            }
+            transfer.addSize(status.getLength() + status.getOffset());
+            // Add skipped bytes
+            transfer.addTransferred(status.getOffset());
+            return true;
+        }
+        finally {
+            shared.unlock();
+        }
+    }
+
+    /**
+     * Discard tasks submitted by the current run awaiting any task updating the transfer table or size
+     *
+     * @return New current run
+     */
+    private Run invalidate() {
+        final Lock exclusive = lock.writeLock();
+        exclusive.lock();
+        try {
+            return current = new Run();
+        }
+        finally {
+            exclusive.unlock();
+        }
+    }
+
+    /**
+     * @param run Run that submitted task
      * @return True if task was submitted by a previous run and must not add work to the current run
      */
-    private boolean isStale(final int run) {
-        if(run != generation.get()) {
+    private boolean isStale(final Run run) {
+        if(run != current) {
             log.warn("Discard task submitted by previous run {}", run);
             return true;
         }
         return false;
+    }
+
+    /**
+     * Tasks submitted by a single run of the transfer
+     */
+    private final class Run {
+        private final int id = generation.incrementAndGet();
+        /**
+         * Number of tasks listing directories or preparing files not yet completed. Initially held by run until all
+         * root items are scheduled.
+         */
+        private final AtomicInteger discovering = new AtomicInteger(1);
+
+        private void discover() {
+            discovering.incrementAndGet();
+        }
+
+        /**
+         * Clear listing flag of transfer when the last pending task listing directories or preparing files completed
+         */
+        private void discovered() {
+            if(discovering.decrementAndGet() == 0) {
+                if(!isStale(this)) {
+                    log.debug("Finished listing directories and preparing files in run {}", this);
+                    transfer.setListing(false);
+                }
+            }
+        }
+
+        @Override
+        public String toString() {
+            return String.format("Run{id=%d}", id);
+        }
     }
 
     /**
@@ -578,13 +748,34 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
      * @param action Transfer action for existing files
      */
     public Future<TransferStatus> transfer(final TransferItem item, final TransferAction action) throws BackgroundException {
+        return this.transfer(item, action, current);
+    }
+
+    /**
+     * @param item   File to transfer
+     * @param action Transfer action for existing files
+     * @param run    Run submitting task
+     */
+    private Future<TransferStatus> transfer(final TransferItem item, final TransferAction action, final Run run) throws BackgroundException {
         if(this.isCanceled()) {
             throw new TransferStatusCanceledException();
         }
+        // Overall transfer status
+        final TransferStatus status;
+        final Lock shared = lock.readLock();
+        shared.lock();
+        try {
+            if(isStale(run)) {
+                // Do not transfer with status determined by subsequent run
+                return ConcurrentUtils.constantFuture(null);
+            }
+            status = table.get(item);
+        }
+        finally {
+            shared.unlock();
+        }
         // Only transfer if accepted by filter and stored in table with transfer status
-        if(table.containsKey(item)) {
-            // Overall transfer status
-            final TransferStatus status = table.get(item);
+        if(null != status) {
             // Handle submit of one or more segments
             final List<TransferStatus> segments = status.getSegments();
             for(final TransferStatus segment : segments) {
@@ -596,6 +787,11 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
 
                     @Override
                     public TransferStatus call() throws BackgroundException {
+                        if(isStale(run)) {
+                            // Notify task awaiting all segments
+                            segment.setFailure(new ConnectionCanceledException());
+                            return segment;
+                        }
                         status.validate();
                         if(segment.isComplete()) {
                             log.warn("Skip transferring already completed item {}", item);
@@ -626,19 +822,20 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                             }
                             for(TransferItem f : cache.get(item)) {
                                 // Recursive
-                                transfer(f, action);
+                                transfer(f, action, run);
                             }
                             cache.remove(item);
                         }
                         return segment;
                     }
 
+                    /**
+                     * Retry with new connections released before with failure
+                     */
                     private void transferSegment(final TransferStatus segment) throws BackgroundException {
                         log.debug("Transfer item {} with status {}", item, segment);
-                        final Session<?> s = borrow(Connection.source);
-                        final Session<?> d = borrow(Connection.destination);
                         final IconService.Icon icon;
-                        if(HostPreferencesFactory.get(s.getHost()).getBoolean(String.format("queue.%s.icon.update", transfer.getType().name()))) {
+                        if(HostPreferencesFactory.get(transfer.getSource()).getBoolean(String.format("queue.%s.icon.update", transfer.getType().name()))) {
                             icon = IconServiceFactory.iconFor(transfer.getType(),
                                     segment.getRename().local != null ? segment.isSegment() ? segment.getRename().local.getParent() : segment.getRename().local : item.local);
                         }
@@ -647,84 +844,102 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                         }
                         final BytecountStreamListener counter = new TransferStreamListener(transfer,
                                 new IconServiceStreamListener(segment, icon, stream));
+                        final Session<?> s = borrow(Connection.source);
+                        final Session<?> d = borrow(Connection.destination);
+                        BackgroundException failure = null;
                         try {
                             transfer.transfer(s, d,
                                     segment.getRename().remote != null ? segment.getRename().remote : item.remote,
                                     segment.getRename().local != null ? segment.getRename().local : item.local,
                                     options, segment, connect, progress, counter);
-                            if(transfer.isComplete()) {
-                                // Remove custom icon if complete
-                                icon.remove();
-                            }
                         }
                         catch(BackgroundException e) {
-                            release(s, Connection.source, e);
-                            release(d, Connection.destination, e);
-                            log.warn("Failure {} transferring segment {} of {}", e, segment, item);
-                            // Determine if we should retry depending on failure type
-                            if(this.retry(e, progress, new TransferBackgroundActionState(status))) {
-                                final Session<?> source = borrow(Connection.source);
-                                final Session<?> destination = borrow(Connection.destination);
-                                try {
-                                    // Reset cache
-                                    final TransferPathFilter resume = transfer
-                                            .withCache(new PathCache(PreferencesFactory.get().getInteger("transfer.cache.size")))
-                                            .filter(source, destination, TransferAction.resume, progress);
-                                    log.debug("Ask filter {} to accept retry for segment {} of {}", resume, segment, item);
-                                    if(resume.accept(
-                                            segment.getRename().remote != null ? segment.getRename().remote : item.remote,
-                                            segment.getRename().local != null ? segment.getRename().local : item.local, new TransferStatus().setExists(true), progress)) {
-                                        log.debug("Determine status for retry of {}", segment);
-                                        final TransferStatus retry;
-                                        if(segment.isSegment()) {
-                                            log.debug("Repeat full length with previous transfer status {} ", segment);
-                                            // Repeat full length of single segment
-                                            retry = segment;
-                                            // Subtract already counted bytes
-                                            counter.recv(-counter.getRecv());
-                                            counter.sent(-counter.getSent());
-                                        }
-                                        else {
-                                            // Append to existing file when possible
-                                            retry = resume.prepare(
-                                                    segment.getRename().remote != null ? segment.getRename().remote : item.remote,
-                                                    segment.getRename().local != null ? segment.getRename().local : item.local, new TransferStatus().setExists(true), progress);
-                                            log.debug("Determined new transfer status {}", retry);
-                                            // Subtract already counted bytes
-                                            counter.recv(retry.getOffset() - counter.getRecv());
-                                            counter.sent(retry.getOffset() - counter.getSent());
-                                        }
-                                        // Retry immediately
-                                        log.info("Retry segment {} of {} with status {}", segment, item, retry);
-                                        this.transferSegment(segment
-                                                // File may have been created by failed attempt
-                                                .setExists(retry.isExists())
-                                                .setChecksum(retry.getChecksum())
-                                                .setLength(retry.getLength())
-                                                .setOffset(retry.getOffset())
-                                                .setAppend(retry.isAppend()));
-                                        return;
-                                    }
-                                }
-                                finally {
-                                    release(source, Connection.source, null);
-                                    release(destination, Connection.destination, null);
-                                }
-                            }
-                            log.debug("Cancel retry for segment {} of {}", segment, item);
-                            segment.setFailure(e);
-                            // Prompt to continue or abort for application errors
-                            if(error.prompt(item, segment, e, table.size())) {
-                                // Continue
-                                log.warn("Ignore transfer failure {}", e.getMessage());
-                            }
-                            else {
-                                throw new TransferCanceledException(e);
-                            }
+                            failure = e;
                         }
                         finally {
-                            release(s, Connection.source, null);
-                            release(d, Connection.destination, null);
+                            release(s, Connection.source, failure);
+                            release(d, Connection.destination, failure);
+                        }
+                        if(null == failure) {
+                            if(!segment.isSegment() || segments.stream().allMatch(TransferStatus::isComplete)) {
+                                // Remove custom icon once file is transferred regardless of other files in transfer
+                                icon.remove();
+                            }
+                            return;
+                        }
+                        log.warn("Failure {} transferring segment {} of {}", failure, segment, item);
+                        // Determine if we should retry depending on failure type
+                        if(this.retry(failure, progress, new TransferBackgroundActionState(status))) {
+                            final TransferStatus retry = this.resume(segment, counter);
+                            if(null != retry) {
+                                // Retry immediately
+                                log.info("Retry segment {} of {} with status {}", segment, item, retry);
+                                this.transferSegment(segment
+                                        // File may have been created by failed attempt
+                                        .setExists(retry.isExists())
+                                        .setChecksum(retry.getChecksum())
+                                        .setLength(retry.getLength())
+                                        .setOffset(retry.getOffset())
+                                        .setAppend(retry.isAppend()));
+                                return;
+                            }
+                        }
+                        log.debug("Cancel retry for segment {} of {}", segment, item);
+                        segment.setFailure(failure);
+                        // Prompt to continue or abort for application errors
+                        if(error.prompt(item, segment, failure, table.size())) {
+                            // Continue
+                            log.warn("Ignore transfer failure {}", failure.getMessage());
+                        }
+                        else {
+                            throw new TransferCanceledException(failure);
+                        }
+                    }
+
+                    /**
+                     * @param segment Segment failed to transfer
+                     * @param counter Bytes counted for failed attempt
+                     * @return Status to retry segment or null if not accepted by resume filter
+                     */
+                    private TransferStatus resume(final TransferStatus segment, final BytecountStreamListener counter) throws BackgroundException {
+                        final Session<?> source = borrow(Connection.source);
+                        final Session<?> destination = borrow(Connection.destination);
+                        try {
+                            // Reset cache
+                            final TransferPathFilter resume = transfer
+                                    .withCache(new PathCache(PreferencesFactory.get().getInteger("transfer.cache.size")))
+                                    .filter(source, destination, TransferAction.resume, progress);
+                            log.debug("Ask filter {} to accept retry for segment {} of {}", resume, segment, item);
+                            if(!resume.accept(
+                                    segment.getRename().remote != null ? segment.getRename().remote : item.remote,
+                                    segment.getRename().local != null ? segment.getRename().local : item.local, new TransferStatus().setExists(true), progress)) {
+                                return null;
+                            }
+                            log.debug("Determine status for retry of {}", segment);
+                            final TransferStatus retry;
+                            if(segment.isSegment()) {
+                                log.debug("Repeat full length with previous transfer status {} ", segment);
+                                // Repeat full length of single segment
+                                retry = segment;
+                                // Subtract already counted bytes
+                                counter.recv(-counter.getRecv());
+                                counter.sent(-counter.getSent());
+                            }
+                            else {
+                                // Append to existing file when possible
+                                retry = resume.prepare(
+                                        segment.getRename().remote != null ? segment.getRename().remote : item.remote,
+                                        segment.getRename().local != null ? segment.getRename().local : item.local, new TransferStatus().setExists(true), progress);
+                                log.debug("Determined new transfer status {}", retry);
+                                // Subtract already counted bytes
+                                counter.recv(retry.getOffset() - counter.getRecv());
+                                counter.sent(retry.getOffset() - counter.getSent());
+                            }
+                            return retry;
+                        }
+                        finally {
+                            release(source, Connection.source, null);
+                            release(destination, Connection.destination, null);
                         }
                     }
 

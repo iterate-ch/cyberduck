@@ -19,6 +19,7 @@ import ch.cyberduck.core.*;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
+import ch.cyberduck.core.exception.ConnectionRefusedException;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.notification.DisabledNotificationService;
 import ch.cyberduck.core.pool.DefaultSessionPool;
@@ -322,7 +323,7 @@ public class ConcurrentTransferWorkerTest {
             failure = e;
         }
         worker.cleanup(false, failure);
-        assertEquals(baseline, awaitTransferThreads(baseline));
+        assertTrue(baseline.containsAll(awaitTransferThreads(baseline)));
     }
 
     @Test
@@ -386,7 +387,7 @@ public class ConcurrentTransferWorkerTest {
         assertEquals(1, transfers.size());
         assertTrue(transfers.iterator().next().matches("[A-Za-z0-9]+-transfer-\\d+"));
         worker.cleanup(false, failure);
-        assertEquals(baseline, awaitTransferThreads(baseline));
+        assertTrue(baseline.containsAll(awaitTransferThreads(baseline)));
     }
 
     @Test
@@ -455,7 +456,7 @@ public class ConcurrentTransferWorkerTest {
         assertTrue(worker.run(worker.borrow(ConcurrentTransferWorker.Connection.source)));
         assertEquals(2, attempts.get());
         worker.cleanup(true, null);
-        assertEquals(baseline, awaitTransferThreads(baseline));
+        assertTrue(baseline.containsAll(awaitTransferThreads(baseline)));
     }
 
     /**
@@ -802,6 +803,104 @@ public class ConcurrentTransferWorkerTest {
     }
 
     /**
+     * Listing flag cleared when all directories are listed while files are still transferred
+     */
+    @Test
+    public void testClearListingBeforeTransferComplete() throws Exception {
+        final Path directory = new Path("/d", EnumSet.of(Path.Type.directory));
+        final Path file = new Path(directory, "f1", EnumSet.of(Path.Type.file));
+        final Path nested = new Path(directory, "sub", EnumSet.of(Path.Type.directory));
+        final Path child = new Path(nested, "f2", EnumSet.of(Path.Type.file));
+        final CountDownLatch listed = new CountDownLatch(1);
+        final List<String> events = Collections.synchronizedList(new ArrayList<>());
+        final Transfer t = new TreeDownloadTransfer(new Host(new TestProtocol(), "test.cyberduck.ch"), directory, file, nested, child, events) {
+            @Override
+            public void setListing(final boolean listing) {
+                super.setListing(listing);
+                if(!listing) {
+                    listed.countDown();
+                }
+            }
+
+            @Override
+            public void transfer(final Session<?> source, final Session<?> destination, final Path f, final Local local, final TransferOptions options,
+                                 final TransferStatus segment, final ConnectionCallback prompt, final ProgressListener progress, final StreamListener listener) throws BackgroundException {
+                if(f.equals(child)) {
+                    try {
+                        // Block transfer of last file until listing is finished
+                        if(listed.await(1, TimeUnit.MINUTES)) {
+                            events.add("listed");
+                        }
+                    }
+                    catch(InterruptedException e) {
+                        throw new ConnectionCanceledException(e);
+                    }
+                }
+                super.transfer(source, destination, f, local, options, segment, prompt, progress, listener);
+            }
+        };
+        final ConcurrentTransferWorker worker = this.worker(t);
+        this.run(worker, true);
+        assertTrue(events.contains("listed"));
+        assertFalse(t.isListing());
+        assertTrue(t.isComplete());
+        worker.cleanup(true);
+    }
+
+    /**
+     * Connection of failed listing released before retrying with a connection limit of one for tasks
+     */
+    @Test(timeout = 60000L)
+    public void testRetryListingReleaseConnection() throws Exception {
+        final Path directory = new Path("/d", EnumSet.of(Path.Type.directory));
+        final Path file = new Path(directory, "f1", EnumSet.of(Path.Type.file));
+        final Path nested = new Path(directory, "sub", EnumSet.of(Path.Type.directory));
+        final Path child = new Path(nested, "f2", EnumSet.of(Path.Type.file));
+        final AtomicInteger listings = new AtomicInteger();
+        final List<String> events = Collections.synchronizedList(new ArrayList<>());
+        final Host host = new Host(new TestProtocol(), "test.cyberduck.ch");
+        final Transfer t = new TreeDownloadTransfer(host, directory, file, nested, child, events) {
+            @Override
+            public List<TransferItem> list(final Session<?> session, final Path folder, final Local local, final ListProgressListener listener) throws BackgroundException {
+                if(folder.equals(nested) && listings.incrementAndGet() == 1) {
+                    throw new ConnectionRefusedException(folder.getAbsolute(), null);
+                }
+                return super.list(session, folder, local, listener);
+            }
+        };
+        // One connection for run and one for tasks
+        final DefaultSessionPool pool = new DefaultSessionPool(new TestLoginConnectionService(), new DisabledX509TrustManager(), new DefaultX509KeyManager(),
+                new DefaultVaultRegistry(new DisabledPasswordCallback()),
+                new DisabledTranscriptListener(), host).withMaxTotal(2);
+        final ConcurrentTransferWorker worker = new ConcurrentTransferWorker(
+                pool, SessionPool.DISCONNECTED, t, new TransferOptions(), new TransferSpeedometer(t), new DisabledTransferPrompt() {
+            @Override
+            public TransferAction prompt(final TransferItem file) {
+                return TransferAction.overwrite;
+            }
+        }, new DisabledTransferErrorCallback(),
+                LoginCallback.noop, ProgressListener.noop, StreamListener.noop, new DisabledNotificationService()
+        );
+        final String retry = PreferencesFactory.get().getProperty("connection.retry");
+        final String delay = PreferencesFactory.get().getProperty("connection.retry.delay");
+        final String backoff = PreferencesFactory.get().getProperty("connection.retry.backoff.enable");
+        PreferencesFactory.get().setProperty("connection.retry", 1);
+        PreferencesFactory.get().setProperty("connection.retry.delay", 0);
+        PreferencesFactory.get().setProperty("connection.retry.backoff.enable", false);
+        try {
+            this.run(worker, true);
+        }
+        finally {
+            PreferencesFactory.get().setProperty("connection.retry", retry);
+            PreferencesFactory.get().setProperty("connection.retry.delay", delay);
+            PreferencesFactory.get().setProperty("connection.retry.backoff.enable", backoff);
+        }
+        assertEquals(2, listings.get());
+        assertTrue(events.contains("transfer " + child.getAbsolute()));
+        worker.cleanup(true);
+    }
+
+    /**
      * Run transfer with given setting to transfer while listing
      */
     private void run(final ConcurrentTransferWorker worker, final boolean incremental) throws BackgroundException {
@@ -922,9 +1021,13 @@ public class ConcurrentTransferWorkerTest {
                 .filter(thread -> thread.getName().matches("[A-Za-z0-9]+-transfer-\\d+")).collect(Collectors.toSet());
     }
 
+    /**
+     * @param expected Threads existing before test. Threads of pools from previous tests may still be exiting.
+     * @return Threads of transfer pools once no threads other than expected are left
+     */
     private static Set<Thread> awaitTransferThreads(final Set<Thread> expected) throws InterruptedException {
         Set<Thread> threads = transferThreads();
-        for(int i = 0; i < 50 && !threads.equals(expected); i++) {
+        for(int i = 0; i < 50 && !expected.containsAll(threads); i++) {
             Thread.sleep(100L);
             threads = transferThreads();
         }
