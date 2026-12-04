@@ -67,6 +67,36 @@ public class FTPDeleteFeatureTest extends AbstractFTPTest {
     }
 
     @Test
+    public void testFeaturesPathNotVerbatim() throws Exception {
+        final Path home = new FTPWorkdirService(session).find();
+        final FTPDeleteFeature feature = new FTPDeleteFeature(session);
+        // Paths not passed verbatim to SITE RMDIR are deleted with RMD after listing contents
+        assertFalse(feature.features(new Path(home, "a b", EnumSet.of(Path.Type.directory))).contains(Delete.Flags.recursive));
+        assertFalse(feature.features(new Path(home, "a ", EnumSet.of(Path.Type.directory))).contains(Delete.Flags.recursive));
+        assertFalse(feature.features(new Path(home, "a\tb", EnumSet.of(Path.Type.directory))).contains(Delete.Flags.recursive));
+        assertFalse(feature.features(new Path(home, "\"a\"", EnumSet.of(Path.Type.directory))).contains(Delete.Flags.recursive));
+        assertFalse(feature.features(new Path(new Path(home, "a b", EnumSet.of(Path.Type.directory)), "c", EnumSet.of(Path.Type.directory))).contains(Delete.Flags.recursive));
+    }
+
+    @Test
+    public void testDeleteDirectoryTrailingWhitespace() throws Exception {
+        final Path home = new FTPWorkdirService(session).find();
+        final String name = UUID.randomUUID().toString();
+        final Path sibling = new FTPDirectoryFeature(session).mkdir(new FTPWriteFeature(session), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path siblingFile = new FTPTouchFeature(session).touch(new FTPWriteFeature(session), new Path(sibling, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        final Path folder = new FTPDirectoryFeature(session).mkdir(new FTPWriteFeature(session), new Path(home, String.format("%s ", name), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assumeTrue(new FTPFindFeature(session).find(folder));
+        final Path file = new FTPTouchFeature(session).touch(new FTPWriteFeature(session), new Path(folder, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        new DeleteWorker(LoginCallback.noop, Collections.singletonList(folder), ProgressListener.noop).run(session);
+        assertFalse(new FTPFindFeature(session).find(file));
+        assertFalse(new FTPFindFeature(session).find(folder));
+        // Sibling without trailing whitespace must not be deleted
+        assertTrue(new FTPFindFeature(session).find(sibling));
+        assertTrue(new FTPFindFeature(session).find(siblingFile));
+        new DeleteWorker(LoginCallback.noop, Collections.singletonList(sibling), ProgressListener.noop).run(session);
+    }
+
+    @Test
     public void testDeleteDirectoryRecursive() throws Exception {
         final Path folder = new Path(new FTPWorkdirService(session).find(), UUID.randomUUID().toString(), EnumSet.of(Path.Type.directory));
         final FTPDeleteFeature feature = new FTPDeleteFeature(session);
