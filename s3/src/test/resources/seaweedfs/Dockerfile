@@ -1,1 +1,1 @@
-FROM chrislusf/seaweedfs:4.55
+FROM chrislusf/seaweedfs:4.56
