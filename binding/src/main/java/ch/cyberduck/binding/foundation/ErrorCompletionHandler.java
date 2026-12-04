@@ -18,18 +18,13 @@ package ch.cyberduck.binding.foundation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
+import org.rococoa.ObjCBlock;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.sun.jna.Function;
-import com.sun.jna.Native;
-import com.sun.jna.NativeLibrary;
-import com.sun.jna.Pointer;
-
 /**
  * Wraps an Objective-C completion handler block of type <code>void (^)(NSError *)</code> passed to a delegate
- * callback. Rococoa has no support for blocks, so the block is invoked directly using the stable block ABI where
- * the invoke function pointer is stored after the isa pointer and the flags and reserved integers.
+ * callback.
  * <p>
  * The block is copied on creation to allow invoking it after the delegate callback has returned and is released
  * after it has been invoked once.
@@ -37,30 +32,21 @@ import com.sun.jna.Pointer;
 public final class ErrorCompletionHandler {
     private static final Logger log = LogManager.getLogger(ErrorCompletionHandler.class);
 
-    private static final NativeLibrary system = NativeLibrary.getInstance("System");
-    private static final Function copy = system.getFunction("_Block_copy");
-    private static final Function release = system.getFunction("_Block_release");
-
-    /**
-     * Offset of invoke function pointer in struct Block_layout { void *isa; int flags; int reserved; void (*invoke)(void *, ...); }
-     */
-    private static final long BLOCK_INVOKE_OFFSET = Native.POINTER_SIZE + 4 + 4;
-
-    private final Pointer block;
+    private final ObjCBlock block;
     private final AtomicBoolean invoked = new AtomicBoolean();
 
     /**
      * @param block Completion handler block passed to delegate callback
      */
     public ErrorCompletionHandler(final ID block) {
-        this.block = copy.invokePointer(new Object[]{new Pointer(block.longValue())});
+        this.block = ObjCBlock.wrap(block);
     }
 
     /**
      * Invoke completion handler with no error
      */
     public void success() {
-        this.invoke(Pointer.NULL);
+        this.invoke(null);
     }
 
     /**
@@ -69,21 +55,20 @@ public final class ErrorCompletionHandler {
      * @param description Localized description of failure
      */
     public void failure(final String description) {
-        final NSError error = NSError.errorWithDescription(NSError.NSCocoaErrorDomain, NSError.NSFileWriteUnknownError, description);
-        this.invoke(new Pointer(error.id().longValue()));
+        this.invoke(NSError.errorWithDescription(NSError.NSCocoaErrorDomain, NSError.NSFileWriteUnknownError, description));
     }
 
-    private void invoke(final Pointer error) {
+    private void invoke(final NSError error) {
         if(!invoked.compareAndSet(false, true)) {
             log.warn("Skip invoking completion handler {} more than once", block);
             return;
         }
         log.debug("Invoke completion handler {} with error {}", block, error);
         try {
-            Function.getFunction(block.getPointer(BLOCK_INVOKE_OFFSET)).invokeVoid(new Object[]{block, error});
+            block.invokeVoid(error);
         }
         finally {
-            release.invokeVoid(new Object[]{block});
+            block.close();
         }
     }
 }
