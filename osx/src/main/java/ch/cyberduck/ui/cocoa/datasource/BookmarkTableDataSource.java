@@ -189,7 +189,10 @@ public class BookmarkTableDataSource extends ListDataSource {
                     return NSDraggingInfo.NSDragOperationCopy;
                 }
             }
-            //only allow other files if there is at least one bookmark
+            // Other files are uploaded to the bookmark dropped onto
+            if(row.intValue() < 0 || row.intValue() >= this.getSource().size()) {
+                return NSDraggingInfo.NSDragOperationNone;
+            }
             view.setDropRow(row, NSTableView.NSTableViewDropOn);
             return NSDraggingInfo.NSDragOperationCopy;
         }
@@ -269,6 +272,10 @@ public class BookmarkTableDataSource extends ListDataSource {
                     }
                 }
                 else {
+                    if(row.intValue() < 0 || row.intValue() >= source.size()) {
+                        log.warn("No bookmark at row {} to upload {}", row, f);
+                        continue;
+                    }
                     // The bookmark this file has been dropped onto
                     final Host h = source.get(row.intValue());
                     if(null == host) {

@@ -325,16 +325,18 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public boolean acceptDrop(final NSTableView view, final Path destination, final NSDraggingInfo info) {
         log.debug("Accept drop for destination {}", destination);
         // Mount .webloc URLs dragged to browser window
-        for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
-            if(Scheme.isURL(url)) {
-                try {
-                    controller.mount(HostParser.parse(url));
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                if(Scheme.isURL(url)) {
+                    try {
+                        controller.mount(HostParser.parse(url));
+                    }
+                    catch(HostParserException e) {
+                        log.warn(e);
+                        continue;
+                    }
+                    return true;
                 }
-                catch(HostParserException e) {
-                    log.warn(e);
-                    continue;
-                }
-                return true;
             }
         }
         if(controller.isMounted()) {
@@ -397,16 +399,18 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public NSUInteger validateDrop(final NSTableView view, final Path destination, final NSInteger row, final NSDraggingInfo info) {
         log.debug("Validate drop for destination {}", destination);
         // Dragging URLs to mount new session
-        for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
-            // Validate if .webloc URLs dragged to browser window have a known protocol
-            if(Scheme.isURL(url)) {
-                // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
-                // entire table view to be highlighted rather than a specific row.
-                view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
-                return NSDraggingInfo.NSDragOperationCopy;
-            }
-            else {
-                log.debug("Protocol not supported for URL {}", url);
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                // Validate if .webloc URLs dragged to browser window have a known protocol
+                if(Scheme.isURL(url)) {
+                    // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
+                    // entire table view to be highlighted rather than a specific row.
+                    view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
+                    return NSDraggingInfo.NSDragOperationCopy;
+                }
+                else {
+                    log.debug("Protocol not supported for URL {}", url);
+                }
             }
         }
         if(controller.isMounted()) {
