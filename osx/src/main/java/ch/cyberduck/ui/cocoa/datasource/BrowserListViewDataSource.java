@@ -16,13 +16,10 @@ package ch.cyberduck.ui.cocoa.datasource;
  */
 
 import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSIndexSet;
 import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Path;
@@ -122,25 +119,6 @@ public class BrowserListViewDataSource extends BrowserTableDataSource implements
     // ----------------------------------------------------------
     // Drag methods
     // ----------------------------------------------------------
-
-    /**
-     * Not called as superseded by tableView:pasteboardWriterForRow:
-     */
-    @Override
-    public boolean tableView_writeRowsWithIndexes_toPasteboard(final NSTableView view, final NSIndexSet rowIndexes,
-                                                               final NSPasteboard pboard) {
-        return false;
-    }
-
-    /**
-     * Not called as superseded by tableView:pasteboardWriterForRow:
-     */
-    @Override
-    public NSArray tableView_namesOfPromisedFilesDroppedAtDestination_forDraggedRowsWithIndexes(final NSTableView view,
-                                                                                                final NSURL dropDestination,
-                                                                                                final NSIndexSet rowIndexes) {
-        return NSArray.array();
-    }
 
     /**
      * Implemented to support dragging multiple items with a file promise for each row.

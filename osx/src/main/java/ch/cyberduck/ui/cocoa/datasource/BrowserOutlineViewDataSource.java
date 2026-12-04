@@ -24,7 +24,6 @@ import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.NSObjectPathReference;
@@ -207,7 +206,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             }
         }
         // Passing to super to look for URLs to mount
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
             view.setDropItem(null, NSOutlineView.NSOutlineViewDropOnItemIndex);
         }
         return super.validateDrop(view, null, row, draggingInfo);
@@ -229,23 +228,6 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             }
         }
         return super.acceptDrop(view, destination, info);
-    }
-
-    /**
-     * Not called as superseded by outlineView:pasteboardWriterForItem:
-     */
-    @Override
-    public NSArray outlineView_namesOfPromisedFilesDroppedAtDestination_forDraggedItems(final NSURL dropDestination, final NSArray items) {
-        return NSArray.array();
-    }
-
-    /**
-     * Not called as superseded by outlineView:pasteboardWriterForItem:
-     */
-    @Override
-    public boolean outlineView_writeItems_toPasteboard(final NSOutlineView outlineView, final NSArray items,
-                                                       final NSPasteboard pboard) {
-        return false;
     }
 
     /**

@@ -81,7 +81,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
-import org.rococoa.Rococoa;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
@@ -325,45 +324,36 @@ public abstract class BrowserTableDataSource extends ProxyController {
      */
     public boolean acceptDrop(final NSTableView view, final Path destination, final NSDraggingInfo info) {
         log.debug("Accept drop for destination {}", destination);
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
-            final NSObject o = info.draggingPasteboard().propertyListForType(NSPasteboard.URLPboardType);
-            // Mount .webloc URLs dragged to browser window
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        if(Scheme.isURL(elements.objectAtIndex(new NSUInteger(i)).toString())) {
-                            try {
-                                controller.mount(HostParser.parse(elements.objectAtIndex(new NSUInteger(i)).toString()));
-                            }
-                            catch(HostParserException e) {
-                                log.warn(e);
-                                continue;
-                            }
-                            return true;
-                        }
+        // Mount .webloc URLs dragged to browser window
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                if(Scheme.isURL(url)) {
+                    try {
+                        controller.mount(HostParser.parse(url));
                     }
+                    catch(HostParserException e) {
+                        log.warn(e);
+                        continue;
+                    }
+                    return true;
                 }
             }
         }
         if(controller.isMounted()) {
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-                final NSObject o = info.draggingPasteboard().propertyListForType(NSPasteboard.FilenamesPboardType);
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
                 // A file drag has been received by another application; upload to the dragged directory
-                if(o != null) {
-                    if(o.isKindOfClass(NSArray.CLASS)) {
-                        final NSArray elements = Rococoa.cast(o, NSArray.class);
-                        final List<TransferItem> roots = new ArrayList<TransferItem>();
-                        for(int i = 0; i < elements.count().intValue(); i++) {
-                            final Local local = LocalFactory.get(elements.objectAtIndex(new NSUInteger(i)).toString());
-                            roots.add(new TransferItem(new Path(destination, local.getName(),
-                                    local.isDirectory() ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file)), local));
-                        }
-                        controller.transfer(new UploadTransfer(controller.getSession().getHost(), roots));
-                        return true;
-                    }
+                final List<String> filenames = info.draggingPasteboard().filenames();
+                if(filenames.isEmpty()) {
+                    return false;
                 }
-                return false;
+                final List<TransferItem> roots = new ArrayList<TransferItem>();
+                for(String filename : filenames) {
+                    final Local local = LocalFactory.get(filename);
+                    roots.add(new TransferItem(new Path(destination, local.getName(),
+                            local.isDirectory() ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file)), local));
+                }
+                controller.transfer(new UploadTransfer(controller.getSession().getHost(), roots));
+                return true;
             }
             final List<PathPasteboard> pasteboards = PathPasteboardFactory.allPasteboards();
             for(PathPasteboard pasteboard : pasteboards) {
@@ -408,28 +398,19 @@ public abstract class BrowserTableDataSource extends ProxyController {
      */
     public NSUInteger validateDrop(final NSTableView view, final Path destination, final NSInteger row, final NSDraggingInfo info) {
         log.debug("Validate drop for destination {}", destination);
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
-            // Dragging URLs to mount new session
-            final NSObject o = info.draggingPasteboard().propertyListForType(NSPasteboard.URLPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        // Validate if .webloc URLs dragged to browser window have a known protocol
-                        if(Scheme.isURL(elements.objectAtIndex(new NSUInteger(i)).toString())) {
-                            // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
-                            // entire table view to be highlighted rather than a specific row.
-                            view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
-                            return NSDraggingInfo.NSDragOperationCopy;
-                        }
-                        else {
-                            log.warn("Protocol not supported for URL {}", elements.objectAtIndex(new NSUInteger(i)).toString());
-                        }
-                    }
+        // Dragging URLs to mount new session
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                // Validate if .webloc URLs dragged to browser window have a known protocol
+                if(Scheme.isURL(url)) {
+                    // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
+                    // entire table view to be highlighted rather than a specific row.
+                    view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
+                    return NSDraggingInfo.NSDragOperationCopy;
                 }
-            }
-            else {
-                log.warn("URL dragging pasteboard is empty.");
+                else {
+                    log.debug("Protocol not supported for URL {}", url);
+                }
             }
         }
         if(controller.isMounted()) {
@@ -444,7 +425,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
                 return NSDraggingInfo.NSDragOperationNone;
             }
             // Files dragged form other application
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
                 this.setDropRowAndDropOperation(view, destination, row);
                 return NSDraggingInfo.NSDragOperationCopy;
             }
