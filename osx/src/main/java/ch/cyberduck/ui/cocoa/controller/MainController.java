@@ -43,7 +43,6 @@ import ch.cyberduck.binding.foundation.NSBundle;
 import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.aquaticprime.DonationKey;
 import ch.cyberduck.core.aquaticprime.License;
@@ -97,7 +96,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
-import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
@@ -924,6 +922,9 @@ public class MainController extends BundleController implements NSApplication.De
                 sessions.clear();
                 // Set delegate for NSService
                 NSApplication.sharedApplication().setServicesProvider(MainController.this.id());
+                // Accept files returned from services to upload to the working directory of the browser
+                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.array(),
+                        NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL));
             }
         });
         this.background(new AbstractBackgroundAction<Void>() {
@@ -1046,18 +1047,12 @@ public class MainController extends BundleController implements NSApplication.De
     @Action
     public void serviceUploadFileUrl_(final NSPasteboard pboard, final String userData) {
         log.debug("serviceUploadFileUrl_: with user data {}", userData);
-        if(pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-            NSObject o = pboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    List<Local> files = new ArrayList<Local>();
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        files.add(LocalFactory.get(elements.objectAtIndex(new NSUInteger(i)).toString()));
-                    }
-                    this.upload(files);
-                }
-            }
+        final List<Local> files = new ArrayList<Local>();
+        for(String filename : pboard.filenames()) {
+            files.add(LocalFactory.get(filename));
+        }
+        if(!files.isEmpty()) {
+            this.upload(files);
         }
     }
 

@@ -19,10 +19,8 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
 
 import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.foundation.NSInteger;
@@ -48,10 +46,6 @@ public abstract class NSOutlineView extends NSTableView {
         NSUInteger outlineView_validateDrop_proposedItem_proposedChildIndex(NSOutlineView outlineView, NSDraggingInfo info, NSObject item, NSInteger row);
 
         boolean outlineView_acceptDrop_item_childIndex(NSOutlineView outlineView, NSDraggingInfo info, NSObject item, NSInteger row);
-
-        boolean outlineView_writeItems_toPasteboard(NSOutlineView outlineView, NSArray items, NSPasteboard pboard);
-
-        NSArray outlineView_namesOfPromisedFilesDroppedAtDestination_forDraggedItems(NSURL dropDestination, NSArray items);
     }
 
     public interface Delegate {

@@ -144,7 +144,7 @@ public class TransferTableDataSource extends ListDataSource {
     public NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                                                final NSInteger row, final NSUInteger operation) {
         log.debug("tableViewValidateDrop:row:{},operation:{}", row, operation);
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.StringPboardType)) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
             view.setDropRow(row, NSTableView.NSTableViewDropAbove);
             return NSDraggingInfo.NSDragOperationCopy;
         }
@@ -165,10 +165,10 @@ public class TransferTableDataSource extends ListDataSource {
     @Override
     public boolean tableView_acceptDrop_row_dropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                           final NSInteger row, final NSUInteger operation) {
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.StringPboardType)) != null) {
-            String droppedText = draggingInfo.draggingPasteboard().stringForType(NSPasteboard.StringPboardType);// get the data from paste board
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+            String droppedText = draggingInfo.draggingPasteboard().stringForType(NSPasteboard.NSPasteboardTypeString);// get the data from paste board
             if(StringUtils.isNotBlank(droppedText)) {
-                log.info("NSPasteboard.StringPboardType:{}", droppedText);
+                log.info("Dropped text {}", droppedText);
                 final DownloadController c = new DownloadController(droppedText);
                 TransferControllerFactory.get().alert(c);
                 return true;
