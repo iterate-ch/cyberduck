@@ -15,13 +15,17 @@ package ch.cyberduck.core.shared;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.AttributedList;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.ListProgressListener;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
 
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 
 import static org.junit.Assert.*;
@@ -41,5 +45,40 @@ public class DefaultVersioningFeatureTest {
         assertFalse(feature.getConfiguration(versions).isEnabled());
         // File with same name is not a versions directory
         assertTrue(feature.getConfiguration(new Path(directory, ".duckversions", EnumSet.of(Path.Type.file))).isEnabled());
+    }
+
+    @Test
+    public void testListExactMatch() throws Exception {
+        final Path directory = new Path("/d", EnumSet.of(Path.Type.directory));
+        final Path versions = new Path(directory, ".duckversions", EnumSet.of(Path.Type.directory));
+        final Path fileVersion = new Path(versions, "a-20261202120000.000.txt", EnumSet.of(Path.Type.file));
+        final Path directoryVersion = new Path(versions, "a-20261202120000.000", EnumSet.of(Path.Type.directory));
+        final DefaultVersioningFeature feature = new DefaultVersioningFeature(new NullSession(new Host(new TestProtocol())) {
+            @Override
+            public AttributedList<Path> list(final Path folder, final ListProgressListener listener) {
+                if(folder.equals(directory)) {
+                    return new AttributedList<>(Arrays.asList(versions));
+                }
+                if(folder.equals(versions)) {
+                    return new AttributedList<>(Arrays.asList(
+                            fileVersion,
+                            directoryVersion,
+                            // Same name with timestamp removed but different type
+                            new Path(versions, "a-20261202120000.000.txt", EnumSet.of(Path.Type.directory)),
+                            new Path(versions, "a-20261202120000.000", EnumSet.of(Path.Type.file)),
+                            new Path(versions, "a-20261202120000.000.pdf", EnumSet.of(Path.Type.file)),
+                            new Path(versions, "apple-20261202120000.000.txt", EnumSet.of(Path.Type.file)),
+                            new Path(versions, "a.txt", EnumSet.of(Path.Type.file)),
+                            new Path(versions, "archive-20261202120000.000", EnumSet.of(Path.Type.directory))
+                    ));
+                }
+                return AttributedList.emptyList();
+            }
+        });
+        assertEquals(new AttributedList<>(Arrays.asList(fileVersion)),
+                feature.list(new Path(directory, "a.txt", EnumSet.of(Path.Type.file)), new DisabledListProgressListener()));
+        assertEquals(new AttributedList<>(Arrays.asList(directoryVersion)),
+                feature.list(new Path(directory, "a", EnumSet.of(Path.Type.directory)), new DisabledListProgressListener()));
+        assertTrue(feature.list(new Path(directory, "b.txt", EnumSet.of(Path.Type.file)), new DisabledListProgressListener()).isEmpty());
     }
 }
