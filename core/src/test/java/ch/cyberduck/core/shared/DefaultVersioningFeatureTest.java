@@ -63,6 +63,9 @@ public class DefaultVersioningFeatureTest {
                     return new AttributedList<>(Arrays.asList(
                             fileVersion,
                             directoryVersion,
+                            // Same name with timestamp removed but different type
+                            new Path(versions, "a-20261202120000.000.txt", EnumSet.of(Path.Type.directory)),
+                            new Path(versions, "a-20261202120000.000", EnumSet.of(Path.Type.file)),
                             new Path(versions, "a-20261202120000.000.pdf", EnumSet.of(Path.Type.file)),
                             new Path(versions, "apple-20261202120000.000.txt", EnumSet.of(Path.Type.file)),
                             new Path(versions, "a.txt", EnumSet.of(Path.Type.file)),
