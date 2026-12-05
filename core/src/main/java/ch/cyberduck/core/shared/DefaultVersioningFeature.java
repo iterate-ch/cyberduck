@@ -148,7 +148,9 @@ public class DefaultVersioningFeature implements Versioning {
         final Path directory = provider.provide(file);
         if(session.getFeature(Find.class).find(directory)) {
             for(Path version : session.getFeature(ListService.class).list(directory, listener).toStream()
-                    .filter(f -> f.getName().startsWith(FilenameUtils.getBaseName(file.getName()))).collect(Collectors.toList())) {
+                    // Exact match of name and type with timestamp removed
+                    .filter(f -> f.isDirectory() == file.isDirectory())
+                    .filter(f -> StringUtils.equals(file.getName(), formatter.fromVersion(f.getName()))).collect(Collectors.toList())) {
                 version.attributes().setDuplicate(true);
                 versions.add(version);
             }
