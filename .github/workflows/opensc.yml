@@ -1,0 +1,128 @@
+name: Update OpenSC
+
+# Deploys the opensc-pkcs11.so and libopensc.dylib binaries from the latest
+# OpenSC release (https://github.com/OpenSC/OpenSC) to the maven.cyberduck.io
+# release repository when a newer version is available. Dependabot then opens
+# the pull request updating the version in core/dylib/pom.xml.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      DRY_RUN:
+        description: 'Extract and verify the binaries without deploying'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    env:
+      METADATA_URL: https://s3-eu-west-1.amazonaws.com/repo.maven.cyberduck.io/releases/opensc/libopensc/maven-metadata.xml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Compare versions
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api repos/OpenSC/OpenSC/releases/latest --jq '.tag_name')
+          deployed=$(curl --fail --silent --show-error "$METADATA_URL" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
+          echo "Latest OpenSC release ${latest}, deployed ${deployed}"
+          if [[ ! "$latest" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Unexpected release tag ${latest}"
+            exit 1
+          fi
+          echo "latest=${latest}" >> "$GITHUB_OUTPUT"
+          if [ "$latest" = "$deployed" ]; then
+            echo "update=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release
+        if: steps.version.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.latest }}
+        run: |
+          rm -rf "$RUNNER_TEMP/opensc"
+          mkdir -p "$RUNNER_TEMP/opensc"
+          gh release download "$VERSION" --repo OpenSC/OpenSC \
+            --pattern "OpenSC-${VERSION}.dmg" --dir "$RUNNER_TEMP/opensc"
+
+      - name: Extract binaries
+        if: steps.version.outputs.update == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.latest }}
+        run: |
+          work="$RUNNER_TEMP/opensc"
+          hdiutil attach -nobrowse -readonly -mountpoint "$work/mnt" "$work/OpenSC-${VERSION}.dmg"
+          trap 'hdiutil detach "$work/mnt"' EXIT
+          pkg=$(find "$work/mnt" -maxdepth 1 -name '*.pkg' ! -iname '*uninstall*' | head -n 1)
+          if [ -z "$pkg" ]; then
+            echo "::error::No installer package found in OpenSC-${VERSION}.dmg"
+            exit 1
+          fi
+          # Require a valid Developer ID Installer signature
+          pkgutil --check-signature "$pkg" | tee "$work/signature.txt"
+          grep -q 'signed by a developer certificate issued by Apple for distribution' "$work/signature.txt"
+          pkgutil --expand-full "$pkg" "$work/expanded"
+          mkdir -p "$work/dist"
+          so=$(find "$work/expanded" -path '*/OpenSC/lib/opensc-pkcs11.so' | head -n 1)
+          if [ -z "$so" ]; then
+            echo "::error::opensc-pkcs11.so not found in installer package"
+            exit 1
+          fi
+          cp -L "$so" "$work/dist/opensc-pkcs11.so"
+          # The install name rewritten in osx/build.xml and cli/osx/build.xml must match the library linked
+          oldname=$(sed -n 's:.*name="oldname" value="\(/Library/OpenSC/lib/libopensc[^"]*\)".*:\1:p' osx/build.xml)
+          otool -L "$work/dist/opensc-pkcs11.so"
+          if ! otool -L "$work/dist/opensc-pkcs11.so" | grep -qF "$oldname "; then
+            echo "::error::opensc-pkcs11.so no longer links ${oldname}. Update the install name in osx/build.xml and cli/osx/build.xml."
+            exit 1
+          fi
+          dylib=$(find "$work/expanded" -path "*${oldname}" | head -n 1)
+          if [ -z "$dylib" ]; then
+            echo "::error::$(basename "$oldname") not found in installer package"
+            exit 1
+          fi
+          cp -L "$dylib" "$work/dist/libopensc.dylib"
+          lipo -info "$work/dist/opensc-pkcs11.so" "$work/dist/libopensc.dylib"
+          codesign --verify --verbose "$work/dist/opensc-pkcs11.so" "$work/dist/libopensc.dylib"
+
+      - name: Set up JDK
+        if: steps.version.outputs.update == 'true' && !inputs.DRY_RUN
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: 25
+
+      - name: Deploy with Maven
+        if: steps.version.outputs.update == 'true' && !inputs.DRY_RUN
+        env:
+          MAVEN_CYBERDUCK_USERNAME: ${{ secrets.MAVEN_CYBERDUCK_USERNAME }}
+          MAVEN_CYBERDUCK_PASSWORD: ${{ secrets.MAVEN_CYBERDUCK_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.latest }}
+        run: |
+          # Non-recursive to deploy once from the root project, which loads the S3 wagon from .mvn/extensions.xml
+          for artifact in opensc-pkcs11:so libopensc:dylib; do
+            mvn --settings .github/maven-settings.xml --batch-mode --no-transfer-progress --non-recursive \
+              deploy:deploy-file \
+              -DrepositoryId=maven.cyberduck.io-release \
+              -Durl=s3://repo.maven.cyberduck.io/releases/ \
+              -DgroupId=opensc \
+              -DartifactId="${artifact%%:*}" \
+              -Dversion="$VERSION" \
+              -Dpackaging="${artifact##*:}" \
+              -Dfile="$RUNNER_TEMP/opensc/dist/${artifact%%:*}.${artifact##*:}"
+          done
