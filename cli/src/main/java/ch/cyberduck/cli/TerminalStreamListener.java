@@ -78,12 +78,21 @@ public class TerminalStreamListener implements StreamListener {
                     .saveCursorPosition()
                     .eraseLine(Ansi.Erase.ALL)
                     .restoreCursorPosition());
-            int i = 0;
-            for(; i <= (int) (fraction.doubleValue() * width); i++) {
-                console.printf("\u25AE");
+            if(progress.isDetermined()) {
+                int i = 0;
+                for(; i <= (int) (fraction.doubleValue() * width); i++) {
+                    console.printf("\u25AE");
+                }
+                for(; i < width; i++) {
+                    console.printf(StringUtils.SPACE);
+                }
             }
-            for(; i < width; i++) {
-                console.printf(StringUtils.SPACE);
+            else {
+                // Indeterminate while listing directories with total size not yet known
+                final int position = (int) ((System.currentTimeMillis() / 100L) % width);
+                for(int i = 0; i < width; i++) {
+                    console.printf(i == position ? "\u25AE" : StringUtils.SPACE);
+                }
             }
             console.printf("] %s%s", progress.getProgress(), Ansi.ansi().reset());
             timestamp.set(System.currentTimeMillis());

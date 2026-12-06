@@ -27,8 +27,7 @@ import org.junit.Test;
 
 import java.util.EnumSet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.*;
 
 public class TransferSpeedometerTest {
 
@@ -47,5 +46,25 @@ public class TransferSpeedometerTest {
         assertNotEquals(0L, s.getStatus().getSpeed(), 0L);
         s.reset();
         assertEquals(0L, s.getStatus().getSpeed(), 0L);
+    }
+
+    @Test
+    public void testIndeterminateWhileListing() {
+        final DownloadTransfer transfer = new DownloadTransfer(new Host(new TestProtocol()), new Path("/p", EnumSet.of(Path.Type.directory)), new Local("/t"));
+        final TransferSpeedometer s = new TransferSpeedometer(transfer);
+        transfer.addSize(8L);
+        assertTrue(s.getStatus().isDetermined());
+        transfer.setListing(true);
+        assertFalse(s.getStatus().isDetermined());
+        transfer.setListing(false);
+        assertTrue(s.getStatus().isDetermined());
+    }
+
+    @Test
+    public void testProgressWithoutPercentWhileListing() {
+        final Speedometer s = new Speedometer();
+        assertTrue(s.getProgress(true, 100L, 50L, false, 1d, true).contains("%"));
+        assertFalse(s.getProgress(true, 100L, 50L, false, 1d, false).contains("%"));
+        assertTrue(s.getProgress(true, 100L, 50L, false, 1d, false).contains("/sec"));
     }
 }
