@@ -18,7 +18,9 @@ import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.io.StreamListener;
+import ch.cyberduck.core.local.IconService;
 import ch.cyberduck.core.notification.DisabledNotificationService;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.transfer.CopyTransfer;
 import ch.cyberduck.core.transfer.DisabledTransferErrorCallback;
 import ch.cyberduck.core.transfer.DisabledTransferPrompt;
@@ -29,6 +31,7 @@ import ch.cyberduck.core.transfer.TransferErrorCallback;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferOptions;
 import ch.cyberduck.core.transfer.TransferPathFilter;
+import ch.cyberduck.core.transfer.TransferProgress;
 import ch.cyberduck.core.transfer.TransferSpeedometer;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.transfer.UploadTransfer;
@@ -37,9 +40,11 @@ import org.junit.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
@@ -240,6 +245,108 @@ public class SingleTransferWorkerTest {
         worker.run(session);
         assertFalse(worker.getCache().isCached(new TransferItem(child, local)));
         assertTrue(worker.getCache().isEmpty());
+    }
+
+    /**
+     * Progress of every file removed and not only when the whole transfer is complete
+     */
+    @Test
+    public void testRemoveIconForEveryItem() throws Exception {
+        final Path root = new Path("/t", EnumSet.of(Path.Type.directory));
+        final Transfer t = this.iconTransfer(root, null);
+        this.runWithIconService(t);
+        assertEquals(3, CountingIconService.created.get());
+        assertEquals(CountingIconService.created.get(), CountingIconService.removed.get());
+    }
+
+    /**
+     * Progress removed for file failed to transfer
+     */
+    @Test
+    public void testRemoveIconForFailedItem() throws Exception {
+        final Path root = new Path("/t", EnumSet.of(Path.Type.directory));
+        final Transfer t = this.iconTransfer(root, new Path(root, "a", EnumSet.of(Path.Type.file)));
+        this.runWithIconService(t);
+        assertEquals(3, CountingIconService.created.get());
+        assertEquals(CountingIconService.created.get(), CountingIconService.removed.get());
+    }
+
+    /**
+     * Download of directory with two files
+     *
+     * @param failure File failing to transfer or null
+     */
+    private Transfer iconTransfer(final Path root, final Path failure) {
+        final Path a = new Path(root, "a", EnumSet.of(Path.Type.file));
+        final Path b = new Path(root, "b", EnumSet.of(Path.Type.file));
+        final PathCache cache = new PathCache(2);
+        cache.put(root.getParent(), new AttributedList<>(Collections.singletonList(root)));
+        cache.put(root, new AttributedList<>(Arrays.asList(a, b)));
+        return new DownloadTransfer(new Host(new TestProtocol()), root, new NullLocal("l")) {
+            @Override
+            public void transfer(final Session<?> source, final Session<?> destination, final Path file, Local local,
+                                 final TransferOptions options, final TransferStatus segment,
+                                 final ConnectionCallback prompt,
+                                 final ProgressListener progress, final StreamListener listener) throws BackgroundException {
+                if(file.equals(failure)) {
+                    throw new AccessDeniedException(file.getAbsolute());
+                }
+            }
+        }.withCache(cache);
+    }
+
+    private void runWithIconService(final Transfer t) throws BackgroundException {
+        CountingIconService.created.set(0);
+        CountingIconService.removed.set(0);
+        final String factory = PreferencesFactory.get().getProperty("factory.iconservice.class");
+        final String update = PreferencesFactory.get().getProperty("queue.download.icon.update");
+        PreferencesFactory.get().setProperty("factory.iconservice.class", CountingIconService.class.getName());
+        PreferencesFactory.get().setProperty("queue.download.icon.update", true);
+        try {
+            final NullSession session = new NullSession(new Host(new TestProtocol()));
+            final SingleTransferWorker worker = new SingleTransferWorker(session, session, t, new TransferOptions(), new TransferSpeedometer(t), new DisabledTransferPrompt() {
+                @Override
+                public TransferAction prompt(final TransferItem file) {
+                    return TransferAction.overwrite;
+                }
+            }, new TransferErrorCallback() {
+                @Override
+                public boolean prompt(final TransferItem item, final TransferStatus status, final BackgroundException failure, final int pending) {
+                    // Continue
+                    return true;
+                }
+            }, ProgressListener.noop, StreamListener.noop, LoginCallback.noop, new DisabledNotificationService());
+            worker.run(session);
+        }
+        finally {
+            PreferencesFactory.get().setProperty("factory.iconservice.class", factory);
+            PreferencesFactory.get().setProperty("queue.download.icon.update", update);
+        }
+    }
+
+    /**
+     * Count icons obtained and removed
+     */
+    public static final class CountingIconService implements IconService {
+        private static final AtomicInteger created = new AtomicInteger();
+        private static final AtomicInteger removed = new AtomicInteger();
+
+        @Override
+        public Icon get(final Transfer.Type type, final Local file) {
+            created.incrementAndGet();
+            return new Icon() {
+                @Override
+                public boolean update(final TransferProgress progress) {
+                    return true;
+                }
+
+                @Override
+                public boolean remove() {
+                    removed.incrementAndGet();
+                    return true;
+                }
+            };
+        }
     }
 
     @Test
