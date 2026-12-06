@@ -19,7 +19,6 @@ import ch.cyberduck.core.Local;
 
 import ch.cyberduck.core.LocalFactory;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -58,26 +57,6 @@ public final class MitKerberosTicketCache {
      */
     public MitKerberosTicketCache(final Local directory) {
         this.directory = directory;
-    }
-
-    /**
-     * Look up the executables in the default installation folder only. The location must never be configurable from a
-     * bookmark or connection profile as this would allow to run arbitrary executables.
-     *
-     * @return Directory with the MIT Kerberos executables or null when not found
-     */
-    public static Local locate() {
-        for(String variable : new String[]{"ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"}) {
-            final String root = System.getenv(variable);
-            if(StringUtils.isBlank(root)) {
-                continue;
-            }
-            final Local directory = LocalFactory.get(root, "MIT\\Kerberos\\bin");
-            if(LocalFactory.get(directory, "klist.exe").exists()) {
-                return directory;
-            }
-        }
-        return null;
     }
 
     /**
