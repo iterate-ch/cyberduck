@@ -15,6 +15,8 @@
 
 using System;
 using System.IO;
+using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
 
 namespace Ch.Cyberduck.Core.Preferences;
 
@@ -24,7 +26,8 @@ namespace Ch.Cyberduck.Core.Preferences;
 public static class OpenSCLibraryFinder
 {
     /// <summary>
-    /// Only the 64-bit module can be loaded. The 32-bit installation in Program Files (x86) is skipped.
+    /// The 32-bit installation in Program Files (x86) is skipped. Program Files may hold an x64 or ARM64 installation,
+    /// checked against the architecture of the process.
     /// </summary>
     private static readonly string[] Variables = ["ProgramW6432", "ProgramFiles"];
 
@@ -33,7 +36,8 @@ public static class OpenSCLibraryFinder
     /// </summary>
     /// <returns>
     /// Path of opensc-pkcs11.dll with forward slashes as required in the SunPKCS11 configuration or empty
-    /// when OpenSC is not installed
+    /// when OpenSC is not installed or built for a different architecture than the process, such as an x64
+    /// installation with the ARM64 build of the application
     /// </returns>
     public static string Find()
     {
@@ -46,12 +50,40 @@ public static class OpenSCLibraryFinder
             }
 
             var module = Path.Combine(root, "OpenSC Project", "OpenSC", "pkcs11", "opensc-pkcs11.dll");
-            if (File.Exists(module))
+            if (File.Exists(module) && IsLoadable(module))
             {
                 return module.Replace('\\', '/');
             }
         }
 
         return string.Empty;
+    }
+
+    /// <returns>True when the machine type of the library matches the architecture of the process</returns>
+    private static bool IsLoadable(string module)
+    {
+        Machine expected;
+        switch (RuntimeInformation.ProcessArchitecture)
+        {
+            case Architecture.X64:
+                expected = Machine.Amd64;
+                break;
+            case Architecture.Arm64:
+                expected = Machine.Arm64;
+                break;
+            default:
+                return false;
+        }
+
+        try
+        {
+            using var stream = File.OpenRead(module);
+            using var reader = new PEReader(stream);
+            return reader.PEHeaders.CoffHeader.Machine == expected;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException)
+        {
+            return false;
+        }
     }
 }
