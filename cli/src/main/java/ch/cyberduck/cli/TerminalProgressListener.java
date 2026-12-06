@@ -35,6 +35,10 @@ public class TerminalProgressListener implements ProgressListener {
         }
         final StringAppender appender = new StringAppender('…');
         appender.append(message);
+        if(Console.isRedirected()) {
+            console.printf("%s%n", appender.toString());
+            return;
+        }
         // Clear the line and append message. Used instead of \r because the line width may vary
         console.printf("\r%s%s%s", Ansi.ansi()
                 .fg(Ansi.Color.CYAN)

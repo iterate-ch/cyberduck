@@ -412,7 +412,7 @@ public class Terminal {
         final TerminalTransferBackgroundAction action = new TerminalTransferBackgroundAction(controller,
                 source, destination,
                 transfer.withCache(cache), new TransferOptions().reload(true), prompt, login, error, meter,
-                input.hasOption(TerminalOptionsBuilder.Params.quiet.name())
+                input.hasOption(TerminalOptionsBuilder.Params.quiet.name()) || Console.isRedirected()
                         ? StreamListener.noop : new TerminalStreamListener(meter)
         );
         try {
