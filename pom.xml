@@ -94,7 +94,7 @@
         <google-http-client.version>2.2.0</google-http-client.version>
         <jwt.version>4.6.2</jwt.version>
         <java-native-dll>8u312b07</java-native-dll>
-        <rococoa-version>0.10.2-SNAPSHOT</rococoa-version>
+        <rococoa-version>0.10.2</rococoa-version>
         <jansi.version>2.4.2</jansi.version>
         <testcontainers.version>2.0.5</testcontainers.version>
         <surefire.group.excluded>ch.cyberduck.test.IntegrationTest</surefire.group.excluded>
