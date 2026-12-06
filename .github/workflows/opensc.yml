@@ -24,7 +24,11 @@ jobs:
     permissions:
       contents: read
     env:
-      METADATA_URL: https://s3-eu-west-1.amazonaws.com/repo.maven.cyberduck.io/releases/opensc/libopensc/maven-metadata.xml
+      REPOSITORY_URL: https://s3-eu-west-1.amazonaws.com/repo.maven.cyberduck.io/releases
+    defaults:
+      run:
+        # Runs with -eo pipefail
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,18 +40,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           latest=$(gh api repos/OpenSC/OpenSC/releases/latest --jq '.tag_name')
-          deployed=$(curl --fail --silent --show-error "$METADATA_URL" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
-          echo "Latest OpenSC release ${latest}, deployed ${deployed}"
           if [[ ! "$latest" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
             echo "::error::Unexpected release tag ${latest}"
             exit 1
           fi
           echo "latest=${latest}" >> "$GITHUB_OUTPUT"
-          if [ "$latest" = "$deployed" ]; then
-            echo "update=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "update=true" >> "$GITHUB_OUTPUT"
-          fi
+          update=false
+          # Both artifacts must be at the latest version, redeploy both after a partial deploy
+          for artifact in opensc-pkcs11 libopensc; do
+            deployed=$(curl --fail --silent --show-error "${REPOSITORY_URL}/opensc/${artifact}/maven-metadata.xml" \
+              | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
+            if [ -z "$deployed" ]; then
+              echo "::error::No release version found in maven-metadata.xml of ${artifact}"
+              exit 1
+            fi
+            echo "Latest OpenSC release ${latest}, deployed ${artifact} ${deployed}"
+            if [ "$latest" != "$deployed" ]; then
+              update=true
+            fi
+          done
+          echo "update=${update}" >> "$GITHUB_OUTPUT"
 
       - name: Download release
         if: steps.version.outputs.update == 'true'
@@ -85,13 +97,18 @@ jobs:
           fi
           cp -L "$so" "$work/dist/opensc-pkcs11.so"
           # The install name rewritten in osx/build.xml and cli/osx/build.xml must match the library linked
-          oldname=$(sed -n 's:.*name="oldname" value="\(/Library/OpenSC/lib/libopensc[^"]*\)".*:\1:p' osx/build.xml)
+          oldname=$(sed -n 's:.*name="oldname" value="\(/Library/OpenSC/lib/libopensc[^"]*\.dylib\)".*:\1:p' osx/build.xml)
+          if [ "$(printf '%s\n' "$oldname" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected exactly one libopensc install name in osx/build.xml, found '${oldname}'"
+            exit 1
+          fi
           otool -L "$work/dist/opensc-pkcs11.so"
           if ! otool -L "$work/dist/opensc-pkcs11.so" | grep -qF "$oldname "; then
             echo "::error::opensc-pkcs11.so no longer links ${oldname}. Update the install name in osx/build.xml and cli/osx/build.xml."
             exit 1
           fi
-          dylib=$(find "$work/expanded" -path "*${oldname}" | head -n 1)
+          # Match relative to the OpenSC folder as the payload root may be / or /Library
+          dylib=$(find "$work/expanded" -path "*/OpenSC/lib/$(basename "$oldname")" | head -n 1)
           if [ -z "$dylib" ]; then
             echo "::error::$(basename "$oldname") not found in installer package"
             exit 1

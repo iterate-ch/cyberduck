@@ -16,6 +16,11 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 99
+    groups:
+      # opensc-pkcs11.so links libopensc.dylib, both must be updated together
+      opensc:
+        patterns:
+          - "opensc:*"
   - package-ecosystem: docker
     directories:
       - "/*/src/test/resources/*"
