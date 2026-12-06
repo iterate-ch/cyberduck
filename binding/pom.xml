@@ -65,7 +65,7 @@
         </dependency>
         <dependency>
             <groupId>org.rococoa</groupId>
-            <artifactId>rococoa-core</artifactId>
+            <artifactId>rococoa-cocoa</artifactId>
             <version>${rococoa-version}</version>
         </dependency>
         <dependency>
