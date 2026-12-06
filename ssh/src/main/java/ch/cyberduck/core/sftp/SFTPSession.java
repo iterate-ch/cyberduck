@@ -29,6 +29,7 @@ import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 import ch.cyberduck.core.exception.LoginFailureException;
 import ch.cyberduck.core.features.*;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.proxy.ProxyFinder;
 import ch.cyberduck.core.proxy.ProxySocketFactory;
 import ch.cyberduck.core.sftp.auth.IdentityAuthenticationProvider;
@@ -316,7 +317,8 @@ public class SFTPSession extends Session<SSHClient> {
             // Equivalent to PKCS11Provider in ssh_config respectively ssh -I
             String library = new OpenSSHPKCS11ProviderConfigurator().getProvider(host.getHostname());
             if(null == library) {
-                library = preferences.getProperty("connection.keystore.pkcs11.library");
+                // Never read from bookmark or connection profile as this would allow to load an arbitrary library
+                library = PreferencesFactory.get().getProperty("connection.keystore.pkcs11.library");
             }
             if(StringUtils.isNotBlank(library)) {
                 log.debug("Determined PKCS11 library {} for {}", library, host.getHostname());
