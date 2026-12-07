@@ -30,6 +30,7 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +84,28 @@ public class SDSEncryptionBulkFeature implements Bulk<Void> {
             rooms.put(container, triplecrypt.isEncrypted(container));
         }
         return rooms;
+    }
+
+    @Override
+    public void prepare(final Transfer.Type type, final TransferItem file, final TransferStatus status, final TransferStatus parent,
+            final ConnectionCallback callback) throws BackgroundException {
+        switch(type) {
+            case download:
+                break;
+            default:
+                // Inherit encryption status of room from parent directory instead of looking up for every file. File key
+                // is set for root items in encrypted room in #pre and for directories found while listing
+                if(parent.getFilekey() != null) {
+                    log.debug("Set file key for {}", file);
+                    status.setFilekey(SDSTripleCryptEncryptorFeature.generateFileKey());
+                }
+        }
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Transfer.Type type, final List<TransferItem> roots) {
+        // File key set for files found while listing in #prepare
+        return EnumSet.of(Flags.incremental);
     }
 
     @Override

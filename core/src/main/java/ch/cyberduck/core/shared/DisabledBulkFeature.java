@@ -22,6 +22,8 @@ import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 
 public class DisabledBulkFeature implements Bulk<Map<TransferItem, TransferStatus>> {
@@ -33,5 +35,10 @@ public class DisabledBulkFeature implements Bulk<Map<TransferItem, TransferStatu
     @Override
     public void post(final Transfer.Type type, final Map<TransferItem, TransferStatus> files, final ConnectionCallback callback) throws BackgroundException {
         //
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Transfer.Type type, final List<TransferItem> roots) {
+        return EnumSet.of(Flags.incremental);
     }
 }

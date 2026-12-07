@@ -227,15 +227,8 @@ public class DownloadTransfer extends Transfer {
                     log.warn("Skip existing directory {}", file);
                     continue;
                 }
-                final Local local = entry.getKey().local;
-                progress.message(MessageFormat.format(LocaleFactory.localizedString("Making directory {0}", "Status"), local.getName()));
                 try {
-                    new DefaultLocalDirectoryFeature().mkdir(local);
-                    // Post process of file
-                    filter.complete(
-                            status.getRename().remote != null ? status.getRename().remote : entry.getKey().remote,
-                            status.getRename().local != null ? status.getRename().local : entry.getKey().local,
-                            status.setComplete(), progress);
+                    this.mkdir(source, destination, entry.getKey(), status, filter, progress);
                 }
                 catch(AccessDeniedException e) {
                     if(error.prompt(entry.getKey(), status, e, files.size())) {
@@ -248,6 +241,25 @@ public class DownloadTransfer extends Transfer {
                 }
             }
         }
+    }
+
+    @Override
+    public void mkdir(final Session<?> source, final Session<?> destination, final TransferItem item, final TransferStatus status,
+                      final TransferPathFilter filter, final ProgressListener progress) throws BackgroundException {
+        if(!item.remote.isDirectory()) {
+            return;
+        }
+        if(status.isExists()) {
+            log.warn("Skip existing directory {}", item.remote);
+            return;
+        }
+        progress.message(MessageFormat.format(LocaleFactory.localizedString("Making directory {0}", "Status"), item.local.getName()));
+        new DefaultLocalDirectoryFeature().mkdir(item.local);
+        // Post process of file
+        filter.complete(
+                status.getRename().remote != null ? status.getRename().remote : item.remote,
+                status.getRename().local != null ? status.getRename().local : item.local,
+                status.setComplete(), progress);
     }
 
     @Override

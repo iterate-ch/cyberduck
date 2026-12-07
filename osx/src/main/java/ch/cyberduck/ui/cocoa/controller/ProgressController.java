@@ -164,6 +164,10 @@ public class ProgressController extends BundleController implements TransferList
                 if(transfer.isComplete()) {
                     progressBar.setIndeterminate(true);
                 }
+                else if(transfer.isListing()) {
+                    // Total size not yet determined while listing directories
+                    progressBar.setIndeterminate(true);
+                }
                 else {
                     if(progress.isComplete()) {
                         progressBar.setIndeterminate(true);

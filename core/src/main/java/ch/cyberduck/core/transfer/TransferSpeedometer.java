@@ -41,8 +41,11 @@ public class TransferSpeedometer extends Speedometer {
         final Long transferred = transfer.getTransferred();
         final Long size = transfer.getSize();
         final Double speed = this.getSpeed(transferred, false);
+        // Total size not yet determined while listing directories
+        final boolean determined = !transfer.isListing();
+        // Omit progress in percent and remaining time while total size not yet determined
         return new TransferProgress(size, transferred,
-            this.getProgress(transfer.isRunning(), size, transferred, plain, speed), speed);
+            this.getProgress(transfer.isRunning(), size, transferred, plain, speed, determined), speed, determined);
     }
 
     public void reset() {

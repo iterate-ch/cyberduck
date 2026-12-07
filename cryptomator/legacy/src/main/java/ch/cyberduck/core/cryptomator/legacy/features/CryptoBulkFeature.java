@@ -33,7 +33,9 @@ import org.cryptomator.cryptolib.api.FileHeader;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class CryptoBulkFeature<R> implements Bulk<R> {
@@ -60,41 +62,66 @@ public class CryptoBulkFeature<R> implements Bulk<R> {
             }
         });
         for(Map.Entry<TransferItem, TransferStatus> entry : sorted) {
-            final Path file = entry.getKey().remote;
-            final Local local = entry.getKey().local;
-            final TransferStatus status = entry.getValue();
-            if(file.isFile()) {
-                if(null == status.getHeader()) {
-                    // Write header to be reused in writer
-                    final FileHeader header = cryptomator.getFileHeaderCryptor().create();
-                    status.setHeader(cryptomator.getFileHeaderCryptor().encryptHeader(header));
-                }
-                if(null == status.getNonces()) {
-                    status.setNonces(status.getLength() == TransferStatus.UNKNOWN_LENGTH ?
-                            new RandomNonceGenerator(cryptomator.getNonceSize()) :
-                            new RotatingNonceGenerator(cryptomator.getNonceSize(), cryptomator.numberOfChunks(status.getLength())));
-                }
-                encrypted.put(new TransferItem(cryptomator.encrypt(session, file), local), status);
-            }
-            if(file.isDirectory()) {
-                if(!status.isExists()) {
-                    switch(type) {
-                        case upload:
-                            // Preset directory ID for new folders to avert lookup with not found failure in directory ID provider
-                            final byte[] directoryId = cryptomator.getDirectoryProvider().createDirectoryId(file);
-                            encrypted.put(new TransferItem(cryptomator.encrypt(session, file, directoryId, false), local), status);
-                            break;
-                        default:
-                            encrypted.put(new TransferItem(cryptomator.encrypt(session, file), local), status);
-                            break;
-                    }
-                }
-                else {
-                    encrypted.put(new TransferItem(cryptomator.encrypt(session, file), local), status);
-                }
+            final TransferItem item = this.encrypt(type, entry.getKey(), entry.getValue());
+            if(null != item) {
+                encrypted.put(item, entry.getValue());
             }
         }
         return delegate.pre(type, encrypted, callback);
+    }
+
+    @Override
+    public void prepare(final Transfer.Type type, final TransferItem file, final TransferStatus status, final TransferStatus parent,
+            final ConnectionCallback callback) throws BackgroundException {
+        final TransferItem item = this.encrypt(type, file, status);
+        if(null != item) {
+            delegate.prepare(type, item, status, parent, callback);
+        }
+    }
+
+    /**
+     * Set file header and nonces for files and create directory ID for new directories to upload
+     *
+     * @return Item with encrypted path or null when neither file nor directory
+     */
+    private TransferItem encrypt(final Transfer.Type type, final TransferItem item, final TransferStatus status) throws BackgroundException {
+        final Path file = item.remote;
+        final Local local = item.local;
+        if(file.isFile()) {
+            if(null == status.getHeader()) {
+                // Write header to be reused in writer
+                final FileHeader header = cryptomator.getFileHeaderCryptor().create();
+                status.setHeader(cryptomator.getFileHeaderCryptor().encryptHeader(header));
+            }
+            if(null == status.getNonces()) {
+                status.setNonces(status.getLength() == TransferStatus.UNKNOWN_LENGTH ?
+                        new RandomNonceGenerator(cryptomator.getNonceSize()) :
+                        new RotatingNonceGenerator(cryptomator.getNonceSize(), cryptomator.numberOfChunks(status.getLength())));
+            }
+            return new TransferItem(cryptomator.encrypt(session, file), local);
+        }
+        if(file.isDirectory()) {
+            if(!status.isExists()) {
+                switch(type) {
+                    case upload:
+                        // Preset directory ID for new folders to avert lookup with not found failure in directory ID provider
+                        final byte[] directoryId = cryptomator.getDirectoryProvider().createDirectoryId(file);
+                        return new TransferItem(cryptomator.encrypt(session, file, directoryId, false), local);
+                    default:
+                        return new TransferItem(cryptomator.encrypt(session, file), local);
+                }
+            }
+            else {
+                return new TransferItem(cryptomator.encrypt(session, file), local);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Transfer.Type type, final List<TransferItem> roots) throws BackgroundException {
+        // File header and directory identifiers set for files found while listing in #prepare
+        return delegate.features(type, roots);
     }
 
     @Override

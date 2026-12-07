@@ -26,5 +26,37 @@ public abstract class TransferWorker<T> extends Worker<T> {
 
     public interface TransferCallable extends Callable<TransferStatus> {
         TransferStatus call() throws BackgroundException;
+
+        /**
+         * @return Order to run queued tasks with transfers preferred over preparing files and listing directories
+         */
+        default Priority getPriority() {
+            return Priority.transfer;
+        }
+
+        /**
+         * @return Depth in file hierarchy to prefer files closer to the root of the transfer with same priority
+         */
+        default int getDepth() {
+            return 0;
+        }
+    }
+
+    /**
+     * Order of queued tasks
+     */
+    public enum Priority {
+        /**
+         * Transfer file
+         */
+        transfer,
+        /**
+         * Determine transfer status of file
+         */
+        prepare,
+        /**
+         * List directory
+         */
+        list
     }
 }

@@ -83,4 +83,20 @@ public class TransferTest {
             pool.shutdownNow();
         }
     }
+
+    @Test
+    public void testNotCompleteWhileListing() {
+        final Transfer t = new DownloadTransfer(new Host(new TestProtocol()), new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));
+        t.reset();
+        t.addSize(10L);
+        t.addTransferred(10L);
+        assertTrue(t.isComplete());
+        t.setListing(true);
+        assertFalse(t.isComplete());
+        t.setListing(false);
+        assertTrue(t.isComplete());
+        t.setListing(true);
+        t.reset();
+        assertFalse(t.isListing());
+    }
 }

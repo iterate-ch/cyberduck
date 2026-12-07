@@ -42,12 +42,16 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.concurrent.CompletionService;
+import java.util.Comparator;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.PriorityBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.google.common.base.Throwables;
 
@@ -57,9 +61,16 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
     private final SessionPool source;
     private final SessionPool destination;
 
-    private final CompletionService<TransferStatus> completion;
+    /**
+     * Completed tasks
+     */
+    private final BlockingQueue<Future<TransferStatus>> completion = new LinkedBlockingQueue<>();
     // Keep number of submitted tasks
     private final AtomicInteger size = new AtomicInteger();
+    /**
+     * Order of submission for tasks with same priority
+     */
+    private final AtomicLong sequence = new AtomicLong();
     private final ThreadPool pool;
 
     public ConcurrentTransferWorker(final SessionPool source,
@@ -93,8 +104,8 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
         this.source = source;
         this.destination = destination;
         this.pool = ThreadPoolFactory.get(String.format("%s-transfer", new AlphanumericRandomStringService().random()),
-                new AutoTransferConnectionLimiter().getLimit(transfer.getSource()), priority, new LinkedBlockingQueue<>(Integer.MAX_VALUE));
-        this.completion = new ExecutorCompletionService<>(pool.executor());
+                new AutoTransferConnectionLimiter().getLimit(transfer.getSource()), priority,
+                new PriorityBlockingQueue<>(Math.max(1, transfer.getRoots().size()), new PriorityComparator()));
     }
 
     @Override
@@ -141,11 +152,21 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
     }
 
     @Override
-    public Future<TransferStatus> submit(final TransferCallable callable) {
+    public Future<TransferStatus> submit(final TransferCallable callable) throws ConnectionCanceledException {
         log.info("Submit {} to pool", callable);
-        final Future<TransferStatus> f = completion.submit(callable);
+        final PrioritizedTask task = new PrioritizedTask(callable, sequence.incrementAndGet());
+        // Count prior execution to not miss a task completing before being counted while awaiting completion
         size.incrementAndGet();
-        return f;
+        try {
+            pool.executor().execute(task);
+        }
+        catch(RejectedExecutionException e) {
+            // Never run and therefore never added to completion queue
+            size.decrementAndGet();
+            log.warn("Rejected {} by pool {} already shutdown", callable, pool);
+            throw new ConnectionCanceledException(e);
+        }
+        return task;
     }
 
     @Override
@@ -194,12 +215,57 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
         super.cleanup(result);
     }
 
+    /**
+     * Task queued with priority and notifying completion
+     */
+    private final class PrioritizedTask extends FutureTask<TransferStatus> {
+        private final Priority priority;
+        private final int depth;
+        private final long sequence;
+
+        public PrioritizedTask(final TransferCallable callable, final long sequence) {
+            super(callable);
+            this.priority = callable.getPriority();
+            this.depth = callable.getDepth();
+            this.sequence = sequence;
+        }
+
+        @Override
+        protected void done() {
+            completion.add(this);
+        }
+    }
+
+    /**
+     * Prefer transfers over preparing files and listing directories. With same priority prefer files closer to the
+     * root of the transfer and otherwise in order of submission.
+     */
+    private static final class PriorityComparator implements Comparator<Runnable> {
+        @Override
+        public int compare(final Runnable o1, final Runnable o2) {
+            if(o1 instanceof PrioritizedTask && o2 instanceof PrioritizedTask) {
+                final PrioritizedTask t1 = (PrioritizedTask) o1;
+                final PrioritizedTask t2 = (PrioritizedTask) o2;
+                final int priority = t1.priority.compareTo(t2.priority);
+                if(priority != 0) {
+                    return priority;
+                }
+                final int depth = Integer.compare(t1.depth, t2.depth);
+                if(depth != 0) {
+                    return depth;
+                }
+                return Long.compare(t1.sequence, t2.sequence);
+            }
+            return 0;
+        }
+    }
+
     @Override
     public String toString() {
         final StringBuilder sb = new StringBuilder("ConcurrentTransferWorker{");
         sb.append("source=").append(source);
         sb.append(", destination=").append(destination);
-        sb.append(", pool=").append(completion);
+        sb.append(", pool=").append(pool);
         sb.append('}');
         return sb.toString();
     }
