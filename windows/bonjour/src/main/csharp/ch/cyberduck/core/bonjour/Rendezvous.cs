@@ -17,8 +17,8 @@
 // 
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using ch.cyberduck.core.bonjour;
 using org.apache.logging.log4j;
 using Windows.Devices.Enumeration;
@@ -35,6 +35,11 @@ namespace Ch.Cyberduck.Core.Bonjour
         private const string DnssdProtocolId = "{4526e8c1-8aac-4153-9b16-55e86ada0e54}";
         private const string Domain = "local.";
 
+        /// <summary>
+        /// Delay before restarting an aborted watcher.
+        /// </summary>
+        private static readonly TimeSpan RestartDelay = TimeSpan.FromSeconds(10);
+
         private static readonly string[] Properties =
         {
             "System.Devices.Dnssd.HostName",
@@ -44,33 +49,48 @@ namespace Ch.Cyberduck.Core.Bonjour
             "System.Devices.Dnssd.ServiceName"
         };
 
+        private readonly object _lock = new object();
         private readonly List<Browser> _browsers = new List<Browser>();
+        private bool _quit;
 
         public override void init()
         {
             base.init();
             foreach (string type in getServiceTypes())
             {
+                Browser browser = new Browser(this, type.TrimEnd('.'));
+                lock (_lock)
+                {
+                    if (_quit)
+                    {
+                        return;
+                    }
+                    _browsers.Add(browser);
+                }
                 try
                 {
-                    Browser browser = new Browser(this, type.TrimEnd('.'));
                     browser.Start();
-                    _browsers.Add(browser);
                 }
                 catch (Exception e)
                 {
-                    Log.error(string.Format("Failure browsing for service type {0}: {1}", type, e.Message), e);
+                    Log.error("Failure browsing for service type {}", type, e);
                 }
             }
         }
 
         public override void quit()
         {
-            foreach (Browser browser in _browsers)
+            List<Browser> browsers;
+            lock (_lock)
+            {
+                _quit = true;
+                browsers = new List<Browser>(_browsers);
+                _browsers.Clear();
+            }
+            foreach (Browser browser in browsers)
             {
                 browser.Stop();
             }
-            _browsers.Clear();
             base.quit();
         }
 
@@ -98,81 +118,188 @@ namespace Ch.Cyberduck.Core.Bonjour
         {
             private readonly Rendezvous _rendezvous;
             private readonly string _type;
-            private readonly DeviceWatcher _watcher;
+            private readonly string _filter;
 
             /// <summary>
-            /// Device information by identifier of the service instance.
+            /// Guards watcher lifecycle. Never held while notifying listeners.
             /// </summary>
-            private readonly ConcurrentDictionary<string, DeviceInformation> _devices = new ConcurrentDictionary<string, DeviceInformation>();
+            private readonly object _state = new object();
 
             /// <summary>
-            /// Full service name by identifier of the service instance.
+            /// Serializes handling of watcher events.
             /// </summary>
-            private readonly ConcurrentDictionary<string, string> _names = new ConcurrentDictionary<string, string>();
+            private readonly object _events = new object();
+
+            private volatile DeviceWatcher _watcher;
+            private volatile bool _stopped;
+
+            /// <summary>
+            /// Device information by identifier. A service is reported once for every network adapter it is found on.
+            /// </summary>
+            private readonly Dictionary<string, DeviceInformation> _devices = new Dictionary<string, DeviceInformation>();
+
+            /// <summary>
+            /// Full service name by device identifier.
+            /// </summary>
+            private readonly Dictionary<string, string> _names = new Dictionary<string, string>();
+
+            /// <summary>
+            /// Device identifiers by full service name.
+            /// </summary>
+            private readonly Dictionary<string, HashSet<string>> _identifiers = new Dictionary<string, HashSet<string>>();
 
             public Browser(Rendezvous rendezvous, string type)
             {
                 _rendezvous = rendezvous;
                 _type = type;
-                string filter = string.Format(
-                    "System.Devices.AepService.ProtocolId:={0} AND System.Devices.Dnssd.Domain:=\"{1}\" AND System.Devices.Dnssd.ServiceName:=\"{2}\"",
+                _filter = string.Format(
+                    "System.Devices.AepService.ProtocolId:=\"{0}\" AND System.Devices.Dnssd.Domain:=\"{1}\" AND System.Devices.Dnssd.ServiceName:=\"{2}\"",
                     DnssdProtocolId, Domain.TrimEnd('.'), type);
-                _watcher = DeviceInformation.CreateWatcher(filter, Properties, DeviceInformationKind.AssociationEndpointService);
-                _watcher.Added += OnAdded;
-                _watcher.Updated += OnUpdated;
-                _watcher.Removed += OnRemoved;
             }
 
             public void Start()
             {
-                Log.info(string.Format("Adding service listener for {0}", _type));
-                _watcher.Start();
+                lock (_state)
+                {
+                    if (_stopped || null != _watcher)
+                    {
+                        return;
+                    }
+                    Log.info("Adding service listener for {}", _type);
+                    DeviceWatcher watcher = DeviceInformation.CreateWatcher(_filter, Properties, DeviceInformationKind.AssociationEndpointService);
+                    watcher.Added += OnAdded;
+                    watcher.Updated += OnUpdated;
+                    watcher.Removed += OnRemoved;
+                    watcher.Stopped += OnStopped;
+                    _watcher = watcher;
+                    watcher.Start();
+                }
             }
 
             public void Stop()
             {
-                Log.info(string.Format("Removing service listener for {0}", _type));
-                _watcher.Added -= OnAdded;
-                _watcher.Updated -= OnUpdated;
-                _watcher.Removed -= OnRemoved;
-                try
+                lock (_state)
                 {
-                    if (_watcher.Status == DeviceWatcherStatus.Started ||
-                        _watcher.Status == DeviceWatcherStatus.EnumerationCompleted)
+                    _stopped = true;
+                    DeviceWatcher watcher = _watcher;
+                    _watcher = null;
+                    if (null == watcher)
                     {
-                        _watcher.Stop();
+                        return;
+                    }
+                    Log.info("Removing service listener for {}", _type);
+                    Detach(watcher);
+                    try
+                    {
+                        if (watcher.Status == DeviceWatcherStatus.Started ||
+                            watcher.Status == DeviceWatcherStatus.EnumerationCompleted)
+                        {
+                            watcher.Stop();
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Log.warn("Failure stopping service listener for {}", _type, e);
                     }
                 }
-                catch (Exception e)
+            }
+
+            private void Detach(DeviceWatcher watcher)
+            {
+                watcher.Added -= OnAdded;
+                watcher.Updated -= OnUpdated;
+                watcher.Removed -= OnRemoved;
+                watcher.Stopped -= OnStopped;
+            }
+
+            /// <summary>
+            /// Restart watcher aborted by the system, e.g. after resume from sleep or a network change.
+            /// </summary>
+            private void OnStopped(DeviceWatcher sender, object args)
+            {
+                if (sender.Status != DeviceWatcherStatus.Aborted)
                 {
-                    Log.warn(string.Format("Failure stopping service listener for {0}: {1}", _type, e.Message), e);
+                    return;
                 }
+                lock (_state)
+                {
+                    if (_stopped || sender != _watcher)
+                    {
+                        return;
+                    }
+                    Detach(sender);
+                    _watcher = null;
+                }
+                Log.warn("Service listener for {} aborted", _type);
+                lock (_events)
+                {
+                    // Services are reported again by the new watcher
+                    foreach (string name in _identifiers.Keys)
+                    {
+                        _rendezvous.remove(name);
+                    }
+                    _identifiers.Clear();
+                    _names.Clear();
+                    _devices.Clear();
+                }
+                Task.Delay(RestartDelay).ContinueWith(task =>
+                {
+                    try
+                    {
+                        Start();
+                    }
+                    catch (Exception e)
+                    {
+                        Log.error("Failure restarting service listener for {}", _type, e);
+                    }
+                });
+            }
+
+            private bool IsCurrent(DeviceWatcher sender)
+            {
+                return !_stopped && sender == _watcher;
             }
 
             private void OnAdded(DeviceWatcher sender, DeviceInformation device)
             {
-                _devices[device.Id] = device;
-                Resolve(device);
+                lock (_events)
+                {
+                    if (!IsCurrent(sender))
+                    {
+                        return;
+                    }
+                    _devices[device.Id] = device;
+                    Resolve(device);
+                }
             }
 
             private void OnUpdated(DeviceWatcher sender, DeviceInformationUpdate update)
             {
-                DeviceInformation device;
-                if (_devices.TryGetValue(update.Id, out device))
+                lock (_events)
                 {
-                    device.Update(update);
-                    Resolve(device);
+                    if (!IsCurrent(sender))
+                    {
+                        return;
+                    }
+                    DeviceInformation device;
+                    if (_devices.TryGetValue(update.Id, out device))
+                    {
+                        device.Update(update);
+                        Resolve(device);
+                    }
                 }
             }
 
             private void OnRemoved(DeviceWatcher sender, DeviceInformationUpdate update)
             {
-                DeviceInformation device;
-                _devices.TryRemove(update.Id, out device);
-                string name;
-                if (_names.TryRemove(update.Id, out name))
+                lock (_events)
                 {
-                    _rendezvous.remove(name);
+                    if (!IsCurrent(sender))
+                    {
+                        return;
+                    }
+                    _devices.Remove(update.Id);
+                    Release(update.Id);
                 }
             }
 
@@ -184,21 +311,56 @@ namespace Ch.Cyberduck.Core.Bonjour
                     object port = Property<object>(device, "System.Devices.Dnssd.PortNumber");
                     if (string.IsNullOrEmpty(host) || null == port)
                     {
-                        Log.debug(string.Format("Service {0} not yet resolved", device.Name));
+                        Log.debug("Service {} not yet resolved", device.Name);
                         return;
                     }
                     string instance = Property<string>(device, "System.Devices.Dnssd.InstanceName") ?? device.Name;
                     // Must contain the service type to identify the protocol
                     string name = string.Format("{0}.{1}.{2}", instance, _type, Domain);
-                    string[] attributes = Property<string[]>(device, "System.Devices.Dnssd.TextAttributes");
+                    string previous;
+                    if (_names.TryGetValue(device.Id, out previous) && previous != name)
+                    {
+                        Release(device.Id);
+                    }
                     _names[device.Id] = name;
+                    HashSet<string> identifiers;
+                    if (!_identifiers.TryGetValue(name, out identifiers))
+                    {
+                        _identifiers[name] = identifiers = new HashSet<string>();
+                    }
+                    identifiers.Add(device.Id);
+                    string[] attributes = Property<string[]>(device, "System.Devices.Dnssd.TextAttributes");
                     _rendezvous.add(name, host.TrimEnd('.'), Convert.ToInt32(port),
                         GetAttribute(attributes, "u"), GetAttribute(attributes, "p"), GetAttribute(attributes, "path"));
                 }
                 catch (Exception e)
                 {
-                    Log.error(string.Format("Failure resolving service {0}: {1}", device.Name, e.Message), e);
+                    Log.error("Failure resolving service {}", device.Name, e);
                 }
+            }
+
+            /// <summary>
+            /// Remove service when it is no longer found on any network adapter.
+            /// </summary>
+            private void Release(string id)
+            {
+                string name;
+                if (!_names.TryGetValue(id, out name))
+                {
+                    return;
+                }
+                _names.Remove(id);
+                HashSet<string> identifiers;
+                if (_identifiers.TryGetValue(name, out identifiers))
+                {
+                    identifiers.Remove(id);
+                    if (identifiers.Count > 0)
+                    {
+                        return;
+                    }
+                    _identifiers.Remove(name);
+                }
+                _rendezvous.remove(name);
             }
 
             private static T Property<T>(DeviceInformation device, string key) where T : class
