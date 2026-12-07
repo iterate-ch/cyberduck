@@ -21,6 +21,7 @@ import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.IntegrationTest;
 
@@ -115,6 +116,28 @@ public class EueResourceIdProviderTest extends AbstractEueSessionTest {
         assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
         new EueListService(session, fileid).list(home, new DisabledListProgressListener());
         assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new EueDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Not found failure must invalidate previously cached file id.
+     */
+    @Test
+    public void testNotfoundInvalidatesCachedFileId() throws Exception {
+        final EueResourceIdProvider fileid = new EueResourceIdProvider(session);
+        final Path home = new Path(String.valueOf(Path.DELIMITER), EnumSet.of(Path.Type.directory));
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new EueDirectoryFeature(session, fileid).mkdir(new EueWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        // Other client with separate cache
+        final EueResourceIdProvider other = new EueResourceIdProvider(session);
+        new EueDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new EueDirectoryFeature(session, other).mkdir(new EueWriteFeature(session, other), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        assertThrows(NotfoundException.class, () -> new EueAttributesFinderFeature(session, fileid).find(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Lookup by path after cache invalidated
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        assertEquals(replaced.attributes().getFileId(), new EueAttributesFinderFeature(session, fileid).find(new Path(home, name, EnumSet.of(Path.Type.directory))).getFileId());
         new EueDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

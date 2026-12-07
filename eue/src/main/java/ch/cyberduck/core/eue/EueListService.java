@@ -93,7 +93,7 @@ public class EueListService implements ListService {
             return fileid.cache(children);
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Listing directory {0} failed", e, directory);
+            throw new EueExceptionMappingService(fileid).map("Listing directory {0} failed", e, directory);
         }
     }
 }

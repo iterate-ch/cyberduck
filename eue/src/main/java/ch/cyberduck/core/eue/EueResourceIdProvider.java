@@ -93,7 +93,7 @@ public class EueResourceIdProvider extends CachingFileIdProvider implements File
             throw new NotfoundException(file.getAbsolute());
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Failure to read attributes of {0}", e, file);
+            throw new EueExceptionMappingService(this).map("Failure to read attributes of {0}", e, file);
         }
     }
 }
