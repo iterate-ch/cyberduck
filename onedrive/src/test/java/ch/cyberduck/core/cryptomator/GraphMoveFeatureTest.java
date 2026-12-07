@@ -20,6 +20,12 @@ import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DisabledPasswordCallback;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.onedrive.GraphItemListService;
+import ch.cyberduck.core.exception.NotfoundException;
+import ch.cyberduck.core.cryptomator.features.CryptoListService;
+import ch.cyberduck.core.ListService;
+import ch.cyberduck.core.DisabledListProgressListener;
+import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.cryptomator.features.CryptoTouchFeature;
 import ch.cyberduck.core.features.AttributesFinder;
 import ch.cyberduck.core.features.Delete;
@@ -90,5 +96,74 @@ public class GraphMoveFeatureTest extends AbstractOneDriveTest {
         assertTrue(cryptomator.getFeature(session, Find.class, new GraphFindFeature(session, fileid)).find(fileRenamedInRenamedFolder));
         cryptomator.getFeature(session, Delete.class, new GraphDeleteFeature(session, fileid)).delete(Arrays.asList(
                 fileRenamedInRenamedFolder, folderRenamed, vault), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder moved to target path previously looked up as not found must be listed at target
+     */
+    @Test
+    public void testMoveFolderToTargetPreviouslyNotFound() throws Exception {
+        final Path home = new OneDriveHomeFinderService().find();
+        final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        session.withRegistry(new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator));
+        final Directory<DriveItem.Metadata> directory = cryptomator.getFeature(session, Directory.class, new GraphDirectoryFeature(session, fileid));
+        final Write<DriveItem.Metadata> write = cryptomator.getFeature(session, Write.class, new GraphWriteFeature(session, fileid));
+        final Path a = directory.mkdir(write, new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path b = directory.mkdir(write, new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = directory.mkdir(write, new Path(a, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path file = new CryptoTouchFeature<>(session, new DefaultTouchFeature<DriveItem.Metadata>(session), cryptomator).touch(
+                write, new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        final ListService list = new CryptoListService(session, new GraphItemListService(session, fileid), cryptomator);
+        // Lookup of target not yet existing
+        assertThrows(NotfoundException.class, () -> list.list(new Path(b, name, EnumSet.of(Path.Type.directory)), new DisabledListProgressListener()));
+        final Move move = cryptomator.getFeature(session, Move.class, new GraphMoveFeature(session, fileid));
+        move.move(folder, new Path(b, name, EnumSet.of(Path.Type.directory)), new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        final AttributedList<Path> children = list.list(new Path(b, name, EnumSet.of(Path.Type.directory)), new DisabledListProgressListener());
+        assertEquals(1, children.size());
+        assertEquals(file.getName(), children.get(0).getName());
+        cryptomator.getFeature(session, Delete.class, new GraphDeleteFeature(session, fileid)).delete(Arrays.asList(
+                new Path(new Path(b, name, EnumSet.of(Path.Type.directory)), file.getName(), EnumSet.of(Path.Type.file)),
+                new Path(b, name, EnumSet.of(Path.Type.directory)), a, b, vault), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder created at former path of subfolder of moved folder must not reuse directory ID of moved subfolder
+     */
+    @Test
+    public void testMkdirAtFormerSubfolderPathAfterMove() throws Exception {
+        final Path home = new OneDriveHomeFinderService().find();
+        final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        session.withRegistry(new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator));
+        final Directory<DriveItem.Metadata> directory = cryptomator.getFeature(session, Directory.class, new GraphDirectoryFeature(session, fileid));
+        final Write<DriveItem.Metadata> write = cryptomator.getFeature(session, Write.class, new GraphWriteFeature(session, fileid));
+        final Path a = directory.mkdir(write, new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path b = directory.mkdir(write, new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final String subfolder = new AlphanumericRandomStringService().random();
+        final Path folder = directory.mkdir(write, new Path(a, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path sub = directory.mkdir(write, new Path(folder, subfolder, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path file = new CryptoTouchFeature<>(session, new DefaultTouchFeature<DriveItem.Metadata>(session), cryptomator).touch(
+                write, new Path(sub, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        final Move move = cryptomator.getFeature(session, Move.class, new GraphMoveFeature(session, fileid));
+        move.move(folder, new Path(b, name, EnumSet.of(Path.Type.directory)), new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        // Create folders again at previous paths
+        directory.mkdir(write, new Path(a, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        directory.mkdir(write, new Path(new Path(a, name, EnumSet.of(Path.Type.directory)), subfolder, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path recreated = new Path(new Path(new Path(a, name, EnumSet.of(Path.Type.directory)), subfolder, EnumSet.of(Path.Type.directory)).getAbsolute(), EnumSet.of(Path.Type.directory));
+        final Path moved = new Path(new Path(new Path(b, name, EnumSet.of(Path.Type.directory)), subfolder, EnumSet.of(Path.Type.directory)).getAbsolute(), EnumSet.of(Path.Type.directory));
+        assertNotEquals(cryptomator.encrypt(session, moved).getAbsolute(), cryptomator.encrypt(session, recreated).getAbsolute());
+        final ListService list = new CryptoListService(session, new GraphItemListService(session, fileid), cryptomator);
+        assertTrue(list.list(recreated, new DisabledListProgressListener()).isEmpty());
+        assertEquals(1, list.list(moved, new DisabledListProgressListener()).size());
+        cryptomator.getFeature(session, Delete.class, new GraphDeleteFeature(session, fileid)).delete(Arrays.asList(
+                new Path(moved, file.getName(), EnumSet.of(Path.Type.file)), moved, new Path(b, name, EnumSet.of(Path.Type.directory)),
+                recreated, new Path(a, name, EnumSet.of(Path.Type.directory)), a, b, vault), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

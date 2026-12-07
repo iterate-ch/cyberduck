@@ -55,7 +55,10 @@ public class CryptoMoveV7Feature implements Move {
                         new Path(targetEncrypted, CryptoDirectoryV7Provider.DIRECTORY_METADATAFILE, EnumSet.of(Path.Type.file)),
                         new TransferStatus(status), callback, connectionCallback);
             }
+            // Remove cached directory IDs for source including subfolders now referenced with different path
             cryptomator.getDirectoryProvider().delete(file);
+            // Remove previously cached directory ID or missing directory for target
+            cryptomator.getDirectoryProvider().delete(renamed);
         }
         if(cryptomator.contains(target)) {
             return cryptomator.decrypt(session, target);
