@@ -42,13 +42,14 @@ public class GraphFileIdProvider extends CachingFileIdProvider implements FileId
 
     @Override
     public String getFileId(final Path file) throws BackgroundException {
-        if(StringUtils.isNotBlank(file.attributes().getFileId())) {
-            return file.attributes().getFileId();
-        }
+        // Prefer cache over attributes which may reference a file identifier of a previously deleted item
         final String cached = super.getFileId(file);
         if(cached != null) {
             log.debug("Return cached fileid {} for file {}", cached, file);
             return cached;
+        }
+        if(StringUtils.isNotBlank(file.attributes().getFileId())) {
+            return file.attributes().getFileId();
         }
         final AttributedList<Path> list = session._getFeature(ListService.class).list(file.getParent(),
                 new DisabledListProgressListener());

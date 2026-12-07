@@ -61,6 +61,7 @@ public abstract class AbstractListService<T> implements ListService {
                     log.warn("Filtering inaccessible {} for {}", path, metadata);
                     continue;
                 }
+                fileid.cache(path, path.attributes().getFileId());
                 children.add(path);
             }
         }

@@ -27,6 +27,7 @@ import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.onedrive.features.GraphAttributesFinderFeature;
 import ch.cyberduck.core.onedrive.features.GraphDeleteFeature;
 import ch.cyberduck.core.onedrive.features.GraphDirectoryFeature;
+import ch.cyberduck.core.onedrive.features.GraphFindFeature;
 import ch.cyberduck.core.onedrive.features.GraphWriteFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.IntegrationTest;
@@ -64,5 +65,31 @@ public class GraphDirectoryFeatureTest extends AbstractOneDriveTest {
         assertTrue(list.contains(target));
         assertNotNull(new GraphAttributesFinderFeature(session, fileid).find(target).getETag());
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(target), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Replace folder in Finder. Delete existing folder, create folder with same name and then subfolders. The parent
+     * of the subfolders still references the file id of the deleted folder.
+     */
+    @Test
+    public void testMkdirInReplacedFolder() throws Exception {
+        final Path home = new OneDriveHomeFinderService().find();
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new GraphDirectoryFeature(session, fileid).mkdir(new GraphWriteFeature(session, fileid),
+                new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertNotNull(deletedFileId);
+        // Delete with path from a different reference
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new GraphDirectoryFeature(session, fileid).mkdir(new GraphWriteFeature(session, fileid),
+                new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Parent reference with stale file id of deleted folder
+        assertEquals(deletedFileId, folder.attributes().getFileId());
+        final Path child = new GraphDirectoryFeature(session, fileid).mkdir(new GraphWriteFeature(session, fileid),
+                new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertTrue(new GraphFindFeature(session, fileid).find(child));
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
