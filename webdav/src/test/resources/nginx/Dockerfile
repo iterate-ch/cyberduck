@@ -1,4 +1,4 @@
-FROM debian:13.2-slim
+FROM debian:13.8-slim
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends nginx-light libnginx-mod-http-dav-ext && \

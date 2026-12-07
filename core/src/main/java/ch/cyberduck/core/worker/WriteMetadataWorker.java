@@ -102,6 +102,8 @@ public class WriteMetadataWorker extends Worker<Boolean> {
             // Metadata not retrieved such as for children in listing. Read current metadata to keep entries requested with null value
             log.debug("Read metadata for {} to keep existing values", file);
             current = feature.getMetadata(file);
+            // Existing entries are kept when skipping metadata exceeding size limits of protocol
+            file.attributes().setMetadata(current);
         }
         else {
             current = file.attributes().getMetadata();
@@ -126,15 +128,17 @@ public class WriteMetadataWorker extends Worker<Boolean> {
                     .setMetadata(update)
                     .setLockId(this.getLockId(file));
             feature.setMetadata(file, status);
+            // Metadata written by feature with entries exceeding limits of protocol removed
+            final Map<String, String> written = status.getMetadata();
             if(!PathAttributes.EMPTY.equals(status.getResponse())) {
                 file.withAttributes(status.getResponse());
                 if(Metadata.EMPTY == file.attributes().getMetadata()) {
                     // Metadata missing in response
-                    file.attributes().setMetadata(update);
+                    file.attributes().setMetadata(written);
                 }
             }
             else {
-                file.attributes().setMetadata(update);
+                file.attributes().setMetadata(written);
             }
         }
         if(file.isDirectory()) {

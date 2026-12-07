@@ -20,9 +20,12 @@ import ch.cyberduck.core.HostParser;
 import ch.cyberduck.core.JumphostConfigurator;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.ProtocolFactory;
+import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.HostParserException;
 import ch.cyberduck.core.exception.LoginCanceledException;
+import ch.cyberduck.core.exception.ProxyException;
 import ch.cyberduck.core.sftp.SFTPProtocol;
+import ch.cyberduck.core.sftp.openssh.config.errors.InvalidTokenException;
 import ch.cyberduck.core.sftp.openssh.config.transport.OpenSshConfig;
 
 import org.apache.commons.lang3.StringUtils;
@@ -75,11 +78,19 @@ public class OpenSSHJumpHostConfigurator implements JumphostConfigurator {
     }
 
     @Override
-    public String getProxyCommand(final String alias) {
+    public String getProxyCommand(final Host bookmark) throws BackgroundException {
+        final String alias = bookmark.getHostname();
         if(StringUtils.isBlank(alias)) {
             return null;
         }
-        final String proxyCommand = configuration.lookup(alias).getProxyCommand();
+        final String proxyCommand;
+        try {
+            proxyCommand = configuration.lookup(alias, StringUtils.trimToNull(bookmark.getCredentials().getUsername()), bookmark.getPort()).getProxyCommand();
+        }
+        catch(InvalidTokenException e) {
+            log.warn("Refuse proxy command for {}. {}", alias, e.getMessage());
+            throw new ProxyException(e.getMessage(), e);
+        }
         if(StringUtils.isBlank(proxyCommand)) {
             log.debug("No proxy command for alias {}", alias);
             return null;

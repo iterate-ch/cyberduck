@@ -19,6 +19,7 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.PathContainerService;
@@ -26,7 +27,9 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Encryption;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
@@ -35,14 +38,18 @@ import org.apache.logging.log4j.Logger;
 import org.jets3t.service.Constants;
 import org.jets3t.service.ServiceException;
 import org.jets3t.service.model.S3Object;
+import org.jets3t.service.utils.RestUtils;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 
 public class S3MetadataFeature implements Metadata {
     private static final Logger log = LogManager.getLogger(S3MetadataFeature.class);
+
+    private static final String METADATA_PREFIX = "x-amz-meta-";
 
     private final S3Session session;
     private final PathContainerService containerService;
@@ -78,6 +85,8 @@ public class S3MetadataFeature implements Metadata {
         }
         log.debug("Write metadata {} for file {}", status, file);
         try {
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
             final S3Object target = new S3Object(containerService.getKey(file));
             target.replaceAllMetadata(new HashMap<>(status.getMetadata()));
             if(Acl.EMPTY == status.getAcl()) {
@@ -97,6 +106,15 @@ public class S3MetadataFeature implements Metadata {
             target.setServerSideEncryptionKmsKeyId(status.getEncryption().key);
             final Path bucket = containerService.getContainer(file);
             final Map<String, Object> result = session.getClient().updateObjectMetadata(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), target);
+            // Size is unchanged by copy in place
+            target.setContentLength(file.attributes().getSize());
+            // New ETag and modification date from copy result
+            if(result.get("ETag") instanceof String) {
+                target.setETag((String) result.get("ETag"));
+            }
+            if(result.get("Last-Modified") instanceof Date) {
+                target.setLastModifiedDate((Date) result.get("Last-Modified"));
+            }
             final PathAttributes attributes = new S3AttributesAdapter(session.getHost()).toAttributes(target);
             // HTTP header names are case-insensitive
             final Map<String, Object> complete = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -114,5 +132,35 @@ public class S3MetadataFeature implements Metadata {
             }
             throw failure;
         }
+    }
+
+    /**
+     * @param host     Bookmark with limits in preferences
+     * @param file     File
+     * @param metadata Metadata to write
+     * @return Metadata with user-defined entries exceeding limits removed. Timestamps are always kept
+     */
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
+        return new MetadataSizeFilter()
+                .withMaximumTotalSize(preferences.getInteger("s3.metadata.limit.total"))
+                // Prefix added for transport is not part of user-defined key
+                .withName(key -> StringUtils.removeStartIgnoreCase(key, METADATA_PREFIX))
+                .withExcluded(S3MetadataFeature::isHeader)
+                .withRequired(key -> StringUtils.equalsAnyIgnoreCase(StringUtils.removeStartIgnoreCase(key, METADATA_PREFIX),
+                        S3TimestampFeature.METADATA_MODIFICATION_DATE, S3TimestampFeature.METADATA_CREATION_DATE))
+                .filter(file, metadata);
+    }
+
+    /**
+     * @param key Metadata key
+     * @return True for standard HTTP header or header with prefix x-amz- not counted as user-defined metadata
+     */
+    private static boolean isHeader(final String key) {
+        final String name = StringUtils.lowerCase(key);
+        if(RestUtils.HTTP_HEADER_METADATA_NAMES.contains(name)) {
+            return true;
+        }
+        return StringUtils.startsWith(name, "x-amz-") && !StringUtils.startsWith(name, METADATA_PREFIX);
     }
 }

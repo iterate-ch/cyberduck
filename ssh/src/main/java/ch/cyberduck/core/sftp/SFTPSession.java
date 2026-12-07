@@ -34,6 +34,7 @@ import ch.cyberduck.core.proxy.ProxySocketFactory;
 import ch.cyberduck.core.sftp.auth.IdentityAuthenticationProvider;
 import ch.cyberduck.core.sftp.auth.SFTPAgentAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPChallengeResponseAuthentication;
+import ch.cyberduck.core.sftp.auth.SFTPGssApiAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPNoneAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPPKCS11Authentication;
 import ch.cyberduck.core.sftp.auth.SFTPPasswordAuthentication;
@@ -170,12 +171,10 @@ public class SFTPSession extends Session<SSHClient> {
             }
             else {
                 // Look for proxy command configuration (OpenSSH ProxyCommand)
-                final String command = JumpHostConfiguratorFactory.get(host.getProtocol()).getProxyCommand(host.getHostname());
+                final String command = JumpHostConfiguratorFactory.get(host.getProtocol()).getProxyCommand(host);
                 if(null != command) {
                     log.info("Connect using proxy command {}", command);
-                    proxycommand = new OpenSSHProxyCommandConnector().connect(command,
-                            new OpenSSHHostnameConfigurator().getHostname(host.getHostname()), host.getPort(),
-                            host.getCredentials().getUsername());
+                    proxycommand = new OpenSSHProxyCommandConnector().connect(command);
                     // Tunnel the transport through the standard streams of the helper process
                     connection.connectVia(proxycommand.getInputStream(), proxycommand.getOutputStream());
                 }
@@ -325,6 +324,9 @@ public class SFTPSession extends Session<SSHClient> {
             }
         }
         defaultMethods.add(new SFTPPublicKeyAuthentication(client));
+        if(preferences.getBoolean("ssh.authentication.gssapi.enable")) {
+            defaultMethods.add(new SFTPGssApiAuthentication(client));
+        }
         if(credentials.isPasswordAuthentication()) {
             defaultMethods.add(0, new SFTPPasswordAuthentication(client));
             defaultMethods.add(0, new SFTPChallengeResponseAuthentication(client));

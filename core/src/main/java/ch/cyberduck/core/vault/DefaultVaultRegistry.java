@@ -22,9 +22,11 @@ import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.SimplePathPredicate;
 import ch.cyberduck.core.UrlProvider;
+import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.vault.registry.*;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -103,7 +105,19 @@ public class DefaultVaultRegistry extends CopyOnWriteArraySet<Vault> implements 
                         return Vault.DISABLED;
                     }
                     log.debug("Loading vault {}", version);
-                    return listener.load(session, directory, version);
+                    try {
+                        return listener.load(session, directory, version);
+                    }
+                    catch(VaultUnlockCancelException e) {
+                        for(Throwable cause : ExceptionUtils.getThrowableList(e)) {
+                            if(cause instanceof NotfoundException) {
+                                // Vault type from attributes saved previously but no longer a vault on server
+                                log.warn("Skip loading vault {} with missing vault metadata in {}", version, directory);
+                                return Vault.DISABLED;
+                            }
+                        }
+                        throw e;
+                    }
                 }
                 directory = directory.getParent();
             }

@@ -51,7 +51,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
-import org.rococoa.cocoa.foundation.NSInteger;
 
 public class LoginController extends AlertController {
 
@@ -110,19 +109,13 @@ public class LoginController extends AlertController {
             privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
             for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
                 privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-                privateKeyPopup.lastItem().setRepresentedObject(key.getAbsolute());
+                privateKeyPopup.lastItem().setRepresentedObject(BookmarkController.toRepresentedObject(key));
             }
             // Choose another folder
             privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
             privateKeyPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
             if(bookmark.getCredentials().isPublicKeyAuthentication()) {
-                final Local key = bookmark.getCredentials().getIdentity();
-                if(-1 == privateKeyPopup.indexOfItemWithRepresentedObject(key.getAbsolute()).intValue()) {
-                    final NSInteger index = new NSInteger(0);
-                    privateKeyPopup.insertItemWithTitle_atIndex(key.getAbbreviatedPath(), index);
-                    privateKeyPopup.itemAtIndex(index).setRepresentedObject(key.getAbsolute());
-                }
-                privateKeyPopup.selectItemAtIndex(privateKeyPopup.indexOfItemWithRepresentedObject(key.getAbsolute()));
+                BookmarkController.selectPrivateKey(privateKeyPopup, bookmark.getCredentials().getIdentity());
             }
             else {
                 privateKeyPopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
@@ -217,13 +210,17 @@ public class LoginController extends AlertController {
             privateKeyOpenPanel.beginSheetForDirectory(LocalFactory.get("~/.ssh").getAbsolute(), null, this.window(), this.id(),
                     Foundation.selector("privateKeyPanelDidEnd:returnCode:contextInfo:"), null);
         }
+        else if(StringUtils.isBlank(selected)) {
+            bookmark.getCredentials().setIdentity(null);
+        }
         else {
-            bookmark.getCredentials().setIdentity(StringUtils.isBlank(selected) ? null : LocalFactory.get(selected));
+            // Retain security scoped bookmark from represented object
+            bookmark.getCredentials().setIdentity(BookmarkController.toPrivateKey(selected));
         }
     }
 
     @Action
-    public void privateKeyPanelDidEnprivateKeyPanelDidEnd_returnCode_contextInfo(NSOpenPanel sheet, final int returncode, ID contextInfo) {
+    public void privateKeyPanelDidEnd_returnCode_contextInfo(NSOpenPanel sheet, final int returncode, ID contextInfo) {
         switch(returncode) {
             case SheetCallback.DEFAULT_OPTION:
                 final NSObject url = privateKeyOpenPanel.URLs().lastObject();
@@ -231,10 +228,17 @@ public class LoginController extends AlertController {
                     final Local selected = LocalFactory.get(Rococoa.cast(url, NSURL.class).path());
                     selected.setBookmark(FilesystemBookmarkResolverFactory.get().create(selected));
                     bookmark.getCredentials().setIdentity(selected);
+                    BookmarkController.selectPrivateKey(privateKeyPopup, selected);
                 }
                 break;
             case SheetCallback.ALTERNATE_OPTION:
-                bookmark.getCredentials().setIdentity(null);
+                // Panel canceled (NSCancelButton). Keep current identity and reselect it
+                if(bookmark.getCredentials().isPublicKeyAuthentication()) {
+                    BookmarkController.selectPrivateKey(privateKeyPopup, bookmark.getCredentials().getIdentity());
+                }
+                else {
+                    privateKeyPopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
+                }
                 break;
         }
     }

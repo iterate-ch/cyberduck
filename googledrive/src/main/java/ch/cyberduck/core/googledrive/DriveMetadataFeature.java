@@ -15,10 +15,13 @@ package ch.cyberduck.core.googledrive;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import java.io.IOException;
@@ -66,7 +69,9 @@ public class DriveMetadataFeature implements Metadata {
         try {
             final String fileid = this.fileid.getFileId(file);
             final File body = new File();
-            final Map<String, String> properties = new HashMap<>(status.getMetadata());
+            final Map<String, String> properties = filter(session.getHost(), file, status.getMetadata());
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(new HashMap<>(properties));
             for(String key : file.attributes().getMetadata().keySet()) {
                 if(!properties.containsKey(key)) {
                     // Entries with null values are cleared in update and copy requests
@@ -82,5 +87,19 @@ public class DriveMetadataFeature implements Metadata {
         catch(IOException e) {
             throw new DriveExceptionMappingService(fileid).map("Failure to write attributes of {0}", e, file);
         }
+    }
+
+    /**
+     * @param host     Bookmark with limits in preferences
+     * @param file     File
+     * @param metadata Properties to write
+     * @return Properties with entries exceeding limits removed
+     */
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
+        return new MetadataSizeFilter()
+                .withMaximumEntrySize(preferences.getInteger("googledrive.metadata.limit.entry"))
+                .withMaximumCount(preferences.getInteger("googledrive.metadata.limit.count"))
+                .filter(file, metadata);
     }
 }

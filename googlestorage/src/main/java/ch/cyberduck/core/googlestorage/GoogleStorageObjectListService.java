@@ -108,6 +108,8 @@ public class GoogleStorageObjectListService implements ListService {
                     request.setUserProject(session.getHost().getCredentials().getUsername());
                 }
                 response = request.execute();
+                // Items of this page only. Sort before appending to keep previously notified items at their index
+                final AttributedList<Path> chunk = new AttributedList<>();
                 if(response.getItems() != null) {
                     for(StorageObject object : response.getItems()) {
                         final String key = object.getName();
@@ -136,7 +138,7 @@ public class GoogleStorageObjectListService implements ListService {
                         else {
                             file = new Path(directory.isDirectory() ? directory : directory.getParent(), PathNormalizer.name(key), types, attr);
                         }
-                        objects.add(file);
+                        chunk.add(file);
                         lastKey = key;
                     }
                 }
@@ -166,7 +168,7 @@ public class GoogleStorageObjectListService implements ListService {
                     }
                     for(Future<Path> f : folders) {
                         try {
-                            objects.add(Uninterruptibles.getUninterruptibly(f));
+                            chunk.add(Uninterruptibles.getUninterruptibly(f));
                         }
                         catch(ExecutionException e) {
                             log.warn("Listing versioned objects failed with execution failure {}", e.getMessage());
@@ -178,7 +180,10 @@ public class GoogleStorageObjectListService implements ListService {
                     }
                 }
                 page = response.getNextPageToken();
-                objects.filter(objects, (o1, o2) -> session.getHost().getProtocol().getListComparator().compare(o1.getName(), o2.getName()), null);
+                // Sort placeholders from common prefixes with objects of the same page. Must not reorder the cumulative list
+                // as listeners such as DecryptingListProgressListener only visit items appended since the previous chunk
+                chunk.filter(chunk, (o1, o2) -> session.getHost().getProtocol().getListComparator().compare(o1.getName(), o2.getName()), null);
+                objects.addAll(chunk);
                 listener.chunk(directory, objects);
             }
             while(page != null);

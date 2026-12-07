@@ -273,7 +273,7 @@
                                     <menu key="menu" title="OtherViews" id="65">
                                         <items>
                                             <menuItem title="Använd små ikoner" id="66"/>
-                                            <menuItem title="Använd medium ikoner" tag="1" id="67"/>
+                                            <menuItem title="Använd medelstora ikoner" tag="1" id="67"/>
                                             <menuItem title="Använd stora ikoner" tag="2" id="68"/>
                                         </items>
                                     </menu>
@@ -1720,7 +1720,7 @@
                         </subviews>
                     </view>
                 </box>
-                <box fixedFrame="YES" title="Förvald plats för buckets" translatesAutoresizingMaskIntoConstraints="NO" id="356">
+                <box fixedFrame="YES" title="Standardplats för bucketar" translatesAutoresizingMaskIntoConstraints="NO" id="356">
                     <rect key="frame" x="17" y="419" width="473" height="97"/>
                     <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                     <view key="contentView" id="aDe-7a-zvt">
@@ -1739,7 +1739,7 @@
                             <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="360">
                                 <rect key="frame" x="9" y="40" width="447" height="28"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Förvald geografisk plats för nya buckets." id="361">
+                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Standardplats för nya bucketar." id="361">
                                     <font key="font" metaFont="smallSystem"/>
                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                     <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
@@ -1796,7 +1796,7 @@
                             <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="dmt-yG-0WL">
                                 <rect key="frame" x="9" y="40" width="447" height="28"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Välj fördefinierad uppsättningen av övertagare och behörigheter att tillämpa på nya buckets och filer." id="Qg3-4s-tpR">
+                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Välj den fördefinierade uppsättningen mottagare och behörigheter för nya bucketar och filer." id="Qg3-4s-tpR">
                                     <font key="font" metaFont="smallSystem"/>
                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                     <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
@@ -1823,7 +1823,7 @@
                             <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="vrs-S3-txt">
                                 <rect key="frame" x="9" y="8" width="447" height="28"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Visa alla filversioner i fillistan. Inaktivera för snabbare bläddring bland buckets med många versioner." id="vrs-S3-txc">
+                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Visa alla filversioner i fillistan. Inaktivera funktionen för att snabbare bläddra bland bucketar med många versioner." id="vrs-S3-txc">
                                     <font key="font" metaFont="smallSystem"/>
                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                     <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
@@ -1958,7 +1958,7 @@
                             <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Tzo-pv-NCb">
                                 <rect key="frame" x="10" y="32" width="435" height="18"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                <buttonCell key="cell" type="check" title="Upptäck automatiskt och öppna vault i fillista" bezelStyle="regularSquare" imagePosition="left" state="on" inset="2" id="lsw-7x-O1N">
+                                <buttonCell key="cell" type="check" title="Identifiera automatiskt och öppna valvet i fillistan" bezelStyle="regularSquare" imagePosition="left" state="on" inset="2" id="lsw-7x-O1N">
                                     <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                     <font key="font" metaFont="system"/>
                                 </buttonCell>
@@ -1981,7 +1981,7 @@
             <rect key="frame" x="0.0" y="0.0" width="507" height="335"/>
             <autoresizingMask key="autoresizingMask"/>
             <subviews>
-                <box fixedFrame="YES" title="Förvald plats för buckets" translatesAutoresizingMaskIntoConstraints="NO" id="V1l-Oi-w0c">
+                <box fixedFrame="YES" title="Standardplats för bucketar" translatesAutoresizingMaskIntoConstraints="NO" id="V1l-Oi-w0c">
                     <rect key="frame" x="17" y="218" width="473" height="97"/>
                     <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                     <view key="contentView" id="geU-Rj-cda">
@@ -2000,7 +2000,7 @@
                             <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="uX6-1U-HMv">
                                 <rect key="frame" x="9" y="40" width="447" height="28"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Förvald geografisk plats för nya buckets." id="Vaz-8e-u1G">
+                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Standardplats för nya bucketar." id="Vaz-8e-u1G">
                                     <font key="font" metaFont="smallSystem"/>
                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                     <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
@@ -2057,7 +2057,7 @@
                             <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="lB4-Ql-F2I">
                                 <rect key="frame" x="9" y="40" width="447" height="28"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Välj fördefinierad uppsättning av övertagare och behörigheter att tillämpa på nya buckets och filer." id="4Yf-WE-fsN">
+                                <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="left" title="Välj den fördefinierade uppsättningen mottagare och behörigheter för nya bucketar och filer." id="4Yf-WE-fsN">
                                     <font key="font" metaFont="smallSystem"/>
                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                     <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>

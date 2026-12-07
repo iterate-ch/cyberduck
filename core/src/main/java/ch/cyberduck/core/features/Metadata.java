@@ -38,5 +38,11 @@ public interface Metadata {
         this.setMetadata(file, new TransferStatus().setMetadata(metadata));
     }
 
+    /**
+     * @param file   File
+     * @param status Metadata to write. Implementations skipping entries exceeding limits of the protocol replace the
+     *               metadata in the status with the metadata written. Response with attributes of file after the update
+     *               if available
+     */
     void setMetadata(Path file, TransferStatus status) throws BackgroundException;
 }

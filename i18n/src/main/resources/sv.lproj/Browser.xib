@@ -397,7 +397,7 @@ CA
                 <menuItem isSeparatorItem="YES" id="87">
                     <modifierMask key="keyEquivalentModifierMask" command="YES"/>
                 </menuItem>
-                <menuItem title="Lås vault" keyEquivalent="l" id="oiv-b0-EWZ">
+                <menuItem title="Lås valv" keyEquivalent="l" id="oiv-b0-EWZ">
                     <connections>
                         <action selector="lockUnlockEncryptedVaultButtonClicked:" target="-1" id="0Jf-FX-vuw"/>
                     </connections>
@@ -424,12 +424,12 @@ CA
                     <modifierMask key="keyEquivalentModifierMask"/>
                     <menu key="submenu" title="Öppna webb-URL" id="95"/>
                 </menuItem>
-                <menuItem title="Dela..." id="NBw-Mh-zlT">
+                <menuItem title="Dela…" id="NBw-Mh-zlT">
                     <connections>
                         <action selector="shareFileButtonClicked:" target="-1" id="iI0-ew-cyt"/>
                     </connections>
                 </menuItem>
-                <menuItem title="Fråga efter filer..." id="MMd-ej-pkb">
+                <menuItem title="Begär filer…" id="MMd-ej-pkb">
                     <modifierMask key="keyEquivalentModifierMask"/>
                     <connections>
                         <action selector="requestFilesButtonClicked:" target="-1" id="z9T-Od-FNa"/>
