@@ -206,7 +206,18 @@ public class DeepboxIdProvider extends CachingFileIdProvider implements FileIdPr
             return super.cache(file, id);
         }
         super.cache(normalized, id);
-        if(null == id || !(file.attributes().isDuplicate() || file.attributes().isTrashed())) {
+        if(null == id) {
+            file.attributes().setFileId(id);
+        }
+        else {
+            if(file.attributes().isDuplicate()) {
+                log.warn("Skip caching for duplicate {}", file);
+                return id;
+            }
+            if(file.attributes().isTrashed()) {
+                log.warn("Skip caching for trashed {}", file);
+                return id;
+            }
             file.attributes().setFileId(id);
         }
         return id;
