@@ -123,7 +123,7 @@ public abstract class AbstractDriveListService implements ListService {
                 log.debug("Continue with next page token {}", page);
             }
             while(page != null);
-            return children;
+            return fileid.cache(children);
         }
         catch(IOException e) {
             throw new DriveExceptionMappingService(fileid).map("Listing directory failed", e, directory);

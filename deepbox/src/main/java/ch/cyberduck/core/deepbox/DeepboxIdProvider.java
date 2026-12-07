@@ -197,12 +197,8 @@ public class DeepboxIdProvider extends CachingFileIdProvider implements FileIdPr
         if(normalized.isRoot()) {
             return null;
         }
-        if(StringUtils.isNotBlank(normalized.attributes().getFileId())) {
-            return normalized.attributes().getFileId();
-        }
         final String cached = super.getFileId(normalized);
         if(cached != null) {
-            log.debug("Return cached fileid {} for file {}", cached, normalized);
             return cached;
         }
         // The DeepBox API is ID-based and not path-based.

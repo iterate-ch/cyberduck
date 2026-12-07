@@ -95,7 +95,7 @@ public class BoxListService implements ListService {
                 listener.chunk(directory, list);
             }
             while(items.getEntries().size() == chunksize);
-            return list;
+            return fileid.cache(list);
         }
         catch(ApiException e) {
             throw new BoxExceptionMappingService(fileid).map("Listing directory {0} failed", e, directory);

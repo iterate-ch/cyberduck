@@ -16,6 +16,7 @@ package ch.cyberduck.core.box;
  */
 
 import ch.cyberduck.core.AlphanumericRandomStringService;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -66,5 +67,52 @@ public class BoxFileidProviderTest extends AbstractBoxTest {
             // Expected
         }
         new BoxDeleteFeature(session, nodeid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again with the same name. Parent reference of subfolder still has the file id of
+     * the deleted folder (MD-23606).
+     */
+    @Test
+    public void testMkdirInReplacedFolder() throws Exception {
+        final BoxFileidProvider fileid = new BoxFileidProvider(session);
+        final Path home = new DefaultHomeFinderService(session).find();
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new BoxDirectoryFeature(session, fileid).mkdir(new BoxWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertNotNull(deletedFileId);
+        new BoxDeleteFeature(session, fileid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new BoxDirectoryFeature(session, fileid).mkdir(new BoxWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Parent reference with stale file id of deleted folder
+        assertEquals(deletedFileId, folder.attributes().getFileId());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(folder));
+        final Path child = new BoxDirectoryFeature(session, fileid).mkdir(new BoxWriteFeature(session, fileid), new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotNull(child.attributes().getFileId());
+        assertEquals(child.attributes().getFileId(), new BoxFileidProvider(session).getFileId(new Path(new Path(home, name, EnumSet.of(Path.Type.directory)), child.getName(), EnumSet.of(Path.Type.directory))));
+        new BoxDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing must replace previously cached file id.
+     */
+    @Test
+    public void testListUpdatesCachedFileId() throws Exception {
+        final BoxFileidProvider fileid = new BoxFileidProvider(session);
+        final Path home = new DefaultHomeFinderService(session).find();
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new BoxDirectoryFeature(session, fileid).mkdir(new BoxWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Other client with separate cache
+        final BoxFileidProvider other = new BoxFileidProvider(session);
+        new BoxDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new BoxDirectoryFeature(session, other).mkdir(new BoxWriteFeature(session, other), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Stale cache until listing
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new BoxListService(session, fileid).list(home, new DisabledListProgressListener());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new BoxDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

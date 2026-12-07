@@ -90,7 +90,7 @@ public class EueListService implements ListService {
                 listener.chunk(directory, children);
             }
             while(fsModel.getUifs().getChildren().size() == chunksize);
-            return children;
+            return fileid.cache(children);
         }
         catch(ApiException e) {
             throw new EueExceptionMappingService().map("Listing directory {0} failed", e, directory);

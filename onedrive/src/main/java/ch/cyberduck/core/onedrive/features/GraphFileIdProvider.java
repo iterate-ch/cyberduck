@@ -26,7 +26,6 @@ import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.FileIdProvider;
 import ch.cyberduck.core.onedrive.GraphSession;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -42,14 +41,9 @@ public class GraphFileIdProvider extends CachingFileIdProvider implements FileId
 
     @Override
     public String getFileId(final Path file) throws BackgroundException {
-        // Prefer cache over attributes which may reference a file identifier of a previously deleted item
         final String cached = super.getFileId(file);
         if(cached != null) {
-            log.debug("Return cached fileid {} for file {}", cached, file);
             return cached;
-        }
-        if(StringUtils.isNotBlank(file.attributes().getFileId())) {
-            return file.attributes().getFileId();
         }
         final AttributedList<Path> list = session._getFeature(ListService.class).list(file.getParent(),
                 new DisabledListProgressListener());

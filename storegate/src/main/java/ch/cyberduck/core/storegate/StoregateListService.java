@@ -98,7 +98,7 @@ public class StoregateListService implements ListService {
                     listener.chunk(directory, children);
                 }
                 while(fileCount < files.getTotalRowCount());
-                return children;
+                return fileid.cache(children);
             }
             catch(ApiException e) {
                 throw new StoregateExceptionMappingService(fileid).map("Listing directory {0} failed", e, directory);

@@ -52,6 +52,7 @@ import java.text.MessageFormat;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static ch.cyberduck.core.deepbox.DeepboxAttributesFinderFeature.CANLISTCHILDREN;
 
@@ -234,6 +235,10 @@ public class DeepboxListService implements ListService {
                 while(offset < size);
                 // Mark duplicates
                 list.toStream().forEach(f -> f.attributes().setDuplicate(list.findAll(new SimplePathPredicate(f)).size() != 1));
+                // Cache with normalized path for items in boxes shared with me
+                final Path normalized = fileid.normalize(directory);
+                fileid.cache(new AttributedList<>(list.toStream().map(f -> new Path(normalized, f.getName(), f.getType(), f.attributes()))
+                        .collect(Collectors.toList())));
                 listener.chunk(directory, list);
                 return list;
             }
