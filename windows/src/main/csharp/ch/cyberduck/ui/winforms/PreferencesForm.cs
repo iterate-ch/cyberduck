@@ -300,6 +300,18 @@ namespace Ch.Cyberduck.Ui.Winforms
             set { segmentedDownloadsCheckbox.Checked = value; }
         }
 
+        public bool IncrementalDownload
+        {
+            get { return incrementalDownloadCheckbox.Checked; }
+            set { incrementalDownloadCheckbox.Checked = value; }
+        }
+
+        public bool IncrementalUpload
+        {
+            get { return incrementalUploadCheckbox.Checked; }
+            set { incrementalUploadCheckbox.Checked = value; }
+        }
+
         public string DownloadFolder
         {
             get { return downloadFolderLabel.Text; }
@@ -771,6 +783,8 @@ namespace Ch.Cyberduck.Ui.Winforms
         public event VoidHandler RemoveFromTransfersChangedEvent = delegate { };
         public event VoidHandler OpenAfterDownloadChangedEvent = delegate { };
         public event VoidHandler SegmentedDownloadsChangedEvent = delegate { };
+        public event VoidHandler IncrementalDownloadChangedEvent = delegate { };
+        public event VoidHandler IncrementalUploadChangedEvent = delegate { };
         public event VoidHandler DownloadFolderChangedEvent = delegate { };
         public event VoidHandler DuplicateDownloadActionChangedEvent = delegate { };
         public event VoidHandler DuplicateUploadActionChangedEvent = delegate { };
@@ -1574,6 +1588,16 @@ namespace Ch.Cyberduck.Ui.Winforms
         private void segmentedDownloadsCheckbox_CheckedChanged(object sender, EventArgs e)
         {
             SegmentedDownloadsChangedEvent();
+        }
+
+        private void incrementalDownloadCheckbox_CheckedChanged(object sender, EventArgs e)
+        {
+            IncrementalDownloadChangedEvent();
+        }
+
+        private void incrementalUploadCheckbox_CheckedChanged(object sender, EventArgs e)
+        {
+            IncrementalUploadChangedEvent();
         }
 
         private void defaultACLComboBox_SelectionChangeCommitted(object sender, EventArgs e)
