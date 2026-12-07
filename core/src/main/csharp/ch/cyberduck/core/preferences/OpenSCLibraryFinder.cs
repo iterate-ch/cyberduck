@@ -32,15 +32,21 @@ public static class OpenSCLibraryFinder
     private static readonly string[] Variables = ["ProgramW6432", "ProgramFiles"];
 
     /// <summary>
-    /// Look up the module in the default installation folder of OpenSC.
+    /// Look up the module in the default installation folder of OpenSC when enabled with
+    /// <c>connection.keystore.pkcs11.library.find</c>.
     /// </summary>
     /// <returns>
     /// Path of opensc-pkcs11.dll with forward slashes as required in the SunPKCS11 configuration or empty
-    /// when OpenSC is not installed or built for a different architecture than the process, such as an x64
+    /// when disabled, OpenSC is not installed or built for a different architecture than the process, such as an x64
     /// installation with the ARM64 build of the application
     /// </returns>
-    public static string Find()
+    public static string Find(ch.cyberduck.core.preferences.Preferences preferences)
     {
+        if (!preferences.getBoolean("connection.keystore.pkcs11.library.find"))
+        {
+            return string.Empty;
+        }
+
         foreach (var variable in Variables)
         {
             var root = Environment.GetEnvironmentVariable(variable);

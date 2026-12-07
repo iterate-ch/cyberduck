@@ -26,11 +26,17 @@ public static class MitKerberosFinder
     private static readonly string[] Variables = ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"];
 
     /// <summary>
-    /// Look up the executables in the default installation folder of MIT Kerberos for Windows.
+    /// Look up the executables in the default installation folder of MIT Kerberos for Windows when enabled with
+    /// <c>ssh.authentication.gssapi.mit.directory.find</c>.
     /// </summary>
-    /// <returns>Directory with klist.exe and kcpytkt.exe or empty when MIT Kerberos is not installed</returns>
-    public static string Find()
+    /// <returns>Directory with klist.exe and kcpytkt.exe or empty when disabled or MIT Kerberos is not installed</returns>
+    public static string Find(ch.cyberduck.core.preferences.Preferences preferences)
     {
+        if (!preferences.getBoolean("ssh.authentication.gssapi.mit.directory.find"))
+        {
+            return string.Empty;
+        }
+
         foreach (var variable in Variables)
         {
             var root = Environment.GetEnvironmentVariable(variable);
