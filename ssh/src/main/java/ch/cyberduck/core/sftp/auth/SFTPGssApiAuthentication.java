@@ -19,6 +19,7 @@ import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
+import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.preferences.HostPreferences;
@@ -102,15 +103,16 @@ public class SFTPGssApiAuthentication implements IdentityAuthenticationProvider 
             case windows:
                 if(preferences.getBoolean("ssh.authentication.gssapi.mit")) {
                     // Java cannot read the in-memory default cache of MIT Kerberos for Windows. Export to a file cache.
-                    final Local directory = MitKerberosTicketCache.locate();
-                    log.debug("Use MIT Kerberos directory {}", directory);
-                    if(null == directory) {
+                    // Never read from bookmark or connection profile as this would allow to run arbitrary executables
+                    final String location = PreferencesFactory.get().getProperty("ssh.authentication.gssapi.mit.directory");
+                    log.debug("Use MIT Kerberos directory {}", location);
+                    if(StringUtils.isBlank(location)) {
                         log.warn("MIT Kerberos for Windows not found");
                     }
                     else {
-                        log.debug("Export ticket from MIT Kerberos installed in {}", directory);
+                        log.debug("Export ticket from MIT Kerberos installed in {}", location);
                         try {
-                            final File exported = new MitKerberosTicketCache(directory).export();
+                            final File exported = new MitKerberosTicketCache(LocalFactory.get(location)).export();
                             // The exported ticket is a fresh copy. Renewing would require contacting the KDC and a failure
                             // to renew discards the ticket.
                             try {

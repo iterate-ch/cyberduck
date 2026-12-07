@@ -20,7 +20,7 @@ import ch.cyberduck.core.CertificateStore;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -65,7 +65,8 @@ public class DelegatingCertificateStoreX509KeyManager implements X509KeyManager 
      */
     public DelegatingCertificateStoreX509KeyManager(final CertificateIdentityCallback prompt, final Host bookmark,
                                                     final CertificateStore store, final LoginCallback login) {
-        this(prompt, bookmark, store, login, HostPreferencesFactory.get(bookmark).getProperty("connection.keystore.pkcs11.library"));
+        // Never read from bookmark or connection profile as this would allow to load an arbitrary library
+        this(prompt, bookmark, store, login, PreferencesFactory.get().getProperty("connection.keystore.pkcs11.library"));
     }
 
     /**
