@@ -1982,6 +1982,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			// 
 			// tabPage1
 			// 
+			this.tabPage1.AutoScroll = true;
 			this.tabPage1.Controls.Add(this.tableLayoutPanel5);
 			this.tabPage1.Location = new System.Drawing.Point(4, 27);
 			this.tabPage1.Name = "tabPage1";
@@ -1998,7 +1999,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.tableLayoutPanel5.Controls.Add(this.groupBox6, 0, 2);
 			this.tableLayoutPanel5.Controls.Add(this.groupBox5, 0, 1);
 			this.tableLayoutPanel5.Controls.Add(this.groupBox29, 0, 0);
-			this.tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Top;
 			this.tableLayoutPanel5.Location = new System.Drawing.Point(0, 0);
 			this.tableLayoutPanel5.Name = "tableLayoutPanel5";
 			this.tableLayoutPanel5.RowCount = 4;
@@ -2051,7 +2052,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.label12.Location = new System.Drawing.Point(75, 62);
 			this.label12.Name = "label12";
 			this.label12.Size = new System.Drawing.Size(77, 15);
-			this.label12.TabIndex = 5;
+			this.label12.TabIndex = 2;
 			this.label12.Text = "Existing Files:";
 			this.label12.TextAlign = System.Drawing.ContentAlignment.TopRight;
 			// 
@@ -2061,7 +2062,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.duplicateUploadOverwriteCheckbox.Location = new System.Drawing.Point(158, 87);
 			this.duplicateUploadOverwriteCheckbox.Name = "duplicateUploadOverwriteCheckbox";
 			this.duplicateUploadOverwriteCheckbox.Size = new System.Drawing.Size(200, 19);
-			this.duplicateUploadOverwriteCheckbox.TabIndex = 7;
+			this.duplicateUploadOverwriteCheckbox.TabIndex = 4;
 			this.duplicateUploadOverwriteCheckbox.Text = "Always overwrite when reloading";
 			this.duplicateUploadOverwriteCheckbox.UseVisualStyleBackColor = true;
 			this.duplicateUploadOverwriteCheckbox.CheckedChanged += new System.EventHandler(this.duplicateUploadOverwriteCheckbox_CheckedChanged);
@@ -2073,7 +2074,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.duplicateUploadCombobox.Location = new System.Drawing.Point(158, 58);
 			this.duplicateUploadCombobox.Name = "duplicateUploadCombobox";
 			this.duplicateUploadCombobox.Size = new System.Drawing.Size(286, 23);
-			this.duplicateUploadCombobox.TabIndex = 4;
+			this.duplicateUploadCombobox.TabIndex = 3;
 			this.duplicateUploadCombobox.SelectionChangeCommitted += new System.EventHandler(this.duplicateUploadCombobox_SelectionChangeCommitted);
 			// 
 			// uploadTemporaryNameCheckBox
@@ -2083,7 +2084,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.uploadTemporaryNameCheckBox.Location = new System.Drawing.Point(8, 8);
 			this.uploadTemporaryNameCheckBox.Name = "uploadTemporaryNameCheckBox";
 			this.uploadTemporaryNameCheckBox.Size = new System.Drawing.Size(197, 19);
-			this.uploadTemporaryNameCheckBox.TabIndex = 8;
+			this.uploadTemporaryNameCheckBox.TabIndex = 0;
 			this.uploadTemporaryNameCheckBox.Text = "Upload with temporary filename";
 			this.uploadTemporaryNameCheckBox.UseVisualStyleBackColor = true;
 			this.uploadTemporaryNameCheckBox.CheckedChanged += new System.EventHandler(this.uploadTemporaryNameCheckBox_CheckedChanged);
@@ -2095,7 +2096,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.incrementalUploadCheckbox.Location = new System.Drawing.Point(8, 33);
 			this.incrementalUploadCheckbox.Name = "incrementalUploadCheckbox";
 			this.incrementalUploadCheckbox.Size = new System.Drawing.Size(236, 19);
-			this.incrementalUploadCheckbox.TabIndex = 9;
+			this.incrementalUploadCheckbox.TabIndex = 1;
 			this.incrementalUploadCheckbox.Text = "Transfer files while listing folders";
 			this.incrementalUploadCheckbox.UseVisualStyleBackColor = true;
 			this.incrementalUploadCheckbox.CheckedChanged += new System.EventHandler(this.incrementalUploadCheckbox_CheckedChanged);
@@ -2149,7 +2150,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.openAfterDownloadCheckbox.Location = new System.Drawing.Point(8, 58);
 			this.openAfterDownloadCheckbox.Name = "openAfterDownloadCheckbox";
 			this.openAfterDownloadCheckbox.Size = new System.Drawing.Size(1, 19);
-			this.openAfterDownloadCheckbox.TabIndex = 0;
+			this.openAfterDownloadCheckbox.TabIndex = 2;
 			this.openAfterDownloadCheckbox.Text = "Open downloaded files with default application";
 			this.openAfterDownloadCheckbox.UseVisualStyleBackColor = true;
 			this.openAfterDownloadCheckbox.CheckedChanged += new System.EventHandler(this.openAfterDownloadCheckbox_CheckedChanged);
@@ -2161,7 +2162,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.duplicateDownloadCombobox.Location = new System.Drawing.Point(158, 114);
 			this.duplicateDownloadCombobox.Name = "duplicateDownloadCombobox";
 			this.duplicateDownloadCombobox.Size = new System.Drawing.Size(1, 23);
-			this.duplicateDownloadCombobox.TabIndex = 4;
+			this.duplicateDownloadCombobox.TabIndex = 7;
 			this.duplicateDownloadCombobox.SelectionChangeCommitted += new System.EventHandler(this.duplicateDownloadCombobox_SelectionChangeCommitted);
 			// 
 			// label11
@@ -2171,7 +2172,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.label11.Location = new System.Drawing.Point(75, 118);
 			this.label11.Name = "label11";
 			this.label11.Size = new System.Drawing.Size(77, 15);
-			this.label11.TabIndex = 5;
+			this.label11.TabIndex = 6;
 			this.label11.Text = "Existing Files:";
 			this.label11.TextAlign = System.Drawing.ContentAlignment.TopRight;
 			// 
@@ -2182,7 +2183,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.downloadFolderLabel.Location = new System.Drawing.Point(158, 88);
 			this.downloadFolderLabel.Name = "downloadFolderLabel";
 			this.downloadFolderLabel.Size = new System.Drawing.Size(1, 15);
-			this.downloadFolderLabel.TabIndex = 9;
+			this.downloadFolderLabel.TabIndex = 4;
 			this.downloadFolderLabel.Text = "ellipsisLabel1";
 			// 
 			// label10
@@ -2202,7 +2203,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.duplicateDownloadOverwriteCheckbox.Location = new System.Drawing.Point(158, 143);
 			this.duplicateDownloadOverwriteCheckbox.Name = "duplicateDownloadOverwriteCheckbox";
 			this.duplicateDownloadOverwriteCheckbox.Size = new System.Drawing.Size(1, 19);
-			this.duplicateDownloadOverwriteCheckbox.TabIndex = 6;
+			this.duplicateDownloadOverwriteCheckbox.TabIndex = 8;
 			this.duplicateDownloadOverwriteCheckbox.Text = "Always overwrite when reloading";
 			this.duplicateDownloadOverwriteCheckbox.UseVisualStyleBackColor = true;
 			this.duplicateDownloadOverwriteCheckbox.CheckedChanged += new System.EventHandler(this.duplicateDownloadOverwriteCheckbox_CheckedChanged);
@@ -2215,7 +2216,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.showDownloadFolderDialogButton.Location = new System.Drawing.Point(-63, 83);
 			this.showDownloadFolderDialogButton.Name = "showDownloadFolderDialogButton";
 			this.showDownloadFolderDialogButton.Size = new System.Drawing.Size(66, 25);
-			this.showDownloadFolderDialogButton.TabIndex = 8;
+			this.showDownloadFolderDialogButton.TabIndex = 5;
 			this.showDownloadFolderDialogButton.Text = "Choose…";
 			this.showDownloadFolderDialogButton.UseVisualStyleBackColor = true;
 			this.showDownloadFolderDialogButton.Click += new System.EventHandler(this.showDownloadFolderDialogButton_Click);
@@ -2227,7 +2228,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.segmentedDownloadsCheckbox.Location = new System.Drawing.Point(8, 8);
 			this.segmentedDownloadsCheckbox.Name = "segmentedDownloadsCheckbox";
 			this.segmentedDownloadsCheckbox.Size = new System.Drawing.Size(1, 19);
-			this.segmentedDownloadsCheckbox.TabIndex = 4;
+			this.segmentedDownloadsCheckbox.TabIndex = 0;
 			this.segmentedDownloadsCheckbox.Text = "Segmented downloads with multiple connections per file";
 			this.segmentedDownloadsCheckbox.UseVisualStyleBackColor = true;
 			this.segmentedDownloadsCheckbox.CheckedChanged += new System.EventHandler(this.segmentedDownloadsCheckbox_CheckedChanged);
@@ -2239,7 +2240,7 @@ namespace Ch.Cyberduck.Ui.Winforms
 			this.incrementalDownloadCheckbox.Location = new System.Drawing.Point(8, 33);
 			this.incrementalDownloadCheckbox.Name = "incrementalDownloadCheckbox";
 			this.incrementalDownloadCheckbox.Size = new System.Drawing.Size(236, 19);
-			this.incrementalDownloadCheckbox.TabIndex = 11;
+			this.incrementalDownloadCheckbox.TabIndex = 1;
 			this.incrementalDownloadCheckbox.Text = "Transfer files while listing folders";
 			this.incrementalDownloadCheckbox.UseVisualStyleBackColor = true;
 			this.incrementalDownloadCheckbox.CheckedChanged += new System.EventHandler(this.incrementalDownloadCheckbox_CheckedChanged);
