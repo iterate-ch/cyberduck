@@ -41,6 +41,7 @@ import ch.cyberduck.core.io.ThrottledOutputStream;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.codec.binary.Hex;
+import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -102,7 +103,15 @@ public class DefaultUploadFeature<Reply> implements Upload<Reply> {
             // Include content skipped when resuming in the checksum of the whole file
             in = new SkippingDigestInputStream(local.getInputStream(), digest);
         }
-        final StatusOutputStream<Reply> out = write.write(file, status, callback);
+        final StatusOutputStream<Reply> out;
+        try {
+            out = write.write(file, status, callback);
+        }
+        catch(BackgroundException e) {
+            // Stream copier closes input stream only when transfer has started
+            IOUtils.closeQuietly(in);
+            throw e;
+        }
         new StreamCopier(cancel, progress)
                 .withOffset(status.getOffset())
                 .withLimit(status.getLength())
