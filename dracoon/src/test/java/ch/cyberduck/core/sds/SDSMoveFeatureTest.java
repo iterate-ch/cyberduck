@@ -150,4 +150,73 @@ public class SDSMoveFeatureTest extends AbstractSDSTest {
         final SDSNodeIdProvider nodeid = new SDSNodeIdProvider(session);
         new SDSMoveFeature(session, nodeid).move(test, new Path(room, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
     }
+
+    /**
+     * Rename folder replaced after source path was obtained. Must cache node id of replaced folder for target.
+     */
+    @Test
+    public void testRenameReplacedFolder() throws Exception {
+        final SDSNodeIdProvider nodeid = new SDSNodeIdProvider(session);
+        final Path room = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(
+                new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(room, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedNodeId = folder.attributes().getVersionId();
+        new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(room, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedNodeId, replaced.attributes().getVersionId());
+        // Source with stale node id of deleted folder
+        assertEquals(deletedNodeId, folder.attributes().getVersionId());
+        final Path target = new Path(room, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final Path renamed = new SDSMoveFeature(session, nodeid).move(folder, target, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        assertEquals(replaced.attributes().getVersionId(), renamed.attributes().getVersionId());
+        assertEquals(replaced.attributes().getVersionId(), nodeid.getVersionId(new Path(target)));
+        assertEquals(replaced.attributes().getVersionId(), new SDSNodeIdProvider(session).getVersionId(new Path(target)));
+        new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(room), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Move folder replaced after source path was obtained to different parent. Must cache node id of replaced folder for target.
+     */
+    @Test
+    public void testMoveReplacedFolderToDifferentParent() throws Exception {
+        final SDSNodeIdProvider nodeid = new SDSNodeIdProvider(session);
+        final Path room = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(
+                new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final Path parent = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(room,
+                new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(room, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedNodeId = folder.attributes().getVersionId();
+        new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(room, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedNodeId, replaced.attributes().getVersionId());
+        final Path target = new Path(parent, name, EnumSet.of(Path.Type.directory));
+        final Path moved = new SDSMoveFeature(session, nodeid).move(folder, target, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        assertEquals(replaced.attributes().getVersionId(), moved.attributes().getVersionId());
+        assertEquals(replaced.attributes().getVersionId(), nodeid.getVersionId(new Path(target)));
+        assertEquals(replaced.attributes().getVersionId(), new SDSNodeIdProvider(session).getVersionId(new Path(target)));
+        new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(room), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Rename room replaced after source path was obtained. Must cache node id of replaced room for target.
+     */
+    @Test
+    public void testRenameReplacedRoom() throws Exception {
+        final SDSNodeIdProvider nodeid = new SDSNodeIdProvider(session);
+        final String name = new AlphanumericRandomStringService().random();
+        final Path room = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(
+                name, EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final String deletedNodeId = room.attributes().getVersionId();
+        new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(new Path(room)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new SDSDirectoryFeature(session, nodeid).mkdir(new SDSDirectS3MultipartWriteFeature(session, nodeid), new Path(
+                name, EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        assertNotEquals(deletedNodeId, replaced.attributes().getVersionId());
+        final Path target = new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path renamed = new SDSMoveFeature(session, nodeid).move(room, target, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        assertEquals(replaced.attributes().getVersionId(), renamed.attributes().getVersionId());
+        assertEquals(replaced.attributes().getVersionId(), nodeid.getVersionId(new Path(target)));
+        new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(renamed), LoginCallback.noop, new Delete.DisabledCallback());
+    }
 }

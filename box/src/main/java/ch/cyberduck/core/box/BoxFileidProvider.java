@@ -23,7 +23,6 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.FileIdProvider;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -41,12 +40,8 @@ public class BoxFileidProvider extends CachingFileIdProvider implements FileIdPr
 
     @Override
     public String getFileId(final Path file) throws BackgroundException {
-        if(StringUtils.isNotBlank(file.attributes().getFileId())) {
-            return file.attributes().getFileId();
-        }
         final String cached = super.getFileId(file);
         if(cached != null) {
-            log.debug("Return cached fileid {} for file {}", cached, file);
             return cached;
         }
         if(file.isRoot()) {

@@ -45,12 +45,8 @@ public class StoregateIdProvider extends CachingFileIdProvider implements FileId
     @Override
     public String getFileId(final Path file) throws BackgroundException {
         try {
-            if(StringUtils.isNotBlank(file.attributes().getFileId())) {
-                return file.attributes().getFileId();
-            }
             final String cached = super.getFileId(file);
             if(cached != null) {
-                log.debug("Return cached fileid {} for file {}", cached, file);
                 return cached;
             }
             final String id = new FilesApi(session.getClient()).filesGet_0(URIEncoder.encode(this.getPrefixedPath(file))).getId();

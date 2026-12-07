@@ -15,14 +15,20 @@ package ch.cyberduck.core.eue;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Path;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.eue.io.swagger.client.ApiException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.exception.RetriableAccessDeniedException;
+import ch.cyberduck.core.ssl.DefaultX509KeyManager;
+import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 
 import org.junit.Test;
 
 import java.util.Collections;
+import java.util.EnumSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -49,5 +55,18 @@ public class EueExceptionMappingServiceTest {
     public void testParseError() {
         assertEquals("LIMIT_MAX_FOLDER_COUNT. LIMIT_MAX_RESOURCE_COUNT. Please contact your web hosting service provider for assistance.",
                 new EueExceptionMappingService().map(new ApiException("LIMIT_MAX_FOLDER_COUNT,LIMIT_MAX_RESOURCE_COUNT", null, 500, null)).getDetail());
+    }
+
+    @Test
+    public void testNotfoundInvalidatesCachedFileId() throws Exception {
+        final EueResourceIdProvider fileid = new EueResourceIdProvider(new EueSession(new Host(new EueProtocol()),
+                new DisabledX509TrustManager(), new DefaultX509KeyManager()));
+        final Path file = new Path("/f", EnumSet.of(Path.Type.file));
+        fileid.cache(file, "a");
+        assertEquals("a", fileid.getFileId(new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("b"))));
+        assertTrue(new EueExceptionMappingService(fileid).map("Failure to read attributes of {0}",
+                new ApiException(404, "", Collections.emptyMap(), ""), file) instanceof NotfoundException);
+        // Not found in cache falls back to attributes
+        assertEquals("b", fileid.getFileId(new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("b"))));
     }
 }

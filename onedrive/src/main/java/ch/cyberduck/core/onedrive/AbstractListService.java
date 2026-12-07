@@ -69,6 +69,7 @@ public abstract class AbstractListService<T> implements ListService {
         }
 
         postList(children);
+        fileid.cache(children);
         listener.chunk(directory, children);
         return children;
     }

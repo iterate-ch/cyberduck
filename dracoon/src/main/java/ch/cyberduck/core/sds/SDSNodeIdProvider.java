@@ -51,13 +51,8 @@ public class SDSNodeIdProvider extends CachingVersionIdProvider implements Versi
 
     @Override
     public String getVersionId(final Path file) throws BackgroundException {
-        if(StringUtils.isNotBlank(file.attributes().getVersionId())) {
-            log.debug("Return version {} from attributes for file {}", file.attributes().getVersionId(), file);
-            return file.attributes().getVersionId();
-        }
         final String cached = super.getVersionId(file);
         if(cached != null) {
-            log.debug("Return cached versionid {} for file {}", cached, file);
             return cached;
         }
         return this.getNodeId(file, HostPreferencesFactory.get(session.getHost()).getInteger("sds.listing.chunksize"));
@@ -77,13 +72,15 @@ public class SDSNodeIdProvider extends CachingVersionIdProvider implements Versi
             }
             // Top-level nodes only
 
+            // Parent node from cache or attributes without lookup
+            final String parentId = super.getVersionId(file.getParent());
             int offset = 0;
             NodeList nodes;
             do {
-                if(StringUtils.isNoneBlank(file.getParent().attributes().getVersionId())) {
+                if(StringUtils.isNoneBlank(parentId)) {
                     nodes = new NodesApi(session.getClient()).searchNodes(
                             URIEncoder.encode(normalizer.normalize(file.getName()).toString()),
-                            null, 0, Long.valueOf(file.getParent().attributes().getVersionId()),
+                            null, 0, Long.valueOf(parentId),
                             String.format("type:eq:%s", type),
                             null, offset, chunksize, null);
                 }

@@ -88,7 +88,7 @@ public class EueReadFeature implements Read {
             }
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Download {0} failed", e, file);
+            throw new EueExceptionMappingService(fileid).map("Download {0} failed", e, file);
         }
         catch(IOException e) {
             throw new DefaultIOExceptionMappingService().map("Download {0} failed", e, file);

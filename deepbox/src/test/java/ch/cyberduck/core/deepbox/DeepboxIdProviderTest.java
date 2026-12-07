@@ -16,14 +16,21 @@ package ch.cyberduck.core.deepbox;
  */
 
 import ch.cyberduck.core.AbstractPath;
+import ch.cyberduck.core.AlphanumericRandomStringService;
+import ch.cyberduck.core.DisabledListProgressListener;
+import ch.cyberduck.core.LoginCallback;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.SimplePathPredicate;
 import ch.cyberduck.core.exception.NotfoundException;
+import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.IntegrationTest;
 
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
+import java.util.Collections;
 import java.util.EnumSet;
 
 import static org.junit.Assert.*;
@@ -207,5 +214,95 @@ public class DeepboxIdProviderTest extends AbstractDeepboxTest {
         final Path reference = new Path("/ORG 1 - DeepBox Desktop App/Testing/1 Christian Gruber/Inbox/", EnumSet.of(Path.Type.directory, Path.Type.volume, AbstractPath.Type.shared));
         final Path normalized = nodeid.normalize(directory);
         assertEquals(new SimplePathPredicate(reference), new SimplePathPredicate(normalized));
+    }
+
+    /**
+     * Folder deleted and created again with the same name. Parent reference of subfolder still has the file id of
+     * the deleted folder (MD-23606).
+     */
+    @Test
+    public void testMkdirInReplacedFolder() throws Exception {
+        final DeepboxIdProvider fileid = new DeepboxIdProvider(session);
+        final Path home = new Path("/ORG 4 - DeepBox Desktop App/ORG 4 - DeepBox Desktop App/ORG3:Box1/Documents", EnumSet.of(Path.Type.directory));
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new DeepboxDirectoryFeature(session, fileid).mkdir(new DeepboxWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertNotNull(deletedFileId);
+        new DeepboxDeleteFeature(session, fileid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new DeepboxDirectoryFeature(session, fileid).mkdir(new DeepboxWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Parent reference with stale file id of deleted folder
+        assertEquals(deletedFileId, folder.attributes().getFileId());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(folder));
+        final Path child = new DeepboxDirectoryFeature(session, fileid).mkdir(new DeepboxWriteFeature(session, fileid), new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotNull(child.attributes().getFileId());
+        assertEquals(child.attributes().getFileId(), new DeepboxIdProvider(session).getFileId(new Path(new Path(home, name, EnumSet.of(Path.Type.directory)), child.getName(), EnumSet.of(Path.Type.directory))));
+        new DeepboxDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing must replace previously cached file id.
+     */
+    @Test
+    public void testListUpdatesCachedFileId() throws Exception {
+        final DeepboxIdProvider fileid = new DeepboxIdProvider(session);
+        final Path home = new Path("/ORG 4 - DeepBox Desktop App/ORG 4 - DeepBox Desktop App/ORG3:Box1/Documents", EnumSet.of(Path.Type.directory));
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new DeepboxDirectoryFeature(session, fileid).mkdir(new DeepboxWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Other client with separate cache
+        final DeepboxIdProvider other = new DeepboxIdProvider(session);
+        new DeepboxDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new DeepboxDirectoryFeature(session, other).mkdir(new DeepboxWriteFeature(session, other), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Stale cache until listing
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new DeepboxListService(session, fileid).list(home, new DisabledListProgressListener());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new DeepboxDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Item in box shared with me deleted and created again using original path must update cache entry with
+     * normalized path used for lookup
+     */
+    @Test
+    public void testCacheSharedWithMeNormalized() throws Exception {
+        final DeepboxIdProvider nodeid = new DeepboxIdProvider(session);
+        final String name = new AlphanumericRandomStringService().random();
+        final Path file = new Path(String.format("/ORG 1 - DeepBox Desktop App/%s/Demo 1 (TEST) (1 Christian Gruber)/Documents/%s", DeepboxListService.SHARED, name), EnumSet.of(Path.Type.file));
+        final Path normalized = new Path(String.format("/ORG 1 - DeepBox Desktop App/Testing/1 Christian Gruber/Documents/%s", name), EnumSet.of(Path.Type.file));
+        assertEquals(new SimplePathPredicate(normalized), new SimplePathPredicate(nodeid.normalize(file)));
+        // Cached with normalized path from listing
+        nodeid.cache(new Path(normalized), "deleted");
+        assertEquals("deleted", nodeid.getFileId(new Path(file)));
+        // Delete with original path
+        nodeid.cache(new Path(file), null);
+        assertEquals("fresh", nodeid.getFileId(new Path(file.getParent(), name, EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("fresh"))));
+        assertEquals("fresh", nodeid.getFileId(new Path(normalized.getParent(), name, EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("fresh"))));
+        // Create with original path
+        final Path created = new Path(file);
+        nodeid.cache(created, "replaced");
+        assertEquals("replaced", created.attributes().getFileId());
+        assertEquals("replaced", nodeid.getFileId(new Path(file)));
+        assertEquals("replaced", nodeid.getFileId(new Path(normalized)));
+        assertEquals("replaced", nodeid.getFileId(new Path(file.getParent(), name, EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("deleted"))));
+    }
+
+    /**
+     * Folder in box shared with me deleted using original path must invalidate cached children with normalized path
+     */
+    @Test
+    public void testCacheSharedWithMeNormalizedChildren() throws Exception {
+        final DeepboxIdProvider nodeid = new DeepboxIdProvider(session);
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new Path(String.format("/ORG 1 - DeepBox Desktop App/%s/Demo 1 (TEST) (1 Christian Gruber)/Documents/%s", DeepboxListService.SHARED, name), EnumSet.of(Path.Type.directory));
+        final Path normalized = new Path(String.format("/ORG 1 - DeepBox Desktop App/Testing/1 Christian Gruber/Documents/%s", name), EnumSet.of(Path.Type.directory));
+        nodeid.cache(new Path(normalized), "folder");
+        nodeid.cache(new Path(normalized, "child", EnumSet.of(Path.Type.file)), "child");
+        nodeid.cache(new Path(folder), null);
+        assertEquals("fresh", nodeid.getFileId(new Path(folder, "child", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("fresh"))));
+        assertEquals("fresh", nodeid.getFileId(new Path(normalized, "child", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("fresh"))));
     }
 }

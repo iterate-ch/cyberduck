@@ -61,7 +61,9 @@ public class SDSVersioningFeature implements Versioning {
                     new RestoreDeletedNodesRequest()
                             .resolutionStrategy(RestoreDeletedNodesRequest.ResolutionStrategyEnum.OVERWRITE)
                             .keepShareLinks(HostPreferencesFactory.get(session.getHost()).getBoolean("sds.upload.sharelinks.keep"))
-                            .addDeletedNodeIdsItem(Long.parseLong(nodeid.getVersionId(file)))
+                            // Revert specific version referenced in attributes
+                            .addDeletedNodeIdsItem(Long.parseLong(StringUtils.isNotBlank(file.attributes().getVersionId()) ?
+                                    file.attributes().getVersionId() : nodeid.getVersionId(file)))
                             .parentId(Long.parseLong(nodeid.getVersionId(file.getParent()))));
         }
         catch(ApiException e) {

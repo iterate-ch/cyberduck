@@ -17,6 +17,7 @@ package ch.cyberduck.core.b2;
 
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.DefaultPathAttributes;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.DisabledPasswordCallback;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
@@ -31,6 +32,7 @@ import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
 
 import static org.junit.Assert.*;
@@ -90,5 +92,47 @@ public class B2VersionIdProviderTest extends AbstractB2Test {
         assertNotEquals(fileId, path2RWithId.attributes().getVersionId());
 
         new B2DeleteFeature(session, idProvider).delete(Arrays.asList(path2RWithId, path33WithId, bucket), new DisabledPasswordCallback(), new Delete.DisabledCallback());
+    }
+
+    /**
+     * File deleted and uploaded again with the same name. Stale reference still has the version id of the deleted
+     * file (MD-23606).
+     */
+    @Test
+    public void testReplacedFile() throws Exception {
+        final B2VersionIdProvider fileid = new B2VersionIdProvider(session);
+        final Path bucket = new B2DirectoryFeature(session, fileid).mkdir(new B2WriteFeature(session, fileid), new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path file = new B2TouchFeature(session, fileid).touch(new B2WriteFeature(session, fileid), new Path(bucket, name, EnumSet.of(Path.Type.file)), new TransferStatus());
+        final String deletedVersionId = file.attributes().getVersionId();
+        assertNotNull(deletedVersionId);
+        new B2DeleteFeature(session, fileid).delete(Collections.singletonList(new Path(file)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new B2TouchFeature(session, fileid).touch(new B2WriteFeature(session, fileid), new Path(bucket, name, EnumSet.of(Path.Type.file)), new TransferStatus());
+        assertNotEquals(deletedVersionId, replaced.attributes().getVersionId());
+        // Stale reference with version id of deleted file
+        assertEquals(deletedVersionId, file.attributes().getVersionId());
+        assertEquals(replaced.attributes().getVersionId(), fileid.getVersionId(file));
+        assertTrue(new B2FindFeature(session, fileid).find(new Path(file)));
+        new B2DeleteFeature(session, fileid).delete(Arrays.asList(replaced, bucket), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Version id from attributes for previous version of file
+     */
+    @Test
+    public void testPreviousVersion() throws Exception {
+        final B2VersionIdProvider fileid = new B2VersionIdProvider(session);
+        final Path bucket = new B2DirectoryFeature(session, fileid).mkdir(new B2WriteFeature(session, fileid), new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path previous = new B2TouchFeature(session, fileid).touch(new B2WriteFeature(session, fileid), new Path(bucket, name, EnumSet.of(Path.Type.file)), new TransferStatus());
+        final Path current = new B2TouchFeature(session, fileid).touch(new B2WriteFeature(session, fileid), new Path(bucket, name, EnumSet.of(Path.Type.file)), new TransferStatus());
+        assertNotEquals(previous.attributes().getVersionId(), current.attributes().getVersionId());
+        assertEquals(current.attributes().getVersionId(), fileid.getVersionId(new Path(bucket, name, EnumSet.of(Path.Type.file))));
+        final Path version = new B2VersioningFeature(session, fileid).list(new Path(bucket, name, EnumSet.of(Path.Type.file)), new DisabledListProgressListener())
+                .find(f -> f.attributes().getVersionId().equals(previous.attributes().getVersionId()));
+        assertNotNull(version);
+        assertTrue(version.attributes().isDuplicate());
+        assertEquals(previous.attributes().getVersionId(), fileid.getVersionId(version));
+        new B2DeleteFeature(session, fileid).delete(Arrays.asList(version, current, bucket), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

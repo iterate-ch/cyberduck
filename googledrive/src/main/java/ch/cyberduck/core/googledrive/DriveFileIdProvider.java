@@ -25,7 +25,6 @@ import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.FileIdProvider;
 
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -43,9 +42,6 @@ public class DriveFileIdProvider extends CachingFileIdProvider implements FileId
 
     @Override
     public String getFileId(final Path file) throws BackgroundException {
-        if(StringUtils.isNotBlank(file.attributes().getFileId())) {
-            return file.attributes().getFileId();
-        }
         if(new SimplePathPredicate(file).test(DriveHomeFinderService.MYDRIVE_FOLDER)) {
             return DriveHomeFinderService.ROOT_FOLDER_ID;
         }
@@ -56,7 +52,6 @@ public class DriveFileIdProvider extends CachingFileIdProvider implements FileId
         }
         final String cached = super.getFileId(file);
         if(cached != null) {
-            log.debug("Return cached fileid {} for file {}", cached, file);
             return cached;
         }
         if(new SimplePathPredicate(DriveHomeFinderService.SHARED_DRIVES_NAME).test(file.getParent())) {
