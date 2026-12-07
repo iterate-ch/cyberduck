@@ -172,12 +172,10 @@ public class S3MoveFeatureTest extends AbstractS3Test {
         final Path test = new Path(container, new AsciiRandomStringService().random(), EnumSet.of(Path.Type.file));
         final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
         final S3TouchFeature touch = new S3TouchFeature(session);
-        final TransferStatus status = new TransferStatus();
-        status.setEncryption(S3EncryptionFeature.SSE_AES256);
-        touch.touch(new S3WriteFeature(session, new S3AccessControlListFeature(session)), test, status);
+        touch.touch(new S3WriteFeature(session, new S3AccessControlListFeature(session)), test, new TransferStatus().setEncryption(S3EncryptionFeature.SSE_AES256));
         assertTrue(new S3FindFeature(session, acl).find(test));
         final Path renamed = new Path(container, new AsciiRandomStringService().random(), EnumSet.of(Path.Type.file));
-        new S3MoveFeature(session, acl).move(test, renamed, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
+        new S3MoveFeature(session, acl).move(test, renamed, new TransferStatus().setEncryption(S3EncryptionFeature.SSE_AES256), new Delete.DisabledCallback(), ConnectionCallback.noop);
         assertFalse(new S3FindFeature(session, acl).find(test));
         assertTrue(new S3FindFeature(session, acl).find(renamed));
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(renamed), LoginCallback.noop, new Delete.DisabledCallback());
