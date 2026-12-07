@@ -91,14 +91,14 @@ public class StoregateListService implements ListService {
                         final EnumSet<Path.Type> type = (f.getFlags() & 1) == 1 ?
                                 EnumSet.of(Path.Type.directory) :
                                 EnumSet.of(Path.Type.file);
-                        children.add(new Path(directory, f.getName(), type, attrs));
+                        children.add(fileid.cache(new Path(directory, f.getName(), type, attrs)));
                     }
                     pageIndex++;
                     fileCount += files.getFiles().size();
                     listener.chunk(directory, children);
                 }
                 while(fileCount < files.getTotalRowCount());
-                return fileid.cache(children);
+                return children;
             }
             catch(ApiException e) {
                 throw new StoregateExceptionMappingService(fileid).map("Listing directory {0} failed", e, directory);

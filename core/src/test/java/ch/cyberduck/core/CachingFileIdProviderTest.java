@@ -93,4 +93,24 @@ public class CachingFileIdProviderTest {
         // Duplicates not cached
         assertNull(provider.getFileId(new Path("/d/c", EnumSet.of(Path.Type.file))));
     }
+
+    @Test
+    public void testCacheListingDuplicateRemovesCachedFileId() throws Exception {
+        final CachingFileIdProvider provider = new TestFileIdProvider();
+        provider.cache(new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("a")));
+        assertEquals("a", provider.getFileId(new Path("/f", EnumSet.of(Path.Type.file))));
+        // Duplicate with same name found in later page
+        final Path duplicate = new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("b").setDuplicate(true));
+        assertSame(duplicate, provider.cache(duplicate));
+        assertEquals("c", provider.getFileId(new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("c"))));
+        assertEquals("b", duplicate.attributes().getFileId());
+    }
+
+    @Test
+    public void testCacheListingIgnoresTrashed() throws Exception {
+        final CachingFileIdProvider provider = new TestFileIdProvider();
+        provider.cache(new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("a")));
+        provider.cache(new Path("/f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("t").setTrashed(true)));
+        assertEquals("a", provider.getFileId(new Path("/f", EnumSet.of(Path.Type.file))));
+    }
 }

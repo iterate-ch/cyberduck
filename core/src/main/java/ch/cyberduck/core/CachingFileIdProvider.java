@@ -104,6 +104,28 @@ public abstract class CachingFileIdProvider implements FileIdProvider {
     }
 
     /**
+     * Cache file identifier of item in directory listing to replace previously cached identifier of item changed by
+     * other clients. Remove cached identifier for duplicates with the same path. Ignore trashed items.
+     *
+     * @param file Item from directory listing
+     * @return Input parameter
+     */
+    public Path cache(final Path file) {
+        if(file.attributes().isTrashed()) {
+            return file;
+        }
+        if(file.attributes().isDuplicate()) {
+            log.debug("Remove cached fileid for duplicate {}", file);
+            cache.remove(this.toPredicate(file));
+            return file;
+        }
+        if(StringUtils.isNotBlank(file.attributes().getFileId())) {
+            this.cache(file, file.attributes().getFileId());
+        }
+        return file;
+    }
+
+    /**
      * Cache file identifiers of items in directory listing to replace previously cached identifiers of items changed
      * by other clients
      *
@@ -112,9 +134,7 @@ public abstract class CachingFileIdProvider implements FileIdProvider {
      */
     public AttributedList<Path> cache(final AttributedList<Path> list) {
         for(Path file : list) {
-            if(StringUtils.isNotBlank(file.attributes().getFileId())) {
-                this.cache(file, file.attributes().getFileId());
-            }
+            this.cache(file);
         }
         return list;
     }

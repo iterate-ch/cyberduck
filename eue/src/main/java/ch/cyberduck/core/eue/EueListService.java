@@ -80,17 +80,17 @@ public class EueListService implements ListService {
                         default:
                             type = EnumSet.of(Path.Type.file);
                     }
-                    children.add(new Path(directory, child.getUifs().getName(), type,
+                    children.add(fileid.cache(new Path(directory, child.getUifs().getName(), type,
                             attributes.toAttributes(child.getUifs(), child.getUiwin32(),
                                     EueShareFeature.findShareForResource(session.userShares(),
-                                            EueResourceIdProvider.getResourceIdFromResourceUri(child.getUifs().getResourceURI()))))
+                                            EueResourceIdProvider.getResourceIdFromResourceUri(child.getUifs().getResourceURI())))))
                     );
                 }
                 offset += chunksize;
                 listener.chunk(directory, children);
             }
             while(fsModel.getUifs().getChildren().size() == chunksize);
-            return fileid.cache(children);
+            return children;
         }
         catch(ApiException e) {
             throw new EueExceptionMappingService(fileid).map("Listing directory {0} failed", e, directory);

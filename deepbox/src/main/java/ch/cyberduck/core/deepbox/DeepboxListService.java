@@ -220,6 +220,7 @@ public class DeepboxListService implements ListService {
         public AttributedList<Path> list(final Path directory, final ListProgressListener listener) throws BackgroundException {
             try {
                 final AttributedList<Path> list = new AttributedList<>();
+                final Path normalized = fileid.normalize(directory);
                 int offset = 0;
                 int size;
                 do {
@@ -228,18 +229,16 @@ public class DeepboxListService implements ListService {
                         list.add(new Path(directory, DeepboxPathNormalizer.name(node.getDisplayName()),
                                 EnumSet.of(node.getType() == Node.TypeEnum.FILE ? Path.Type.file : Path.Type.directory)).withAttributes(attributes.toAttributes(node)));
                     }
+                    // Mark duplicates
+                    list.toStream().forEach(f -> f.attributes().setDuplicate(list.findAll(new SimplePathPredicate(f)).size() != 1));
+                    // Cache with normalized path for items in boxes shared with me before callback that may cancel listing
+                    fileid.cache(new AttributedList<>(list.toStream().map(f -> new Path(normalized, f.getName(), f.getType(), f.attributes()))
+                            .collect(Collectors.toList())));
                     listener.chunk(directory, list);
                     size = files.getSize();
                     offset += chunksize;
                 }
                 while(offset < size);
-                // Mark duplicates
-                list.toStream().forEach(f -> f.attributes().setDuplicate(list.findAll(new SimplePathPredicate(f)).size() != 1));
-                // Cache with normalized path for items in boxes shared with me
-                final Path normalized = fileid.normalize(directory);
-                fileid.cache(new AttributedList<>(list.toStream().map(f -> new Path(normalized, f.getName(), f.getType(), f.attributes()))
-                        .collect(Collectors.toList())));
-                listener.chunk(directory, list);
                 return list;
             }
             catch(ApiException e) {

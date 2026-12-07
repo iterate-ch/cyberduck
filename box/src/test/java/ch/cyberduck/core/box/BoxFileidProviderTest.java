@@ -17,10 +17,12 @@ package ch.cyberduck.core.box;
 
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.DisabledListProgressListener;
+import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.exception.NotfoundException;
+import ch.cyberduck.core.exception.ListCanceledException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.shared.DefaultHomeFinderService;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -114,5 +116,31 @@ public class BoxFileidProviderTest extends AbstractBoxTest {
         new BoxListService(session, fileid).list(home, new DisabledListProgressListener());
         assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
         new BoxDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing canceled by callback must still replace previously cached file id.
+     */
+    @Test
+    public void testCanceledListUpdatesCachedFileId() throws Exception {
+        final BoxFileidProvider fileid = new BoxFileidProvider(session);
+        final Path container = new BoxDirectoryFeature(session, fileid).mkdir(new BoxWriteFeature(session, fileid), new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new BoxDirectoryFeature(session, fileid).mkdir(new BoxWriteFeature(session, fileid), new Path(container, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        // Other client with separate cache
+        final BoxFileidProvider other = new BoxFileidProvider(session);
+        new BoxDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new BoxDirectoryFeature(session, other).mkdir(new BoxWriteFeature(session, other), new Path(container, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        assertEquals(deletedFileId, fileid.getFileId(new Path(container, name, EnumSet.of(Path.Type.directory))));
+        assertThrows(ListCanceledException.class, () -> new BoxListService(session, fileid).list(container, new DisabledListProgressListener() {
+            @Override
+            public void chunk(final Path directory, final AttributedList<Path> list) throws ListCanceledException {
+                throw new ListCanceledException(list);
+            }
+        }));
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(container, name, EnumSet.of(Path.Type.directory))));
+        new BoxDeleteFeature(session, fileid).delete(Collections.singletonList(container), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
