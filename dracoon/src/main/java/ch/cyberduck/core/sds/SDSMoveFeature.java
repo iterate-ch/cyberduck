@@ -69,7 +69,7 @@ public class SDSMoveFeature implements Move {
             if(containerService.isContainer(file)) {
                 final Node node = new NodesApi(session.getClient()).updateRoom(
                         new UpdateRoomRequest().name(renamed.getName()), nodeId, null);
-                nodeid.cache(renamed, file.attributes().getVersionId());
+                nodeid.cache(renamed, String.valueOf(nodeId));
                 nodeid.cache(file, null);
                 return new Path(renamed).withAttributes(new SDSAttributesAdapter(session).toAttributes(node));
             }
@@ -100,7 +100,7 @@ public class SDSMoveFeature implements Move {
                             Long.parseLong(nodeid.getVersionId(renamed.getParent())),
                             null));
                 }
-                nodeid.cache(renamed, file.attributes().getVersionId());
+                nodeid.cache(renamed, String.valueOf(nodeId));
                 nodeid.cache(file, null);
                 // Copy original file attributes
                 return new Path(renamed).withAttributes(new DefaultPathAttributes(file.attributes()).setVersionId(String.valueOf(nodeId)));

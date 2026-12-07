@@ -179,7 +179,7 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                                             final ApiException failure = new ApiException(response.getStatusLine().getStatusCode(),
                                                     response.getStatusLine().getReasonPhrase(), Collections.emptyMap(),
                                                     EntityUtils.toString(response.getEntity()));
-                                            throw new EueExceptionMappingService().map("Upload {0} failed", failure, file);
+                                            throw new EueExceptionMappingService(fileid).map("Upload {0} failed", failure, file);
                                     }
                                 }
                                 catch(BackgroundException e) {

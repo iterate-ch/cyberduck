@@ -91,7 +91,7 @@ public class StoregateListService implements ListService {
                         final EnumSet<Path.Type> type = (f.getFlags() & 1) == 1 ?
                                 EnumSet.of(Path.Type.directory) :
                                 EnumSet.of(Path.Type.file);
-                        children.add(new Path(directory, f.getName(), type, attrs));
+                        children.add(fileid.cache(new Path(directory, f.getName(), type, attrs)));
                     }
                     pageIndex++;
                     fileCount += files.getFiles().size();

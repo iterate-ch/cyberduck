@@ -80,14 +80,14 @@ public class BoxListService implements ListService {
                         case "file":
                             final File file = new JSON().getContext(null).readValue(new JSON().getContext(null)
                                     .writeValueAsString(entry), File.class);
-                            list.add(new Path(directory, file.getName(), EnumSet.of(Path.Type.file),
-                                    attributes.toAttributes(file)));
+                            list.add(fileid.cache(new Path(directory, file.getName(), EnumSet.of(Path.Type.file),
+                                    attributes.toAttributes(file))));
                             break;
                         case "folder":
                             final Folder folder = new JSON().getContext(null).readValue(new JSON().getContext(null)
                                     .writeValueAsString(entry), Folder.class);
-                            list.add(new Path(directory, folder.getName(), EnumSet.of(Path.Type.directory),
-                                    attributes.toAttributes(folder)));
+                            list.add(fileid.cache(new Path(directory, folder.getName(), EnumSet.of(Path.Type.directory),
+                                    attributes.toAttributes(folder))));
                             break;
                     }
                 }

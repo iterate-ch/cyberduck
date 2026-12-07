@@ -19,6 +19,7 @@ import ch.cyberduck.core.AbstractExceptionMappingService;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.DefaultSocketExceptionMappingService;
 import ch.cyberduck.core.LocaleFactory;
+import ch.cyberduck.core.Path;
 import ch.cyberduck.core.eue.io.swagger.client.ApiException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
@@ -46,6 +47,30 @@ import java.util.stream.Collectors;
 
 public class EueExceptionMappingService extends AbstractExceptionMappingService<ApiException> {
     private static final Logger log = LogManager.getLogger(EueExceptionMappingService.class);
+
+    private final EueResourceIdProvider fileid;
+
+    public EueExceptionMappingService() {
+        this(null);
+    }
+
+    /**
+     * @param fileid Resource id provider to invalidate cached resource id when item is not found
+     */
+    public EueExceptionMappingService(final EueResourceIdProvider fileid) {
+        this.fileid = fileid;
+    }
+
+    @Override
+    public BackgroundException map(final String message, final ApiException failure, final Path file) {
+        if(null != fileid) {
+            switch(failure.getCode()) {
+                case HttpStatus.SC_NOT_FOUND:
+                    fileid.cache(file, null);
+            }
+        }
+        return super.map(message, failure, file);
+    }
 
     @Override
     public BackgroundException map(final ApiException failure) {

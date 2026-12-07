@@ -53,7 +53,7 @@ public class EueDeleteFeature extends EueTrashFeature implements Delete {
         }
         catch(ApiException e) {
             for(Path f : files.keySet()) {
-                throw new EueExceptionMappingService().map("Cannot delete {0}", e, f);
+                throw new EueExceptionMappingService(fileid).map("Cannot delete {0}", e, f);
             }
         }
     }
