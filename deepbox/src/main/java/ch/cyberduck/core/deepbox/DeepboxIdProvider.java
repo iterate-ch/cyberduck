@@ -191,6 +191,27 @@ public class DeepboxIdProvider extends CachingFileIdProvider implements FileIdPr
         return walk;
     }
 
+    /**
+     * Cache file identifier with normalized path used for lookups only. Items in boxes shared with me are looked up
+     * with the normalized path. Attributes of the original path are updated.
+     *
+     * @param file Remote path
+     * @param id   Null to remove from cache
+     * @return Input parameter
+     */
+    @Override
+    public String cache(final Path file, final String id) {
+        final Path normalized = this.normalize(file);
+        if(normalized == file) {
+            return super.cache(file, id);
+        }
+        super.cache(normalized, id);
+        if(null == id || !(file.attributes().isDuplicate() || file.attributes().isTrashed())) {
+            file.attributes().setFileId(id);
+        }
+        return id;
+    }
+
     @Override
     public String getFileId(final Path file) throws BackgroundException {
         final Path normalized = this.normalize(file);
