@@ -26,7 +26,7 @@ import ch.cyberduck.core.LoginOptions;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 import ch.cyberduck.core.exception.LoginFailureException;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.sftp.SFTPExceptionMappingService;
 import ch.cyberduck.core.sftp.openssh.OpenSSHSecurityKeyProviderConfigurator;
 import ch.cyberduck.core.threading.CancelCallback;
@@ -235,7 +235,8 @@ public class SFTPPublicKeyAuthentication implements IdentityAuthenticationProvid
             log.debug("Determined security key provider {} from environment", environment);
             return environment;
         }
-        return HostPreferencesFactory.get(bookmark).getProperty("ssh.authentication.securitykey.provider");
+        // Never read from bookmark or connection profile as this would allow to load an arbitrary library
+        return PreferencesFactory.get().getProperty("ssh.authentication.securitykey.provider");
     }
 
 }
