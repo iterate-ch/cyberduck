@@ -267,7 +267,9 @@ namespace Ch.Cyberduck.Ui.Controller
         private void View_ChangedPrivateKey(object sender, PrivateKeyArgs e, Credentials credentials,
             LoginOptions options)
         {
-            credentials.setIdentity(null == e.KeyFile ? null : LocalFactory.get(e.KeyFile));
+            credentials.setIdentity(null == e.KeyFile || e.KeyFile.Equals(LocaleFactory.localizedString("None"))
+                ? null
+                : LocalFactory.get(e.KeyFile));
             if (!_keys.Contains(e.KeyFile))
             {
                 _keys.Add(e.KeyFile);
