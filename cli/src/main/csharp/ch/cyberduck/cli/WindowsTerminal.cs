@@ -17,6 +17,7 @@
 // 
 
 using ch.cyberduck.cli;
+using Ch.Cyberduck.Core;
 using ikvm.runtime;
 using IKVM.Attributes;
 using org.apache.commons.cli;
@@ -38,6 +39,9 @@ namespace Ch.Cyberduck.Cli
             // set UTF-8 encoding, tested in mintty (cygwin, babun) and cmd.exe
             java.lang.System.setProperty("file.encoding", "UTF-8");
             Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            // Any thread that has called a native function through JNA aborts the process on exit otherwise
+            JnaLibrary.DisableThreadNotifications();
 
             open(args, new WindowsTerminalPreferences()); // This exits the application, nothing beyond will run.
         }
