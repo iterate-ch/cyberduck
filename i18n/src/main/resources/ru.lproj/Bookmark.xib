@@ -53,7 +53,7 @@
                 <tabView translatesAutoresizingMaskIntoConstraints="NO" id="yX9-yd-D7S">
                     <rect key="frame" x="13" y="10" width="574" height="532"/>
                     <constraints>
-                        <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="400" id="Eyo-Ul-IFA"/>
+                        <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="400" id="AAL-lk-ylA"/>
                         <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="300" id="IDe-hp-N6z"/>
                     </constraints>
                     <font key="font" metaFont="system"/>
