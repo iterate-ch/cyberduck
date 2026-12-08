@@ -244,7 +244,7 @@ public class CryptoWriteFeatureTest extends AbstractCryptoTests {
         final Write.Append append = upload.append(file, new TransferStatus().setExists(true).setLength(100L)
                 .setRemote(new DefaultPathAttributes().setSize(50L)));
         assertFalse(append.append);
-        assertEquals(Write.override, append);
+        assertEquals(50L, append.offset, 0L);
     }
 
     @Test

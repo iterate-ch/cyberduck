@@ -74,7 +74,7 @@ public class CryptoUploadFeature<Reply> implements Upload<Reply> {
      */
     @Override
     public Write.Append append(final Path file, final TransferStatus status) throws BackgroundException {
-        return Write.override;
+        return Upload.super.append(file, status);
     }
 
     @Override

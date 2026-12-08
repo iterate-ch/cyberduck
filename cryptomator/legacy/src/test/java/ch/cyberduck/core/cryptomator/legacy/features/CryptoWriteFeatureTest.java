@@ -160,6 +160,6 @@ public class CryptoWriteFeatureTest {
         final Write.Append append = upload.append(new Path("/vault/f", EnumSet.of(Path.Type.file)), new TransferStatus().setExists(true).setLength(100L)
                 .setRemote(new DefaultPathAttributes().setSize(50L)));
         assertFalse(append.append);
-        assertEquals(Write.override, append);
+        assertEquals(50L, append.offset, 0L);
     }
 }
