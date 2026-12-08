@@ -93,8 +93,9 @@ public class DAVWriteFeatureTest extends AbstractDAVTest {
         final AttributedList<Path> list = new CryptoListService(session, new DAVListService(session), cryptomator).list(test.getParent(), new DisabledListProgressListener());
         assertEquals(1, list.size());
         assertEquals(content.length, list.get(test).attributes().getSize());
-        assertEquals(content.length, new CryptoUploadFeature<>(session, new DAVUploadFeature(session), cryptomator).append(test, status
-                .setRemote(cryptomator.getFeature(session, AttributesFinder.class, new DAVAttributesFinderFeature(session)).find(test))).offset, 0L);
+        // Resume not supported in vault
+        assertFalse(new CryptoUploadFeature<>(session, new DAVUploadFeature(session), cryptomator).append(test, status
+                .setRemote(cryptomator.getFeature(session, AttributesFinder.class, new DAVAttributesFinderFeature(session)).find(test))).append);
         final ByteArrayOutputStream buffer = new ByteArrayOutputStream(content.length);
         final InputStream in = new CryptoReadFeature(session, new DAVReadFeature(session), cryptomator).read(test, new TransferStatus().setLength(content.length), ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(in, buffer);
