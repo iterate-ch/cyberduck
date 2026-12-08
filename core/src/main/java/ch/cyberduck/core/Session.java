@@ -29,6 +29,7 @@ import ch.cyberduck.core.features.Move;
 import ch.cyberduck.core.features.Quota;
 import ch.cyberduck.core.features.Search;
 import ch.cyberduck.core.features.Share;
+import ch.cyberduck.core.features.Tags;
 import ch.cyberduck.core.features.Upload;
 import ch.cyberduck.core.features.Versioning;
 import ch.cyberduck.core.preferences.HostPreferences;
@@ -318,6 +319,9 @@ public abstract class Session<C> implements FeatureFactory, TranscriptListener {
         }
         if(type == Search.class) {
             return (T) new DefaultSearchFeature(this);
+        }
+        if(type == Tags.class) {
+            return (T) new DefaultTagsFeature(this);
         }
         if(type == Quota.class) {
             return (T) new DisabledQuotaFeature();
