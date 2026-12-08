@@ -165,7 +165,7 @@ public abstract class AbstractS3Test extends VaultTest {
         final ProtocolFactory factory = new ProtocolFactory(new HashSet<>(Collections.singleton(new S3Protocol())));
         final Profile profile = new ProfilePlistReader(factory).read(this.getClass().getResourceAsStream(resource));
         final Host host = new Host(profile, null == hostname ? profile.getDefaultHostname() : hostname, new Credentials(
-                PROPERTIES.get("s3.key")
+                PROPERTIES.get("s3.user")
         )) {
             @Override
             public String getProperty(final String key) {

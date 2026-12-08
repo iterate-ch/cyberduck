@@ -57,7 +57,7 @@ public class S3SessionTest extends AbstractS3Test {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/S3 (HTTP).cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         assertFalse(host.getProtocol().isSecure());
         final S3Session session = new S3Session(host, new X509TrustManager() {
@@ -100,7 +100,7 @@ public class S3SessionTest extends AbstractS3Test {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/S3 AWS2 Signature Version (HTTPS).cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         assertNotNull(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop));
@@ -140,7 +140,7 @@ public class S3SessionTest extends AbstractS3Test {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/Amazon S3.cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         host.setDefaultPath("/test-eu-west-1-cyberduck");
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
@@ -156,7 +156,7 @@ public class S3SessionTest extends AbstractS3Test {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/Amazon S3.cyberduckprofile"));
         final Host host = new Host(profile, "testu.cyberduck.ch", new Credentials(
-                PROPERTIES.get("s3.key"), "s"
+                PROPERTIES.get("s3.user"), "s"
         ));
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         try {
@@ -208,7 +208,7 @@ public class S3SessionTest extends AbstractS3Test {
     @RunOn(S3TestServer.AWS)
     public void testBucketVirtualHostStyleAmazon() throws Exception {
         final Host host = new Host(new S3Protocol(), "test-eu-central-1-cyberduck.s3.amazonaws.com", new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         assertFalse(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop)
@@ -220,7 +220,7 @@ public class S3SessionTest extends AbstractS3Test {
     @RunOn(S3TestServer.AWS)
     public void testTrustChain() throws Exception {
         final Host host = new Host(new S3Protocol(), new S3Protocol().getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         final AtomicBoolean verified = new AtomicBoolean();
         final S3Session session = new S3Session(host, new DisabledX509TrustManager() {

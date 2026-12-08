@@ -84,7 +84,7 @@ public class CustomOriginCloudFrontDistributionConfigurationTest extends VaultTe
     @Test
     public void testReadNoConfiguredDistributionForOrigin() throws Exception {
         final Host origin = new Host(new TestProtocol(), "myhost.localdomain");
-        origin.getCdnCredentials().setUsername(PROPERTIES.get("s3.key"));
+        origin.getCdnCredentials().setUsername(PROPERTIES.get("s3.user"));
         origin.getCdnCredentials().setPassword(PROPERTIES.get("s3.secret"));
         final CustomOriginCloudFrontDistributionConfiguration configuration
                 = new CustomOriginCloudFrontDistributionConfiguration(origin, new DisabledX509TrustManager() {
@@ -97,7 +97,7 @@ public class CustomOriginCloudFrontDistributionConfigurationTest extends VaultTe
         final Distribution distribution = configuration.read(container, Distribution.CUSTOM, new DisabledLoginCallback() {
             @Override
             public Credentials prompt(final Host bookmark, final String username, final String title, final String reason, final LoginOptions options) {
-                return new Credentials(PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret"));
+                return new Credentials(PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret"));
             }
         });
         assertFalse(distribution.isEnabled());
@@ -123,7 +123,7 @@ public class CustomOriginCloudFrontDistributionConfigurationTest extends VaultTe
         final LoginCallback login = new DisabledLoginCallback() {
             @Override
             public Credentials prompt(final Host bookmark, final String username, final String title, final String reason, final LoginOptions options) {
-                return new Credentials(PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret"));
+                return new Credentials(PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret"));
             }
         };
         configuration.write(file, writeDistributionConfiguration, login);
