@@ -15,7 +15,6 @@ package ch.cyberduck.core.cryptomator.impl;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.CacheReference;
 import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -52,7 +51,7 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
     private static final byte[] NOT_FOUND = new byte[0];
 
     protected final ReadWriteLock lock = new ReentrantReadWriteLock();
-    protected final LRUCache<CacheReference<Path>, byte[]> cache = LRUCache.build(
+    protected final LRUCache<SimplePathPredicate, byte[]> cache = LRUCache.build(
             PreferencesFactory.get().getInteger("cryptomator.cache.size"));
 
 
@@ -135,10 +134,22 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
         }
     }
 
+    /**
+     * Remove cached directory ID for folder and all its subfolders
+     *
+     * @param directory Clear text folder
+     */
+    @Override
     public void delete(final Path directory) {
         lock.writeLock().lock();
         try {
-            cache.remove(new SimplePathPredicate(directory));
+            final SimplePathPredicate predicate = new SimplePathPredicate(directory);
+            cache.remove(predicate);
+            for(SimplePathPredicate entry : cache.asMap().keySet()) {
+                if(entry.isChild(predicate)) {
+                    cache.remove(entry);
+                }
+            }
         }
         finally {
             lock.writeLock().unlock();

@@ -46,7 +46,9 @@ public interface CryptoDirectory {
     byte[] createDirectoryId(Path directory);
 
     /**
-     * Remove from cache
+     * Remove cached directory ID for folder and all its subfolders
+     *
+     * @param directory Clear text folder
      */
     void delete(Path directory);
 
