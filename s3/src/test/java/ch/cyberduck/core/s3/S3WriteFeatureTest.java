@@ -103,7 +103,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/S3 AWS2 Signature Version (HTTPS).cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         assertNotNull(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop));
@@ -132,7 +132,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/S3 AWS2 Signature Version (HTTPS).cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         )) {
             @Override
             public String getProperty(final String key) {

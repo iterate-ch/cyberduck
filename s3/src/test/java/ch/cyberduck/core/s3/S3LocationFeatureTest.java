@@ -123,7 +123,7 @@ public class S3LocationFeatureTest extends AbstractS3Test {
     @RunOn(S3TestServer.AWS)
     public void testAccessPathStyleBucketEuCentral() throws Exception {
         final Host host = new Host(new S3Protocol(), new S3Protocol().getDefaultHostname(), new Credentials(
-                PROPERTIES.get("s3.key"), PROPERTIES.get("s3.secret")
+                PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         )) {
             @Override
             public String getProperty(final String key) {
