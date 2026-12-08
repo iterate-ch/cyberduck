@@ -22,6 +22,8 @@ import ch.cyberduck.core.exception.ListCanceledException;
 import ch.cyberduck.core.ftp.FTPParserSelector;
 import ch.cyberduck.core.ftp.parser.CompositeFileEntryParser;
 
+import org.apache.commons.net.ftp.FTPFileEntryParser;
+import org.apache.commons.net.ftp.parser.UnixFTPEntryParser;
 import org.junit.Ignore;
 import org.junit.Test;
 
@@ -43,6 +45,20 @@ public class FTPListResponseReaderTest {
         new FTPListResponseReader(new FTPParserSelector().getParser("UNIX")).read(path, Collections.singletonList(
                 " drwxrwx--x 1 owner group          512 Jun 12 15:40 SunnyD")
         );
+    }
+
+    @Test
+    public void testParseTrailingWhitespace() throws Exception {
+        final Path parent = new Path("/offline", EnumSet.of(Path.Type.directory));
+        for(FTPFileEntryParser parser : new FTPFileEntryParser[]{new FTPParserSelector().getParser("UNIX"), new UnixFTPEntryParser()}) {
+            final AttributedList<Path> list = new FTPListResponseReader(parser)
+                    .read(parent, Arrays.asList(
+                            "drwxr-xr-x    2 1000     1000         4096 Nov 26 11:10 1731 ca hz ",
+                            "-rw-r--r--    1 1000     1000            5 Nov 26 11:10 file  "));
+            assertEquals(2, list.size());
+            assertTrue(list.contains(new Path(parent, "1731 ca hz ", EnumSet.of(Path.Type.directory))));
+            assertTrue(list.contains(new Path(parent, "file  ", EnumSet.of(Path.Type.file))));
+        }
     }
 
     @Test

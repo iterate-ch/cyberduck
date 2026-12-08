@@ -63,4 +63,10 @@ public class FTPMlsdListServiceTest extends AbstractFTPTest {
         assertTrue(list.list(directory, new DisabledListProgressListener()).isEmpty());
         new FTPDeleteFeature(session).delete(Collections.singletonList(directory), LoginCallback.noop, new Delete.DisabledCallback());
     }
+
+    @Test
+    public void testListTrailingWhitespace() throws Exception {
+        this.assumeFeature("MLST");
+        this.assertListTrailingWhitespace(new FTPMlsdListService(session));
+    }
 }

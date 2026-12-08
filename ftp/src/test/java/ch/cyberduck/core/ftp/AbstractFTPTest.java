@@ -15,20 +15,28 @@ package ch.cyberduck.core.ftp;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.AlphanumericRandomStringService;
+import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Credentials;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.DisabledLoginCallback;
 import ch.cyberduck.core.DisabledPasswordStore;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.HostKeyCallback;
+import ch.cyberduck.core.ListService;
+import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.LoginConnectionService;
 import ch.cyberduck.core.LoginOptions;
+import ch.cyberduck.core.Path;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.ProtocolFactory;
 import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.ssl.DefaultX509KeyManager;
 import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 import ch.cyberduck.core.threading.CancelCallback;
+import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.VaultVersion;
 import ch.cyberduck.test.TestcontainerTest;
 
@@ -38,6 +46,12 @@ import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
+import java.util.Arrays;
+import java.util.EnumSet;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
@@ -138,5 +152,30 @@ public abstract class AbstractFTPTest {
      */
     protected void assumeFeature(final String feature) {
         assumeTrue(String.format("No support for %s", feature), session.getClient().hasFeature(feature));
+    }
+
+    /**
+     * Create directory and file with trailing whitespace in name and assert names are preserved in listings
+     */
+    protected void assertListTrailingWhitespace(final ListService service) throws BackgroundException {
+        // Pure-FTPd strips trailing whitespace from command arguments
+        assumeTrue("Trailing whitespace in arguments not supported", server != FTPTestServer.PUREFTPD);
+        final Path home = new FTPWorkdirService(session).find();
+        final Path directory = new FTPDirectoryFeature(session).mkdir(new FTPWriteFeature(session), new Path(home,
+                String.format("%s ", new AlphanumericRandomStringService().random()), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path file = new FTPTouchFeature(session).touch(new FTPWriteFeature(session), new Path(directory,
+                String.format("%s  ", new AlphanumericRandomStringService().random()), EnumSet.of(Path.Type.file)), new TransferStatus());
+        try {
+            final AttributedList<Path> parent = service.list(home, new DisabledListProgressListener());
+            assertTrue(parent.contains(directory));
+            assertFalse(parent.contains(new Path(home, directory.getName().trim(), EnumSet.of(Path.Type.directory))));
+            final AttributedList<Path> list = service.list(directory, new DisabledListProgressListener());
+            assertEquals(1, list.size());
+            assertTrue(list.contains(file));
+            assertEquals(file.getName(), list.get(0).getName());
+        }
+        finally {
+            new FTPDeleteFeature(session).delete(Arrays.asList(file, directory), LoginCallback.noop, new Delete.DisabledCallback());
+        }
     }
 }
