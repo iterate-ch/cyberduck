@@ -48,17 +48,24 @@ public class CryptoMoveV7Feature implements Move {
         // Move inside vault moves actual files and only metadata files for directories but not the actual directories
         final Path sourceEncrypted = cryptomator.encrypt(session, file, file.isDirectory());
         final Path targetEncrypted = cryptomator.encrypt(session, renamed, file.isDirectory());
-        final Path target = proxy.move(sourceEncrypted, targetEncrypted, status, callback, connectionCallback);
-        if(file.isDirectory()) {
-            if(!proxy.isRecursive(file, renamed)) {
-                proxy.move(new Path(sourceEncrypted, CryptoDirectoryV7Provider.DIRECTORY_METADATAFILE, EnumSet.of(Path.Type.file)),
-                        new Path(targetEncrypted, CryptoDirectoryV7Provider.DIRECTORY_METADATAFILE, EnumSet.of(Path.Type.file)),
-                        new TransferStatus(status), callback, connectionCallback);
+        final Path target;
+        try {
+            target = proxy.move(sourceEncrypted, targetEncrypted, status, callback, connectionCallback);
+            if(file.isDirectory()) {
+                if(!proxy.isRecursive(file, renamed)) {
+                    proxy.move(new Path(sourceEncrypted, CryptoDirectoryV7Provider.DIRECTORY_METADATAFILE, EnumSet.of(Path.Type.file)),
+                            new Path(targetEncrypted, CryptoDirectoryV7Provider.DIRECTORY_METADATAFILE, EnumSet.of(Path.Type.file)),
+                            new TransferStatus(status), callback, connectionCallback);
+                }
             }
-            // Remove cached directory IDs for source including subfolders now referenced with different path
-            cryptomator.getDirectoryProvider().delete(file);
-            // Remove previously cached directory ID or missing directory for target
-            cryptomator.getDirectoryProvider().delete(renamed);
+        }
+        finally {
+            if(file.isDirectory()) {
+                // Remove cached directory IDs for source including subfolders now referenced with different path
+                cryptomator.getDirectoryProvider().delete(file);
+                // Remove previously cached directory ID or missing directory for target
+                cryptomator.getDirectoryProvider().delete(renamed);
+            }
         }
         if(cryptomator.contains(target)) {
             return cryptomator.decrypt(session, target);

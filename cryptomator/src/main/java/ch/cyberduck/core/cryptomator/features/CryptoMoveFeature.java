@@ -47,17 +47,24 @@ public class CryptoMoveFeature implements Move {
         // Move inside vault moves actual files and only metadata files for directories but not the actual directories
         final Path sourceEncrypted = vault.encrypt(session, file, file.isDirectory());
         final Path targetEncrypted = vault.encrypt(session, renamed, file.isDirectory());
-        final Path target = proxy.move(sourceEncrypted, targetEncrypted, status, callback, connectionCallback);
-        if(file.isDirectory()) {
-            if(!proxy.isRecursive(file, renamed)) {
-                proxy.move(new Path(sourceEncrypted, vault.getDirectoryMetadataFilename(), EnumSet.of(Path.Type.file)),
-                        new Path(targetEncrypted, vault.getDirectoryMetadataFilename(), EnumSet.of(Path.Type.file)),
-                        new TransferStatus(status), callback, connectionCallback);
+        final Path target;
+        try {
+            target = proxy.move(sourceEncrypted, targetEncrypted, status, callback, connectionCallback);
+            if(file.isDirectory()) {
+                if(!proxy.isRecursive(file, renamed)) {
+                    proxy.move(new Path(sourceEncrypted, vault.getDirectoryMetadataFilename(), EnumSet.of(Path.Type.file)),
+                            new Path(targetEncrypted, vault.getDirectoryMetadataFilename(), EnumSet.of(Path.Type.file)),
+                            new TransferStatus(status), callback, connectionCallback);
+                }
             }
-            // Remove cached directory IDs for source including subfolders now referenced with different path
-            vault.getDirectoryProvider().delete(file);
-            // Remove previously cached directory ID or missing directory for target
-            vault.getDirectoryProvider().delete(renamed);
+        }
+        finally {
+            if(file.isDirectory()) {
+                // Remove cached directory IDs for source including subfolders now referenced with different path
+                vault.getDirectoryProvider().delete(file);
+                // Remove previously cached directory ID or missing directory for target
+                vault.getDirectoryProvider().delete(renamed);
+            }
         }
         if(vault.contains(target)) {
             return vault.decrypt(session, target);
