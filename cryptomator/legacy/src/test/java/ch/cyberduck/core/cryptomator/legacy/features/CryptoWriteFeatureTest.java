@@ -15,13 +15,21 @@ package ch.cyberduck.core.cryptomator.legacy.features;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.legacy.CryptomatorVault;
 import ch.cyberduck.core.features.Directory;
+import ch.cyberduck.core.features.Upload;
 import ch.cyberduck.core.features.Write;
+import ch.cyberduck.core.io.BandwidthThrottle;
+import ch.cyberduck.core.io.StatusOutputStream;
+import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.VaultCredentials;
 
@@ -30,6 +38,7 @@ import org.junit.Test;
 import java.util.EnumSet;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class CryptoWriteFeatureTest {
@@ -106,5 +115,51 @@ public class CryptoWriteFeatureTest {
         assertEquals(headerSize + 2 * vault.getFileContentCryptor().ciphertextChunkSize(), vault.toCiphertextSize(0L, 2 * vault.getFileContentCryptor().cleartextChunkSize()));
         // file with 2 * chunk size length + 100
         assertEquals(headerSize + 2 * vault.getFileContentCryptor().ciphertextChunkSize() + 28 + 100, vault.toCiphertextSize(0L, 2 * vault.getFileContentCryptor().cleartextChunkSize() + 100));
+    }
+
+    @Test
+    public void testFeaturesWithoutRandomWrites() {
+        final NullSession session = new NullSession(new Host(new TestProtocol()));
+        final CryptomatorVault vault = new CryptomatorVault(new Path("/vault", EnumSet.of(Path.Type.directory)));
+        final EnumSet<Write.Flags> flags = EnumSet.of(Write.Flags.random, Write.Flags.timestamp);
+        final CryptoWriteFeature<Void> feature = new CryptoWriteFeature<>(session, new Write<Void>() {
+            @Override
+            public StatusOutputStream<Void> write(final Path file, final TransferStatus status, final ConnectionCallback callback) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public EnumSet<Flags> features(final Path file) {
+                return flags;
+            }
+        }, vault);
+        final Path file = new Path("/vault/f", EnumSet.of(Path.Type.file));
+        assertEquals(EnumSet.of(Write.Flags.timestamp), feature.features(file));
+        assertFalse(feature.random(file));
+        // Features of proxy not modified
+        assertEquals(EnumSet.of(Write.Flags.random, Write.Flags.timestamp), flags);
+    }
+
+    @Test
+    public void testAppendNotSupported() throws Exception {
+        final NullSession session = new NullSession(new Host(new TestProtocol()));
+        final CryptomatorVault vault = new CryptomatorVault(new Path("/vault", EnumSet.of(Path.Type.directory)));
+        final CryptoUploadFeature<Void> upload = new CryptoUploadFeature<>(session, new Upload<Void>() {
+            @Override
+            public Void upload(final Write<Void> write, final Path file, final Local local, final BandwidthThrottle throttle, final ProgressListener progress,
+                               final StreamListener listener, final TransferStatus status, final ConnectionCallback callback) {
+                return null;
+            }
+
+            @Override
+            public Write.Append append(final Path file, final TransferStatus status) {
+                // Append to existing file at offset of remote file size
+                return new Write.Append(true).withStatus(status);
+            }
+        }, vault);
+        final Write.Append append = upload.append(new Path("/vault/f", EnumSet.of(Path.Type.file)), new TransferStatus().setExists(true).setLength(100L)
+                .setRemote(new DefaultPathAttributes().setSize(50L)));
+        assertFalse(append.append);
+        assertEquals(Write.override, append);
     }
 }

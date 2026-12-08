@@ -16,6 +16,7 @@ package ch.cyberduck.core.cryptomator;
  */
 
 import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.NullSession;
@@ -193,6 +194,57 @@ public class CryptoWriteFeatureTest extends AbstractCryptoTests {
         out.close();
         // Test double close
         out.close();
+    }
+
+    @Test
+    public void testFeaturesWithoutRandomWrites() throws Exception {
+        final NullSession session = this.session();
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final EnumSet<Write.Flags> flags = EnumSet.of(Write.Flags.random, Write.Flags.timestamp);
+        final CryptoWriteFeature<Void> feature = new CryptoWriteFeature<>(session, new Write<Void>() {
+            @Override
+            public StatusOutputStream<Void> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+                return proxy.write(file, status, callback);
+            }
+
+            @Override
+            public EnumSet<Flags> features(final Path file) {
+                return flags;
+            }
+        }, cryptomator);
+        final Path file = new Path(vault, "f", EnumSet.of(Path.Type.file));
+        assertEquals(EnumSet.of(Write.Flags.timestamp), feature.features(file));
+        assertFalse(feature.random(file));
+        // Features of proxy not modified
+        assertEquals(EnumSet.of(Write.Flags.random, Write.Flags.timestamp), flags);
+    }
+
+    @Test
+    public void testAppendNotSupported() throws Exception {
+        final NullSession session = this.session();
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final CryptoUploadFeature<Void> upload = new CryptoUploadFeature<>(session, new Upload<Void>() {
+            @Override
+            public Void upload(final Write<Void> write, final Path file, final Local local, final BandwidthThrottle throttle, final ProgressListener progress,
+                               final StreamListener listener, final TransferStatus status, final ConnectionCallback callback) {
+                return null;
+            }
+
+            @Override
+            public Write.Append append(final Path file, final TransferStatus status) {
+                // Append to existing file at offset of remote file size
+                return new Write.Append(true).withStatus(status);
+            }
+        }, cryptomator);
+        final Path file = new Path(vault, "f", EnumSet.of(Path.Type.file));
+        final Write.Append append = upload.append(file, new TransferStatus().setExists(true).setLength(100L)
+                .setRemote(new DefaultPathAttributes().setSize(50L)));
+        assertFalse(append.append);
+        assertEquals(Write.override, append);
     }
 
     @Test

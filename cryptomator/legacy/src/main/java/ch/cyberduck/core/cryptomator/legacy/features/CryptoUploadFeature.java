@@ -66,9 +66,15 @@ public class CryptoUploadFeature<Reply> implements Upload<Reply> {
         }), callback);
     }
 
+    /**
+     * Resuming an upload is not supported. The content of the existing file is encrypted with the key of its file
+     * header, which is not known to a new transfer, and appending requires offsets aligned to chunk boundaries.
+     *
+     * @return Always override existing file
+     */
     @Override
     public Write.Append append(final Path file, final TransferStatus status) throws BackgroundException {
-        return proxy.append(cryptomator.encrypt(session, file), status.setParent(new CryptoTransferStatus(cryptomator, file, status)));
+        return Write.override;
     }
 
     @Override
