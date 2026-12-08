@@ -29,6 +29,15 @@ public interface Tags {
 
     /**
      * @param file File or folder
+     * @return True when tags can be assigned to this path. Hidden versions and pending uploads share the
+     * absolute path with the online file and must not be tagged.
+     */
+    static boolean isSupported(final Path file) {
+        return !file.attributes().isDuplicate() && !file.getType().contains(Path.Type.upload);
+    }
+
+    /**
+     * @param file File or folder
      * @return Tags assigned to file
      */
     Set<String> get(Path file) throws BackgroundException;

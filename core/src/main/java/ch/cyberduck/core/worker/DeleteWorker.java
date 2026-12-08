@@ -34,6 +34,8 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.features.Find;
+import ch.cyberduck.core.features.Tags;
 import ch.cyberduck.core.features.Trash;
 import ch.cyberduck.core.features.Versioning;
 import ch.cyberduck.core.preferences.HostPreferences;
@@ -187,12 +189,45 @@ public class DeleteWorker extends Worker<List<Path>> {
                 });
             }
         }
+        catch(BackgroundException e) {
+            this.deleteTags(session, files, true);
+            throw e;
+        }
         finally {
             // Drop cached listings of deleted folders to not list previous contents when recreated with the same name.
             // Evict regardless of failure as some folders may already have been deleted before the error
             folders.forEach(this::evict);
         }
+        this.deleteTags(session, files, false);
         return new ArrayList<>(recursive.keySet());
+    }
+
+    private void deleteTags(final Session<?> session, final List<Path> files, final boolean checkExists) {
+        final Tags tags = session.getFeature(Tags.class);
+        if(null == tags) {
+            return;
+        }
+        final Find find = checkExists ? session.getFeature(Find.class) : null;
+        for(Path file : files) {
+            if(!Tags.isSupported(file)) {
+                continue;
+            }
+            try {
+                if(checkExists) {
+                    if(null == find) {
+                        log.warn("Skip tag cleanup for {} with unknown existence", file);
+                        continue;
+                    }
+                    if(find.find(file)) {
+                        continue;
+                    }
+                }
+                tags.delete(file);
+            }
+            catch(BackgroundException e) {
+                log.warn("Failure to delete tags for {}", file, e);
+            }
+        }
     }
 
     private void evict(final Path file) {

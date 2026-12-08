@@ -2,8 +2,10 @@ package ch.cyberduck.core.worker;
 
 import ch.cyberduck.core.AbstractPath;
 import ch.cyberduck.core.AttributedList;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.ListProgressListener;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.PasswordCallback;
@@ -16,8 +18,12 @@ import ch.cyberduck.core.VersioningConfiguration;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.features.Find;
+import ch.cyberduck.core.features.Tags;
 import ch.cyberduck.core.features.Versioning;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+import ch.cyberduck.core.shared.DefaultTagsFeature;
+import ch.cyberduck.core.tags.TagsCollection;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.junit.Test;
@@ -28,6 +34,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -383,5 +390,86 @@ public class DeleteWorkerTest {
         assertFalse(cache.isCached(folder));
         assertFalse(cache.isCached(subfolder));
         assertTrue(cache.isCached(root));
+    }
+
+    @Test
+    public void testTagsPreservedForVersionsAndUploads() throws Exception {
+        final Host host = new Host(new TestProtocol());
+        final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final TagsCollection collection = new TagsCollection(folder);
+        collection.set(host.getUuid(), "/file", Collections.singleton("Red"));
+        final Path version = new Path("/file", EnumSet.of(Path.Type.file),
+                new DefaultPathAttributes().setVersionId("v1").setDuplicate(true));
+        final Path upload = new Path("/file", EnumSet.of(Path.Type.file, Path.Type.upload));
+        final Session session = new NullSession(host) {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T _getFeature(final Class<T> type) {
+                if(type == Delete.class) {
+                    return (T) new Delete() {
+                        @Override
+                        public void delete(final Map<Path, TransferStatus> files, final PasswordCallback prompt, final Callback callback) {
+                            //
+                        }
+                    };
+                }
+                if(type == Tags.class) {
+                    return (T) new DefaultTagsFeature(this, collection);
+                }
+                return super._getFeature(type);
+            }
+        };
+        new DeleteWorker(LoginCallback.noop, Arrays.asList(version, upload), ProgressListener.noop, false).run(session);
+        assertEquals(Collections.singleton("Red"), collection.get(host.getUuid(), "/file"));
+    }
+
+    @Test
+    public void testTagsDeletedForFilesDeletedBeforeFailure() throws Exception {
+        final Host host = new Host(new TestProtocol());
+        final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final TagsCollection collection = new TagsCollection(folder);
+        final Path first = new Path("/first", EnumSet.of(Path.Type.file));
+        final Path second = new Path("/second", EnumSet.of(Path.Type.file));
+        collection.set(host.getUuid(), first.getAbsolute(), Collections.singleton("Red"));
+        collection.set(host.getUuid(), second.getAbsolute(), Collections.singleton("Blue"));
+        final Session session = new NullSession(host) {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T _getFeature(final Class<T> type) {
+                if(type == Delete.class) {
+                    return (T) new Delete() {
+                        @Override
+                        public void delete(final Map<Path, TransferStatus> files, final PasswordCallback prompt, final Callback callback) throws BackgroundException {
+                            for(Path file : files.keySet()) {
+                                if(file.equals(second)) {
+                                    throw new AccessDeniedException(file.getAbsolute());
+                                }
+                            }
+                        }
+                    };
+                }
+                if(type == Find.class) {
+                    return (T) new Find() {
+                        @Override
+                        public boolean find(final Path file, final ListProgressListener listener) {
+                            return !file.equals(first);
+                        }
+                    };
+                }
+                if(type == Tags.class) {
+                    return (T) new DefaultTagsFeature(this, collection);
+                }
+                return super._getFeature(type);
+            }
+        };
+        try {
+            new DeleteWorker(LoginCallback.noop, Arrays.asList(first, second), ProgressListener.noop, false).run(session);
+            fail();
+        }
+        catch(AccessDeniedException e) {
+            // Expected
+        }
+        assertTrue(collection.get(host.getUuid(), first.getAbsolute()).isEmpty());
+        assertEquals(Collections.singleton("Blue"), collection.get(host.getUuid(), second.getAbsolute()));
     }
 }
