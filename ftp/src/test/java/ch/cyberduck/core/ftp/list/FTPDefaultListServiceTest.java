@@ -60,4 +60,16 @@ public class FTPDefaultListServiceTest extends AbstractFTPTest {
         assertTrue(list.list(directory, new DisabledListProgressListener()).contains(file));
         new FTPDeleteFeature(session).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
+
+    @Test
+    public void testListTrailingWhitespace() throws Exception {
+        this.assertListTrailingWhitespace(new FTPDefaultListService(session, new CompositeFileEntryParser(Collections.singletonList(new UnixFTPEntryParser())),
+            FTPListService.Command.list));
+    }
+
+    @Test
+    public void testListFlagTrailingWhitespace() throws Exception {
+        this.assertListTrailingWhitespace(new FTPDefaultListService(session, new CompositeFileEntryParser(Collections.singletonList(new UnixFTPEntryParser())),
+            FTPListService.Command.lista));
+    }
 }

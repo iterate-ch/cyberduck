@@ -128,4 +128,9 @@ public class FTPListServiceTest extends AbstractFTPTest {
         final FTPListService service = new FTPListService(session);
         service.list(f, new DisabledListProgressListener());
     }
+
+    @Test
+    public void testListTrailingWhitespace() throws Exception {
+        this.assertListTrailingWhitespace(new FTPListService(session));
+    }
 }

@@ -27,15 +27,12 @@ import ch.cyberduck.core.ftp.FTPSession;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.net.ftp.FTPFileEntryParser;
 import org.apache.commons.net.ftp.FTPReply;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class FTPStatListService implements ListService {
-    private static final Logger log = LogManager.getLogger(FTPStatListService.class);
 
     private final FTPSession session;
     private final FTPDataResponseReader reader;
@@ -64,21 +61,16 @@ public class FTPStatListService implements ListService {
     protected List<String> parse(final int response, final String[] reply) {
         final List<String> result = new ArrayList<String>(reply.length);
         for(final String line : reply) {
+            String stripped = line;
             // Some servers include the status code for every line.
-            if(line.startsWith(String.valueOf(response))) {
-                try {
-                    String stripped = line;
-                    stripped = StringUtils.strip(StringUtils.removeStart(stripped, String.valueOf(String.format("%d-", response))));
-                    stripped = StringUtils.strip(StringUtils.removeStart(stripped, String.valueOf(response)));
-                    result.add(stripped);
-                }
-                catch(IndexOutOfBoundsException e) {
-                    log.error(String.format("Failed parsing line %s", line), e);
-                }
+            if(StringUtils.startsWith(stripped, String.format("%d-", response))) {
+                stripped = StringUtils.removeStart(stripped, String.format("%d-", response));
             }
-            else {
-                result.add(StringUtils.strip(line));
+            else if(StringUtils.startsWith(stripped, String.valueOf(response))) {
+                stripped = StringUtils.removeStart(stripped, String.valueOf(response));
             }
+            // Only remove leading padding as trailing whitespace is significant in filenames
+            result.add(StringUtils.stripStart(stripped, null));
         }
         return result;
     }
