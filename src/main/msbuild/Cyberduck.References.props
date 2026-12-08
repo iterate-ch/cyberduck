@@ -5,7 +5,7 @@
       <ProjectPath>$(CyberduckDir)bonjour\dll\Cyberduck.Bonjour.ikvmproj</ProjectPath>
     </CyberduckReference>
     <CyberduckReference Update="Bonjour.Native">
-      <ProjectPath>$(CyberduckDir)bonjour\src\main\csharp\Cyberduck.Bonjour.Native.csproj</ProjectPath>
+      <ProjectPath>$(CyberduckDir)windows\bonjour\src\main\csharp\Cyberduck.Bonjour.Native.csproj</ProjectPath>
     </CyberduckReference>
     <CyberduckReference Update="Cli">
       <ProjectPath>$(CyberduckDir)cli\dll\Cyberduck.Cli.ikvmproj</ProjectPath>
@@ -14,10 +14,10 @@
       <ProjectPath>$(CyberduckDir)core\dll\Cyberduck.Core.ikvmproj</ProjectPath>
     </CyberduckReference>
     <CyberduckReference Update="Core.Native">
-      <ProjectPath>$(CyberduckDir)core\src\main\csharp\Cyberduck.Core.Native.csproj</ProjectPath>
+      <ProjectPath>$(CyberduckDir)windows\core\src\main\csharp\Cyberduck.Core.Native.csproj</ProjectPath>
     </CyberduckReference>
-    <CyberduckReference Update="Core.Refresh">
-      <ProjectPath>$(CyberduckDir)core\native\refresh\src\main\csharp\Cyberduck.Core.Refresh.csproj</ProjectPath>
+    <CyberduckReference Update="Native">
+      <ProjectPath>$(CyberduckDir)windows\src\main\csharp\Cyberduck.Core.Refresh.csproj</ProjectPath>
     </CyberduckReference>
     <CyberduckReference Update="Cryptomator">
       <ProjectPath>$(CyberduckDir)cryptomator\dll\Cyberduck.Cryptomator.ikvmproj</ProjectPath>
