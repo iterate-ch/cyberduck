@@ -53,6 +53,8 @@ import ch.cyberduck.core.ssl.X509KeyManager;
 import ch.cyberduck.core.ssl.X509TrustManager;
 import ch.cyberduck.core.threading.CancelCallback;
 
+import net.schmizz.sshj.SecurityProfile;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -123,7 +125,7 @@ public class SFTPSession extends Session<SSHClient> {
 
     @Override
     protected SSHClient connect(final ProxyFinder proxy, final HostKeyCallback key, final LoginCallback prompt, final CancelCallback cancel) throws BackgroundException {
-        final DefaultConfig configuration = new DefaultConfig();
+        final DefaultConfig configuration = new DefaultConfig(SecurityProfile.LEGACY);
         if("zlib".equals(preferences.getProperty("ssh.compression"))) {
             configuration.setCompressionFactories(Arrays.asList(
                     new JcraftDelayedZlibCompression.Factory(),
