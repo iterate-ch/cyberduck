@@ -54,7 +54,7 @@
                     <rect key="frame" x="13" y="10" width="574" height="532"/>
                     <constraints>
                         <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="300" id="IDe-hp-N6z"/>
-                        <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="400" id="gsZ-Lq-BiS"/>
+                        <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="400" id="KFr-p2-pea"/>
                     </constraints>
                     <font key="font" metaFont="system"/>
                     <tabViewItems>
