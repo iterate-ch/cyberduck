@@ -54,7 +54,10 @@ public class CryptoMoveFeature implements Move {
                         new Path(targetEncrypted, vault.getDirectoryMetadataFilename(), EnumSet.of(Path.Type.file)),
                         new TransferStatus(status), callback, connectionCallback);
             }
+            // Directory IDs cached for source and its descendants are no longer valid
             vault.getDirectoryProvider().delete(file);
+            // Target may be cached as not found from a lookup prior to the move
+            vault.getDirectoryProvider().delete(renamed);
         }
         if(vault.contains(target)) {
             return vault.decrypt(session, target);

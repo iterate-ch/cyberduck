@@ -15,7 +15,6 @@ package ch.cyberduck.core.cryptomator.impl;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.CacheReference;
 import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -36,8 +35,10 @@ import org.apache.logging.log4j.Logger;
 import org.cryptomator.cryptolib.api.DirectoryMetadata;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.stream.Collectors;
 
 public class CryptoDirectoryV8Provider implements CryptoDirectory {
     private static final Logger log = LogManager.getLogger(CryptoDirectoryV8Provider.class);
@@ -52,7 +53,7 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
     private static final byte[] NOT_FOUND = new byte[0];
 
     protected final ReadWriteLock lock = new ReentrantReadWriteLock();
-    protected final LRUCache<CacheReference<Path>, byte[]> cache = LRUCache.build(
+    protected final LRUCache<SimplePathPredicate, byte[]> cache = LRUCache.build(
             PreferencesFactory.get().getInteger("cryptomator.cache.size"));
 
 
@@ -135,10 +136,16 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
         }
     }
 
+    @Override
     public void delete(final Path directory) {
         lock.writeLock().lock();
         try {
-            cache.remove(new SimplePathPredicate(directory));
+            final SimplePathPredicate reference = new SimplePathPredicate(directory);
+            final List<SimplePathPredicate> keys = cache.asMap().keySet().stream()
+                    .filter(key -> key.equals(reference) || key.isChild(reference))
+                    .collect(Collectors.toList());
+            log.debug("Remove cached directory IDs {}", keys);
+            keys.forEach(cache::remove);
         }
         finally {
             lock.writeLock().unlock();

@@ -45,7 +45,7 @@ public interface CryptoDirectory {
     Path toEncrypted(Session<?> session, Path directory) throws BackgroundException;
 
     /**
-     * Remove from cache
+     * Remove from cache including all descendants
      */
     void delete(Path directory);
 

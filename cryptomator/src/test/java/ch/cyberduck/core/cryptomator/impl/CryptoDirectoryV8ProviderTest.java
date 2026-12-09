@@ -21,6 +21,7 @@ import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.CryptoDirectory;
+import ch.cyberduck.core.cryptomator.features.CryptoMoveFeatureTest;
 import ch.cyberduck.core.cryptomator.impl.v8.CryptomatorVault;
 import ch.cyberduck.core.cryptomator.impl.v8.CryptomatorVaultTest;
 import ch.cyberduck.core.cryptomator.impl.v8.MasterkeyVaultMetadataProvider;
@@ -39,9 +40,11 @@ import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.security.SecureRandom;
 import java.util.EnumSet;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 
 public class CryptoDirectoryV8ProviderTest {
 
@@ -114,5 +117,29 @@ public class CryptoDirectoryV8ProviderTest {
         final Path f = new Path("/vault/f", EnumSet.of(Path.Type.directory));
         assertNotNull(provider.toEncrypted(session, f));
         assertEquals(provider.toEncrypted(session, f), provider.toEncrypted(session, f));
+    }
+
+    @Test
+    public void testDeleteRemovesDescendants() throws Exception {
+        final AtomicReference<String> directoryId = new AtomicReference<>("id");
+        final NullSession session = CryptoMoveFeatureTest.createSession(directoryId);
+        final Path home = new Path("/vault", EnumSet.of((Path.Type.directory)));
+        final CryptomatorVault vault = new CryptomatorVault(home);
+        vault.load(session, new MasterkeyVaultMetadataProvider(new VaultCredentials("vault123")));
+        final CryptoDirectory provider = vault.getDirectoryProvider();
+        final Path directory = new Path("/vault/a", EnumSet.of(Path.Type.directory));
+        final Path child = new Path("/vault/a/x", EnumSet.of(Path.Type.directory));
+        final Path grandchild = new Path("/vault/a/x/y", EnumSet.of(Path.Type.directory));
+        final Path sibling = new Path("/vault/ab", EnumSet.of(Path.Type.directory));
+        assertNotNull(provider.getDirectoryId(session, grandchild));
+        assertNotNull(provider.getDirectoryId(session, sibling));
+        // Directory metadata no longer found on server
+        directoryId.set(null);
+        provider.delete(directory);
+        assertThrows(NotfoundException.class, () -> provider.getDirectoryId(session, directory));
+        assertThrows(NotfoundException.class, () -> provider.getDirectoryId(session, child));
+        assertThrows(NotfoundException.class, () -> provider.getDirectoryId(session, grandchild));
+        // Sibling with common name prefix still cached
+        assertNotNull(provider.getDirectoryId(session, sibling));
     }
 }
