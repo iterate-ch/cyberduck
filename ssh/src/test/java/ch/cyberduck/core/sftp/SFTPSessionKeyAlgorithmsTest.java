@@ -24,13 +24,12 @@ import java.util.stream.Collectors;
 
 import com.hierynomus.sshj.key.KeyAlgorithm;
 import net.schmizz.sshj.DefaultConfig;
+import net.schmizz.sshj.SecurityProfile;
 import net.schmizz.sshj.common.Buffer;
 import net.schmizz.sshj.common.Factory.Named;
-import net.schmizz.sshj.common.KeyType;
 import net.schmizz.sshj.signature.Signature;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class SFTPSessionKeyAlgorithmsTest {
@@ -41,17 +40,11 @@ public class SFTPSessionKeyAlgorithmsTest {
 
     @Test
     public void testRsaSha2CertificatesAheadOfLegacy() {
-        final List<String> names = names(SFTPSession.withRsaSha2Certificates(new DefaultConfig().getKeyAlgorithms()));
+        final List<String> names = names(new DefaultConfig(SecurityProfile.LEGACY).getKeyAlgorithms());
         final int sha512 = names.indexOf("rsa-sha2-512-cert-v01@openssh.com");
         final int sha256 = names.indexOf("rsa-sha2-256-cert-v01@openssh.com");
         final int legacy = names.indexOf("ssh-rsa-cert-v01@openssh.com");
         assertTrue(names.toString(), sha512 >= 0 && sha256 > sha512 && legacy > sha256);
-    }
-
-    @Test
-    public void testNoDuplicatesWhenAlreadyConfigured() {
-        final List<Named<KeyAlgorithm>> once = SFTPSession.withRsaSha2Certificates(new DefaultConfig().getKeyAlgorithms());
-        assertSame(once, SFTPSession.withRsaSha2Certificates(once));
     }
 
     @Test
@@ -60,7 +53,8 @@ public class SFTPSessionKeyAlgorithmsTest {
         generator.initialize(2048);
         final KeyPair pair = generator.generateKeyPair();
         final byte[] message = "test".getBytes();
-        for(Named<KeyAlgorithm> factory : SFTPSession.withRsaSha2Certificates(new DefaultConfig().getKeyAlgorithms())) {
+        int checked = 0;
+        for(Named<KeyAlgorithm> factory : new DefaultConfig(SecurityProfile.LEGACY).getKeyAlgorithms()) {
             if(!factory.getName().startsWith("rsa-sha2-") || !factory.getName().contains("-cert-")) {
                 continue;
             }
@@ -77,6 +71,8 @@ public class SFTPSessionKeyAlgorithmsTest {
             verifier.initVerify(pair.getPublic());
             verifier.update(message, 0, message.length);
             assertTrue(factory.getName(), verifier.verify(signature));
+            checked++;
         }
+        assertEquals(2, checked);
     }
 }

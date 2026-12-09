@@ -7,6 +7,7 @@
 * [Feature] Support chunked file upload (Nextcloud) ([#10925](https://trac.cyberduck.io/ticket/10925))
 * [Feature] Support GSSAPI/Kerberos authentication (SFTP) ([#12082](https://trac.cyberduck.io/ticket/12082))
 * [Feature] Expand tokens in `HostName` and `ProxyCommand` from ssh_config (SFTP) ([#9821](https://trac.cyberduck.io/ticket/9821))
+* [Feature] Support post-quantum hybrid key exchange `mlkem768x25519-sha256` (SFTP)
 * [Feature] Recursive delete of folders with `SITE RMDIR` (FTP) ([#18747](https://trac.cyberduck.io/ticket/18747))
 * [Feature] Replace pairing keys with OAuth authentication (Files.com) ([#18612](https://trac.cyberduck.io/ticket/18612))
 * [Feature] Use SSE-KMS key from default bucket encryption configuration (S3) ([#11583](https://trac.cyberduck.io/ticket/11583))

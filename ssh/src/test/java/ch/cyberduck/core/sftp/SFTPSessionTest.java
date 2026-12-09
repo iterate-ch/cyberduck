@@ -36,18 +36,26 @@ import org.junit.Test;
 
 import java.security.PublicKey;
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import net.schmizz.sshj.DefaultConfig;
 import net.schmizz.sshj.SSHClient;
+import net.schmizz.sshj.SecurityProfile;
+import net.schmizz.sshj.common.Factory;
 import net.schmizz.sshj.transport.cipher.AES256CTR;
+import net.schmizz.sshj.transport.kex.Curve25519SHA256;
 import net.schmizz.sshj.transport.kex.ECDHNistP;
+import net.schmizz.sshj.transport.kex.KeyExchange;
+import net.schmizz.sshj.transport.kex.MLKEM768X25519SHA256;
 import net.schmizz.sshj.transport.mac.HMACSHA2256;
 import net.schmizz.sshj.transport.mac.HMACSHA2512;
 import net.schmizz.sshj.transport.mac.MAC;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeTrue;
 
 public class SFTPSessionTest extends AbstractSFTPTest {
 
@@ -96,6 +104,80 @@ public class SFTPSessionTest extends AbstractSFTPTest {
         final SSHClient client = session.connect(HostKeyCallback.noop, LoginCallback.noop, configuration);
         assertTrue(client.isConnected());
         client.close();
+    }
+
+    /**
+     * Records the key exchange algorithm created after negotiation with the server
+     */
+    private static List<Factory.Named<KeyExchange>> record(final List<Factory.Named<KeyExchange>> factories,
+                                                           final AtomicReference<String> negotiated) {
+        return factories.stream().map(factory -> new Factory.Named<KeyExchange>() {
+            @Override
+            public KeyExchange create() {
+                negotiated.set(factory.getName());
+                return factory.create();
+            }
+
+            @Override
+            public String getName() {
+                return factory.getName();
+            }
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * Key exchange negotiated with the algorithms of the security profile used by default
+     */
+    @Test
+    public void testKeyExchangeLegacyProfile() throws Exception {
+        final DefaultConfig configuration = new DefaultConfig(SecurityProfile.LEGACY);
+        final AtomicReference<String> negotiated = new AtomicReference<>();
+        configuration.setKeyExchangeFactories(record(configuration.getKeyExchangeFactories(), negotiated));
+        final SSHClient client = session.connect(HostKeyCallback.noop, LoginCallback.noop, configuration);
+        assertTrue(client.isConnected());
+        client.close();
+        assertNotNull(negotiated.get());
+        if(server != SFTPTestServer.PROFTPD) {
+            // Preferred by sshj when supported by the runtime and available in OpenSSH 9.9+ and SFTPGo
+            assumeTrue("No ML-KEM support in runtime", MLKEM768X25519SHA256.isSupported());
+            assertEquals("mlkem768x25519-sha256", negotiated.get());
+        }
+    }
+
+    /**
+     * Hybrid post-quantum key exchange including transfer of data over the negotiated keys
+     */
+    @Test
+    public void testMLKEM768X25519SHA256KeyExchange() throws Exception {
+        assumeTrue("No ML-KEM support in runtime", MLKEM768X25519SHA256.isSupported());
+        assumeTrue("No ML-KEM support in server", server != SFTPTestServer.PROFTPD);
+        final DefaultConfig configuration = new DefaultConfig(SecurityProfile.LEGACY);
+        final AtomicReference<String> negotiated = new AtomicReference<>();
+        configuration.setKeyExchangeFactories(record(Collections.singletonList(new MLKEM768X25519SHA256.Factory()), negotiated));
+        final SSHClient client = session.connect(HostKeyCallback.noop, LoginCallback.noop, configuration);
+        assertTrue(client.isConnected());
+        client.authPassword(SFTPTestServer.USER, SFTPTestServer.PASSWORD);
+        assertTrue(client.isAuthenticated());
+        client.newSFTPClient().ls(server.home());
+        client.close();
+        assertEquals("mlkem768x25519-sha256", negotiated.get());
+    }
+
+    /**
+     * Classical key exchange as fallback without ML-KEM
+     */
+    @Test
+    public void testCurve25519SHA256KeyExchange() throws Exception {
+        final DefaultConfig configuration = new DefaultConfig(SecurityProfile.LEGACY);
+        final AtomicReference<String> negotiated = new AtomicReference<>();
+        configuration.setKeyExchangeFactories(record(Collections.singletonList(new Curve25519SHA256.Factory()), negotiated));
+        final SSHClient client = session.connect(HostKeyCallback.noop, LoginCallback.noop, configuration);
+        assertTrue(client.isConnected());
+        client.authPassword(SFTPTestServer.USER, SFTPTestServer.PASSWORD);
+        assertTrue(client.isAuthenticated());
+        client.newSFTPClient().ls(server.home());
+        client.close();
+        assertEquals("curve25519-sha256", negotiated.get());
     }
 
     @Test(expected = LoginCanceledException.class)
