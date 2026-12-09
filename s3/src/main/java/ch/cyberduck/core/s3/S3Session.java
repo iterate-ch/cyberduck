@@ -553,7 +553,9 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         }
         if(type == Scheduler.class) {
             if(preferences.getBoolean("s3.cloudfront.preload.enable")) {
-                return (T) scheduler;
+                if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(host))) {
+                    return (T) scheduler;
+                }
             }
         }
         if(type == Restore.class) {
