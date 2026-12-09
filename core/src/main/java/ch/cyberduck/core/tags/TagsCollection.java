@@ -21,11 +21,15 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.preferences.SupportDirectoryFinderFactory;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -152,6 +156,78 @@ public class TagsCollection {
      * @param from Current tag name, matched ignoring case
      * @param to   New tag name
      */
+    public void rename(final String from, final String to) throws LocalAccessDeniedException {
+        this.rewrite(from, to);
+    }
+
+    /**
+     * Remove tag from all bookmark tag files.
+     *
+     * @param name Tag name, matched ignoring case
+     */
+    public void remove(final String name) throws LocalAccessDeniedException {
+        this.rewrite(name, null);
+    }
+
+    /**
+     * Rewrite tag name in all bookmark files. Files are updated in order with each file written atomically.
+     * Repeating the same operation after a failure completes remaining files.
+     */
+    private void rewrite(final String from, final String to) throws LocalAccessDeniedException {
+        for(Local file : this.files()) {
+            final String bookmark = file.getName().substring(0, file.getName().length() - ".plist".length());
+            synchronized(this.lock(bookmark)) {
+                final Map<String, Set<String>> current = this.read(file);
+                final Map<String, Set<String>> updated = new LinkedHashMap<>();
+                boolean changed = false;
+                for(Map.Entry<String, Set<String>> entry : current.entrySet()) {
+                    final Set<String> tags = new LinkedHashSet<>();
+                    for(String tag : entry.getValue()) {
+                        if(tag.equalsIgnoreCase(from)) {
+                            changed = true;
+                            if(null != to) {
+                                tags.add(to);
+                            }
+                        }
+                        else {
+                            tags.add(tag);
+                        }
+                    }
+                    if(!tags.isEmpty()) {
+                        updated.put(entry.getKey(), Collections.unmodifiableSet(tags));
+                    }
+                }
+                if(changed) {
+                    this.write(file, updated);
+                    cache.put(bookmark, Collections.unmodifiableMap(updated));
+                }
+            }
+        }
+    }
+
+    /**
+     * @return Bookmark tag files excluding catalog, corrupt files and temporary files
+     */
+    private List<Local> files() {
+        final List<Local> list = new ArrayList<>();
+        final File[] files = new File(folder.getAbsolute()).listFiles();
+        if(null == files) {
+            return list;
+        }
+        Arrays.sort(files, Comparator.comparing(File::getName));
+        for(File f : files) {
+            final String name = f.getName();
+            if(!f.isFile() || !name.endsWith(".plist")) {
+                continue;
+            }
+            if(name.equals("catalog.plist") || name.contains(".corrupt-") || name.endsWith(".tmp")) {
+                continue;
+            }
+            list.add(LocalFactory.get(folder, name));
+        }
+        return list;
+    }
+
     private Object lock(final String bookmark) {
         return locks.computeIfAbsent(bookmark, k -> new Object());
     }

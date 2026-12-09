@@ -29,6 +29,7 @@ import ch.cyberduck.core.tags.Tag;
 import ch.cyberduck.core.tags.TagCatalog;
 import ch.cyberduck.ui.cocoa.TagColorFactory;
 
+import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSInteger;
@@ -63,6 +64,13 @@ public abstract class TagsMenuDelegate extends AbstractMenuDelegate {
      */
     protected abstract void createTag();
 
+    /**
+     * Prompt to edit tag in catalog.
+     *
+     * @param name Tag name
+     */
+    protected abstract void editTag(String name);
+
     protected TagCatalog getCatalog() {
         return TagCatalog.defaultCatalog();
     }
@@ -76,7 +84,7 @@ public abstract class TagsMenuDelegate extends AbstractMenuDelegate {
 
     @Override
     public NSInteger numberOfItemsInMenu(final NSMenu menu) {
-        return new NSInteger(this.getCatalog().list().size() + 1);
+        return new NSInteger(this.getCatalog().list().size() + 2);
     }
 
     @Override
@@ -87,12 +95,7 @@ public abstract class TagsMenuDelegate extends AbstractMenuDelegate {
         final List<Tag> catalog = this.getCatalog().list();
         if(index.intValue() < catalog.size()) {
             final Tag tag = catalog.get(index.intValue());
-            final NSMutableAttributedString title = NSMutableAttributedString.create(
-                    String.format("%s %s", TagColorFactory.getSymbol(tag.getColor()), tag.getName()));
-            title.addAttributeInRange(NSAttributedString.ForegroundColorAttributeName,
-                    TagColorFactory.get(tag.getColor()),
-                    NSRange.NSMakeRange(new NSUInteger(0), new NSUInteger(1)));
-            item.setAttributedTitle(title);
+            item.setAttributedTitle(this.attributedTitle(tag));
             final List<Path> selected = this.getSupportedSelected();
             final Tags feature = this.getTags();
             int assigned = 0;
@@ -115,14 +118,40 @@ public abstract class TagsMenuDelegate extends AbstractMenuDelegate {
             item.setAction(Foundation.selector("tagMenuClicked:"));
             item.setRepresentedObject(tag.getName());
         }
-        else {
+        else if(index.intValue() == catalog.size()) {
             item.setAttributedTitle(NSAttributedString.attributedString(LocaleFactory.localizedString("New Tag\u2026")));
             item.setEnabled(true);
             item.setTarget(this.id());
             item.setAction(Foundation.selector("newTagMenuClicked:"));
             item.setRepresentedObject(null);
         }
+        else {
+            item.setAttributedTitle(NSAttributedString.attributedString(LocaleFactory.localizedString("Edit Tag")));
+            item.setEnabled(!catalog.isEmpty());
+            item.setTarget(null);
+            item.setAction(null);
+            item.setRepresentedObject(null);
+            final NSMenu submenu = NSMenu.menu();
+            for(Tag tag : catalog) {
+                final NSMenuItem edit = NSMenuItem.itemWithTitle(tag.getName(),
+                        Foundation.selector("editTagMenuClicked:"), StringUtils.EMPTY);
+                edit.setTarget(this.id());
+                edit.setRepresentedObject(tag.getName());
+                edit.setAttributedTitle(this.attributedTitle(tag));
+                submenu.addItem(edit);
+            }
+            item.setSubmenu(submenu);
+        }
         return !cancel;
+    }
+
+    private NSMutableAttributedString attributedTitle(final Tag tag) {
+        final NSMutableAttributedString title = NSMutableAttributedString.create(
+                String.format("%s %s", TagColorFactory.getSymbol(tag.getColor()), tag.getName()));
+        title.addAttributeInRange(NSAttributedString.ForegroundColorAttributeName,
+                TagColorFactory.get(tag.getColor()),
+                NSRange.NSMakeRange(new NSUInteger(0), new NSUInteger(1)));
+        return title;
     }
 
     @Override
@@ -160,5 +189,13 @@ public abstract class TagsMenuDelegate extends AbstractMenuDelegate {
     @Action
     public void newTagMenuClicked(final NSMenuItem sender) {
         this.createTag();
+    }
+
+    @Action
+    public void editTagMenuClicked(final NSMenuItem sender) {
+        final String tag = sender.representedObject();
+        if(null != tag) {
+            this.editTag(tag);
+        }
     }
 }

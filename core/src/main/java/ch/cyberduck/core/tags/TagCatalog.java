@@ -46,7 +46,8 @@ public class TagCatalog {
 
     private static final class Holder {
         private static final TagCatalog CATALOG = new TagCatalog(
-                LocalFactory.get(SupportDirectoryFinderFactory.get().find(), "Tags"));
+                LocalFactory.get(SupportDirectoryFinderFactory.get().find(), "Tags"),
+                TagsCollection.defaultCollection());
     }
 
     /**
@@ -62,11 +63,17 @@ public class TagCatalog {
             new Tag("Gray", Tag.Color.gray)));
 
     private final Local file;
+    private final TagsCollection collection;
     private final Object lock = new Object();
     private volatile List<Tag> tags;
 
     public TagCatalog(final Local folder) {
+        this(folder, new TagsCollection(folder));
+    }
+
+    public TagCatalog(final Local folder, final TagsCollection collection) {
         this.file = LocalFactory.get(folder, "catalog.plist");
+        this.collection = collection;
     }
 
     /**
@@ -136,6 +143,84 @@ public class TagCatalog {
             updated.add(tag);
             this.save(updated);
             return tag;
+        }
+    }
+
+    /**
+     * Rename tag in catalog and in all bookmark tag files.
+     * <p>
+     * Native server-side tag backends are not updated.
+     *
+     * @param from Current tag name, matched ignoring case
+     * @param to   New tag name
+     * @throws IllegalArgumentException When another tag with the new name already exists
+     */
+    public void rename(final String from, final String to) throws LocalAccessDeniedException {
+        if(StringUtils.isBlank(to)) {
+            throw new IllegalArgumentException("Missing tag name");
+        }
+        synchronized(lock) {
+            final List<Tag> current = this.ensureLoaded();
+            final Tag source = TagCatalog.find(current, from);
+            if(null == source) {
+                return;
+            }
+            final Tag target = TagCatalog.find(current, to);
+            if(null != target && !target.getName().equalsIgnoreCase(source.getName())) {
+                throw new IllegalArgumentException(String.format("Tag %s already exists", target.getName()));
+            }
+            collection.rename(source.getName(), to);
+            final List<Tag> updated = new ArrayList<>(current);
+            for(int i = 0; i < updated.size(); i++) {
+                if(updated.get(i).getName().equalsIgnoreCase(source.getName())) {
+                    updated.set(i, new Tag(to, source.getColor()));
+                    break;
+                }
+            }
+            this.save(updated);
+        }
+    }
+
+    /**
+     * Update color of tag in catalog.
+     *
+     * @param name  Tag name, matched ignoring case
+     * @param color Display color
+     */
+    public void setColor(final String name, final Tag.Color color) throws LocalAccessDeniedException {
+        synchronized(lock) {
+            final List<Tag> updated = new ArrayList<>(this.ensureLoaded());
+            boolean changed = false;
+            for(int i = 0; i < updated.size(); i++) {
+                if(updated.get(i).getName().equalsIgnoreCase(name)) {
+                    updated.set(i, new Tag(updated.get(i).getName(), color));
+                    changed = true;
+                }
+            }
+            if(changed) {
+                this.save(updated);
+            }
+        }
+    }
+
+    /**
+     * Remove tag from catalog and from all bookmark tag files.
+     * <p>
+     * Native server-side tag backends are not updated.
+     *
+     * @param name Tag name, matched ignoring case
+     */
+    public void remove(final String name) throws LocalAccessDeniedException {
+        synchronized(lock) {
+            final List<Tag> current = this.ensureLoaded();
+            final Tag source = TagCatalog.find(current, name);
+            if(null == source) {
+                return;
+            }
+            collection.remove(source.getName());
+            final List<Tag> updated = new ArrayList<>(current);
+            updated.removeIf(t -> t.getName().equalsIgnoreCase(source.getName()));
+            this.save(updated);
         }
     }
 

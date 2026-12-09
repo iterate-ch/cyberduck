@@ -23,9 +23,11 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.UUID;
-
-import com.dd.plist.NSArray;
 
 import static org.junit.Assert.*;
 
@@ -66,8 +68,12 @@ public class TagCatalogTest {
     @Test
     public void testEmptyCatalogReload() throws Exception {
         final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
-        TagsPlist.write(new Local(folder, "catalog.plist"), new NSArray(0));
-        assertTrue(new TagCatalog(folder).list().isEmpty());
+        final TagCatalog catalog = new TagCatalog(folder, new TagsCollection(folder));
+        for(Tag tag : new ArrayList<>(catalog.list())) {
+            catalog.remove(tag.getName());
+        }
+        assertTrue(catalog.list().isEmpty());
+        assertTrue(new TagCatalog(folder, new TagsCollection(folder)).list().isEmpty());
     }
 
     @Test
@@ -89,4 +95,46 @@ public class TagCatalogTest {
         assertEquals(TagCatalog.DEFAULT.size(), catalog.list().size());
     }
 
+    @Test(expected = IllegalArgumentException.class)
+    public void testRenameConflict() throws Exception {
+        final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final TagCatalog catalog = new TagCatalog(folder, new TagsCollection(folder));
+        catalog.rename("Red", "Blue");
+    }
+
+    @Test
+    public void testRenameCaseOnly() throws Exception {
+        final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final TagsCollection collection = new TagsCollection(folder);
+        final TagCatalog catalog = new TagCatalog(folder, collection);
+        collection.set("bookmark", "/file", Collections.singleton("Red"));
+        catalog.rename("red", "RED");
+        assertEquals("RED", catalog.find("red").getName());
+        assertEquals(Collections.singleton("RED"), collection.get("bookmark", "/file"));
+    }
+
+    @Test
+    public void testRenameKeepsOrder() throws Exception {
+        final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final TagCatalog catalog = new TagCatalog(folder, new TagsCollection(folder));
+        final int index = catalog.list().indexOf(catalog.find("Yellow"));
+        catalog.rename("yellow", "Amber");
+        assertEquals(index, catalog.list().indexOf(catalog.find("Amber")));
+        assertNull(catalog.find("Yellow"));
+    }
+
+    @Test
+    public void testSetColorAndRemove() throws Exception {
+        final Local folder = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final TagsCollection collection = new TagsCollection(folder);
+        final TagCatalog catalog = new TagCatalog(folder, collection);
+        catalog.setColor("red", Tag.Color.blue);
+        assertEquals(Tag.Color.blue, catalog.find("Red").getColor());
+        collection.set("bookmark", "/file", new LinkedHashSet<>(Arrays.asList("Red", "Green")));
+        collection.set("other", "/file", Collections.singleton("Red"));
+        catalog.remove("red");
+        assertNull(catalog.find("Red"));
+        assertEquals(Collections.singleton("Green"), collection.get("bookmark", "/file"));
+        assertTrue(collection.get("other", "/file").isEmpty());
+    }
 }

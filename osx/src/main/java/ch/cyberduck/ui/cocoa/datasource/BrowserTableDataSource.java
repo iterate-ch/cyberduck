@@ -352,7 +352,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
         final TagCatalog catalog = TagCatalog.defaultCatalog();
         final List<Tag> ordered = new ArrayList<>();
         for(Tag tag : catalog.list()) {
-            if(assigned.contains(tag.getName())) {
+            if(assigned.stream().anyMatch(t -> t.equalsIgnoreCase(tag.getName()))) {
                 ordered.add(tag);
             }
         }

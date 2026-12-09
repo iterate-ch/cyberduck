@@ -192,6 +192,87 @@ public class TagsCollectionTest {
     }
 
     @Test
+    public void testRenameMultipleBookmarks() throws Exception {
+        final Local folder = this.folder();
+        final TagsCollection collection = new TagsCollection(folder);
+        final String first = UUID.randomUUID().toString();
+        final String second = UUID.randomUUID().toString();
+        collection.set(first, "/file", new LinkedHashSet<>(Arrays.asList("Red", "Green")));
+        collection.set(second, "/other", Collections.singleton("Red"));
+        final TagsCollection unloaded = new TagsCollection(folder);
+        unloaded.rename("red", "Blue");
+        assertEquals(new LinkedHashSet<>(Arrays.asList("Blue", "Green")), unloaded.get(first, "/file"));
+        final TagsCollection reloaded = new TagsCollection(folder);
+        assertEquals(new LinkedHashSet<>(Arrays.asList("Blue", "Green")), reloaded.get(first, "/file"));
+        assertEquals(Collections.singleton("Blue"), reloaded.get(second, "/other"));
+    }
+
+    @Test
+    public void testRenameMerges() throws Exception {
+        final Local folder = this.folder();
+        final TagsCollection collection = new TagsCollection(folder);
+        final String bookmark = UUID.randomUUID().toString();
+        collection.set(bookmark, "/file", new LinkedHashSet<>(Arrays.asList("Red", "Blue")));
+        collection.rename("Red", "Blue");
+        assertEquals(Collections.singleton("Blue"), collection.get(bookmark, "/file"));
+    }
+
+    @Test
+    public void testRemoveFromAllBookmarks() throws Exception {
+        final Local folder = this.folder();
+        final TagsCollection collection = new TagsCollection(folder);
+        final String first = UUID.randomUUID().toString();
+        final String second = UUID.randomUUID().toString();
+        collection.set(first, "/file", new LinkedHashSet<>(Arrays.asList("Red", "Green")));
+        collection.set(second, "/other", Collections.singleton("Red"));
+        collection.remove("RED");
+        assertTrue(collection.get(first, "/file").equals(Collections.singleton("Green")));
+        assertTrue(collection.get(second, "/other").isEmpty());
+        final TagsCollection reloaded = new TagsCollection(folder);
+        assertTrue(reloaded.get(first, "/file").equals(Collections.singleton("Green")));
+        assertTrue(reloaded.get(second, "/other").isEmpty());
+    }
+
+    @Test
+    public void testRenameSkipsCatalogCorruptAndTemporaryFiles() throws Exception {
+        final Local folder = this.folder();
+        Files.createDirectories(Paths.get(folder.getAbsolute()));
+        final String bookmark = UUID.randomUUID().toString();
+        final TagsCollection collection = new TagsCollection(folder);
+        collection.set(bookmark, "/file", Collections.singleton("Red"));
+        final byte[] catalog = "catalog".getBytes(StandardCharsets.UTF_8);
+        final byte[] corrupt = "corrupt".getBytes(StandardCharsets.UTF_8);
+        final byte[] temporary = "temporary".getBytes(StandardCharsets.UTF_8);
+        final java.nio.file.Path catalogFile = Paths.get(folder.getAbsolute(), "catalog.plist");
+        final java.nio.file.Path corruptFile = Paths.get(folder.getAbsolute(), String.format("%s.plist.corrupt-1", UUID.randomUUID()));
+        final java.nio.file.Path temporaryFile = Paths.get(folder.getAbsolute(), String.format("%s.plist999.tmp", UUID.randomUUID()));
+        Files.write(catalogFile, catalog);
+        Files.write(corruptFile, corrupt);
+        Files.write(temporaryFile, temporary);
+        collection.rename("Red", "Blue");
+        assertArrayEquals(catalog, Files.readAllBytes(catalogFile));
+        assertArrayEquals(corrupt, Files.readAllBytes(corruptFile));
+        assertArrayEquals(temporary, Files.readAllBytes(temporaryFile));
+        assertEquals(Collections.singleton("Blue"), new TagsCollection(folder).get(bookmark, "/file"));
+    }
+
+    @Test
+    public void testRenameIdempotentAfterPartialWrite() throws Exception {
+        final Local folder = this.folder();
+        final TagsCollection collection = new TagsCollection(folder);
+        final String first = UUID.randomUUID().toString();
+        final String second = UUID.randomUUID().toString();
+        collection.set(first, "/file", Collections.singleton("Beta"));
+        collection.set(second, "/file", Collections.singleton("Alpha"));
+        final TagCatalog catalog = new TagCatalog(folder, collection);
+        catalog.add(new Tag("Alpha", Tag.Color.red));
+        catalog.rename("Alpha", "Beta");
+        assertEquals(Collections.singleton("Beta"), new TagsCollection(folder).get(first, "/file"));
+        assertEquals(Collections.singleton("Beta"), new TagsCollection(folder).get(second, "/file"));
+        assertEquals("Beta", catalog.find("Beta").getName());
+    }
+
+    @Test
     public void testReadFailureIsNotCorrupt() throws Exception {
         Assume.assumeFalse(System.getProperty("os.name").toLowerCase().contains("windows"));
         final Local folder = this.folder();

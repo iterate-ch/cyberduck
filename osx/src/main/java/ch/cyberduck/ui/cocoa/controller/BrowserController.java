@@ -1906,6 +1906,11 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             protected void createTag() {
                 BrowserController.this.createTag();
             }
+
+            @Override
+            protected void editTag(final String name) {
+                BrowserController.this.editTag(name);
+            }
         };
         tagsMenu.setDelegate(tagsMenuDelegate.id());
         final NSMenuItem item = NSMenuItem.itemWithTitle(LocaleFactory.localizedString("Tags"), null, StringUtils.EMPTY);
@@ -1934,11 +1939,9 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                     try {
                         synchronized(TAGS_LOCK) {
                             final Set<String> tags = new HashSet<>(feature.get(file));
+                            tags.removeIf(t -> t.equalsIgnoreCase(tag));
                             if(add) {
                                 tags.add(tag);
-                            }
-                            else {
-                                tags.remove(tag);
                             }
                             feature.set(file, tags);
                         }
@@ -1966,22 +1969,117 @@ public class BrowserController extends WindowController implements NSToolbar.Del
 
     private void createTag() {
         final List<Path> selected = this.getSelectedPaths();
-        this.alert(new TagController(name -> {
-            if(StringUtils.isBlank(name)) {
-                return;
-            }
-            final Tag tag;
-            try {
-                tag = TagCatalog.defaultCatalog().add(new Tag(name, Tag.Color.none));
-            }
-            catch(LocalAccessDeniedException e) {
-                log.warn("Failure to add tag {} to catalog", name, e);
-                return;
-            }
-            if(!selected.isEmpty()) {
-                BrowserController.this.setTag(selected, tag.getName(), true);
+        this.alert(new TagController(TagCatalog.defaultCatalog(), TagController.Mode.create, null, new TagController.Callback() {
+            @Override
+            public void save(final String name, final Tag.Color color) {
+                if(StringUtils.isBlank(name)) {
+                    return;
+                }
+                final Tag tag;
+                try {
+                    tag = TagCatalog.defaultCatalog().add(new Tag(name, color));
+                }
+                catch(LocalAccessDeniedException e) {
+                    log.warn("Failure to add tag {} to catalog", name, e);
+                    return;
+                }
+                if(!selected.isEmpty()) {
+                    BrowserController.this.setTag(selected, tag.getName(), true);
+                }
             }
         }));
+    }
+
+    private void editTag(final String name) {
+        final Tag tag = TagCatalog.defaultCatalog().find(name);
+        if(null == tag) {
+            return;
+        }
+        this.alert(new TagController(TagCatalog.defaultCatalog(), TagController.Mode.edit, tag, new TagController.Callback() {
+            @Override
+            public void save(final String newName, final Tag.Color color) {
+                if(StringUtils.isBlank(newName)) {
+                    return;
+                }
+                final TagCatalog catalog = TagCatalog.defaultCatalog();
+                try {
+                    if(!tag.getName().equals(newName)) {
+                        catalog.rename(tag.getName(), newName);
+                    }
+                    catalog.setColor(newName, color);
+                }
+                catch(LocalAccessDeniedException e) {
+                    log.warn("Failure to edit tag {}", name, e);
+                    return;
+                }
+                catch(IllegalArgumentException e) {
+                    log.warn("Failure to rename tag {} to {}", name, newName, e);
+                    return;
+                }
+                BrowserController.this.refreshTags();
+            }
+
+            @Override
+            public void delete() {
+                BrowserController.this.confirmDeleteTag(tag);
+            }
+        }));
+    }
+
+    private void confirmDeleteTag(final Tag tag) {
+        final NSAlert alert = NSAlert.alert();
+        alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+        alert.setMessageText(LocaleFactory.localizedString("Delete Tag"));
+        alert.setInformativeText(MessageFormat.format(LocaleFactory.localizedString(
+                "Do you want to delete the tag {0} from all bookmarks and files?", "File"), tag.getName()));
+        alert.addButtonWithTitle(LocaleFactory.localizedString("Delete", "Transfer"));
+        alert.addButtonWithTitle(LocaleFactory.localizedString("Cancel", "File"));
+        this.alert(alert, returncode -> {
+            if(returncode == SheetCallback.DEFAULT_OPTION) {
+                try {
+                    TagCatalog.defaultCatalog().remove(tag.getName());
+                }
+                catch(LocalAccessDeniedException e) {
+                    log.warn("Failure to delete tag {}", tag, e);
+                    return;
+                }
+                BrowserController.this.refreshTags();
+            }
+        });
+    }
+
+    private void refreshTags() {
+        for(BrowserController browser : MainController.getBrowsers()) {
+            browser.reloadTags();
+        }
+    }
+
+    /**
+     * Reload tag values in browser after catalog changes.
+     */
+    public void reloadTags() {
+        if(!this.isMounted()) {
+            return;
+        }
+        final Set<Path> folders = new HashSet<>();
+        folders.add(workdir);
+        if(null != browserOutlineView) {
+            final int rows = browserOutlineView.numberOfRows().intValue();
+            for(int i = 0; i < rows; i++) {
+                final Path file = cache.lookup(new NSObjectPathReference(browserOutlineView.itemAtRow(new NSInteger(i))));
+                if(null == file) {
+                    continue;
+                }
+                if(file.isDirectory()) {
+                    folders.add(file);
+                }
+                final Path parent = file.getParent();
+                if(null != parent) {
+                    folders.add(parent);
+                }
+            }
+        }
+        this.reload(folders, this.getSelectedPaths(), false);
     }
 
     public NSTableView getBookmarkTable() {
