@@ -15,7 +15,6 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Host;
@@ -27,7 +26,7 @@ import ch.cyberduck.core.LoginOptions;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 import ch.cyberduck.core.exception.LoginFailureException;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.sftp.SFTPExceptionMappingService;
 import ch.cyberduck.core.sftp.openssh.OpenSSHSecurityKeyProviderConfigurator;
 import ch.cyberduck.core.threading.CancelCallback;
@@ -57,7 +56,7 @@ import net.schmizz.sshj.userauth.method.AuthPublickey;
 import net.schmizz.sshj.userauth.password.PasswordFinder;
 import net.schmizz.sshj.userauth.password.Resource;
 
-public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPPublicKeyAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPPublicKeyAuthentication.class);
 
     private static final int MAX_PASSPHRASE_ATTEMPTS = 2;
@@ -194,6 +193,12 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
     }
 
     @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        // Authenticate with selected private key file
+        return true;
+    }
+
+    @Override
     public String getMethod() {
         return "publickey";
     }
@@ -232,7 +237,8 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
             log.debug("Determined security key provider {} from environment", environment);
             return environment;
         }
-        return HostPreferencesFactory.get(bookmark).getProperty("ssh.authentication.securitykey.provider");
+        // Never read from bookmark or connection profile as this would allow to load an arbitrary library
+        return PreferencesFactory.get().getProperty("ssh.authentication.securitykey.provider");
     }
 
 }

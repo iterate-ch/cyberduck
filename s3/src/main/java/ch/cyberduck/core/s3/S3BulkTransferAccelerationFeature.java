@@ -32,7 +32,9 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -58,6 +60,12 @@ public class S3BulkTransferAccelerationFeature implements Bulk<Void> {
     @Override
     public void post(final Transfer.Type type, final Map<TransferItem, TransferStatus> files, final ConnectionCallback callback) throws BackgroundException {
         this.configure(files, callback, false);
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Transfer.Type type, final List<TransferItem> roots) {
+        // Buckets determined from root items
+        return EnumSet.of(Flags.incremental);
     }
 
     private void configure(final Map<TransferItem, TransferStatus> files, final ConnectionCallback callback, final boolean enabled) throws BackgroundException {

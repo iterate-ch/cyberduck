@@ -105,6 +105,11 @@ namespace Ch.Cyberduck.Core.Local
 
         private class SystemLocalPermission(CoreLocal local) : Permission
         {
+            /// <summary>
+            /// Effective access of current user evaluated once from ACL
+            /// </summary>
+            private Permission.Action user;
+
             public bool isWritable()
             {
                 return Permission.__DefaultMethods.isWritable(this);
@@ -116,9 +121,8 @@ namespace Ch.Cyberduck.Core.Local
             }
 
             public Permission.Action getUser()
-
             {
-                return ToAction(local);
+                return user ??= ToAction(local);
             }
 
             public Permission.Action getGroup()
@@ -178,10 +182,26 @@ namespace Ch.Cyberduck.Core.Local
 
             private static Permission.Action ToAction(CoreLocal local)
             {
+                FileSecurity security;
+                try
+                {
+                    security = new FileInfo(local.PlatformPath()).GetAccessControl();
+                }
+                catch (Exception e)
+                {
+                    // Missing file or access to ACL denied
+                    Log.warn($"Failure reading access control of {local}. {e.Message}");
+                    return Permission.Action.none;
+                }
+
+                return ToAction(local, security);
+            }
+
+            private static Permission.Action ToAction(CoreLocal local, FileSecurity security)
+            {
                 Permission.Action actions = Permission.Action.none;
-                var currentUser = WindowsIdentity.GetCurrent();
+                using var currentUser = WindowsIdentity.GetCurrent();
                 var fileInfo = new FileInfo(local.PlatformPath());
-                var security = fileInfo.GetAccessControl();
                 var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier));
                 FileSystemRights allowed = 0;
                 FileSystemRights denied = 0;

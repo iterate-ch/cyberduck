@@ -24,7 +24,7 @@
     <packaging>jar</packaging>
 
     <properties>
-        <nimbus-jose.version>10.10</nimbus-jose.version>
+        <nimbus-jose.version>10.11</nimbus-jose.version>
     </properties>
 
     <build>
@@ -107,7 +107,7 @@
         </dependency>
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
-            <artifactId>log4j-slf4j-impl</artifactId>
+            <artifactId>log4j-slf4j2-impl</artifactId>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -116,7 +116,7 @@
         <dependency>
             <groupId>com.googlecode.plist</groupId>
             <artifactId>dd-plist</artifactId>
-            <version>1.30</version>
+            <version>1.31</version>
         </dependency>
         <dependency>
             <groupId>com.google.code.gson</groupId>

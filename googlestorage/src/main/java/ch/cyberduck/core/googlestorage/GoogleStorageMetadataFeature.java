@@ -15,12 +15,15 @@ package ch.cyberduck.core.googlestorage;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.shared.MetadataSizeFilter;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.logging.log4j.LogManager;
@@ -46,7 +49,11 @@ public class GoogleStorageMetadataFeature implements Metadata {
 
     @Override
     public Map<String, String> getDefault(final Path file) {
-        return HostPreferencesFactory.get(session.getHost()).getMap("googlestorage.metadata.default");
+        final Map<String, String> metadata = HostPreferencesFactory.get(session.getHost()).getMap("googlestorage.metadata.default");
+        if(metadata.isEmpty()) {
+            return Metadata.EMPTY;
+        }
+        return metadata;
     }
 
     @Override
@@ -67,6 +74,8 @@ public class GoogleStorageMetadataFeature implements Metadata {
     public void setMetadata(final Path file, final TransferStatus status) throws BackgroundException {
         log.debug("Write metadata {} for file {}", status, file);
         try {
+            // Metadata written with entries exceeding limits removed
+            status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
             final Storage.Objects.Patch request = session.getClient().objects().patch(containerService.getContainer(file).getName(), containerService.getKey(file),
                     new StorageObject().setMetadata(status.getMetadata()));
             if(containerService.getContainer(file).attributes().getCustom().containsKey(GoogleStorageAttributesFinderFeature.KEY_REQUESTER_PAYS)) {
@@ -85,5 +94,18 @@ public class GoogleStorageMetadataFeature implements Metadata {
             }
             throw failure;
         }
+    }
+
+    /**
+     * @param host     Bookmark with limits in preferences
+     * @param file     File
+     * @param metadata Custom metadata to write
+     * @return Metadata with entries exceeding limits removed
+     */
+    public static Map<String, String> filter(final Host host, final Path file, final Map<String, String> metadata) {
+        final HostPreferences preferences = HostPreferencesFactory.get(host);
+        return new MetadataSizeFilter()
+                .withMaximumTotalSize(preferences.getInteger("googlestorage.metadata.limit.total"))
+                .filter(file, metadata);
     }
 }

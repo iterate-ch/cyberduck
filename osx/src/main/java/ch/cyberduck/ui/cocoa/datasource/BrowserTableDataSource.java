@@ -15,20 +15,19 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSApplication;
 import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSDraggingSource;
-import ch.cyberduck.binding.application.NSEvent;
+import ch.cyberduck.binding.application.NSFilePromiseProvider;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableView;
+import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSFileManager;
-import ch.cyberduck.binding.foundation.NSMutableArray;
 import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSURL;
+import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.Acl;
 import ch.cyberduck.core.AttributedList;
@@ -45,7 +44,6 @@ import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.UserDateFormatterFactory;
 import ch.cyberduck.core.cache.LRUCache;
 import ch.cyberduck.core.date.AbstractUserDateFormatter;
-import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.HostParserException;
 import ch.cyberduck.core.features.Copy;
 import ch.cyberduck.core.features.Move;
@@ -53,20 +51,22 @@ import ch.cyberduck.core.features.Touch;
 import ch.cyberduck.core.formatter.SizeFormatter;
 import ch.cyberduck.core.formatter.SizeFormatterFactory;
 import ch.cyberduck.core.io.Checksum;
-import ch.cyberduck.core.local.DefaultLocalDirectoryFeature;
 import ch.cyberduck.core.local.FileDescriptor;
 import ch.cyberduck.core.local.FileDescriptorFactory;
-import ch.cyberduck.core.local.LocalTouchFactory;
 import ch.cyberduck.core.pasteboard.PathPasteboard;
 import ch.cyberduck.core.pasteboard.PathPasteboardFactory;
+import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.preferences.TemporarySupportDirectoryFinder;
 import ch.cyberduck.core.resources.IconCache;
 import ch.cyberduck.core.resources.IconCacheFactory;
+import ch.cyberduck.core.threading.ControllerMainAction;
+import ch.cyberduck.core.threading.ScheduledThreadPool;
 import ch.cyberduck.core.transfer.CopyTransfer;
 import ch.cyberduck.core.transfer.DownloadTransfer;
 import ch.cyberduck.core.transfer.Transfer;
+import ch.cyberduck.core.transfer.TransferCallback;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.UploadTransfer;
 import ch.cyberduck.core.transfer.download.DownloadFilterOptions;
@@ -80,25 +80,25 @@ import ch.cyberduck.ui.cocoa.controller.ReloadCallback;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.rococoa.Rococoa;
+import org.rococoa.ID;
 import org.rococoa.cocoa.foundation.NSInteger;
-import org.rococoa.cocoa.foundation.NSPoint;
-import org.rococoa.cocoa.foundation.NSRect;
-import org.rococoa.cocoa.foundation.NSSize;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
-public abstract class BrowserTableDataSource extends ProxyController implements NSDraggingSource {
+public abstract class BrowserTableDataSource extends ProxyController {
     private static final Logger log = LogManager.getLogger(BrowserTableDataSource.class);
 
     private final SizeFormatter sizeFormatter = SizeFormatterFactory.get();
@@ -317,39 +317,6 @@ public abstract class BrowserTableDataSource extends ProxyController implements 
     }
 
     /**
-     * Sets whether the use of modifier keys should have an effect on the type of operation performed.
-     *
-     * @return Always false
-     * @see NSDraggingSource
-     */
-    @Override
-    public boolean ignoreModifierKeysWhileDragging() {
-        // If this method is not implemented or returns false, the user can tailor the drag operation by
-        // holding down a modifier key during the drag.
-        return false;
-    }
-
-    /**
-     * @param local indicates that the candidate destination object (the window or view over which the dragged image is
-     *              currently poised) is in the same application as the source, while a NO value indicates that the
-     *              destination object is in a different application
-     * @return A mask, created by combining the dragging operations listed in the NSDragOperation section of
-     * NSDraggingInfo protocol reference using the C bitwise OR operator.If the source does not permit any dragging
-     * operations, it should return NSDragOperationNone.
-     * @see NSDraggingSource
-     */
-    @Override
-    public NSUInteger draggingSourceOperationMaskForLocal(final boolean local) {
-        log.debug("Request dragging source operation mask for local {}", local);
-        if(local) {
-            // Move or copy within the browser
-            return new NSUInteger(NSDraggingInfo.NSDragOperationMove.intValue() | NSDraggingInfo.NSDragOperationCopy.intValue());
-        }
-        // Copy to a thirdparty application or drag to trash to delete
-        return new NSUInteger(NSDraggingInfo.NSDragOperationCopy.intValue() | NSDraggingInfo.NSDragOperationDelete.intValue());
-    }
-
-    /**
      * @param view        Table
      * @param destination A directory or null to mount an URL
      * @param info        Dragging pasteboard
@@ -357,45 +324,36 @@ public abstract class BrowserTableDataSource extends ProxyController implements 
      */
     public boolean acceptDrop(final NSTableView view, final Path destination, final NSDraggingInfo info) {
         log.debug("Accept drop for destination {}", destination);
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
-            final NSObject o = info.draggingPasteboard().propertyListForType(NSPasteboard.URLPboardType);
-            // Mount .webloc URLs dragged to browser window
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        if(Scheme.isURL(elements.objectAtIndex(new NSUInteger(i)).toString())) {
-                            try {
-                                controller.mount(HostParser.parse(elements.objectAtIndex(new NSUInteger(i)).toString()));
-                            }
-                            catch(HostParserException e) {
-                                log.warn(e);
-                                continue;
-                            }
-                            return true;
-                        }
+        // Mount .webloc URLs dragged to browser window
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                if(Scheme.isURL(url)) {
+                    try {
+                        controller.mount(HostParser.parse(url));
                     }
+                    catch(HostParserException e) {
+                        log.warn(e);
+                        continue;
+                    }
+                    return true;
                 }
             }
         }
         if(controller.isMounted()) {
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-                final NSObject o = info.draggingPasteboard().propertyListForType(NSPasteboard.FilenamesPboardType);
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
                 // A file drag has been received by another application; upload to the dragged directory
-                if(o != null) {
-                    if(o.isKindOfClass(NSArray.CLASS)) {
-                        final NSArray elements = Rococoa.cast(o, NSArray.class);
-                        final List<TransferItem> roots = new ArrayList<TransferItem>();
-                        for(int i = 0; i < elements.count().intValue(); i++) {
-                            final Local local = LocalFactory.get(elements.objectAtIndex(new NSUInteger(i)).toString());
-                            roots.add(new TransferItem(new Path(destination, local.getName(),
-                                    local.isDirectory() ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file)), local));
-                        }
-                        controller.transfer(new UploadTransfer(controller.getSession().getHost(), roots));
-                        return true;
-                    }
+                final List<String> filenames = info.draggingPasteboard().filenames();
+                if(filenames.isEmpty()) {
+                    return false;
                 }
-                return false;
+                final List<TransferItem> roots = new ArrayList<TransferItem>();
+                for(String filename : filenames) {
+                    final Local local = LocalFactory.get(filename);
+                    roots.add(new TransferItem(new Path(destination, local.getName(),
+                            local.isDirectory() ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file)), local));
+                }
+                controller.transfer(new UploadTransfer(controller.getSession().getHost(), roots));
+                return true;
             }
             final List<PathPasteboard> pasteboards = PathPasteboardFactory.allPasteboards();
             for(PathPasteboard pasteboard : pasteboards) {
@@ -440,28 +398,19 @@ public abstract class BrowserTableDataSource extends ProxyController implements 
      */
     public NSUInteger validateDrop(final NSTableView view, final Path destination, final NSInteger row, final NSDraggingInfo info) {
         log.debug("Validate drop for destination {}", destination);
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
-            // Dragging URLs to mount new session
-            final NSObject o = info.draggingPasteboard().propertyListForType(NSPasteboard.URLPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        // Validate if .webloc URLs dragged to browser window have a known protocol
-                        if(Scheme.isURL(elements.objectAtIndex(new NSUInteger(i)).toString())) {
-                            // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
-                            // entire table view to be highlighted rather than a specific row.
-                            view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
-                            return NSDraggingInfo.NSDragOperationCopy;
-                        }
-                        else {
-                            log.warn("Protocol not supported for URL {}", elements.objectAtIndex(new NSUInteger(i)).toString());
-                        }
-                    }
+        // Dragging URLs to mount new session
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                // Validate if .webloc URLs dragged to browser window have a known protocol
+                if(Scheme.isURL(url)) {
+                    // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
+                    // entire table view to be highlighted rather than a specific row.
+                    view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
+                    return NSDraggingInfo.NSDragOperationCopy;
                 }
-            }
-            else {
-                log.warn("URL dragging pasteboard is empty.");
+                else {
+                    log.debug("Protocol not supported for URL {}", url);
+                }
             }
         }
         if(controller.isMounted()) {
@@ -476,7 +425,7 @@ public abstract class BrowserTableDataSource extends ProxyController implements 
                 return NSDraggingInfo.NSDragOperationNone;
             }
             // Files dragged form other application
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
                 this.setDropRowAndDropOperation(view, destination, row);
                 return NSDraggingInfo.NSDragOperationCopy;
             }
@@ -544,60 +493,79 @@ public abstract class BrowserTableDataSource extends ProxyController implements 
         }
     }
 
-    public boolean writeItemsToPasteBoard(final NSTableView view, final List<Path> selected, final NSPasteboard pboard) {
-        log.debug("Write items to pasteboard {}", pboard);
-        if(controller.isMounted()) {
-            if(selected.size() > 0) {
-                // The fileTypes argument is the list of fileTypes being promised.
-                // The array elements can consist of file extensions and HFS types encoded
-                // with the NSHFSFileTypes method fileTypeForHFSTypeCode. If promising a directory
-                // of files, only include the top directory in the array.
-                final Set<String> fileTypes = new LinkedHashSet<>();
-                final PathPasteboard pasteboard = controller.getPasteboard();
-                for(final Path f : selected) {
-                    if(f.isFile()) {
-                        if(StringUtils.isNotBlank(f.getExtension())) {
-                            fileTypes.add(f.getExtension());
-                        }
-                        else {
-                            fileTypes.add(NSFileManager.NSFileTypeRegular);
-                        }
-                    }
-                    else if(f.isDirectory()) {
-                        fileTypes.add("'fldr'"); //NSFileTypeForHFSTypeCode('fldr')
-                    }
-                    else {
-                        fileTypes.add(NSFileManager.NSFileTypeUnknown);
-                    }
-                    // Writing data for private use when the item gets dragged to the transfer queue.
-                    pasteboard.add(f);
-                }
-                NSEvent event = NSApplication.sharedApplication().currentEvent();
-                if(event != null) {
-                    NSPoint dragPosition = view.convertPoint_fromView(event.locationInWindow(), null);
-                    NSRect imageRect = new NSRect(new NSPoint(dragPosition.x.doubleValue() - 16, dragPosition.y.doubleValue() - 16), new NSSize(32, 32));
-                    if(!view.dragPromisedFilesOfTypes(NSMutableArray.arrayWithObject(fileTypes.iterator().next()), imageRect, this.id(), true, event)) {
-                        log.warn("Failure for drag promise operation of {}", event);
-                        return false;
-                    }
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+    /**
+     * Move or copy within the browser
+     */
+    public static final NSUInteger DRAG_OPERATION_MASK_LOCAL = new NSUInteger(
+            NSDraggingInfo.NSDragOperationMove.intValue() | NSDraggingInfo.NSDragOperationCopy.intValue());
+    /**
+     * Copy to a thirdparty application or drag to trash to delete
+     */
+    public static final NSUInteger DRAG_OPERATION_MASK_EXTERNAL = new NSUInteger(
+            NSDraggingInfo.NSDragOperationCopy.intValue() | NSDraggingInfo.NSDragOperationDelete.intValue());
 
-    @Override
-    public void draggedImage_beganAt(final NSImage image, final NSPoint point) {
-        log.trace("draggedImage_beganAt:{}", point);
+    /**
+     * Delay to wait for further write requests of the same drag session before starting the download
+     */
+    private static final long FILE_PROMISE_WRITE_DELAY_MILLISECONDS = 500L;
+
+    /**
+     * Schedules download of promised files not all requested by drop target
+     */
+    private static final ScheduledThreadPool timer = new ScheduledThreadPool("filepromise");
+
+    /**
+     * File promises of the drag session in progress
+     */
+    private FilePromiseSession promised;
+    /**
+     * File promises of the previous drag session. Kept until the next drag session ends as a drop target may request
+     * the promised files after the drag session has ended. Never read but only holds a strong reference to prevent
+     * delegates from being garbage collected while still referenced by the file promise provider.
+     */
+    private FilePromiseSession ended;
+
+    /**
+     * @param file Dragged file
+     * @return File promise to write to dragging pasteboard or null to exclude file from drag
+     */
+    protected NSObject pasteboardWriter(final Path file) {
+        if(null == file) {
+            return null;
+        }
+        if(!controller.isMounted()) {
+            return null;
+        }
+        if(null == promised) {
+            promised = new FilePromiseSession(controller.getSession());
+        }
+        return promised.add(file).provider;
     }
 
     /**
-     * See http://www.cocoabuilder.com/archive/message/2005/10/5/118857
+     * Invoked after pasteboard writers have been created for all dragged items
+     *
+     * @param selected Dragged files
      */
-    @Override
-    public void draggedImage_endedAt_operation(final NSImage image, final NSPoint point, final NSUInteger operation) {
-        log.trace("draggedImage_endedAt_operation:{}", operation);
+    protected void draggingSessionWillBegin(final List<Path> selected) {
+        log.debug("Dragging session will begin for {}", selected);
+        final PathPasteboard pasteboard = controller.getPasteboard();
+        // Writing data for private use when the item gets dragged to the transfer queue or another browser window
+        for(Path file : selected) {
+            if(null == file) {
+                continue;
+            }
+            pasteboard.add(file);
+        }
+    }
+
+    /**
+     * @param operation Drag operation performed by drop target
+     */
+    protected void draggingSessionEnded(final NSUInteger operation) {
+        log.debug("Dragging session ended with operation {}", operation);
+        ended = promised;
+        promised = null;
         final PathPasteboard pasteboard = controller.getPasteboard();
         if(NSDraggingInfo.NSDragOperationDelete.intValue() == operation.intValue()) {
             new DeleteController(controller, controller.getSession(), controller.getCache()).delete(pasteboard, new ReloadCallback() {
@@ -610,75 +578,148 @@ public abstract class BrowserTableDataSource extends ProxyController implements 
         pasteboard.clear();
     }
 
-    @Override
-    public void draggedImage_movedTo(final NSImage image, final NSPoint point) {
-        log.trace("draggedImage_movedTo:{}", point);
+    /**
+     * @param file Remote file
+     * @return Uniform type identifier of promised file
+     */
+    private static String toFileType(final Path file) {
+        if(file.isDirectory()) {
+            return UTType.UTTypeFolder;
+        }
+        if(StringUtils.isNotBlank(file.getExtension())) {
+            final UTType type = UTType.typeWithFilenameExtension(file.getExtension());
+            if(type != null) {
+                return type.identifier();
+            }
+        }
+        return UTType.UTTypeData;
     }
 
     /**
-     * @return the names (not full paths) of the files that the receiver promises to create at dropDestination. This
-     * method is invoked when the drop has been accepted by the destination and the destination, in the case of another
-     * Cocoa application, invokes the NSDraggingInfo method namesOfPromisedFilesDroppedAtDestination. For long
-     * operations, you can cache dropDestination and defer the creation of the files until the finishedDraggingImage
-     * method to avoid blocking the destination application.
+     * File promises of a single drag session. Write requests by the drop target are collected into a single download
+     * transfer started when all promised files have been requested or no further request was received within
+     * {@link #FILE_PROMISE_WRITE_DELAY_MILLISECONDS}. The receiving application waits for the completion handlers
+     * which are only invoked after the transfer has finished.
      */
-    @Override
-    public NSArray namesOfPromisedFilesDroppedAtDestination(final NSURL url) {
-        log.debug("Return names of promised files dropped at {}", url);
-        NSMutableArray promisedDragNames = NSMutableArray.array();
-        if(null != url) {
-            final Local destination = LocalFactory.get(url.path());
-            final DownloadFilterOptions options = new DownloadFilterOptions(controller.getSession().getHost());
-            if(destination.isChild(new TemporarySupportDirectoryFinder().find())) {
-                options.segments = false;
+    private final class FilePromiseSession {
+        /**
+         * Session of browser when drag started
+         */
+        private final SessionPool pool;
+        /**
+         * Delegates for file promises. The file promise provider only keeps a weak reference to its delegate.
+         */
+        private final List<FilePromiseProviderDelegate> delegates = new ArrayList<>();
+        /**
+         * Write requests not yet included in a transfer with completion handler to invoke when written
+         */
+        private final Map<TransferItem, ErrorCompletionHandler> requests = new LinkedHashMap<>();
+        /**
+         * Number of promised files not yet requested by drop target
+         */
+        private int pending;
+        private ScheduledFuture<?> scheduled;
+
+        public FilePromiseSession(final SessionPool pool) {
+            this.pool = pool;
+        }
+
+        public FilePromiseProviderDelegate add(final Path file) {
+            final FilePromiseProviderDelegate delegate = new FilePromiseProviderDelegate(this, file);
+            delegates.add(delegate);
+            pending++;
+            return delegate;
+        }
+
+        /**
+         * Invoked on main thread for every file promise requested by the drop target
+         */
+        public synchronized void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
+            log.debug("Write promised file {} to {}", file, local);
+            requests.put(new TransferItem(file, local), handler);
+            pending--;
+            if(scheduled != null) {
+                scheduled.cancel(false);
+                scheduled = null;
             }
-            final PathPasteboard pasteboard = controller.getPasteboard();
-            final List<TransferItem> downloads = new ArrayList<TransferItem>();
-            for(Path p : pasteboard) {
-                downloads.add(new TransferItem(p, LocalFactory.get(destination, p.getName())));
-                // Add to returned path names
-                promisedDragNames.addObject(p.getName());
-            }
-            if(downloads.size() == 1) {
-                if(downloads.iterator().next().remote.isFile()) {
-                    final Local file = downloads.iterator().next().local;
-                    if(!file.exists()) {
-                        try {
-                            LocalTouchFactory.get().touch(file);
-                        }
-                        catch(AccessDeniedException e) {
-                            log.warn("Failure creating file {} {}", file, e.getMessage());
-                        }
+            if(pending > 0) {
+                log.debug("Await {} further write requests", pending);
+                scheduled = timer.schedule(() -> controller.invoke(new ControllerMainAction(controller) {
+                    @Override
+                    public void run() {
+                        FilePromiseSession.this.transfer();
                     }
-                }
-                if(downloads.iterator().next().remote.isDirectory()) {
-                    final Local file = downloads.iterator().next().local;
-                    if(!file.exists()) {
-                        try {
-                            new DefaultLocalDirectoryFeature().mkdir(file);
-                        }
-                        catch(AccessDeniedException e) {
-                            log.warn(e.getMessage());
-                        }
-                    }
-                }
-            }
-            // kTemporaryFolderType
-            final boolean dock = destination.equals(LocalFactory.get("~/Library/Caches/TemporaryItems"));
-            if(dock) {
-                for(Path p : pasteboard) {
-                    // Drag to application icon in dock.
-                    controller.edit(p);
-                }
+                }), FILE_PROMISE_WRITE_DELAY_MILLISECONDS, TimeUnit.MILLISECONDS);
             }
             else {
-                final Transfer transfer = new DownloadTransfer(controller.getSession().getHost(), downloads)
-                        .withOptions(options);
-                controller.transfer(transfer, Collections.emptyList());
+                this.transfer();
             }
-            pasteboard.clear();
         }
-        // Filenames
-        return promisedDragNames;
+
+        /**
+         * Download all requested files in a single transfer
+         */
+        private synchronized void transfer() {
+            if(requests.isEmpty()) {
+                return;
+            }
+            final Map<TransferItem, ErrorCompletionHandler> handlers = new LinkedHashMap<>(requests);
+            requests.clear();
+            if(!controller.isMounted() || controller.getSession() != pool) {
+                log.warn("Fail to write promised files {} with session {} closed", handlers.keySet(), pool);
+                this.failure(handlers);
+                return;
+            }
+            final Host host = pool.getHost();
+            final DownloadFilterOptions options = new DownloadFilterOptions(host);
+            final Local temporary = new TemporarySupportDirectoryFinder().find();
+            if(handlers.keySet().stream().anyMatch(item -> item.local.isChild(temporary))) {
+                options.segments = false;
+            }
+            controller.transfer(new DownloadTransfer(host, new ArrayList<>(handlers.keySet()))
+                    .withOptions(options), new TransferCallback() {
+                @Override
+                public void complete(final Transfer transfer) {
+                    log.debug("Promised files {} written", handlers.keySet());
+                    handlers.values().forEach(ErrorCompletionHandler::success);
+                }
+
+                @Override
+                public void incomplete(final Transfer transfer) {
+                    log.warn("Failure writing promised files {}", handlers.keySet());
+                    failure(handlers);
+                }
+            });
+        }
+
+        private void failure(final Map<TransferItem, ErrorCompletionHandler> handlers) {
+            handlers.forEach((item, handler) -> handler.failure(MessageFormat.format(
+                    LocaleFactory.localizedString("Download {0} failed", "Error"), item.remote.getName())));
+        }
+    }
+
+    /**
+     * Delegate for a single file promise forwarding write requests to the drag session
+     */
+    private final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+        private final FilePromiseSession session;
+        private final Path file;
+        private final NSFilePromiseProvider provider;
+
+        public FilePromiseProviderDelegate(final FilePromiseSession session, final Path file) {
+            this.session = session;
+            this.file = file;
+            this.provider = NSFilePromiseProvider.create(toFileType(file), this.id());
+        }
+
+        @Override
+        public String filePromiseProvider_fileNameForType(final NSFilePromiseProvider provider, final String fileType) {
+            return file.getName();
+        }
+
+        @Override
+        public void filePromiseProvider_writePromiseToURL_completionHandler(final NSFilePromiseProvider provider, final NSURL url, final ID completionHandler) {
+            session.write(file, LocalFactory.get(url.path()), new ErrorCompletionHandler(completionHandler));
+        }
     }
 }

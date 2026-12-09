@@ -20,6 +20,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.VersionIdProvider;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -35,9 +36,32 @@ public abstract class CachingVersionIdProvider implements VersionIdProvider {
         this.sensitivity = sensitivity;
     }
 
+    /**
+     * Lookup version identifier from cache or file attributes. Prefer cached identifier over file attributes that may
+     * reference a previously deleted item with the same path. Return version identifier from attributes for previous
+     * or trashed versions not tracked in the cache.
+     *
+     * @param file Remote path
+     * @return Null if not found in cache or attributes
+     */
     @Override
     public String getVersionId(final Path file) throws BackgroundException {
-        return cache.get(this.toPredicate(file));
+        if(file.attributes().isDuplicate() || file.attributes().isTrashed()) {
+            if(StringUtils.isNotBlank(file.attributes().getVersionId())) {
+                log.debug("Return version {} from attributes for previous version {}", file.attributes().getVersionId(), file);
+                return file.attributes().getVersionId();
+            }
+        }
+        final String cached = cache.get(this.toPredicate(file));
+        if(cached != null) {
+            log.debug("Return cached versionid {} for file {}", cached, file);
+            return cached;
+        }
+        if(StringUtils.isNotBlank(file.attributes().getVersionId())) {
+            log.debug("Return version {} from attributes for file {}", file.attributes().getVersionId(), file);
+            return file.attributes().getVersionId();
+        }
+        return null;
     }
 
     private SimplePathPredicate toPredicate(final Path file) {

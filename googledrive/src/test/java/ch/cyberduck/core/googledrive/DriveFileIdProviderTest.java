@@ -16,9 +16,12 @@ package ch.cyberduck.core.googledrive;
  */
 
 import ch.cyberduck.core.AlphanumericRandomStringService;
+import ch.cyberduck.core.DisabledListProgressListener;
+import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.DisabledPasswordCallback;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.exception.ListCanceledException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Home;
@@ -124,5 +127,78 @@ public class DriveFileIdProviderTest extends AbstractDriveTest {
         assertEquals(fileId, path33WithId.attributes().getFileId());
         assertNotEquals(fileId, path2RWithId.attributes().getFileId());
         new DriveDeleteFeature(session, fileid).delete(Arrays.asList(path2RWithId, path33WithId, directory), new DisabledPasswordCallback(), new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again with the same name. Parent reference of subfolder still has the file id of
+     * the deleted folder (MD-23606).
+     */
+    @Test
+    public void testMkdirInReplacedFolder() throws Exception {
+        final DriveFileIdProvider fileid = new DriveFileIdProvider(session);
+        final Path home = DriveHomeFinderService.MYDRIVE_FOLDER;
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new DriveDirectoryFeature(session, fileid).mkdir(new DriveWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertNotNull(deletedFileId);
+        new DriveDeleteFeature(session, fileid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new DriveDirectoryFeature(session, fileid).mkdir(new DriveWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Parent reference with stale file id of deleted folder
+        assertEquals(deletedFileId, folder.attributes().getFileId());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(folder));
+        final Path child = new DriveDirectoryFeature(session, fileid).mkdir(new DriveWriteFeature(session, fileid), new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotNull(child.attributes().getFileId());
+        assertEquals(child.attributes().getFileId(), new DriveFileIdProvider(session).getFileId(new Path(new Path(home, name, EnumSet.of(Path.Type.directory)), child.getName(), EnumSet.of(Path.Type.directory))));
+        new DriveDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing must replace previously cached file id.
+     */
+    @Test
+    public void testListUpdatesCachedFileId() throws Exception {
+        final DriveFileIdProvider fileid = new DriveFileIdProvider(session);
+        final Path home = DriveHomeFinderService.MYDRIVE_FOLDER;
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new DriveDirectoryFeature(session, fileid).mkdir(new DriveWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Other client with separate cache
+        final DriveFileIdProvider other = new DriveFileIdProvider(session);
+        new DriveDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new DriveDirectoryFeature(session, other).mkdir(new DriveWriteFeature(session, other), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Stale cache until listing
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new DriveListService(session, fileid).list(home, new DisabledListProgressListener());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new DriveDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing canceled by callback must still replace previously cached file id.
+     */
+    @Test
+    public void testCanceledListUpdatesCachedFileId() throws Exception {
+        final DriveFileIdProvider fileid = new DriveFileIdProvider(session);
+        final Path container = new DriveDirectoryFeature(session, fileid).mkdir(new DriveWriteFeature(session, fileid), new Path(DriveHomeFinderService.MYDRIVE_FOLDER, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new DriveDirectoryFeature(session, fileid).mkdir(new DriveWriteFeature(session, fileid), new Path(container, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        // Other client with separate cache
+        final DriveFileIdProvider other = new DriveFileIdProvider(session);
+        new DriveDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new DriveDirectoryFeature(session, other).mkdir(new DriveWriteFeature(session, other), new Path(container, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        assertEquals(deletedFileId, fileid.getFileId(new Path(container, name, EnumSet.of(Path.Type.directory))));
+        assertThrows(ListCanceledException.class, () -> new DriveListService(session, fileid).list(container, new DisabledListProgressListener() {
+            @Override
+            public void chunk(final Path directory, final AttributedList<Path> list) throws ListCanceledException {
+                throw new ListCanceledException(list);
+            }
+        }));
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(container, name, EnumSet.of(Path.Type.directory))));
+        new DriveDeleteFeature(session, fileid).delete(Collections.singletonList(container), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

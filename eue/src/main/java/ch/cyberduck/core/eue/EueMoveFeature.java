@@ -136,7 +136,7 @@ public class EueMoveFeature implements Move {
             return target;
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Cannot rename {0}", e, file);
+            throw new EueExceptionMappingService(fileid).map("Cannot rename {0}", e, file);
         }
     }
 

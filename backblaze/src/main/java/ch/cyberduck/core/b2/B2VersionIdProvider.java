@@ -49,13 +49,8 @@ public class B2VersionIdProvider extends CachingVersionIdProvider implements Ver
 
     @Override
     public String getVersionId(final Path file) throws BackgroundException {
-        if(StringUtils.isNotBlank(file.attributes().getVersionId())) {
-            log.debug("Return version {} from attributes for file {}", file.attributes().getVersionId(), file);
-            return file.attributes().getVersionId();
-        }
         final String cached = super.getVersionId(file);
         if(cached != null) {
-            log.debug("Return cached versionid {} for file {}", cached, file);
             return cached;
         }
         try {

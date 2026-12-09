@@ -643,35 +643,10 @@ namespace Ch.Cyberduck.Ui.Controller
             return IsMounted();
         }
 
-        private List<KeyValuePair<String, List<DescriptiveUrl>>> View_GetCopyUrls()
+        private IList<UrlMenuEntry> View_GetCopyUrls()
         {
-            List<KeyValuePair<String, List<DescriptiveUrl>>> items = new List<KeyValuePair<String, List<DescriptiveUrl>>>();
-            IList<Path> selected = View.SelectedPaths;
-            if (selected.Count == 0)
-            {
-                items.Add(new KeyValuePair<string, List<DescriptiveUrl>>(LocaleFactory.localizedString("None"),
-                    new List<DescriptiveUrl>()));
-            }
-            else
-            {
-                UrlProvider urlProvider = ((UrlProvider)Pool.getFeature(typeof(UrlProvider)));
-                if (urlProvider != null)
-                {
-                    DescriptiveUrlBag urls = urlProvider.toUrl(SelectedPath);
-                    for (int i = 0; i < urls.size(); i++)
-                    {
-                        DescriptiveUrl descUrl = (DescriptiveUrl)urls.toArray()[i];
-                        KeyValuePair<String, List<DescriptiveUrl>> entry =
-                            new KeyValuePair<string, List<DescriptiveUrl>>(descUrl.getHelp(), new List<DescriptiveUrl>());
-                        items.Add(entry);
-                        foreach (Path path in selected)
-                        {
-                            entry.Value.Add(((DescriptiveUrl)urlProvider.toUrl(path).toArray()[i]));
-                        }
-                    }
-                }
-            }
-            return items;
+            UrlProvider urlProvider = ((UrlProvider)Pool.getFeature(typeof(UrlProvider)));
+            return GetUrls(urlProvider, path => urlProvider.toUrl(path));
         }
 
         private bool IsBrowser()
@@ -679,37 +654,69 @@ namespace Ch.Cyberduck.Ui.Controller
             return View.CurrentView == BrowserView.File;
         }
 
-        private IList<KeyValuePair<string, List<DescriptiveUrl>>> View_GetOpenUrls()
+        private IList<UrlMenuEntry> View_GetOpenUrls()
         {
-            IList<KeyValuePair<String, List<DescriptiveUrl>>> items = new List<KeyValuePair<String, List<DescriptiveUrl>>>();
+            UrlProvider urlProvider = ((UrlProvider)Pool.getFeature(typeof(UrlProvider)));
+            return GetUrls(urlProvider, path => urlProvider.toUrl(path)
+                .filter(DescriptiveUrl.Type.http, DescriptiveUrl.Type.cname, DescriptiveUrl.Type.cdn,
+                    DescriptiveUrl.Type.signed, DescriptiveUrl.Type.authenticated));
+        }
+
+        private IList<UrlMenuEntry> GetUrls(UrlProvider urlProvider, Func<Path, DescriptiveUrlBag> toUrl)
+        {
+            IList<UrlMenuEntry> items = new List<UrlMenuEntry>();
             IList<Path> selected = View.SelectedPaths;
             if (selected.Count == 0)
             {
-                items.Add(new KeyValuePair<string, List<DescriptiveUrl>>(LocaleFactory.localizedString("None"),
-                    new List<DescriptiveUrl>()));
+                items.Add(new UrlMenuEntry(LocaleFactory.localizedString("None"), new List<DescriptiveUrl>(), false,
+                    () => new List<DescriptiveUrl>()));
+                return items;
             }
-            else
+            if (urlProvider == null)
             {
-                UrlProvider urlProvider = ((UrlProvider)Pool.getFeature(typeof(UrlProvider)));
-                if (urlProvider != null)
-                {
-                    DescriptiveUrlBag urls = urlProvider.toUrl(SelectedPath)
-                            .filter(DescriptiveUrl.Type.http, DescriptiveUrl.Type.cname, DescriptiveUrl.Type.cdn,
-                                DescriptiveUrl.Type.signed, DescriptiveUrl.Type.authenticated);
-                    for (int i = 0; i < urls.size(); i++)
-                    {
-                        DescriptiveUrl descUrl = (DescriptiveUrl)urls.toArray()[i];
-                        KeyValuePair<String, List<DescriptiveUrl>> entry = new KeyValuePair<string, List<DescriptiveUrl>>(
-                            descUrl.getHelp(), new List<DescriptiveUrl>());
-                        items.Add(entry);
-                        foreach (Path path in selected)
-                        {
-                            entry.Value.Add(((DescriptiveUrl)urls.toArray()[i]));
-                        }
-                    }
-                }
+                return items;
+            }
+            // Menu items are populated from URLs of first selected file
+            DescriptiveUrlBag reference = toUrl(selected[0]);
+            // Only resolve URLs for previewed files when populating menu
+            int limit = PreferencesFactory.get().getInteger("browser.menu.url.preview.limit");
+            IList<DescriptiveUrlBag> previewed = new List<DescriptiveUrlBag>();
+            for (int i = 1; i < selected.Count && i < limit; i++)
+            {
+                previewed.Add(toUrl(selected[i]));
+            }
+            foreach (DescriptiveUrl url in reference)
+            {
+                DescriptiveUrl type = url;
+                items.Add(new UrlMenuEntry(url.getHelp(), FindUrls(reference, type, previewed), selected.Count > limit,
+                    // Resolve URLs for all selected files when menu item is clicked
+                    () => FindUrls(reference, type, ToUrls(selected, toUrl))));
             }
             return items;
+        }
+
+        private static IEnumerable<DescriptiveUrlBag> ToUrls(IList<Path> selected, Func<Path, DescriptiveUrlBag> toUrl)
+        {
+            for (int i = 1; i < selected.Count; i++)
+            {
+                yield return toUrl(selected[i]);
+            }
+        }
+
+        private static IList<DescriptiveUrl> FindUrls(DescriptiveUrlBag reference, DescriptiveUrl url,
+            IEnumerable<DescriptiveUrlBag> others)
+        {
+            IList<DescriptiveUrl> list = new List<DescriptiveUrl> { url };
+            // URLs available may differ for each selected file
+            foreach (DescriptiveUrlBag other in others)
+            {
+                DescriptiveUrl match = other.find(reference, url);
+                if (!DescriptiveUrl.EMPTY.equals(match))
+                {
+                    list.Add(match);
+                }
+            }
+            return list;
         }
 
         public void UpdateBookmarks()
@@ -3609,6 +3616,11 @@ namespace Ch.Cyberduck.Ui.Controller
             public void complete(Transfer t)
             {
                 _controller.invoke(new ReloadAction(_controller, _changed));
+            }
+
+            public void incomplete(Transfer t)
+            {
+                //
             }
 
             private class ReloadAction : WindowMainAction

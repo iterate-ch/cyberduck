@@ -58,6 +58,7 @@ import ch.cyberduck.core.threading.TransferBackgroundAction;
 import ch.cyberduck.core.threading.TransferCollectionBackgroundAction;
 import ch.cyberduck.core.threading.WindowMainAction;
 import ch.cyberduck.core.transfer.DownloadTransfer;
+import ch.cyberduck.core.transfer.OnceTransferCallback;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferCallback;
 import ch.cyberduck.core.transfer.TransferItem;
@@ -402,13 +403,12 @@ public class TransferController extends WindowController implements TransferList
         this.transferTable.setTarget(transferTableDelegate.id());
         this.transferTable.setDoubleAction(Foundation.selector("tableRowDoubleClicked:"));
         // receive drag events from types
-        // in fact we are not interested in file promises, but because the browser model can only initiate
-        // a drag with tableView.dragPromisedFilesOfTypes(), we listens for those events
-        // and then use the private pasteboard instead.
+        // in fact we are not interested in file promises, but because the browser only writes file promises
+        // to the dragging pasteboard, we listen for those events and then use the private pasteboard instead.
         this.transferTable.registerForDraggedTypes(NSArray.arrayWithObjects(
-            NSPasteboard.StringPboardType,
+            NSPasteboard.NSPasteboardTypeString,
             // Accept file promises made myself
-            NSPasteboard.FilesPromisePboardType));
+            NSPasteboard.kPasteboardTypeFilePromiseContent));
         // No grid lines until list is loaded
         this.transferTable.setGridStyleMask(NSTableView.NSTableViewGridNone);
         // Set sselection properties
@@ -566,6 +566,7 @@ public class TransferController extends WindowController implements TransferList
     }
 
     public void start(final Transfer transfer, final TransferOptions options, final TransferCallback callback) {
+        final TransferCallback once = new OnceTransferCallback(callback);
         final ProgressController progress = transferTableModel.getController(transfer);
         final Host source = transfer.getSource();
         final Host destination = transfer.getDestination();
@@ -582,10 +583,23 @@ public class TransferController extends WindowController implements TransferList
             }
 
             @Override
+            public void cancel() {
+                final boolean running = this.isRunning();
+                super.cancel();
+                if(!running) {
+                    // Canceled before start will not run finish
+                    once.incomplete(transfer);
+                }
+            }
+
+            @Override
             public void finish() {
                 super.finish();
                 if(transfer.isComplete()) {
-                    callback.complete(transfer);
+                    once.complete(transfer);
+                }
+                else {
+                    once.incomplete(transfer);
                 }
             }
 
@@ -616,7 +630,7 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String identifier, final boolean flag) {
-        return toolbarFactory.create(identifier);
+        return toolbarFactory.create(identifier, flag);
     }
 
     @Action
@@ -822,6 +836,10 @@ public class TransferController extends WindowController implements TransferList
             else {
                 item.setTitle(LocaleFactory.localizedString("Paste"));
             }
+        }
+        else if(action.equals(TransferToolbarFactory.TransferToolbarItem.connections.action())) {
+            item.setState(StringUtils.equals(item.representedObject(), preferences.getProperty("queue.connections.limit")) ?
+                NSCell.NSOnState : NSCell.NSOffState);
         }
         return toolbarValidator.validate(action);
     }

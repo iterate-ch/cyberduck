@@ -34,10 +34,10 @@ import org.junit.Test;
 
 import java.io.InputStream;
 import java.nio.charset.Charset;
+import java.util.Arrays;
 import java.util.EnumSet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.*;
 
 public class CryptoDirectoryV6ProviderTest {
 
@@ -105,5 +105,23 @@ public class CryptoDirectoryV6ProviderTest {
         final Path f = new Path("/vault/f", EnumSet.of(Path.Type.directory));
         assertNotNull(provider.toEncrypted(session, null, f));
         assertEquals(provider.toEncrypted(session, null, f), provider.toEncrypted(session, null, f));
+    }
+
+    @Test
+    public void testDeleteRemovesChildren() {
+        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
+        final CryptoDirectory provider = new CryptoDirectoryV6Provider(home, new CryptomatorVault(home));
+        final Path folder = new Path("/vault/a", EnumSet.of(Path.Type.directory));
+        final Path child = new Path("/vault/a/b", EnumSet.of(Path.Type.directory));
+        final Path sibling = new Path("/vault/ab", EnumSet.of(Path.Type.directory));
+        final byte[] childId = provider.createDirectoryId(child);
+        final byte[] siblingId = provider.createDirectoryId(sibling);
+        provider.createDirectoryId(folder);
+        assertArrayEquals(childId, provider.createDirectoryId(new Path(child)));
+        provider.delete(folder);
+        // New directory ID for former child path
+        assertFalse(Arrays.equals(childId, provider.createDirectoryId(new Path(child))));
+        // Unrelated sibling with same prefix kept
+        assertArrayEquals(siblingId, provider.createDirectoryId(new Path(sibling)));
     }
 }

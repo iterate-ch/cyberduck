@@ -24,6 +24,7 @@ import ch.cyberduck.core.exception.LoginCanceledException;
 
 import org.apache.commons.lang3.StringUtils;
 import org.fusesource.jansi.AnsiConsole;
+import org.fusesource.jansi.AnsiType;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -52,6 +53,13 @@ public class Console {
                 console = System.console();
                 break;
         }
+    }
+
+    /**
+     * @return True if standard output is known to be redirected to a file or pipe
+     */
+    public static boolean isRedirected() {
+        return AnsiConsole.out().getType() == AnsiType.Redirected;
     }
 
     public String readLine(String format, Object... args) throws ConnectionCanceledException {

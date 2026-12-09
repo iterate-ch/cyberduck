@@ -26,9 +26,11 @@ import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
+import ch.cyberduck.core.DescriptiveUrlBag;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.pool.SessionPool;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.lang3.StringUtils;
@@ -40,7 +42,6 @@ import org.rococoa.cocoa.foundation.NSInteger;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 public abstract class URLMenuDelegate extends AbstractMenuDelegate {
@@ -97,7 +98,13 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
             }
             else {
                 // Dummy menu item to preview URL only
-                final Set<String> target = this.getURLs(index, selected).stream().map(DescriptiveUrl::getPreview).collect(Collectors.toSet());
+                final int limit = PreferencesFactory.get().getInteger("browser.menu.url.preview.limit");
+                // Only resolve URLs for previewed files
+                final List<String> target = this.getURLs(index, selected.subList(0, Math.min(limit, selected.size()))).stream()
+                        .map(DescriptiveUrl::getPreview).distinct().collect(Collectors.toList());
+                if(selected.size() > limit) {
+                    target.add("\u2026");
+                }
                 item.setAttributedTitle(NSAttributedString.attributedStringWithAttributes(
                         StringUtils.join(target, '\n'), BundleController.MENU_HELP_FONT_ATTRIBUTES));
             }
@@ -106,11 +113,24 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
     }
 
     private List<DescriptiveUrl> getURLs(final NSInteger index, final List<Path> selected) {
-        List<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
-        for(final Path file : selected) {
-            final List<DescriptiveUrl> urls = this.getURLs(file);
-            final DescriptiveUrl url = urls.get(index.intValue() / 2);
-            list.add(url);
+        final List<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
+        if(selected.isEmpty()) {
+            return list;
+        }
+        final Iterator<Path> iter = selected.iterator();
+        // Menu items are populated from URLs of first selected file
+        final List<DescriptiveUrl> reference = this.getURLs(iter.next());
+        if(index.intValue() < 0 || index.intValue() / 2 >= reference.size()) {
+            return list;
+        }
+        final DescriptiveUrl url = reference.get(index.intValue() / 2);
+        list.add(url);
+        while(iter.hasNext()) {
+            // Available URLs may differ for other selected files
+            final DescriptiveUrl match = new DescriptiveUrlBag(this.getURLs(iter.next())).find(reference, url);
+            if(!DescriptiveUrl.EMPTY.equals(match)) {
+                list.add(match);
+            }
         }
         return list;
     }

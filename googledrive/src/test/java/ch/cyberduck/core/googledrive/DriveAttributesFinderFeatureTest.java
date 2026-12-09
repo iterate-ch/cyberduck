@@ -118,14 +118,15 @@ public class DriveAttributesFinderFeatureTest extends AbstractDriveTest {
         new DriveTrashFeature(session, fileid).delete(Collections.singletonList(new Path(version1)), LoginCallback.noop, new Delete.DisabledCallback());
         final AttributedList<Path> listAfterDelete = new DriveListService(session, fileid).list(folder, new DisabledListProgressListener());
         assertTrue(listAfterDelete.contains(version1));
-        assertTrue(listAfterDelete.find(new DefaultPathPredicate(version1)).attributes().isTrashed());
+        final Path trashed = listAfterDelete.find(new DefaultPathPredicate(version1));
+        assertTrue(trashed.attributes().isTrashed());
         final Path version2 = new DriveTouchFeature(session, fileid).touch(
                 new DriveWriteFeature(session, fileid), new Path(folder, name, EnumSet.of(Path.Type.file)), new TransferStatus());
         assertNotEquals(f.find(version1), f.find(version2));
         final AttributedList<Path> listAfterReupload = new DriveListService(session, fileid).list(folder, new DisabledListProgressListener());
         assertTrue(listAfterReupload.contains(version2));
         assertFalse(listAfterReupload.find(new DefaultPathPredicate(version2)).attributes().isHidden());
-        new DriveDeleteFeature(session, fileid).delete(Arrays.asList(version1, version2, folder), LoginCallback.noop, new Delete.DisabledCallback());
+        new DriveDeleteFeature(session, fileid).delete(Arrays.asList(trashed, version2, folder), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
     @Test

@@ -20,7 +20,7 @@ runs:
         CERTIFICATE_PASSWORD: ${{ inputs.certificate-password }}
       run: |
         set -euo pipefail
-        printf '%s' "$CERTIFICATE_BASE64" | base64 -D > certificate.p12
+        printf '%s' "$CERTIFICATE_BASE64" | /usr/bin/base64 --decode > certificate.p12
         KEYCHAIN_PATH=${{ runner.temp }}/build.keychain-db
         KEYCHAIN_PASSWORD=$(uuidgen)
         /usr/bin/security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true

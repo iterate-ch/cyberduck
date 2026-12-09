@@ -17,14 +17,25 @@ package ch.cyberduck.core.sftp.openssh;
 
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
+import ch.cyberduck.core.exception.ProxyException;
+import ch.cyberduck.core.sftp.SFTPProtocol;
 import ch.cyberduck.core.sftp.openssh.config.transport.OpenSshConfig;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.io.FileWriter;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 
 public class OpenSSHJumpHostConfiguratorTest {
+
+    @Rule
+    public TemporaryFolder tmp = new TemporaryFolder();
 
     @Test
     public void testJumpHostAlias() {
@@ -47,13 +58,40 @@ public class OpenSSHJumpHostConfiguratorTest {
     }
 
     @Test
-    public void testProxyCommand() {
+    public void testProxyCommand() throws Exception {
         OpenSSHJumpHostConfigurator c = new OpenSSHJumpHostConfigurator(new OpenSshConfig(
             new Local("src/test/resources", "openssh/config")));
-        assertEquals("ssh -W %h:%p bastion.example.org", c.getProxyCommand("proxycommand-host"));
-        assertNull(c.getProxyCommand("proxycommand-none"));
-        assertNull(c.getProxyCommand("server2"));
-        assertNull(c.getProxyCommand(null));
+        assertEquals("ssh -W internal-hostname:2222 bastion.example.org", c.getProxyCommand(new Host(new SFTPProtocol(), "proxycommand-host", 2222)));
+        assertNull(c.getProxyCommand(new Host(new SFTPProtocol(), "proxycommand-none")));
+        assertNull(c.getProxyCommand(new Host(new SFTPProtocol(), "server2")));
+        assertNull(c.getProxyCommand(new Host(new SFTPProtocol())));
     }
 
+    @Test
+    public void testProxyCommandRefusesHostnameWithShellSyntax() throws Exception {
+        final File config = tmp.newFile();
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host *\n    ProxyCommand nc %h %p\n");
+        }
+        final OpenSSHJumpHostConfigurator c = new OpenSSHJumpHostConfigurator(new OpenSshConfig(new Local(config.getAbsolutePath())));
+        assertEquals("nc internal.example 22", c.getProxyCommand(new Host(new SFTPProtocol(), "internal.example", 22)));
+        assertThrows(ProxyException.class, () -> c.getProxyCommand(new Host(new SFTPProtocol(), "internal.example; touch /tmp/cyberduck_poc; #", 22)));
+    }
+
+    @Test
+    public void testProxyCommandTrustsConfiguredUser() throws Exception {
+        final File config = tmp.newFile();
+        try(final FileWriter w = new FileWriter(config)) {
+            w.write("Host *\n    User first last\n    ProxyCommand cloudflared access ssh --hostname %h --user %r\n");
+        }
+        final OpenSshConfig configuration = new OpenSshConfig(new Local(config.getAbsolutePath()));
+        final OpenSSHJumpHostConfigurator c = new OpenSSHJumpHostConfigurator(configuration);
+        final Host bookmark = new Host(new SFTPProtocol(), "internal.example", 22);
+        // Username copied to the bookmark from the configuration
+        bookmark.setCredentials(new OpenSSHCredentialsConfigurator(configuration).configure(bookmark));
+        assertEquals("first last", bookmark.getCredentials().getUsername());
+        assertEquals("cloudflared access ssh --hostname internal.example --user first last", c.getProxyCommand(bookmark));
+        bookmark.getCredentials().setUsername("first last;id");
+        assertThrows(ProxyException.class, () -> c.getProxyCommand(bookmark));
+    }
 }

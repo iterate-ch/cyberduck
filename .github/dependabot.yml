@@ -1,4 +1,9 @@
 version: 2
+registries:
+  # Anonymous read access. Must be declared to be allowed by the egress allowlist of the Dependabot proxy.
+  maven-cyberduck:
+    type: maven-repository
+    url: https://s3-eu-west-1.amazonaws.com/repo.maven.cyberduck.io/releases
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -6,9 +11,16 @@ updates:
       interval: "weekly"
   - package-ecosystem: maven
     directory: "/"
+    registries:
+      - maven-cyberduck
     schedule:
       interval: "daily"
     open-pull-requests-limit: 99
+    groups:
+      # opensc-pkcs11.so links libopensc.dylib, both must be updated together
+      opensc:
+        patterns:
+          - "opensc:*"
   - package-ecosystem: docker
     directories:
       - "/*/src/test/resources/*"

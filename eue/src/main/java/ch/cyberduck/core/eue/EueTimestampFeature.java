@@ -50,7 +50,7 @@ public class EueTimestampFeature implements Timestamp {
                     resourceUpdateModel, null, null, null);
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Failure to write attributes of {0}", e, file);
+            throw new EueExceptionMappingService(fileid).map("Failure to write attributes of {0}", e, file);
         }
     }
 }

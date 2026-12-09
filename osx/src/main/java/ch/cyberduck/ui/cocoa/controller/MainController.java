@@ -43,7 +43,6 @@ import ch.cyberduck.binding.foundation.NSBundle;
 import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.aquaticprime.DonationKey;
 import ch.cyberduck.core.aquaticprime.License;
@@ -97,7 +96,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
-import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
@@ -232,13 +230,18 @@ public class MainController extends BundleController implements NSApplication.De
     }
 
     /**
-     * Browser with key focus
+     * Browser with key focus or the main window when another window such as a panel has key focus
      *
-     * @return Null if no browser window is open
+     * @return Null if no browser window is key or main window
      */
     public BrowserController getBrowser() {
         for(BrowserController browser : browsers) {
             if(browser.window().isKeyWindow()) {
+                return browser;
+            }
+        }
+        for(BrowserController browser : browsers) {
+            if(browser.window().isMainWindow()) {
                 return browser;
             }
         }
@@ -342,25 +345,27 @@ public class MainController extends BundleController implements NSApplication.De
         this.editMenuDelegate = new EditMenuDelegate() {
             @Override
             protected Path getEditable() {
-                final List<BrowserController> b = MainController.getBrowsers();
-                for(BrowserController controller : b) {
-                    if(controller.window().isKeyWindow()) {
-                        final Path selected = controller.getSelectedPath();
-                        if(null == selected) {
-                            return null;
-                        }
-                        if(controller.isEditable(selected)) {
-                            return selected;
-                        }
-                        return null;
-                    }
+                final BrowserController controller = MainController.this.getBrowser();
+                if(null == controller) {
+                    return null;
+                }
+                final Path selected = controller.getSelectedPath();
+                if(null == selected) {
+                    return null;
+                }
+                if(controller.isEditable(selected)) {
+                    return selected;
                 }
                 return null;
             }
 
             @Override
             protected ID getTarget() {
-                return MainController.this.getBrowser().id();
+                final BrowserController controller = MainController.this.getBrowser();
+                if(null == controller) {
+                    return null;
+                }
+                return controller.id();
             }
         };
         this.editMenu.setDelegate(editMenuDelegate.id());
@@ -371,32 +376,29 @@ public class MainController extends BundleController implements NSApplication.De
         this.urlMenuDelegate = new CopyURLMenuDelegate() {
             @Override
             protected SessionPool getSession() {
-                final List<BrowserController> b = MainController.getBrowsers();
-                for(BrowserController controller : b) {
-                    if(controller.window().isKeyWindow()) {
-                        if(controller.isMounted()) {
-                            return controller.getSession();
-                        }
-                    }
+                final BrowserController controller = MainController.this.getBrowser();
+                if(null == controller) {
+                    return null;
+                }
+                if(controller.isMounted()) {
+                    return controller.getSession();
                 }
                 return null;
             }
 
             @Override
             protected List<Path> getSelected() {
-                final List<BrowserController> b = MainController.getBrowsers();
-                for(BrowserController controller : b) {
-                    if(controller.window().isKeyWindow()) {
-                        final List<Path> selected = controller.getSelectedPaths();
-                        if(selected.isEmpty()) {
-                            if(controller.isMounted()) {
-                                return Collections.singletonList(controller.workdir());
-                            }
-                        }
-                        return selected;
+                final BrowserController controller = MainController.this.getBrowser();
+                if(null == controller) {
+                    return Collections.emptyList();
+                }
+                final List<Path> selected = controller.getSelectedPaths();
+                if(selected.isEmpty()) {
+                    if(controller.isMounted()) {
+                        return Collections.singletonList(controller.workdir());
                     }
                 }
-                return Collections.emptyList();
+                return selected;
             }
         };
         this.urlMenu.setDelegate(urlMenuDelegate.id());
@@ -407,32 +409,29 @@ public class MainController extends BundleController implements NSApplication.De
         this.openUrlMenuDelegate = new OpenURLMenuDelegate() {
             @Override
             protected SessionPool getSession() {
-                final List<BrowserController> b = MainController.getBrowsers();
-                for(BrowserController controller : b) {
-                    if(controller.window().isKeyWindow()) {
-                        if(controller.isMounted()) {
-                            return controller.getSession();
-                        }
-                    }
+                final BrowserController controller = MainController.this.getBrowser();
+                if(null == controller) {
+                    return null;
+                }
+                if(controller.isMounted()) {
+                    return controller.getSession();
                 }
                 return null;
             }
 
             @Override
             protected List<Path> getSelected() {
-                final List<BrowserController> b = MainController.getBrowsers();
-                for(BrowserController controller : b) {
-                    if(controller.window().isKeyWindow()) {
-                        final List<Path> selected = controller.getSelectedPaths();
-                        if(selected.isEmpty()) {
-                            if(controller.isMounted()) {
-                                return Collections.singletonList(controller.workdir());
-                            }
-                        }
-                        return selected;
+                final BrowserController controller = MainController.this.getBrowser();
+                if(null == controller) {
+                    return Collections.emptyList();
+                }
+                final List<Path> selected = controller.getSelectedPaths();
+                if(selected.isEmpty()) {
+                    if(controller.isMounted()) {
+                        return Collections.singletonList(controller.workdir());
                     }
                 }
-                return Collections.emptyList();
+                return selected;
             }
         };
         this.openUrlMenu.setDelegate(openUrlMenuDelegate.id());
@@ -924,6 +923,9 @@ public class MainController extends BundleController implements NSApplication.De
                 sessions.clear();
                 // Set delegate for NSService
                 NSApplication.sharedApplication().setServicesProvider(MainController.this.id());
+                // Accept files returned from services to upload to the working directory of the browser
+                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.array(),
+                        NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL));
             }
         });
         this.background(new AbstractBackgroundAction<Void>() {
@@ -1046,18 +1048,12 @@ public class MainController extends BundleController implements NSApplication.De
     @Action
     public void serviceUploadFileUrl_(final NSPasteboard pboard, final String userData) {
         log.debug("serviceUploadFileUrl_: with user data {}", userData);
-        if(pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-            NSObject o = pboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    List<Local> files = new ArrayList<Local>();
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        files.add(LocalFactory.get(elements.objectAtIndex(new NSUInteger(i)).toString()));
-                    }
-                    this.upload(files);
-                }
-            }
+        final List<Local> files = new ArrayList<Local>();
+        for(String filename : pboard.filenames()) {
+            files.add(LocalFactory.get(filename));
+        }
+        if(!files.isEmpty()) {
+            this.upload(files);
         }
     }
 

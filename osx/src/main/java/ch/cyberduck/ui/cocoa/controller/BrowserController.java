@@ -865,7 +865,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             window.setTitlebarSeparatorStyle(NSWindow.NSTitlebarSeparatorStyle.NSTitlebarSeparatorStyleNone);
         }
         // Accept file promises from history tab
-        window.registerForDraggedTypes(NSArray.arrayWithObject(NSPasteboard.FilesPromisePboardType));
+        window.registerForDraggedTypes(NSArray.arrayWithObject(NSPasteboard.kPasteboardTypeFilePromiseContent));
         super.setWindow(window);
     }
 
@@ -906,11 +906,16 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      */
     @Action
     public NSUInteger draggingUpdated(final NSDraggingInfo sender) {
+        if(HostPasteboard.getPasteboard().isEmpty()) {
+            // No bookmarks dragged from bookmark table
+            return NSDraggingInfo.NSDragOperationNone;
+        }
         final NSPasteboard pasteboard = sender.draggingPasteboard();
-        if(pasteboard.types().indexOfObject(NSString.stringWithString(NSPasteboard.FilesPromisePboardType)) != null) {
-            final NSView hit = sender.draggingDestinationWindow().contentView().hitTest(sender.draggingLocation());
+        if(pasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.kPasteboardTypeFilePromiseContent)) != null) {
+            // Hit test in frame view including toolbar where tab switch view is placed and not in content view
+            final NSView hit = sender.draggingDestinationWindow().contentView().superview().hitTest(sender.draggingLocation());
             if(hit != null) {
-                if(hit.equals(bookmarkSwitchView)) {
+                if(hit.isDescendantOf(bookmarkSwitchView)) {
                     return NSDraggingInfo.NSDragOperationCopy;
                 }
             }
@@ -1341,12 +1346,16 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         browserOutlineView = view;
         // receive drag events from types
         browserOutlineView.registerForDraggedTypes(NSArray.arrayWithObjects(
-                NSPasteboard.URLPboardType,
+                NSPasteboard.NSPasteboardTypeURL,
                 // Accept files dragged from the Finder for uploading
-                NSPasteboard.FilenamesPboardType,
+                NSPasteboard.NSPasteboardTypeFileURL,
                 // Accept file promises made myself
-                NSPasteboard.FilesPromisePboardType
+                NSPasteboard.kPasteboardTypeFilePromiseContent
         ));
+        // Move or copy within the browser
+        browserOutlineView.setDraggingSourceOperationMask_forLocal(BrowserTableDataSource.DRAG_OPERATION_MASK_LOCAL, true);
+        // Copy to a thirdparty application or drag to trash to delete
+        browserOutlineView.setDraggingSourceOperationMask_forLocal(BrowserTableDataSource.DRAG_OPERATION_MASK_EXTERNAL, false);
         // selection properties
         browserOutlineView.setAllowsMultipleSelection(true);
         browserOutlineView.setAllowsEmptySelection(true);
@@ -1489,12 +1498,16 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         browserListView = view;
         // receive drag events from types
         browserListView.registerForDraggedTypes(NSArray.arrayWithObjects(
-                NSPasteboard.URLPboardType,
+                NSPasteboard.NSPasteboardTypeURL,
                 // Accept files dragged from the Finder for uploading
-                NSPasteboard.FilenamesPboardType,
+                NSPasteboard.NSPasteboardTypeFileURL,
                 // Accept file promises made myself
-                NSPasteboard.FilesPromisePboardType
+                NSPasteboard.kPasteboardTypeFilePromiseContent
         ));
+        // Move or copy within the browser
+        browserListView.setDraggingSourceOperationMask_forLocal(BrowserTableDataSource.DRAG_OPERATION_MASK_LOCAL, true);
+        // Copy to a thirdparty application or drag to trash to delete
+        browserListView.setDraggingSourceOperationMask_forLocal(BrowserTableDataSource.DRAG_OPERATION_MASK_EXTERNAL, false);
         // selection properties
         browserListView.setAllowsMultipleSelection(true);
         browserListView.setAllowsEmptySelection(true);
@@ -1949,13 +1962,17 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         }).id());
         // receive drag events from types
         bookmarkTable.registerForDraggedTypes(NSArray.arrayWithObjects(
-                NSPasteboard.URLPboardType,
-                NSPasteboard.StringPboardType,
+                NSPasteboard.NSPasteboardTypeURL,
+                NSPasteboard.NSPasteboardTypeString,
                 // Accept bookmark files dragged from the Finder
-                NSPasteboard.FilenamesPboardType,
+                NSPasteboard.NSPasteboardTypeFileURL,
                 // Accept file promises made myself
-                NSPasteboard.FilesPromisePboardType
+                NSPasteboard.kPasteboardTypeFilePromiseContent
         ));
+        // Move or copy within the bookmark table. Updated for collection when drag begins
+        bookmarkTable.setDraggingSourceOperationMask_forLocal(BookmarkTableDataSource.DRAG_OPERATION_MASK_LOCAL, true);
+        // Copy bookmark file to a thirdparty application or drag to trash to delete. Updated for collection when drag begins
+        bookmarkTable.setDraggingSourceOperationMask_forLocal(BookmarkTableDataSource.DRAG_OPERATION_MASK_EXTERNAL, false);
 
         bookmarkTable.setTarget(bookmarkTableDelegate.id());
         bookmarkTable.setDoubleAction(Foundation.selector("tableRowDoubleClicked:"));
@@ -2972,7 +2989,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @param browser  Transfer in browser window
      */
     public void transfer(final Transfer transfer, final List<Path> selected, boolean browser) {
-        final TransferCallback callback = transfer.getType() == Transfer.Type.download ? TransferCallback.disabled : new TransferCallback() {
+        this.transfer(transfer, browser, transfer.getType() == Transfer.Type.download ? TransferCallback.disabled : new TransferCallback() {
             @Override
             public void complete(final Transfer transfer) {
                 invoke(new WindowMainAction(BrowserController.this) {
@@ -2982,7 +2999,20 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                     }
                 });
             }
-        };
+        });
+    }
+
+    /**
+     * Transfers the files either using the queue or using the browser session if #connection.pool.max is 1
+     *
+     * @param transfer Transfer Operation
+     * @param callback Notified when transfer has finished
+     */
+    public void transfer(final Transfer transfer, final TransferCallback callback) {
+        this.transfer(transfer, Host.TransferType.getType(transfer.getSource()).equals(Host.TransferType.browser), callback);
+    }
+
+    private void transfer(final Transfer transfer, final boolean browser, final TransferCallback callback) {
         if(browser) {
             this.background(new BrowserTransferBackgroundAction(this, pool, queue, transfer, callback));
         }
@@ -3106,6 +3136,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @return The object that can send and receive the specified types or nil if the receiver knows of no object that
      * can send and receive data of that type.
      */
+    @Delegate
     public ID validRequestorForSendType_returnType(String sendType, String returnType) {
         log.debug("validRequestorForSendType_returnType:{},{}", sendType, returnType);
         if(StringUtils.isNotEmpty(sendType)) {
@@ -3114,7 +3145,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         }
         if(StringUtils.isNotEmpty(returnType)) {
             // Can receive filenames
-            if(NSPasteboard.FilenamesPboardType.equals(sendType)) {
+            if(NSPasteboard.NSPasteboardTypeFileURL.equals(returnType)) {
                 return this.id();
             }
         }
@@ -3129,6 +3160,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @param pboard Pasteboard
      * @return YES if your implementation was able to read the pasteboard data successfully; otherwise, NO.
      */
+    @Delegate
     public boolean readSelectionFromPasteboard(NSPasteboard pboard) {
         return this.upload(pboard);
     }
@@ -3142,6 +3174,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
      * @param types  Types in pasteboard
      * @return YES if your implementation was able to write one or more types to the pasteboard; otherwise, NO.
      */
+    @Delegate
     public boolean writeSelectionToPasteboard_types(NSPasteboard pboard, NSArray types) {
         return false;
     }
@@ -3158,7 +3191,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             s.add(workdir);
         }
         clipboard.declareTypes(NSArray.arrayWithObject(
-                NSString.stringWithString(NSPasteboard.StringPboardType)), null);
+                NSString.stringWithString(NSPasteboard.NSPasteboardTypeString)), null);
         StringBuilder copy = new StringBuilder();
         Iterator<Path> i = s.iterator();
         while(i.hasNext()) {
@@ -3213,8 +3246,8 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                 copy.append("\n");
             }
         }
-        if(!clipboard.setStringForType(copy.toString(), NSPasteboard.StringPboardType)) {
-            log.error("Error writing to NSPasteboard.StringPboardType.");
+        if(!clipboard.setStringForType(copy.toString(), NSPasteboard.NSPasteboardTypeString)) {
+            log.error("Error writing URLs to clipboard");
         }
     }
 
@@ -3225,9 +3258,9 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         // Writing data for private use when the item gets dragged to the transfer queue.
         pasteboard.addAll(this.getSelectedPaths());
         final NSPasteboard clipboard = NSPasteboard.generalPasteboard();
-        clipboard.declareTypes(NSArray.arrayWithObject(NSString.stringWithString(NSPasteboard.StringPboardType)), null);
-        if(!clipboard.setStringForType(this.getSelectedPath().getAbsolute(), NSPasteboard.StringPboardType)) {
-            log.error("Error writing to NSPasteboard.StringPboardType.");
+        clipboard.declareTypes(NSArray.arrayWithObject(NSString.stringWithString(NSPasteboard.NSPasteboardTypeString)), null);
+        if(!clipboard.setStringForType(this.getSelectedPath().getAbsolute(), NSPasteboard.NSPasteboardTypeString)) {
+            log.error("Error writing path to clipboard");
         }
     }
 
@@ -3267,23 +3300,18 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         if(!this.isMounted()) {
             return false;
         }
-        if(pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-            NSObject o = pboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    final List<TransferItem> uploads = new ArrayList<>();
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        final Local local = LocalFactory.get(elements.objectAtIndex(new NSUInteger(i)).toString());
-                        uploads.add(new TransferItem(new Path(workdir, local.getName(),
-                                local.isDirectory() ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file)), local));
-                    }
-                    this.transfer(new UploadTransfer(pool.getHost(), uploads));
-                    return true;
-                }
-            }
+        final List<String> filenames = pboard.filenames();
+        if(filenames.isEmpty()) {
+            return false;
         }
-        return false;
+        final List<TransferItem> uploads = new ArrayList<>();
+        for(String filename : filenames) {
+            final Local local = LocalFactory.get(filename);
+            uploads.add(new TransferItem(new Path(workdir, local.getName(),
+                    local.isDirectory() ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file)), local));
+        }
+        this.transfer(new UploadTransfer(pool.getHost(), uploads));
+        return true;
     }
 
     @Action
@@ -3394,6 +3422,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                                     pasteboard = PathPasteboardFactory.getPasteboard(bookmark);
                                     // Set the working directory
                                     setWorkdir(workdir);
+                                    browserToolbarFactory.updateEncoding();
                                     selectBrowser(BrowserSwitchSegement.byPosition(preferences.getInteger("browser.view")));
                                     if(preferences.getBoolean("browser.disconnect.confirm")) {
                                         window.setDocumentEdited(true);
@@ -3481,6 +3510,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                 window.saveFrameUsingName(pool.getHost().getUuid());
                 pool = SessionPool.DISCONNECTED;
                 setWorkdir(null);
+                browserToolbarFactory.updateEncoding();
                 cache.clear();
                 for(Editor editor : editors.values()) {
                     editor.close();
@@ -3533,23 +3563,16 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title), StringUtils.EMPTY).trim());
             if(this.isMounted()) {
                 if(pasteboard.isEmpty()) {
-                    if(NSPasteboard.generalPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-                        NSObject o = NSPasteboard.generalPasteboard().propertyListForType(NSPasteboard.FilenamesPboardType);
-                        if(o != null) {
-                            if(o.isKindOfClass(NSArray.CLASS)) {
-                                final NSArray elements = Rococoa.cast(o, NSArray.class);
-                                if(elements.count().intValue() == 1) {
-                                    item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title),
-                                            String.format("\"%s\"", elements.objectAtIndex(new NSUInteger(0)))).trim());
-                                }
-                                else {
-                                    item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title),
-                                            MessageFormat.format(LocaleFactory.localizedString("{0} Items"),
-                                                    String.valueOf(elements.count().intValue()))
-                                    ).trim());
-                                }
-                            }
-                        }
+                    final List<String> filenames = NSPasteboard.generalPasteboard().filenames();
+                    if(filenames.size() == 1) {
+                        item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title),
+                                String.format("\"%s\"", filenames.get(0))).trim());
+                    }
+                    else if(filenames.size() > 1) {
+                        item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title),
+                                MessageFormat.format(LocaleFactory.localizedString("{0} Items"),
+                                        String.valueOf(filenames.size()))
+                        ).trim());
                     }
                 }
                 else {
@@ -3642,7 +3665,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     @Override
     public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String itemIdentifier, boolean inserted) {
         log.debug("toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar:{}", itemIdentifier);
-        return browserToolbarFactory.create(itemIdentifier);
+        return browserToolbarFactory.create(itemIdentifier, inserted);
     }
 
     /**

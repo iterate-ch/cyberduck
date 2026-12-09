@@ -32,6 +32,7 @@ import ch.cyberduck.core.Session;
 import ch.cyberduck.core.UUIDRandomStringService;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
+import ch.cyberduck.core.features.Bulk;
 import ch.cyberduck.core.io.BandwidthThrottle;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.serializer.Serializer;
@@ -73,6 +74,11 @@ public abstract class Transfer implements Serializable {
      * True if the size of the <code>queue</code> has been determined
      */
     private volatile boolean sized;
+
+    /**
+     * True while directories are listed with files already transferring
+     */
+    private volatile boolean listing;
 
     /**
      * Security scoped bookmarks obtained for file to upload or parent folder for downloads
@@ -336,6 +342,42 @@ public abstract class Transfer implements Serializable {
     }
 
     /**
+     * Invoked for every file found while listing directories when transferring incrementally prior transferring the
+     * file or listing the directory. Not invoked for root items passed to {@link #pre}.
+     *
+     * @param source      Connection to source server of transfer. May be null.
+     * @param destination Connection to target server of transfer
+     * @param item        File found while listing directory
+     * @param status      Transfer status determined by filter
+     * @param parent      Transfer status of parent directory
+     * @param filter      Transfer filter
+     * @param listener    Listener
+     * @param callback    Prompt
+     */
+    public void pre(final Session<?> source, final Session<?> destination, final TransferItem item, final TransferStatus status,
+                    final TransferStatus parent, final TransferPathFilter filter, final ProgressListener listener,
+                    final ConnectionCallback callback) throws BackgroundException {
+        source.getFeature(Bulk.class).prepare(this.getType(), item, status, parent, callback);
+        this.mkdir(source, destination, item, status, filter, listener);
+    }
+
+    /**
+     * Create directory prior transferring any of its children. Invoked from {@link #pre} for directories in
+     * <code>files</code> and for every directory found when listing incrementally while transferring.
+     *
+     * @param source      Connection to source server of transfer. May be null.
+     * @param destination Connection to target server of transfer
+     * @param item        Directory to create
+     * @param status      Transfer status determined by filter
+     * @param filter      Transfer filter
+     * @param listener    Listener
+     */
+    public void mkdir(final Session<?> source, final Session<?> destination, final TransferItem item, final TransferStatus status,
+                      final TransferPathFilter filter, final ProgressListener listener) throws BackgroundException {
+        // No-op by default
+    }
+
+    /**
      * @param source      Connection to source server of transfer. May be null.
      * @param destination Connection to target server of transfer
      * @param files       Files transfered
@@ -401,6 +443,7 @@ public abstract class Transfer implements Serializable {
     public void reset() {
         log.debug("Reset status for {}", this);
         sized = false;
+        listing = false;
         transferred.set(0L);
         size.set(0L);
         reset = true;
@@ -420,6 +463,10 @@ public abstract class Transfer implements Serializable {
         if(!sized) {
             return false;
         }
+        if(listing) {
+            // Size not yet determined while listing directories
+            return false;
+        }
         return Objects.equals(this.getSize(), this.getTransferred());
     }
 
@@ -428,6 +475,20 @@ public abstract class Transfer implements Serializable {
      */
     public Long getSize() {
         return size.get();
+    }
+
+    /**
+     * @return True while directories are listed with files already transferring and total size not yet known
+     */
+    public boolean isListing() {
+        return listing;
+    }
+
+    /**
+     * @param listing True while directories are listed with files already transferring
+     */
+    public void setListing(final boolean listing) {
+        this.listing = listing;
     }
 
     public void addSize(final long bytes) {
