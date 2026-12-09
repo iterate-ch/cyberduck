@@ -53,6 +53,7 @@ public class SFTPSessionKeyAlgorithmsTest {
         generator.initialize(2048);
         final KeyPair pair = generator.generateKeyPair();
         final byte[] message = "test".getBytes();
+        int checked = 0;
         for(Named<KeyAlgorithm> factory : new DefaultConfig(SecurityProfile.LEGACY).getKeyAlgorithms()) {
             if(!factory.getName().startsWith("rsa-sha2-") || !factory.getName().contains("-cert-")) {
                 continue;
@@ -70,6 +71,8 @@ public class SFTPSessionKeyAlgorithmsTest {
             verifier.initVerify(pair.getPublic());
             verifier.update(message, 0, message.length);
             assertTrue(factory.getName(), verifier.verify(signature));
+            checked++;
         }
+        assertEquals(2, checked);
     }
 }
