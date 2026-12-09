@@ -1,1 +1,1 @@
-FROM ghcr.io/chrislusf/seaweedfs:4.56
+FROM ghcr.io/chrislusf/seaweedfs:4.57
