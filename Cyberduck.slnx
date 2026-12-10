@@ -1,0 +1,73 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/installer/" />
+  <Folder Name="/installer/Cyberduck/">
+    <Project Path="windows/src/main/csharp/package/package.wapproj" Type="c7167f0d-bc9f-4e6e-afe1-012c56b48db5">
+      <Deploy />
+    </Project>
+    <Project Path="windows/src/app/wix/Bootstrapper/Cyberduck.Bootstrapper.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
+    <Project Path="windows/src/app/wix/Bundle/Cyberduck.Bundle.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
+  </Folder>
+  <Folder Name="/installer/duck/">
+    <Project Path="cli/src/main/wix/Bootstrapper/duck.bootstrapper.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
+    <Project Path="cli/src/main/wix/Bundle/duck.bundle.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="cli/src/main/csharp/duck.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|ARM64" Project="arm64" />
+    </Project>
+    <Project Path="windows/src/app/csharp/Cyberduck.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/libs/">
+    <Project Path="bonjour/dll/Cyberduck.Bonjour.ikvmproj" Type="daea77de-8320-43ba-ba7c-ef5c12478ab5">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="windows/bonjour/src/main/csharp/Cyberduck.Bonjour.Native.csproj" />
+    <Project Path="cli/dll/Cyberduck.Cli.ikvmproj" Type="daea77de-8320-43ba-ba7c-ef5c12478ab5">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="core/dll/Cyberduck.Core.ikvmproj" Type="daea77de-8320-43ba-ba7c-ef5c12478ab5">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="windows/core/src/i18n-gen/i18n-gen.csproj" />
+    <Project Path="windows/src/main/core/Cyberduck.Core.Refresh.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|ARM64" Project="arm64" />
+    </Project>
+    <Project Path="windows/core/src/main/csharp/Cyberduck.Core.Native.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|ARM64" Project="arm64" />
+    </Project>
+    <Project Path="cryptomator/dll/Cyberduck.Cryptomator.ikvmproj" Type="daea77de-8320-43ba-ba7c-ef5c12478ab5">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="importer/dll/Cyberduck.Importer.ikvmproj" Type="daea77de-8320-43ba-ba7c-ef5c12478ab5">
+      <Platform Project="AnyCPU" />
+    </Project>
+    <Project Path="protocols/dll/Cyberduck.Protocols.ikvmproj" Type="daea77de-8320-43ba-ba7c-ef5c12478ab5">
+      <Platform Project="AnyCPU" />
+    </Project>
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="windows/core/src/test/csharp/Cyberduck.Core.Test.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="windows/src/test/csharp/Cyberduck.Test.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="windows/src/test/utils/test-utils.csproj" />
+  </Folder>
+</Solution>

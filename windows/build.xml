@@ -53,6 +53,13 @@
         </msbuild>
     </target>
 
+    <target name="pack" depends="msbuild">
+        <!-- Create NuPkg Cyberduck.Core.Refresh -->
+        <msbuild buildfile="src/main/nuget/nuget.proj">
+            <target name="Restore;Pack"/>
+        </msbuild>
+    </target>
+
     <target name="package" depends="version,msbuild">
         <copy todir="${build}">
             <fileset dir="${home}">

@@ -15,7 +15,7 @@
         <module>core</module>
         <module>core/dylib</module>
         <module>core/dll</module>
-        <module>core/native</module>
+        <module>windows/core</module>
         <module>i18n</module>
         <module>profiles</module>
         <!-- Encryption-->
@@ -25,7 +25,7 @@
         <!-- Native components -->
         <module>bonjour</module>
         <module>bonjour/dll</module>
-        <module>bonjour/native</module>
+        <module>windows/bonjour</module>
         <module>importer</module>
         <module>importer/dll</module>
         <!-- Protocols -->
