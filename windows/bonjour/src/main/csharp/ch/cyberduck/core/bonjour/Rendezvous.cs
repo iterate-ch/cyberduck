@@ -42,18 +42,18 @@ namespace Ch.Cyberduck.Core.Bonjour
         private static readonly TimeSpan RestartDelay = TimeSpan.FromSeconds(10);
 
         private static readonly string[] Properties =
-        {
+        [
             "System.Devices.Dnssd.HostName",
             "System.Devices.Dnssd.PortNumber",
             "System.Devices.Dnssd.TextAttributes",
             "System.Devices.Dnssd.InstanceName",
             "System.Devices.Dnssd.ServiceName"
-        };
+        ];
 
         /// <summary>
-        /// Guards watcher lifecycle. Never held while notifying listeners.
+        /// Device information by identifier. A service is reported once for every network adapter it is found on.
         /// </summary>
-        private readonly object _state = new();
+        private readonly Dictionary<string, DeviceInformation> _devices = [];
 
         /// <summary>
         /// Serializes handling of watcher events.
@@ -61,22 +61,21 @@ namespace Ch.Cyberduck.Core.Bonjour
         private readonly object _events = new();
 
         /// <summary>
-        /// Device information by identifier. A service is reported once for every network adapter it is found on.
+        /// Device identifiers by full service name.
         /// </summary>
-        private readonly Dictionary<string, DeviceInformation> _devices = new();
+        private readonly Dictionary<string, HashSet<string>> _identifiers = [];
 
         /// <summary>
         /// Full service name by device identifier.
         /// </summary>
-        private readonly Dictionary<string, string> _names = new();
+        private readonly Dictionary<string, string> _names = [];
 
         /// <summary>
-        /// Device identifiers by full service name.
+        /// Guards watcher lifecycle. Never held while notifying listeners.
         /// </summary>
-        private readonly Dictionary<string, HashSet<string>> _identifiers = new();
-
-        private volatile DeviceWatcher _watcher;
+        private readonly object _state = new();
         private volatile bool _stopped;
+        private volatile DeviceWatcher _watcher;
 
         public override void init()
         {
@@ -115,32 +114,39 @@ namespace Ch.Cyberduck.Core.Bonjour
                     }
                 }
             }
+
             base.quit();
         }
 
-        private string Filter()
+        private static string GetAttribute(string[] attributes, string key)
         {
-            string types = string.Join(" OR ", getServiceTypes().Select(type => $"System.Devices.Dnssd.ServiceName:=\"{type.TrimEnd('.')}\""));
-            return $"System.Devices.AepService.ProtocolId:=\"{DnssdProtocolId}\" AND System.Devices.Dnssd.Domain:=\"{Domain.TrimEnd('.')}\" AND ({types})";
+            if (null == attributes)
+            {
+                return null;
+            }
+
+            foreach (string attribute in attributes)
+            {
+                int separator = attribute.IndexOf('=');
+                if (separator > 0 && attribute.AsSpan(0, separator).Equals(key.AsSpan(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return attribute.Substring(separator + 1);
+                }
+            }
+
+            return null;
         }
 
-        private void Start()
+        private static bool TryGetProperty<T>(DeviceInformation device, string key, out T value)
         {
-            lock (_state)
+            if (device.Properties.TryGetValue(key, out object property) && property is T result)
             {
-                if (_stopped || null != _watcher)
-                {
-                    return;
-                }
-                Log.info("Adding service listener");
-                DeviceWatcher watcher = DeviceInformation.CreateWatcher(Filter(), Properties, DeviceInformationKind.AssociationEndpointService);
-                watcher.Added += OnAdded;
-                watcher.Updated += OnUpdated;
-                watcher.Removed += OnRemoved;
-                watcher.Stopped += OnStopped;
-                _watcher = watcher;
-                watcher.Start();
+                value = result;
+                return true;
             }
+
+            value = default;
+            return false;
         }
 
         private void Detach(DeviceWatcher watcher)
@@ -151,47 +157,10 @@ namespace Ch.Cyberduck.Core.Bonjour
             watcher.Stopped -= OnStopped;
         }
 
-        /// <summary>
-        /// Restart watcher aborted by the system, e.g. after resume from sleep or a network change.
-        /// </summary>
-        private void OnStopped(DeviceWatcher sender, object args)
+        private string Filter()
         {
-            if (sender.Status != DeviceWatcherStatus.Aborted)
-            {
-                return;
-            }
-            lock (_state)
-            {
-                if (_stopped || sender != _watcher)
-                {
-                    return;
-                }
-                Detach(sender);
-                _watcher = null;
-            }
-            Log.warn("Service listener aborted");
-            lock (_events)
-            {
-                // Services are reported again by the new watcher
-                foreach (string name in _identifiers.Keys)
-                {
-                    remove(name);
-                }
-                _identifiers.Clear();
-                _names.Clear();
-                _devices.Clear();
-            }
-            Task.Delay(RestartDelay).ContinueWith(task =>
-            {
-                try
-                {
-                    Start();
-                }
-                catch (Exception e)
-                {
-                    Log.error("Failure restarting service listener", e);
-                }
-            });
+            string types = string.Join(" OR ", getServiceTypes().Select(type => $"System.Devices.Dnssd.ServiceName:=\"{type.TrimEnd('.')}\""));
+            return $"System.Devices.AepService.ProtocolId:=\"{DnssdProtocolId}\" AND System.Devices.Dnssd.Domain:=\"{Domain.TrimEnd('.')}\" AND ({types})";
         }
 
         private bool IsCurrent(DeviceWatcher sender)
@@ -207,24 +176,9 @@ namespace Ch.Cyberduck.Core.Bonjour
                 {
                     return;
                 }
+
                 _devices[device.Id] = device;
                 Resolve(device);
-            }
-        }
-
-        private void OnUpdated(DeviceWatcher sender, DeviceInformationUpdate update)
-        {
-            lock (_events)
-            {
-                if (!IsCurrent(sender))
-                {
-                    return;
-                }
-                if (_devices.TryGetValue(update.Id, out DeviceInformation device))
-                {
-                    device.Update(update);
-                    Resolve(device);
-                }
             }
         }
 
@@ -236,9 +190,98 @@ namespace Ch.Cyberduck.Core.Bonjour
                 {
                     return;
                 }
+
                 _devices.Remove(update.Id);
                 Release(update.Id);
             }
+        }
+
+        /// <summary>
+        /// Restart watcher aborted by the system, e.g. after resume from sleep or a network change.
+        /// </summary>
+        private void OnStopped(DeviceWatcher sender, object args)
+        {
+            if (sender.Status != DeviceWatcherStatus.Aborted)
+            {
+                return;
+            }
+
+            lock (_state)
+            {
+                if (_stopped || sender != _watcher)
+                {
+                    return;
+                }
+                Detach(sender);
+                _watcher = null;
+            }
+
+            Log.warn("Service listener aborted");
+            lock (_events)
+            {
+                // Services are reported again by the new watcher
+                foreach (string name in _identifiers.Keys)
+                {
+                    remove(name);
+                }
+                _identifiers.Clear();
+                _names.Clear();
+                _devices.Clear();
+            }
+
+            Task.Delay(RestartDelay).ContinueWith(task =>
+            {
+                try
+                {
+                    Start();
+                }
+                catch (Exception e)
+                {
+                    Log.error("Failure restarting service listener", e);
+                }
+            });
+        }
+
+        private void OnUpdated(DeviceWatcher sender, DeviceInformationUpdate update)
+        {
+            lock (_events)
+            {
+                if (!IsCurrent(sender))
+                {
+                    return;
+                }
+
+                if (_devices.TryGetValue(update.Id, out DeviceInformation device))
+                {
+                    device.Update(update);
+                    Resolve(device);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Remove service when it is no longer found on any network adapter.
+        /// </summary>
+        private void Release(string id)
+        {
+            if (!_names.TryGetValue(id, out string name))
+            {
+                return;
+            }
+
+            _names.Remove(id);
+            if (_identifiers.TryGetValue(name, out HashSet<string> identifiers))
+            {
+                identifiers.Remove(id);
+                if (identifiers.Count > 0)
+                {
+                    return;
+                }
+
+                _identifiers.Remove(name);
+            }
+
+            remove(name);
         }
 
         private void Resolve(DeviceInformation device)
@@ -253,21 +296,25 @@ namespace Ch.Cyberduck.Core.Bonjour
                     Log.debug("Service {} not yet resolved", device.Name);
                     return;
                 }
+
                 if (!TryGetProperty(device, "System.Devices.Dnssd.InstanceName", out string instance))
                 {
                     instance = device.Name;
                 }
+
                 // Must contain the service type to identify the protocol
                 string name = $"{instance}.{type}.{Domain}";
                 if (_names.TryGetValue(device.Id, out string previous) && previous != name)
                 {
                     Release(device.Id);
                 }
+
                 _names[device.Id] = name;
                 if (!_identifiers.TryGetValue(name, out HashSet<string> identifiers))
                 {
                     _identifiers[name] = identifiers = new HashSet<string>();
                 }
+
                 identifiers.Add(device.Id);
                 TryGetProperty(device, "System.Devices.Dnssd.TextAttributes", out string[] attributes);
                 add(name, host.TrimEnd('.'), port,
@@ -279,54 +326,24 @@ namespace Ch.Cyberduck.Core.Bonjour
             }
         }
 
-        /// <summary>
-        /// Remove service when it is no longer found on any network adapter.
-        /// </summary>
-        private void Release(string id)
+        private void Start()
         {
-            if (!_names.TryGetValue(id, out string name))
+            lock (_state)
             {
-                return;
-            }
-            _names.Remove(id);
-            if (_identifiers.TryGetValue(name, out HashSet<string> identifiers))
-            {
-                identifiers.Remove(id);
-                if (identifiers.Count > 0)
+                if (_stopped || null != _watcher)
                 {
                     return;
                 }
-                _identifiers.Remove(name);
-            }
-            remove(name);
-        }
 
-        private static string GetAttribute(string[] attributes, string key)
-        {
-            if (null == attributes)
-            {
-                return null;
+                Log.info("Adding service listener");
+                DeviceWatcher watcher = DeviceInformation.CreateWatcher(Filter(), Properties, DeviceInformationKind.AssociationEndpointService);
+                watcher.Added += OnAdded;
+                watcher.Updated += OnUpdated;
+                watcher.Removed += OnRemoved;
+                watcher.Stopped += OnStopped;
+                _watcher = watcher;
+                watcher.Start();
             }
-            foreach (string attribute in attributes)
-            {
-                int separator = attribute.IndexOf('=');
-                if (separator > 0 && attribute.AsSpan(0, separator).Equals(key.AsSpan(), StringComparison.OrdinalIgnoreCase))
-                {
-                    return attribute.Substring(separator + 1);
-                }
-            }
-            return null;
-        }
-
-        private static bool TryGetProperty<T>(DeviceInformation device, string key, out T value)
-        {
-            if (device.Properties.TryGetValue(key, out object property) && property is T result)
-            {
-                value = result;
-                return true;
-            }
-            value = default;
-            return false;
         }
     }
 }
