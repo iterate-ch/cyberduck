@@ -19,7 +19,6 @@ import ch.cyberduck.core.Host;
 import ch.cyberduck.core.ProtocolFactory;
 import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.TestProtocol;
-import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -40,7 +39,6 @@ public class AbstractRendezvousTest {
 
     @Before
     public void setup() {
-        PreferencesFactory.get().setProperty("rendezvous.notification.limit", 100);
         bonjour = new AbstractRendezvous(new ProtocolFactory(Collections.singleton(new TestProtocol(Scheme.sftp)))) {
         };
         bonjour.addListener(new RendezvousListener() {
