@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <AssemblyName>Cyberduck.Core.Native</AssemblyName>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+</Project>

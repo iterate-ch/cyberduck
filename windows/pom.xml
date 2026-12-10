@@ -76,9 +76,26 @@
                                     </target>
                                 </configuration>
                             </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
                             <execution>
-                                <id>pack-nupkg</id>
-                                <phase>none</phase>
+                                <id>install-nupkg</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>attach-artifact</goal>
+                                </goals>
+                                <configuration>
+                                    <artifacts>
+                                        <artifact>
+                                            <type>nupkg</type>
+                                            <file>${project.build.directory}/Cyberduck.Core.Refresh.${project.version}.nupkg</file>
+                                        </artifact>
+                                    </artifacts>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
@@ -94,12 +111,6 @@
                 <dependency>
                     <groupId>ch.cyberduck</groupId>
                     <artifactId>Cyberduck.Core.Native</artifactId>
-                    <type>nupkg</type>
-                    <version>${project.version}</version>
-                </dependency>
-                <dependency>
-                    <groupId>ch.cyberduck</groupId>
-                    <artifactId>Cyberduck.Core.Refresh</artifactId>
                     <type>nupkg</type>
                     <version>${project.version}</version>
                 </dependency>
