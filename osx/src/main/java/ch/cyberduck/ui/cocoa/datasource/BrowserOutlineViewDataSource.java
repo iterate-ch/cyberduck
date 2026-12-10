@@ -195,7 +195,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
                         return super.validateDrop(view, destination, row, draggingInfo);
                     }
                 }
-                for(Path next : controller.getPasteboard()) {
+                for(Path next : controller.getDraggingPasteboard()) {
                     if(destination.equals(next)) {
                         // Do not allow dragging onto myself. Fix #4320
                         return NSDraggingInfo.NSDragOperationNone;

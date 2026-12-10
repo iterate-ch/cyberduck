@@ -213,6 +213,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     private Filter<Path> filenameFilter;
 
     private PathPasteboard pasteboard = PathPasteboard.EMPTY;
+    private PathPasteboard draggingPasteboard = PathPasteboard.EMPTY;
 
     /**
      * Selected files in browser view. Invalidated on selection change and when rendering browser
@@ -630,8 +631,18 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         }
     }
 
+    /**
+     * @return Files copied or cut to the pasteboard
+     */
     public PathPasteboard getPasteboard() {
         return pasteboard;
+    }
+
+    /**
+     * @return Files of drag session in progress
+     */
+    public PathPasteboard getDraggingPasteboard() {
+        return draggingPasteboard;
     }
 
     protected void setShowHiddenFiles(boolean showHidden) {
@@ -3420,6 +3431,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                                 }
                                 else {
                                     pasteboard = PathPasteboardFactory.getPasteboard(bookmark);
+                                    draggingPasteboard = PathPasteboardFactory.getDraggingPasteboard(bookmark);
                                     // Set the working directory
                                     setWorkdir(workdir);
                                     browserToolbarFactory.updateEncoding();
@@ -3535,6 +3547,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             public void cleanup() {
                 super.cleanup();
                 pasteboard.clear();
+                draggingPasteboard.clear();
                 window.setDocumentEdited(false);
                 disconnected.run();
             }

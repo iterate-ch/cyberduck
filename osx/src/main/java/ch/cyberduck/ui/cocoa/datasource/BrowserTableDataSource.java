@@ -355,7 +355,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
                 controller.transfer(new UploadTransfer(controller.getSession().getHost(), roots));
                 return true;
             }
-            final List<PathPasteboard> pasteboards = PathPasteboardFactory.allPasteboards();
+            final List<PathPasteboard> pasteboards = PathPasteboardFactory.allDraggingPasteboards();
             for(PathPasteboard pasteboard : pasteboards) {
                 // A file dragged within the browser has been received
                 if(pasteboard.isEmpty()) {
@@ -430,7 +430,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
                 return NSDraggingInfo.NSDragOperationCopy;
             }
             // Files dragged from browser
-            for(Path next : controller.getPasteboard()) {
+            for(Path next : controller.getDraggingPasteboard()) {
                 if(destination.equals(next)) {
                     // Do not allow dragging onto myself
                     return NSDraggingInfo.NSDragOperationNone;
@@ -446,7 +446,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
             }
             log.debug("Drag operation mask is {}", info.draggingSourceOperationMask().intValue());
             this.setDropRowAndDropOperation(view, destination, row);
-            final List<PathPasteboard> pasteboards = PathPasteboardFactory.allPasteboards();
+            final List<PathPasteboard> pasteboards = PathPasteboardFactory.allDraggingPasteboards();
             for(PathPasteboard pasteboard : pasteboards) {
                 if(pasteboard.isEmpty()) {
                     continue;
@@ -549,7 +549,8 @@ public abstract class BrowserTableDataSource extends ProxyController {
      */
     protected void draggingSessionWillBegin(final List<Path> selected) {
         log.debug("Dragging session will begin for {}", selected);
-        final PathPasteboard pasteboard = controller.getPasteboard();
+        final PathPasteboard pasteboard = controller.getDraggingPasteboard();
+        pasteboard.clear();
         // Writing data for private use when the item gets dragged to the transfer queue or another browser window
         for(Path file : selected) {
             if(null == file) {
@@ -566,7 +567,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
         log.debug("Dragging session ended with operation {}", operation);
         ended = promised;
         promised = null;
-        final PathPasteboard pasteboard = controller.getPasteboard();
+        final PathPasteboard pasteboard = controller.getDraggingPasteboard();
         if(NSDraggingInfo.NSDragOperationDelete.intValue() == operation.intValue()) {
             new DeleteController(controller, controller.getSession(), controller.getCache()).delete(pasteboard, new ReloadCallback() {
                 @Override

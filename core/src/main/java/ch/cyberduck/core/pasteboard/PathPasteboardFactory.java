@@ -9,7 +9,15 @@ import java.util.Map;
 
 public final class PathPasteboardFactory {
 
+    /**
+     * Files copied or cut in browser
+     */
     private static final Map<Host, PathPasteboard> pasteboards
+            = new HashMap<>();
+    /**
+     * Files of drag session in progress in browser
+     */
+    private static final Map<Host, PathPasteboard> dragging
             = new HashMap<>();
 
     private PathPasteboardFactory() {
@@ -40,6 +48,29 @@ public final class PathPasteboardFactory {
     }
 
     /**
+     * Factory to create a pasteboard for files dragged in browser separate from files copied or cut to the pasteboard
+     *
+     * @param bookmark Session instance
+     * @return Dragging pasteboard for a given session
+     */
+    public static PathPasteboard getDraggingPasteboard(final Host bookmark) {
+        if(null == bookmark) {
+            return null;
+        }
+        if(!dragging.containsKey(bookmark)) {
+            dragging.put(bookmark, new PathPasteboard(bookmark));
+        }
+        return dragging.get(bookmark);
+    }
+
+    /**
+     * @return All available dragging pasteboards
+     */
+    public static List<PathPasteboard> allDraggingPasteboards() {
+        return new ArrayList<>(dragging.values());
+    }
+
+    /**
      * Delete this pasteboard
      */
     public static void delete(final Host bookmark) {
@@ -47,5 +78,9 @@ public final class PathPasteboardFactory {
             pasteboards.get(bookmark).clear();
         }
         pasteboards.remove(bookmark);
+        if(dragging.containsKey(bookmark)) {
+            dragging.get(bookmark).clear();
+        }
+        dragging.remove(bookmark);
     }
 }
