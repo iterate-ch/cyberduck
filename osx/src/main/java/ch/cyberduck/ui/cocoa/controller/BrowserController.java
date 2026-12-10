@@ -1220,9 +1220,12 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         switch(selected) {
             case list:
                 browserTabView.selectTabViewItemAtIndex(BrowserTab.list.ordinal());
+                // Fit columns to table width now that the view has its final frame
+                browserListView.sizeToFit();
                 break;
             case outline:
                 browserTabView.selectTabViewItemAtIndex(BrowserTab.outline.ordinal());
+                browserOutlineView.sizeToFit();
                 break;
         }
         // Save selected browser view
@@ -1362,6 +1365,8 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         browserOutlineView.setAllowsColumnResizing(true);
         browserOutlineView.setAllowsColumnSelection(false);
         browserOutlineView.setAllowsColumnReordering(true);
+        // Do not widen filename column for indentation when expanding items beyond the table width
+        browserOutlineView.setAutoresizesOutlineColumn(false);
 
         browserOutlineView.setRowHeight(new CGFloat(layoutManager.defaultLineHeightForFont(
                 NSFont.systemFontOfSize(preferences.getFloat("browser.font.size"))).intValue() + 2));
@@ -1636,6 +1641,8 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     private void _updateBrowserTableColumns() {
         this._updateBrowserColumns(browserListView, browserListViewDelegate);
         this._updateBrowserColumns(browserOutlineView, browserOutlineViewDelegate);
+        // Only the visible table has its final frame. Other table is fit when selected
+        this.getSelectedBrowserView().sizeToFit();
     }
 
     private void _updateBrowserColumns(final NSTableView view, final AbstractBrowserTableDelegate delegate) {
@@ -1648,16 +1655,20 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     }
 
     private void configureBrowserColumns() {
-        this.configureBrowserColumns(browserListView, browserListViewDelegate);
-        this.configureBrowserColumns(browserOutlineView, browserOutlineViewDelegate);
+        this.configureBrowserColumns(browserListView, browserListViewDelegate, browserListColumnsFactory, "ListBrowserView");
+        this.configureBrowserColumns(browserOutlineView, browserOutlineViewDelegate, browserOutlineColumnsFactory, "OutlineBrowserView");
     }
 
     /**
      * Add table columns to browser
+     *
+     * @param factory      Column cache of the table. Columns must not be shared between tables
+     * @param autosaveName Key to persist column order and widths in user defaults
      */
-    private void configureBrowserColumns(final NSTableView table, final AbstractBrowserTableDelegate delegate) {
+    private void configureBrowserColumns(final NSTableView table, final AbstractBrowserTableDelegate delegate,
+                                         final TableColumnFactory factory, final String autosaveName) {
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.size.name());
+            NSTableColumn c = factory.create(BrowserColumn.size.name());
             c.headerCell().setStringValue(BrowserColumn.size.toString());
             c.setMinWidth(50f);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1669,7 +1680,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.modified.name());
+            NSTableColumn c = factory.create(BrowserColumn.modified.name());
             c.headerCell().setStringValue(BrowserColumn.modified.toString());
             c.setMinWidth(100f);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1681,7 +1692,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.owner.name());
+            NSTableColumn c = factory.create(BrowserColumn.owner.name());
             c.headerCell().setStringValue(BrowserColumn.owner.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1693,7 +1704,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.group.name());
+            NSTableColumn c = factory.create(BrowserColumn.group.name());
             c.headerCell().setStringValue(BrowserColumn.group.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1705,7 +1716,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.permission.name());
+            NSTableColumn c = factory.create(BrowserColumn.permission.name());
             c.headerCell().setStringValue(BrowserColumn.permission.toString());
             c.setMinWidth(100);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1717,7 +1728,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.kind.name());
+            NSTableColumn c = factory.create(BrowserColumn.kind.name());
             c.headerCell().setStringValue(BrowserColumn.kind.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1729,7 +1740,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.extension.name());
+            NSTableColumn c = factory.create(BrowserColumn.extension.name());
             c.headerCell().setStringValue(BrowserColumn.extension.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1741,7 +1752,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.region.name());
+            NSTableColumn c = factory.create(BrowserColumn.region.name());
             c.headerCell().setStringValue(BrowserColumn.region.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1753,7 +1764,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.version.name());
+            NSTableColumn c = factory.create(BrowserColumn.version.name());
             c.headerCell().setStringValue(BrowserColumn.version.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1765,7 +1776,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.checksum.name());
+            NSTableColumn c = factory.create(BrowserColumn.checksum.name());
             c.headerCell().setStringValue(BrowserColumn.checksum.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1777,7 +1788,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             table.addTableColumn(c);
         }
         {
-            NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.storageclass.name());
+            NSTableColumn c = factory.create(BrowserColumn.storageclass.name());
             c.headerCell().setStringValue(BrowserColumn.storageclass.toString());
             c.setMinWidth(50);
             c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
@@ -1788,6 +1799,11 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             c.setHidden(!preferences.getBoolean(String.format("browser.column.%s", BrowserColumn.storageclass.name())));
             table.addTableColumn(c);
         }
+        // Restore column order and widths saved by AppKit now that all columns are added
+        table.setAutosaveTableColumns(true);
+        table.setAutosaveName(autosaveName);
+        // Column visibility is determined by preferences shared across all browser windows
+        this._updateBrowserColumns(table, delegate);
         NSTableColumn selected = table.tableColumnWithIdentifier(preferences.getProperty("browser.sort.column"));
         if(null == selected) {
             selected = table.tableColumnWithIdentifier(BrowserColumn.filename.name());
@@ -1798,7 +1814,6 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                         IconCacheFactory.<NSImage>get().iconNamed("NSDescendingSortIndicator"),
                 selected
         );
-        table.sizeToFit();
         final NSMenu headerMenu = NSMenu.menu();
         for(BrowserColumn column : BrowserColumn.values()) {
             if(BrowserColumn.icon.equals(column)) {
@@ -3946,11 +3961,6 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                     tableColumn.identifier()
             );
             reload();
-        }
-
-        @Override
-        public void columnDidResize(final String columnIdentifier, final float width) {
-            preferences.setProperty(String.format("browser.column.%s.width", columnIdentifier), width);
         }
 
         @Override
