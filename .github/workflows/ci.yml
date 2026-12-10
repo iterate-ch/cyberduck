@@ -39,7 +39,7 @@ on:
 
 jobs:
   protocols:
-    runs-on: linux-self-hosted
+    runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
