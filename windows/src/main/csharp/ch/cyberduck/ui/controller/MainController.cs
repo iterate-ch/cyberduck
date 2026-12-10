@@ -558,8 +558,6 @@ namespace Ch.Cyberduck.Ui.Controller
                 }
             };
             Thread thread = new Thread(start);
-            // Device watchers do not require a message loop
-            thread.SetApartmentState(ApartmentState.MTA);
             thread.Start();
         }
 
