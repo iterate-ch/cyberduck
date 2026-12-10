@@ -953,7 +953,9 @@ public class MainController extends BundleController implements NSApplication.De
             }
         });
         final Rendezvous bonjour = RendezvousFactory.instance();
-        bonjour.addListener(new NotificationRendezvousListener(bonjour));
+        if(preferences.getBoolean("rendezvous.notification.enable")) {
+            bonjour.addListener(new NotificationRendezvousListener(bonjour));
+        }
         final SchemeHandler schemeHandler = SchemeHandlerFactory.get();
         if(preferences.getBoolean("defaulthandler.reminder") && preferences.getInteger("uses") > 0) {
             if(!schemeHandler.isDefaultHandler(Arrays.asList(Scheme.ftp.name(), Scheme.ftps.name(), Scheme.sftp.name()),
