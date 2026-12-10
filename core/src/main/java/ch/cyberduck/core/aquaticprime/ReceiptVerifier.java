@@ -20,6 +20,7 @@ package ch.cyberduck.core.aquaticprime;
 
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+import ch.cyberduck.core.socket.HardwareAddress;
 import ch.cyberduck.core.socket.HardwareAddressFactory;
 
 import org.apache.commons.codec.binary.Hex;
@@ -57,6 +58,7 @@ public class ReceiptVerifier implements LicenseVerifier {
     private final Local file;
     private final String application;
     private final String version;
+    private final HardwareAddress hardwareAddress;
 
     public ReceiptVerifier(final Local file) {
         this(file, PreferencesFactory.get().getDefault("application.identifier"),
@@ -64,9 +66,14 @@ public class ReceiptVerifier implements LicenseVerifier {
     }
 
     public ReceiptVerifier(final Local file, final String application, final String version) {
+        this(file, application, version, HardwareAddressFactory.get());
+    }
+
+    public ReceiptVerifier(final Local file, final String application, final String version, final HardwareAddress hardwareAddress) {
         this.file = file;
         this.application = application;
         this.version = version;
+        this.hardwareAddress = hardwareAddress;
     }
 
     @Override
@@ -152,7 +159,7 @@ public class ReceiptVerifier implements LicenseVerifier {
             if(!StringUtils.equals(version, StringUtils.trim(bundleVersion))) {
                 log.warn("Bundle version {} in ASN set does not match", bundleVersion);
             }
-            final byte[] address = HardwareAddressFactory.get().getAddress();
+            final byte[] address = hardwareAddress.getAddress();
             final String hex = Hex.encodeHexString(address);
             log.debug("Interface en0 {}", hex);
             // Compute the hash of the GUID
