@@ -151,7 +151,6 @@ public class DAVWriteFeatureTest extends AbstractDAVTest {
     public void testWriteContentRange() throws Exception {
         this.assumeNot(DAVTestServer.SFTPGO, "No support for partial uploads");
         this.assumeNot(DAVTestServer.NGINX, "No support for partial uploads");
-        this.assumeNot(DAVTestServer.SABREDAV, "Content-Range on PUT requests forbidden");
         final DAVWriteFeature feature = new DAVWriteFeature(session);
         final Path test = new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] content = RandomUtils.nextBytes(64000);
@@ -227,7 +226,6 @@ public class DAVWriteFeatureTest extends AbstractDAVTest {
     public void testWriteContentRangeTwoBytes() throws Exception {
         this.assumeNot(DAVTestServer.SFTPGO, "No support for partial uploads");
         this.assumeNot(DAVTestServer.NGINX, "No support for partial uploads");
-        this.assumeNot(DAVTestServer.SABREDAV, "Content-Range on PUT requests forbidden");
         final DAVWriteFeature feature = new DAVWriteFeature(session);
         final Path test = new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] source = RandomUtils.nextBytes(2);
@@ -258,7 +256,6 @@ public class DAVWriteFeatureTest extends AbstractDAVTest {
     public void testWriteContentRangeThreeBytes() throws Exception {
         this.assumeNot(DAVTestServer.SFTPGO, "No support for partial uploads");
         this.assumeNot(DAVTestServer.NGINX, "No support for partial uploads");
-        this.assumeNot(DAVTestServer.SABREDAV, "Content-Range on PUT requests forbidden");
         final DAVWriteFeature feature = new DAVWriteFeature(session);
         final Path test = new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] source = RandomUtils.nextBytes(3);

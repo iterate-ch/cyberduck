@@ -38,6 +38,7 @@ import ch.cyberduck.core.dav.microsoft.MicrosoftIISDAVListService;
 import ch.cyberduck.core.dav.microsoft.MicrosoftIISDAVReadFeature;
 import ch.cyberduck.core.dav.microsoft.MicrosoftIISDAVTimestampFeature;
 import ch.cyberduck.core.dav.microsoft.MicrosoftIISFeaturesResponseHandler;
+import ch.cyberduck.core.dav.sabre.SabreDAVFeaturesResponseHandler;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.exception.ListCanceledException;
@@ -72,6 +73,7 @@ import org.apache.http.client.config.AuthSchemes;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.Configurable;
 import org.apache.http.client.methods.HttpHead;
+import org.apache.http.client.methods.HttpOptions;
 import org.apache.http.impl.auth.win.CurrentWindowsCredentials;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.protocol.HttpContext;
@@ -239,6 +241,15 @@ public class DAVSession extends HttpSession<DAVClient> {
                         throw new DAVExceptionMappingService().map(e);
                 }
             }
+            if(!capabilities.iis) {
+                cancel.verify();
+                try {
+                    client.execute(new HttpOptions(new DAVPathEncoder(this).encode(home)), new SabreDAVFeaturesResponseHandler(capabilities));
+                }
+                catch(SardineException e) {
+                    log.warn("Ignore failed OPTIONS request to {} with {}", host, e.getResponsePhrase());
+                }
+            }
         }
         catch(SardineException e) {
             throw new DAVExceptionMappingService().map(e);
@@ -253,6 +264,13 @@ public class DAVSession extends HttpSession<DAVClient> {
      */
     protected void authorized() throws BackgroundException {
         //
+    }
+
+    /**
+     * @return Server capabilities detected on login
+     */
+    public HttpCapabilities getCapabilities() {
+        return capabilities;
     }
 
     /**
@@ -395,9 +413,18 @@ public class DAVSession extends HttpSession<DAVClient> {
          */
         public boolean expectcontinue;
         public boolean iis;
+        /**
+         * Support for PATCH with X-Update-Range header advertised with sabredav-partialupdate in DAV header
+         */
+        public boolean partialupdate;
 
         public HttpCapabilities(final PreferencesReader preferences) {
             this.expectcontinue = preferences.getBoolean("webdav.expect-continue");
+        }
+
+        public HttpCapabilities withPartialUpdate(final boolean partialupdate) {
+            this.partialupdate = partialupdate;
+            return this;
         }
 
         public HttpCapabilities withExpectcontinue(final boolean expectcontinue) {

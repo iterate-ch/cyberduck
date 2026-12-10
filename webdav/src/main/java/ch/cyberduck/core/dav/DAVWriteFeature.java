@@ -35,6 +35,7 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHeaders;
+import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HTTP;
 import org.apache.logging.log4j.LogManager;
@@ -51,6 +52,12 @@ import com.github.sardine.impl.handler.ETagResponseHandler;
 public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements Write<Void> {
     private static final Logger log = LogManager.getLogger(DAVWriteFeature.class);
 
+    /**
+     * Byte range to update with PATCH request in SabreDAV partial update
+     */
+    private static final String X_UPDATE_RANGE = "X-Update-Range";
+    private static final String PARTIAL_UPDATE_CONTENT_TYPE = "application/x-sabredav-partialupdate";
+
     private final DAVSession session;
 
     /**
@@ -59,7 +66,7 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
     private final DAVSession.HttpCapabilities capabilities;
 
     public DAVWriteFeature(final DAVSession session) {
-        this(session, new DAVSession.HttpCapabilities(session.getHost()));
+        this(session, session.getCapabilities());
     }
 
     public DAVWriteFeature(final DAVSession session, final DAVSession.HttpCapabilities capabilities) {
@@ -100,12 +107,21 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                 throw new UnsupportedException("Content-Range with unknown file size is not supported");
             }
             final HttpRange range = HttpRange.withStatus(status);
-            // Content-Range entity-header is sent with a partial entity-body to specify where
-            // in the full entity-body the partial body should be applied.
-            final String header = String.format("bytes %d-%d/%d", range.getStart(), range.getEnd(),
-                    status.getOffset() + status.getLength());
-            log.debug("Add range header {} for file {}", header, file);
-            headers.add(new BasicHeader(HttpHeaders.CONTENT_RANGE, header));
+            if(capabilities.partialupdate) {
+                // PATCH request with byte range to update in existing file
+                final String header = String.format("bytes=%d-%d", range.getStart(), range.getEnd());
+                log.debug("Add update range header {} for file {}", header, file);
+                headers.add(new BasicHeader(X_UPDATE_RANGE, header));
+                headers.add(new BasicHeader(HttpHeaders.CONTENT_TYPE, PARTIAL_UPDATE_CONTENT_TYPE));
+            }
+            else {
+                // Content-Range entity-header is sent with a partial entity-body to specify where
+                // in the full entity-body the partial body should be applied.
+                final String header = String.format("bytes %d-%d/%d", range.getStart(), range.getEnd(),
+                        status.getOffset() + status.getLength());
+                log.debug("Add range header {} for file {}", header, file);
+                headers.add(new BasicHeader(HttpHeaders.CONTENT_RANGE, header));
+            }
         }
         if(expectdirective) {
             if(status.getLength() > 0L) {
@@ -126,8 +142,16 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
-                            headers, new ETagResponseHandler());
+                    if(status.isAppend() && capabilities.partialupdate) {
+                        final HttpPatch request = new HttpPatch(new DAVPathEncoder(session).encode(file));
+                        request.setEntity(entity);
+                        headers.forEach(request::addHeader);
+                        session.getClient().execute(request, new ETagResponseHandler());
+                    }
+                    else {
+                        session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
+                                headers, new ETagResponseHandler());
+                    }
                     return null;
                 }
                 catch(SardineException e) {
