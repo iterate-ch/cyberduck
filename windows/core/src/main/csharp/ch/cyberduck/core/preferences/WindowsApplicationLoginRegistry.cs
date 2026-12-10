@@ -31,9 +31,11 @@ public class WindowsApplicationLoginRegistry : ApplicationLoginRegistry
     {
         try
         {
-            using (RegistryKey rkApp = Registry.CurrentUser.OpenSubKey(RunKey, true))
+            // Create key if missing for user profile
+            using (RegistryKey rkApp = Registry.CurrentUser.CreateSubKey(RunKey))
             {
-                rkApp.SetValue(application.getName(), application.getIdentifier());
+                // Value is a command line. Quote path to executable which may contain spaces
+                rkApp.SetValue(application.getName(), $"\"{application.getIdentifier()}\"");
             }
             return true;
         }
@@ -50,7 +52,7 @@ public class WindowsApplicationLoginRegistry : ApplicationLoginRegistry
         {
             using (RegistryKey rkApp = Registry.CurrentUser.OpenSubKey(RunKey, true))
             {
-                rkApp.DeleteValue(application.getName(), false);
+                rkApp?.DeleteValue(application.getName(), false);
             }
             return true;
         }
