@@ -176,7 +176,8 @@ jobs:
 
       - name: Install deb-s3
         run: |
-          sudo dnf install -y ruby rubygems
+          command -v deb-s3 >/dev/null && exit 0
+          command -v gem >/dev/null || sudo dnf install -y ruby rubygems
           sudo gem install deb-s3 --no-document
         shell: bash
 
