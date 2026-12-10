@@ -34,7 +34,7 @@ namespace Ch.Cyberduck.Core.Bonjour
         private static readonly Logger Log = LogManager.getLogger(typeof(Rendezvous).FullName);
 
         private const string DnssdProtocolId = "{4526e8c1-8aac-4153-9b16-55e86ada0e54}";
-        private const string Domain = "local.";
+        private const string Domain = "local";
 
         /// <summary>
         /// Delay before restarting an aborted watcher.
@@ -160,7 +160,7 @@ namespace Ch.Cyberduck.Core.Bonjour
         private string Filter()
         {
             string types = string.Join(" OR ", getServiceTypes().Select(type => $"System.Devices.Dnssd.ServiceName:=\"{type.TrimEnd('.')}\""));
-            return $"System.Devices.AepService.ProtocolId:=\"{DnssdProtocolId}\" AND System.Devices.Dnssd.Domain:=\"{Domain.TrimEnd('.')}\" AND ({types})";
+            return $"System.Devices.AepService.ProtocolId:=\"{DnssdProtocolId}\" AND System.Devices.Dnssd.Domain:=\"{Domain}\" AND ({types})";
         }
 
         private bool IsCurrent(DeviceWatcher sender)
@@ -303,7 +303,7 @@ namespace Ch.Cyberduck.Core.Bonjour
                 }
 
                 // Must contain the service type to identify the protocol
-                string name = $"{instance}.{type}.{Domain}";
+                string name = $"{instance}.{type}.{Domain}.";
                 if (_names.TryGetValue(device.Id, out string previous) && previous != name)
                 {
                     Release(device.Id);
