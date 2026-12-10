@@ -32,10 +32,12 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathCache;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.dav.AbstractDAVTest;
+import ch.cyberduck.core.dav.DAVDirectoryFeature;
 import ch.cyberduck.core.dav.DAVFindFeature;
 import ch.cyberduck.core.dav.DAVProtocol;
 import ch.cyberduck.core.dav.DAVSession;
 import ch.cyberduck.core.dav.DAVTestServer;
+import ch.cyberduck.core.dav.DAVWriteFeature;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.features.Write;
@@ -109,6 +111,46 @@ public class MoveWorkerTest extends AbstractDAVTest {
         VaultTestContent.verify(session, target, movedFile, content);
         new DeleteWorker(LoginCallback.noop, Collections.singletonList(targetVault), ProgressListener.noop).run(session);
         session.getRegistry().clear();
+    }
+
+    @Test
+    public void testMoveVaultIntoFolder() throws Exception {
+        final Path home = new DefaultHomeFinderService(session).find();
+        // Plain folder outside of any vault
+        final Path parent = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        new DAVDirectoryFeature(session).mkdir(new DAVWriteFeature(session), parent, new TransferStatus());
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final DefaultVaultRegistry registry = new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator);
+        session.withRegistry(registry);
+        // Mark as vault as done when unlocked from browser
+        vault.setType(EnumSet.of(Path.Type.directory, Path.Type.vault));
+        vault.attributes().setVaultVersion(cryptomator.getVersion());
+        final Path folder = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        session.getFeature(Directory.class).mkdir(session.getFeature(Write.class), folder, new TransferStatus());
+        final Path file = new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final byte[] content = RandomUtils.nextBytes(40500);
+        VaultTestContent.write(session, cryptomator, file, content);
+        // Move vault into plain folder keeping its name
+        final Path moved = new Path(parent, vault.getName(), EnumSet.of(Path.Type.directory));
+        new MoveWorker(Collections.singletonMap(vault, moved), new SessionPool.SingleSessionPool(session, session.getRegistry()),
+                PathCache.empty(), ProgressListener.noop, ConnectionCallback.noop).run(session);
+        // Vault is closed after move
+        assertFalse(registry.contains(vault));
+        assertFalse(new DAVFindFeature(session).find(vault));
+        assertTrue(new DAVFindFeature(session).find(moved));
+        // Contents are not decrypted to target
+        assertFalse(new DAVFindFeature(session).find(new Path(moved, folder.getName(), EnumSet.of(Path.Type.directory))));
+        assertTrue(new DAVFindFeature(session).find(new Path(moved, "d", EnumSet.of(Path.Type.directory))));
+        // Unlock vault in new location
+        final AbstractVault reopened = provider.load(session, moved, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final Path movedFile = new Path(new Path(moved, folder.getName(), EnumSet.of(Path.Type.directory)), file.getName(), EnumSet.of(Path.Type.file));
+        assertTrue(reopened.getFeature(session, Find.class, new DAVFindFeature(session)).find(movedFile));
+        VaultTestContent.verify(session, reopened, movedFile, content);
+        session.getRegistry().clear();
+        new DeleteWorker(LoginCallback.noop, Collections.singletonList(parent), ProgressListener.noop).run(session);
     }
 
     @Test
