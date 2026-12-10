@@ -24,6 +24,7 @@ import ch.cyberduck.core.exception.ConnectionTimeoutException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.NotfoundException;
 
+import org.apache.commons.net.ftp.FTPReply;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -58,8 +59,17 @@ public class DataConnectionActionExecutor {
         }
         catch(ConnectionRefusedException | ConnectionTimeoutException failure) {
             log.warn("I/O error opening data socket {}", failure.getMessage());
-            // Drain any pending reply on the control channel to resynchronize after failed data connection
-            session.getClient().completePendingCommand();
+            // Only a command acknowledged with a preliminary reply leaves a final reply pending on the control
+            // channel. Opening the data connection in passive mode fails before the command is sent.
+            if(FTPReply.isPositivePreliminary(session.getClient().getReplyCode())) {
+                try {
+                    // Drain pending reply on the control channel to resynchronize after failed data connection
+                    session.getClient().completePendingCommand();
+                }
+                catch(IOException e) {
+                    log.warn("Failure {} reading pending reply after failed data connection", e.getMessage());
+                }
+            }
             throw failure;
         }
         catch(InteroperabilityException | NotfoundException | AccessDeniedException failure) {

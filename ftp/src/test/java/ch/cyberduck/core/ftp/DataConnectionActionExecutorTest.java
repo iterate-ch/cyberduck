@@ -17,12 +17,21 @@ package ch.cyberduck.core.ftp;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.ConnectionRefusedException;
+import ch.cyberduck.core.exception.ConnectionTimeoutException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 
+import org.apache.commons.net.ftp.FTPReply;
 import org.junit.Test;
 
+import java.io.IOException;
+import java.io.OutputStream;
+
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 public class DataConnectionActionExecutorTest extends AbstractFTPTest {
 
@@ -36,5 +45,44 @@ public class DataConnectionActionExecutorTest extends AbstractFTPTest {
         };
         final DataConnectionActionExecutor f = new DataConnectionActionExecutor(session);
         assertThrows(InteroperabilityException.class, () -> f.open(action));
+    }
+
+    @Test
+    public void testFailureWithoutPendingReply() throws Exception {
+        // Opening data connection in passive mode fails before command is sent
+        final DataConnectionAction<Void> action = new DataConnectionAction<Void>() {
+            @Override
+            public Void execute() throws BackgroundException {
+                throw new ConnectionRefusedException("m", new IOException());
+            }
+        };
+        final DataConnectionActionExecutor f = new DataConnectionActionExecutor(session);
+        assertThrows(ConnectionRefusedException.class, () -> f.open(action));
+        // No reply must be consumed from control channel
+        assertEquals(FTPReply.COMMAND_OK, session.getClient().sendCommand("NOOP"));
+    }
+
+    @Test
+    public void testFailureWithPendingReply() throws Exception {
+        final String name = new AlphanumericRandomStringService().random();
+        final DataConnectionAction<Void> action = new DataConnectionAction<Void>() {
+            @Override
+            public Void execute() throws BackgroundException {
+                try {
+                    final OutputStream out = session.getClient().storeFileStream(name);
+                    out.close();
+                }
+                catch(IOException e) {
+                    throw new FTPExceptionMappingService().map(e);
+                }
+                // Final reply to STOR is pending
+                throw new ConnectionTimeoutException("m", new IOException());
+            }
+        };
+        final DataConnectionActionExecutor f = new DataConnectionActionExecutor(session);
+        assertThrows(ConnectionTimeoutException.class, () -> f.open(action));
+        // Pending reply to STOR is drained
+        assertEquals(FTPReply.COMMAND_OK, session.getClient().sendCommand("NOOP"));
+        assertTrue(session.getClient().deleteFile(name));
     }
 }
