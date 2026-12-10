@@ -28,8 +28,10 @@ import org.junit.Test;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -57,7 +59,17 @@ public class DataConnectionActionExecutorTest extends AbstractFTPTest {
             }
         };
         final DataConnectionActionExecutor f = new DataConnectionActionExecutor(session);
-        assertThrows(ConnectionRefusedException.class, () -> f.open(action));
+        final int timeout = session.getClient().getSoTimeout();
+        try {
+            // Draining would block until the read timeout on the control channel
+            session.getClient().setSoTimeout(10000);
+            final long start = System.currentTimeMillis();
+            assertThrows(ConnectionRefusedException.class, () -> f.open(action));
+            assertTrue(System.currentTimeMillis() - start < 5000);
+        }
+        finally {
+            session.getClient().setSoTimeout(timeout);
+        }
         // No reply must be consumed from control channel
         assertEquals(FTPReply.COMMAND_OK, session.getClient().sendCommand("NOOP"));
     }
@@ -83,6 +95,39 @@ public class DataConnectionActionExecutorTest extends AbstractFTPTest {
         assertThrows(ConnectionTimeoutException.class, () -> f.open(action));
         // Pending reply to STOR is drained
         assertEquals(FTPReply.COMMAND_OK, session.getClient().sendCommand("NOOP"));
+        assertTrue(session.getClient().deleteFile(name));
+    }
+
+    @Test
+    public void testFailureDrainingPendingReply() throws Exception {
+        final String name = new AlphanumericRandomStringService().random();
+        final AtomicReference<OutputStream> out = new AtomicReference<>();
+        final ConnectionTimeoutException failure = new ConnectionTimeoutException("m", new IOException());
+        final DataConnectionAction<Void> action = new DataConnectionAction<Void>() {
+            @Override
+            public Void execute() throws BackgroundException {
+                try {
+                    out.set(session.getClient().storeFileStream(name));
+                }
+                catch(IOException e) {
+                    throw new FTPExceptionMappingService().map(e);
+                }
+                // Final reply to STOR is not sent before data connection is closed
+                throw failure;
+            }
+        };
+        final DataConnectionActionExecutor f = new DataConnectionActionExecutor(session);
+        final int timeout = session.getClient().getSoTimeout();
+        try {
+            // Draining pending reply fails with read timeout
+            session.getClient().setSoTimeout(1000);
+            assertSame(failure, assertThrows(ConnectionTimeoutException.class, () -> f.open(action)));
+        }
+        finally {
+            session.getClient().setSoTimeout(timeout);
+        }
+        out.get().close();
+        assertTrue(session.getClient().completePendingCommand());
         assertTrue(session.getClient().deleteFile(name));
     }
 }
