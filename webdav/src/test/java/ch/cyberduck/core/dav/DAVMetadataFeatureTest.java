@@ -170,6 +170,7 @@ public class DAVMetadataFeatureTest extends AbstractDAVTest {
     public void testMetadataRetainedOnCopy() throws Exception {
         this.assumeNot(DAVTestServer.SFTPGO, "No support for custom properties");
         this.assumeNot(DAVTestServer.NGINX, "No support for PROPPATCH");
+        this.assumeNot(DAVTestServer.SABREDAV, "Properties not copied");
         final Path home = new DefaultHomeFinderService(session).find();
         final Path test = new DAVTouchFeature(session).touch(new DAVWriteFeature(session), new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
         final DAVMetadataFeature feature = new DAVMetadataFeature(session);
