@@ -148,9 +148,11 @@ public class TransferTableDataSource extends ListDataSource {
             view.setDropRow(row, NSTableView.NSTableViewDropAbove);
             return NSDraggingInfo.NSDragOperationCopy;
         }
-        if(!PathPasteboardFactory.allPasteboards().isEmpty()) {
-            view.setDropRow(row, NSTableView.NSTableViewDropAbove);
-            return NSDraggingInfo.NSDragOperationCopy;
+        for(PathPasteboard pasteboard : PathPasteboardFactory.allDraggingPasteboards()) {
+            if(!pasteboard.isEmpty()) {
+                view.setDropRow(row, NSTableView.NSTableViewDropAbove);
+                return NSDraggingInfo.NSDragOperationCopy;
+            }
         }
         log.debug("tableViewValidateDrop:DragOperationNone");
         return NSDraggingInfo.NSDragOperationNone;
@@ -175,7 +177,7 @@ public class TransferTableDataSource extends ListDataSource {
             }
             return false;
         }
-        final List<PathPasteboard> pasteboards = PathPasteboardFactory.allPasteboards();
+        final List<PathPasteboard> pasteboards = PathPasteboardFactory.allDraggingPasteboards();
         if(pasteboards.isEmpty()) {
             return false;
         }
@@ -193,8 +195,8 @@ public class TransferTableDataSource extends ListDataSource {
             view.reloadData();
             view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), false);
             view.scrollRowToVisible(row);
+            pasteboard.clear();
         }
-        pasteboards.clear();
         return true;
     }
 
