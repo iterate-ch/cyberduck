@@ -1641,8 +1641,15 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     private void _updateBrowserTableColumns() {
         this._updateBrowserColumns(browserListView, browserListViewDelegate);
         this._updateBrowserColumns(browserOutlineView, browserOutlineViewDelegate);
-        // Only the visible table has its final frame. Other table is fit when selected
-        this.getSelectedBrowserView().sizeToFit();
+        // Only the visible table in this window has its final frame. Hidden tables are fit when selected
+        switch(this.getSelectedTabView()) {
+            case list:
+                browserListView.sizeToFit();
+                break;
+            case outline:
+                browserOutlineView.sizeToFit();
+                break;
+        }
     }
 
     private void _updateBrowserColumns(final NSTableView view, final AbstractBrowserTableDelegate delegate) {
