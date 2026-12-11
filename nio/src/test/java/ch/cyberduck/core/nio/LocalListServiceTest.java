@@ -33,11 +33,15 @@ import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.junit.Test;
 
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
 public class LocalListServiceTest {
@@ -66,15 +70,24 @@ public class LocalListServiceTest {
     @Test
     public void testDifferentDrive() throws Exception {
         final LocalSession session = new LocalSession(new Host(new LocalProtocol(), new LocalProtocol().getDefaultHostname()));
-        if(!session.isPosixFilesystem()) {
-            assertNotNull(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop));
-            assertTrue(session.isConnected());
-            assertNotNull(session.getClient());
-            session.login(LoginCallback.noop, CancelCallback.noop);
-            final Path test = new Path("/D:/", EnumSet.of(Path.Type.directory, Path.Type.volume));
-            final AttributedList<Path> list = new LocalListService(session).list(test, new DisabledListProgressListener());
-            assertNotSame(AttributedList.emptyList(), list);
+        assumeFalse(session.isPosixFilesystem());
+        // Any readable drive other than the one of the home directory
+        final java.nio.file.Path home = Paths.get(System.getProperty("user.home")).getRoot();
+        java.nio.file.Path drive = null;
+        for(java.nio.file.Path root : FileSystems.getDefault().getRootDirectories()) {
+            if(!root.equals(home) && Files.isReadable(root)) {
+                drive = root;
+                break;
+            }
         }
+        assumeTrue(null != drive);
+        assertNotNull(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop));
+        assertTrue(session.isConnected());
+        assertNotNull(session.getClient());
+        session.login(LoginCallback.noop, CancelCallback.noop);
+        final Path test = new Path(String.format("/%s", drive.toString().replace('\\', '/')), EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final AttributedList<Path> list = new LocalListService(session).list(test, new DisabledListProgressListener());
+        assertNotSame(AttributedList.emptyList(), list);
         session.close();
     }
 

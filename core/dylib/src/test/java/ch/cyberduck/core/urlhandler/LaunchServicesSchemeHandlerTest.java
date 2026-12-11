@@ -10,12 +10,15 @@ import org.junit.Test;
 import java.util.Collections;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeTrue;
 
 @Ignore
 public class LaunchServicesSchemeHandlerTest {
 
     @Test
     public void testSetDefaultHandlerForURLScheme() {
+        // Changes the default URL handler of the build host and requires Cyberduck to be installed
+        assumeTrue(null == System.getenv("CI"));
         final SchemeHandler l = new LaunchServicesSchemeHandler(new LaunchServicesApplicationFinder());
         l.setDefaultHandler(
             new Application("none.app", null), Collections.singletonList(Scheme.ftp.name())

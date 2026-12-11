@@ -22,6 +22,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 
 public class SMAppServiceTest {
 
@@ -37,6 +38,8 @@ public class SMAppServiceTest {
 
     @Test
     public void testSettings() {
+        // Opens System Settings on the build host
+        assumeTrue(null == System.getenv("CI"));
         assumeFalse(Factory.Platform.osversion.matches("(10|11|12)\\..*"));
         SMAppService.openSystemSettingsLoginItems();
     }

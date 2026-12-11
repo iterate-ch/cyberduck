@@ -18,11 +18,19 @@ jobs:
       statuses: write
       contents: read
       packages: read
-    runs-on: ${{ matrix.os }}
+    # Pull requests from forks run untrusted code and must not use self-hosted runners
+    runs-on: ${{ github.event.pull_request.head.repo.fork && matrix.os || matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         os: [ macos-latest, ubuntu-latest, windows-latest ]
+        include:
+          - os: macos-latest
+            runner: macos-self-hosted
+          - os: ubuntu-latest
+            runner: linux-self-hosted
+          - os: windows-latest
+            runner: windows-self-hosted
     steps:
       - uses: actions/checkout@v7
         with:
