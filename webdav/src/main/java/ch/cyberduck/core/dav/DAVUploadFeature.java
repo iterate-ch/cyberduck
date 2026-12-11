@@ -32,7 +32,7 @@ public class DAVUploadFeature extends HttpUploadFeature<Void> {
     private final DAVSession.HttpCapabilities capabilities;
 
     public DAVUploadFeature(final DAVSession session) {
-        this(session, new DAVSession.HttpCapabilities(session.getHost()));
+        this(session, session.getCapabilities());
     }
 
     public DAVUploadFeature(final DAVSession session, final DAVSession.HttpCapabilities capabilities) {

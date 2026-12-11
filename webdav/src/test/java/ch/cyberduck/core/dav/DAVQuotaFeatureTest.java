@@ -26,6 +26,7 @@ public class DAVQuotaFeatureTest extends AbstractDAVTest {
 
     @Test
     public void testGet() throws Exception {
+        this.assumeNot(DAVTestServer.SABREDAV, "Quota reported from file system");
         final Quota.Space quota = new DAVQuotaFeature(session).get();
         assertNotNull(quota);
         assertEquals(Long.MAX_VALUE, quota.available, 0L);
