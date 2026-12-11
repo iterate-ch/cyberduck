@@ -45,10 +45,13 @@ import ch.cyberduck.core.editor.DefaultEditorListener;
 import ch.cyberduck.core.editor.Editor;
 import ch.cyberduck.core.editor.EditorFactory;
 import ch.cyberduck.core.exception.AccessDeniedException;
+import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.HostParserException;
+import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.features.Location;
 import ch.cyberduck.core.features.Move;
 import ch.cyberduck.core.features.Scheduler;
+import ch.cyberduck.core.features.Tags;
 import ch.cyberduck.core.features.Touch;
 import ch.cyberduck.core.features.Vault;
 import ch.cyberduck.core.io.Checksum;
@@ -69,6 +72,9 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;
 import ch.cyberduck.core.serializer.HostDictionary;
 import ch.cyberduck.core.ssl.X509TrustManager;
+import ch.cyberduck.core.tags.Tag;
+import ch.cyberduck.core.tags.TagCatalog;
+import ch.cyberduck.core.threading.AbstractBackgroundAction;
 import ch.cyberduck.core.threading.BackgroundAction;
 import ch.cyberduck.core.threading.BackgroundActionListener;
 import ch.cyberduck.core.threading.BrowserTransferBackgroundAction;
@@ -119,11 +125,13 @@ import ch.cyberduck.ui.cocoa.delegate.ArchiveMenuDelegate;
 import ch.cyberduck.ui.cocoa.delegate.CopyURLMenuDelegate;
 import ch.cyberduck.ui.cocoa.delegate.EditMenuDelegate;
 import ch.cyberduck.ui.cocoa.delegate.OpenURLMenuDelegate;
+import ch.cyberduck.ui.cocoa.delegate.TagsMenuDelegate;
 import ch.cyberduck.ui.cocoa.delegate.URLMenuDelegate;
 import ch.cyberduck.ui.cocoa.toolbar.BrowserToolbarFactory;
 import ch.cyberduck.ui.cocoa.toolbar.BrowserToolbarValidator;
 import ch.cyberduck.ui.cocoa.view.BookmarkCell;
 import ch.cyberduck.ui.cocoa.view.OutlineCell;
+import ch.cyberduck.ui.comparator.TagsComparator;
 import ch.cyberduck.ui.quicklook.QuickLook;
 import ch.cyberduck.ui.quicklook.QuickLookFactory;
 
@@ -162,6 +170,11 @@ import static ch.cyberduck.ui.browser.SearchFilterFactory.HIDDEN_FILTER;
 
 public class BrowserController extends WindowController implements NSToolbar.Delegate, NSMenu.Validation, QLPreviewPanelController {
     private static final Logger log = LogManager.getLogger(BrowserController.class);
+
+    /**
+     * Serialize read-modify-write of tags across all browser windows in this process
+     */
+    private static final Object TAGS_LOCK = new Object();
 
     private static NSPoint cascade = new NSPoint(0, 0);
 
@@ -285,6 +298,9 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     private NSMenu archiveMenu;
     @Delegate
     private ArchiveMenuDelegate archiveMenuDelegate;
+    private NSMenu tagsMenu;
+    @Delegate
+    private TagsMenuDelegate tagsMenuDelegate;
     @Outlet
     private NSSegmentedControl bookmarkSwitchView;
     @Delegate
@@ -407,6 +423,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         this.toolbar.setAutosavesConfiguration(true);
         this.window.setToolbar(toolbar);
         this.configureBrowserColumns();
+        this.configureTagsMenu();
         if(!LicenseFactory.find().verify()) {
             this.addDonateWindowTitle();
         }
@@ -697,6 +714,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                 this.reload(browser, model, selected, Collections.emptyList());
             }
             else {
+                final List<Path> valid = new ArrayList<>();
                 for(final Path folder : folders) {
                     if(invalidate) {
                         // Invalidate cache
@@ -704,8 +722,8 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                     }
                     else {
                         if(cache.isValid(folder)) {
-                            reload(browser, model, selected, Collections.singletonList(folder));
-                            return;
+                            valid.add(folder);
+                            continue;
                         }
                     }
                     // Delay render until path is cached in the background
@@ -724,6 +742,9 @@ public class BrowserController extends WindowController implements NSToolbar.Del
                                     }
                             )
                     );
+                }
+                if(!valid.isEmpty()) {
+                    reload(browser, model, selected, valid);
                 }
             }
         }
@@ -1816,6 +1837,18 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             c.setHidden(!preferences.getBoolean(String.format("browser.column.%s", BrowserColumn.storageclass.name())));
             table.addTableColumn(c);
         }
+        {
+            NSTableColumn c = factory.create(BrowserColumn.tags.name());
+            c.headerCell().setStringValue(BrowserColumn.tags.toString());
+            c.setMinWidth(50);
+            c.setWidth(preferences.getFloat(String.format("browser.column.%s.width",
+                    BrowserColumn.tags.name())));
+            c.setMaxWidth(500);
+            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask);
+            c.setDataCell(textCellPrototype);
+            c.setHidden(!preferences.getBoolean(String.format("browser.column.%s", BrowserColumn.tags.name())));
+            table.addTableColumn(c);
+        }
         // Restore column order and widths saved by AppKit now that all columns are added
         table.setAutosaveTableColumns(true);
         table.setAutosaveName(autosaveName);
@@ -1843,6 +1876,210 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         }
         table.headerView().setMenu(headerMenu);
         this.reload();
+    }
+
+    private void configureTagsMenu() {
+        final NSMenu menu = browserListView.menu();
+        if(null == menu || null != tagsMenu) {
+            return;
+        }
+        tagsMenu = NSMenu.menu();
+        tagsMenu.setTitle(LocaleFactory.localizedString("Tags"));
+        tagsMenu.setAutoenablesItems(false);
+        tagsMenuDelegate = new TagsMenuDelegate() {
+            @Override
+            protected List<Path> getSelected() {
+                return BrowserController.this.getSelectedPaths();
+            }
+
+            @Override
+            protected Tags getTags() {
+                return pool.getFeature(Tags.class);
+            }
+
+            @Override
+            protected void setTag(final List<Path> files, final String tag, final boolean add) {
+                BrowserController.this.setTag(files, tag, add);
+            }
+
+            @Override
+            protected void createTag() {
+                BrowserController.this.createTag();
+            }
+
+            @Override
+            protected void editTag(final String name) {
+                BrowserController.this.editTag(name);
+            }
+        };
+        tagsMenu.setDelegate(tagsMenuDelegate.id());
+        final NSMenuItem item = NSMenuItem.itemWithTitle(LocaleFactory.localizedString("Tags"), null, StringUtils.EMPTY);
+        item.setSubmenu(tagsMenu);
+        final NSInteger index = menu.indexOfItemWithSubmenu(urlMenu);
+        if(index.intValue() >= 0) {
+            menu.insertItem_atIndex(item, index);
+        }
+        else {
+            menu.addItem(item);
+        }
+    }
+
+    private void setTag(final List<Path> files, final String tag, final boolean add) {
+        this.background(new AbstractBackgroundAction<Void>() {
+            @Override
+            public Void run() {
+                final Tags feature = pool.getFeature(Tags.class);
+                if(null == feature) {
+                    return null;
+                }
+                for(Path file : files) {
+                    if(!Tags.isSupported(file)) {
+                        continue;
+                    }
+                    try {
+                        synchronized(TAGS_LOCK) {
+                            final Set<String> tags = new HashSet<>(feature.get(file));
+                            tags.removeIf(t -> t.equalsIgnoreCase(tag));
+                            if(add) {
+                                tags.add(tag);
+                            }
+                            feature.set(file, tags);
+                        }
+                    }
+                    catch(BackgroundException e) {
+                        log.warn("Failure to update tags for {}", file, e);
+                    }
+                }
+                return null;
+            }
+
+            @Override
+            public void cleanup() {
+                final Set<Path> folders = new HashSet<>();
+                for(Path file : files) {
+                    final Path parent = file.getParent();
+                    if(null != parent) {
+                        folders.add(parent);
+                    }
+                }
+                BrowserController.this.reload(folders, files, false);
+            }
+        });
+    }
+
+    private void createTag() {
+        final List<Path> selected = this.getSelectedPaths();
+        this.alert(new TagController(TagCatalog.defaultCatalog(), TagController.Mode.create, null, new TagController.Callback() {
+            @Override
+            public void save(final String name, final Tag.Color color) {
+                if(StringUtils.isBlank(name)) {
+                    return;
+                }
+                final Tag tag;
+                try {
+                    tag = TagCatalog.defaultCatalog().add(new Tag(name, color));
+                }
+                catch(LocalAccessDeniedException e) {
+                    log.warn("Failure to add tag {} to catalog", name, e);
+                    return;
+                }
+                if(!selected.isEmpty()) {
+                    BrowserController.this.setTag(selected, tag.getName(), true);
+                }
+            }
+        }));
+    }
+
+    private void editTag(final String name) {
+        final Tag tag = TagCatalog.defaultCatalog().find(name);
+        if(null == tag) {
+            return;
+        }
+        this.alert(new TagController(TagCatalog.defaultCatalog(), TagController.Mode.edit, tag, new TagController.Callback() {
+            @Override
+            public void save(final String newName, final Tag.Color color) {
+                if(StringUtils.isBlank(newName)) {
+                    return;
+                }
+                final TagCatalog catalog = TagCatalog.defaultCatalog();
+                try {
+                    if(!tag.getName().equals(newName)) {
+                        catalog.rename(tag.getName(), newName);
+                    }
+                    catalog.setColor(newName, color);
+                }
+                catch(LocalAccessDeniedException e) {
+                    log.warn("Failure to edit tag {}", name, e);
+                    return;
+                }
+                catch(IllegalArgumentException e) {
+                    log.warn("Failure to rename tag {} to {}", name, newName, e);
+                    return;
+                }
+                BrowserController.this.refreshTags();
+            }
+
+            @Override
+            public void delete() {
+                BrowserController.this.confirmDeleteTag(tag);
+            }
+        }));
+    }
+
+    private void confirmDeleteTag(final Tag tag) {
+        final NSAlert alert = NSAlert.alert();
+        alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+        alert.setMessageText(LocaleFactory.localizedString("Delete Tag"));
+        alert.setInformativeText(MessageFormat.format(LocaleFactory.localizedString(
+                "Do you want to delete the tag {0} from all bookmarks and files?", "File"), tag.getName()));
+        alert.addButtonWithTitle(LocaleFactory.localizedString("Delete", "Transfer"));
+        alert.addButtonWithTitle(LocaleFactory.localizedString("Cancel", "File"));
+        this.alert(alert, returncode -> {
+            if(returncode == SheetCallback.DEFAULT_OPTION) {
+                try {
+                    TagCatalog.defaultCatalog().remove(tag.getName());
+                }
+                catch(LocalAccessDeniedException e) {
+                    log.warn("Failure to delete tag {}", tag, e);
+                    return;
+                }
+                BrowserController.this.refreshTags();
+            }
+        });
+    }
+
+    private void refreshTags() {
+        for(BrowserController browser : MainController.getBrowsers()) {
+            browser.reloadTags();
+        }
+    }
+
+    /**
+     * Reload tag values in browser after catalog changes.
+     */
+    public void reloadTags() {
+        if(!this.isMounted()) {
+            return;
+        }
+        final Set<Path> folders = new HashSet<>();
+        folders.add(workdir);
+        if(null != browserOutlineView) {
+            final int rows = browserOutlineView.numberOfRows().intValue();
+            for(int i = 0; i < rows; i++) {
+                final Path file = cache.lookup(new NSObjectPathReference(browserOutlineView.itemAtRow(new NSInteger(i))));
+                if(null == file) {
+                    continue;
+                }
+                if(file.isDirectory()) {
+                    folders.add(file);
+                }
+                final Path parent = file.getParent();
+                if(null != parent) {
+                    folders.add(parent);
+                }
+            }
+        }
+        this.reload(folders, this.getSelectedPaths(), false);
     }
 
     public NSTableView getBookmarkTable() {
@@ -3931,6 +4168,14 @@ public class BrowserController extends WindowController implements NSToolbar.Del
 
         protected AbstractBrowserTableDelegate(final NSTableColumn selectedColumn) {
             super(selectedColumn);
+        }
+
+        @Override
+        public Comparator<Path> getSortingComparator() {
+            if(BrowserColumn.tags.name().equals(this.selectedColumnIdentifier())) {
+                return new TagsComparator(pool.getFeature(Tags.class), this.isSortedAscending());
+            }
+            return super.getSortingComparator();
         }
 
         @Override

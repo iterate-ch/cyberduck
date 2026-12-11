@@ -36,6 +36,7 @@ import ch.cyberduck.core.features.AttributesFinder;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Move;
+import ch.cyberduck.core.features.Tags;
 import ch.cyberduck.core.features.Versioning;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.pool.SessionPool;
@@ -139,6 +140,7 @@ public class MoveWorker extends Worker<Map<Path, Path>> {
                         else {
                             result.put(s, moved);
                         }
+                        this.moveTags(session, destination, s, moved, s.isDirectory() && status.isExists());
                         final HostPreferences preferences = HostPreferencesFactory.get(session.getHost());
                         if(preferences.getBoolean("versioning.enable") && preferences.getBoolean("versioning.move.enable")) {
                             switch(session.getHost().getProtocol().getVersioningMode()) {
@@ -189,6 +191,7 @@ public class MoveWorker extends Worker<Map<Path, Path>> {
                         log.warn("Delete source directory {}", folder);
                         final TransferStatus status = new TransferStatus().setLockId(this.getLockId(folder));
                         delete.delete(Collections.singletonMap(folder, status), callback, new Delete.DisabledCallback());
+                        this.moveTags(session, destination, folder, result.getOrDefault(folder, recursive.get(folder)), false);
                     }
                 }
             }
@@ -196,6 +199,29 @@ public class MoveWorker extends Worker<Map<Path, Path>> {
         }
         finally {
             target.release(destination, null);
+        }
+    }
+
+    private void moveTags(final Session<?> session, final Session<?> destination, final Path source, final Path target, final boolean replaced) {
+        if(!Tags.isSupported(source)) {
+            return;
+        }
+        if(!session.getHost().getUuid().equals(destination.getHost().getUuid())) {
+            log.debug("Skip moving tags from {} to {} for different host", source, target);
+            return;
+        }
+        final Tags tags = session.getFeature(Tags.class);
+        if(null == tags) {
+            return;
+        }
+        try {
+            if(replaced) {
+                tags.delete(target);
+            }
+            tags.move(source, target);
+        }
+        catch(BackgroundException e) {
+            log.warn("Failure to move tags for {}", source, e);
         }
     }
 
