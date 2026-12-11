@@ -51,6 +51,11 @@ import static org.junit.Assert.*;
 
 public class DAVSessionTest extends AbstractDAVTest {
 
+    @Test
+    public void testPartialUpdateCapability() {
+        assertEquals(server == DAVTestServer.SABREDAV, session.getCapabilities().partialupdate);
+    }
+
     @Test(expected = ConnectionRefusedException.class)
     public void testConnectRefused() throws Exception {
         final Host host = new Host(new DAVSSLProtocol(), "localhost", 2121);

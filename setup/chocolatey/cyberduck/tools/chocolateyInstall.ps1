@@ -1,6 +1,6 @@
 ﻿$packageName = 'cyberduck'
 $installerType = 'exe'
-$silentArgs = '/quiet InstallBonjour=0'
+$silentArgs = '/quiet'
 $url = 'https://update.cyberduck.io/windows/Cyberduck-Installer-${VERSION}.${REVISION}.exe'
 $checksum = '${CHECKSUM}'
 $checksumType = 'sha256'
