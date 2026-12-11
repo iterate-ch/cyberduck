@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import net.schmizz.sshj.SSHClient;
+import net.schmizz.sshj.Service;
 import net.schmizz.sshj.common.Buffer;
 import net.schmizz.sshj.common.Message;
 import net.schmizz.sshj.common.SSHPacket;
@@ -68,7 +69,7 @@ public class SFTPChallengeResponseAuthentication implements IdentityAuthenticati
         final AtomicBoolean publickey = new AtomicBoolean();
         try {
             final Credentials credentials = bookmark.getCredentials();
-            client.auth(credentials.getUsername(), new AuthKeyboardInteractive(new ChallengeResponseProvider() {
+            final AuthKeyboardInteractive method = new AuthKeyboardInteractive(new ChallengeResponseProvider() {
                 private String name = StringUtils.EMPTY;
                 private String instruction = StringUtils.EMPTY;
 
@@ -186,7 +187,12 @@ public class SFTPChallengeResponseAuthentication implements IdentityAuthenticati
                     }
                     super.handle(cmd, buf);
                 }
-            });
+            };
+            // Await authentication result without timeout as prompts for responses to challenges are answered by the
+            // user. Unresponsive server is still detected with socket read timeout set for the connection.
+            if(!client.getUserAuth().authenticate(credentials.getUsername(), (Service) client.getConnection(), method, 0)) {
+                throw new UserAuthException("Exhausted available authentication methods");
+            }
         }
         catch(IOException e) {
             if(publickey.get()) {
