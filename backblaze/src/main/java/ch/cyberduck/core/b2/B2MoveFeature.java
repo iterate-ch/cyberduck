@@ -51,11 +51,15 @@ public class B2MoveFeature implements Move {
 
     @Override
     public Path move(final Path source, final Path target, final TransferStatus status, final Delete.Callback delete, final ConnectionCallback callback) throws BackgroundException {
-        if(source.isDirectory() && !containerService.isContainer(source) && null == fileid.getVersionId(source)) {
-            // A common prefix without a .bzEmpty placeholder has no object to copy.
-            return session._getFeature(Directory.class).mkdir(session._getFeature(Write.class), target, new TransferStatus().setLength(0L));
+        final Path copy;
+        if(source.isPlaceholder()) {
+            // Common prefix may have no .bzEmpty placeholder file to copy. Create new placeholder at target instead
+            copy = session._getFeature(Directory.class).mkdir(session._getFeature(Write.class), target, new TransferStatus().setLength(0L));
         }
-        final Path copy = proxy.copy(source, target, status, callback, StreamListener.noop);
+        else {
+            copy = proxy.copy(source, target, status, callback, StreamListener.noop);
+        }
+        // Deleting directory removes .bzEmpty placeholder file if any
         new B2DeleteFeature(session, fileid).delete(Collections.singletonList(new Path(source)), callback, delete);
         return copy;
     }
