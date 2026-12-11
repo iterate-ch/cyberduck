@@ -34,4 +34,10 @@ public interface ApplicationLoginRegistry {
      * @return False on failure
      */
     boolean unregister(Application application);
+
+    /**
+     * @param application Bundle identifier
+     * @return True if application is registered to be launched when the user logs in to the system
+     */
+    boolean isRegistered(Application application);
 }
