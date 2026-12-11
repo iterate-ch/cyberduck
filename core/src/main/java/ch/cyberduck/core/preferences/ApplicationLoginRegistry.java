@@ -66,7 +66,8 @@ public interface ApplicationLoginRegistry {
          */
         disabledByPolicy,
         /**
-         * Registered but requires approval by the user in system settings to be launched at login
+         * Registered but requires approval by the user in system settings to be launched at login. Returned when the
+         * user has turned off the login item in system settings and cannot be enabled by the application
          */
         requiresApproval,
         /**
@@ -93,7 +94,6 @@ public interface ApplicationLoginRegistry {
             switch(this) {
                 case enabled:
                 case disabled:
-                case requiresApproval:
                     return true;
             }
             return false;
