@@ -64,6 +64,16 @@ public class ServiceManagementApplicationLoginRegistry implements ApplicationLog
         return true;
     }
 
+    /**
+     * Querying the enabled state of login items registered with SMLoginItemSetEnabled is not supported
+     *
+     * @return Always false
+     */
+    @Override
+    public boolean isRegistered(final Application application) {
+        return false;
+    }
+
     public interface ServiceManagementFunctions extends Library {
 
         ServiceManagementFunctions library = Native.load(

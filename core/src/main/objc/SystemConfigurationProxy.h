@@ -27,6 +27,8 @@ extern "C" {
 #endif
     JNIEXPORT jboolean JNICALL Java_ch_cyberduck_core_proxy_SystemConfigurationProxy_usePassiveFTPNative(JNIEnv *, jobject);
 	JNIEXPORT jstring JNICALL Java_ch_cyberduck_core_proxy_SystemConfigurationProxy_findNative(JNIEnv *, jobject, jstring);
+	JNIEXPORT jstring JNICALL Java_ch_cyberduck_core_proxy_SystemConfigurationProxy_findAutoConfigurationURLNative(JNIEnv *, jobject, jstring, jstring);
+	JNIEXPORT jstring JNICALL Java_ch_cyberduck_core_proxy_SystemConfigurationProxy_findAutoConfigurationScriptNative(JNIEnv *, jobject, jstring, jstring);
 #ifdef __cplusplus
 }
 #endif
@@ -43,5 +45,11 @@ extern "C" {
 + (BOOL)usePassiveFTP;
 
 + (NSString *)find:(NSString*)targetURL;
+
++ (NSArray *)executeAutoConfigurationURL:(NSURL*)location target:(NSURL*)target;
+
++ (NSArray *)executeAutoConfigurationScript:(NSString*)script target:(NSURL*)target;
+
++ (NSString *)select:(NSArray*)proxies;
 
 @end

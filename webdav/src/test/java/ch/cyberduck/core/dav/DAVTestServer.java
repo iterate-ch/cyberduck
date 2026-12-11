@@ -55,8 +55,18 @@ public enum DAVTestServer {
             .withEnv("SFTPGO_LOADDATA_MODE", "1")
             .withEnv("SFTPGO_WEBDAVD__BINDINGS__0__PORT", "8090")
             .withExposedPorts(8090)
-            .waitingFor(Wait.forHttp("/").forPort(8090).withBasicCredentials(DAVTestServer.USER, DAVTestServer.PASSWORD).forStatusCode(207)
-                    .withStartupTimeout(Duration.ofMinutes(2))));
+            .waitingFor(Wait.forHttp("/").forPort(8090).withBasicCredentials(DAVTestServer.USER, DAVTestServer.PASSWORD).forStatusCodeMatching(status -> status == 200 || status == 207)
+                    .withStartupTimeout(Duration.ofMinutes(2)))),
+    /**
+     * SabreDAV with locks, property storage and partial update plugin. Rejects PUT with Content-Range.
+     */
+    SABREDAV(80, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-sabredav-dav", false)
+            .withFileFromClasspath("Dockerfile", "sabredav/Dockerfile")
+            .withFileFromClasspath("sabredav.conf", "sabredav/sabredav.conf")
+            .withFileFromClasspath("server.php", "sabredav/server.php"))
+            .withExposedPorts(80)
+            // No PROPFIND support in HTTP wait strategy and GET on collection is not implemented
+            .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofMinutes(5))));
 
     public static final String USER = "cyberduck";
     public static final String PASSWORD = "cyberduck";

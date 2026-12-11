@@ -558,7 +558,6 @@ namespace Ch.Cyberduck.Ui.Controller
                 }
             };
             Thread thread = new Thread(start);
-            thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
         }
 

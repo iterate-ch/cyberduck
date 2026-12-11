@@ -953,7 +953,9 @@ public class MainController extends BundleController implements NSApplication.De
             }
         });
         final Rendezvous bonjour = RendezvousFactory.instance();
-        bonjour.addListener(new NotificationRendezvousListener(bonjour));
+        if(preferences.getBoolean("rendezvous.notification.enable")) {
+            bonjour.addListener(new NotificationRendezvousListener(bonjour));
+        }
         final SchemeHandler schemeHandler = SchemeHandlerFactory.get();
         if(preferences.getBoolean("defaulthandler.reminder") && preferences.getInteger("uses") > 0) {
             if(!schemeHandler.isDefaultHandler(Arrays.asList(Scheme.ftp.name(), Scheme.ftps.name(), Scheme.sftp.name()),
@@ -1022,9 +1024,6 @@ public class MainController extends BundleController implements NSApplication.De
         });
         // Import thirdparty bookmarks.
         this.background(new ImporterBackgroundAction(bookmarks, bookmarksSemaphore));
-        final CrashReporter reporter = CrashReporter.create();
-        log.info("Check for crash report");
-        reporter.checkForCrash(preferences.getProperty("website.crash"));
         if(updater.hasUpdatePrivileges()) {
             if(preferences.getBoolean("update.check")) {
                 final long next = preferences.getLong("update.check.timestamp") + preferences.getLong("update.check.interval") * 1000;
