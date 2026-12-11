@@ -1024,9 +1024,6 @@ public class MainController extends BundleController implements NSApplication.De
         });
         // Import thirdparty bookmarks.
         this.background(new ImporterBackgroundAction(bookmarks, bookmarksSemaphore));
-        final CrashReporter reporter = CrashReporter.create();
-        log.info("Check for crash report");
-        reporter.checkForCrash(preferences.getProperty("website.crash"));
         if(updater.hasUpdatePrivileges()) {
             if(preferences.getBoolean("update.check")) {
                 final long next = preferences.getLong("update.check.timestamp") + preferences.getLong("update.check.interval") * 1000;
