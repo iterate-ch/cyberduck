@@ -55,7 +55,7 @@ public enum DAVTestServer {
             .withEnv("SFTPGO_LOADDATA_MODE", "1")
             .withEnv("SFTPGO_WEBDAVD__BINDINGS__0__PORT", "8090")
             .withExposedPorts(8090)
-            .waitingFor(Wait.forHttp("/").forPort(8090).withBasicCredentials(DAVTestServer.USER, DAVTestServer.PASSWORD).forStatusCode(207)
+            .waitingFor(Wait.forHttp("/").forPort(8090).withBasicCredentials(DAVTestServer.USER, DAVTestServer.PASSWORD).forStatusCodeMatching(status -> status == 200 || status == 207)
                     .withStartupTimeout(Duration.ofMinutes(2))));
 
     public static final String USER = "cyberduck";
