@@ -20,6 +20,7 @@ import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.ContentWriter;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.ConflictException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
@@ -56,27 +57,34 @@ public class CryptoDirectoryFeature<Reply> implements Directory<Reply> {
             log.warn("Missing directory ID for folder {}", folder);
             dirMetadata = vault.getDirectoryProvider().createDirectoryId(folder);
         }
-        // Create metadata file for directory
         final Write write = session._getFeature(Write.class);
-        final Path metadataFolder = vault.encrypt(session, folder, true);
-        final Path directoryMetadataFolder = session._getFeature(Directory.class).mkdir(write, metadataFolder, new TransferStatus().setRegion(status.getRegion()));
-        final Path directoryMetadataFile = new Path(directoryMetadataFolder,
-                vault.getDirectoryMetadataFilename(),
-                EnumSet.of(Path.Type.file));
-        log.debug("Write metadata {} for folder {}", directoryMetadataFile, folder);
         final byte[] encryptedMetadata = vault.getCryptor().directoryContentCryptor().encryptDirectoryMetadata(dirMetadata);
-        directoryMetadataFile.setAttributes(new ContentWriter(session).write(directoryMetadataFile, encryptedMetadata, new TransferStatus()));
+        // Create data directory first. The folder is only found in the vault once its metadata file is written last
         final Path encrypt = vault.encrypt(session, folder, false);
         final Path intermediate = encrypt.getParent();
         if(!session._getFeature(Find.class).find(intermediate)) {
-            session._getFeature(Directory.class).mkdir(write, intermediate, new TransferStatus().setRegion(status.getRegion()));
+            this.mkdir(session, session._getFeature(Directory.class), write, intermediate, new TransferStatus().setRegion(status.getRegion()));
         }
-        final Path target = delegate.mkdir(writer, encrypt, status);
+        final Path target = this.mkdir(session, delegate, writer, encrypt, status);
         final Path recoveryDirectoryMetadataFile = new Path(target,
                 vault.getBackupDirectoryMetadataFilename(),
                 EnumSet.of(Path.Type.file));
         log.debug("Write recovery metadata {} for folder {}", recoveryDirectoryMetadataFile, folder);
-        new ContentWriter(session).write(recoveryDirectoryMetadataFile, vault.getCryptor().directoryContentCryptor().encryptDirectoryMetadata(dirMetadata));
+        new ContentWriter(session).write(recoveryDirectoryMetadataFile, encryptedMetadata);
+        // Create metadata file for directory
+        final Path metadataFolder = vault.encrypt(session, folder, true);
+        Path directoryMetadataFolder;
+        try {
+            directoryMetadataFolder = session._getFeature(Directory.class).mkdir(write, metadataFolder, new TransferStatus().setRegion(status.getRegion()));
+        }
+        catch(ConflictException e) {
+            // Use existing metadata folder and write metadata file
+            log.warn("Use existing metadata folder {} after failure {}", metadataFolder, e);
+            directoryMetadataFolder = metadataFolder;
+        }
+        final Path directoryMetadataFile = new Path(directoryMetadataFolder, vault.getDirectoryMetadataFilename(), EnumSet.of(Path.Type.file));
+        log.debug("Write metadata {} for folder {}", directoryMetadataFile, folder);
+        directoryMetadataFile.setAttributes(new ContentWriter(session).write(directoryMetadataFile, encryptedMetadata, new TransferStatus()));
         // Implementation may return new copy of attributes without encryption attributes
         target.attributes().setDirectoryId(encryptedMetadata);
         target.attributes().setDecrypted(folder);
@@ -86,6 +94,27 @@ public class CryptoDirectoryFeature<Reply> implements Directory<Reply> {
         decrypt.attributes().setVersionId(directoryMetadataFolder.attributes().getVersionId());
         decrypt.attributes().setVaultVersion(vault.getVersion());
         return decrypt;
+    }
+
+    /**
+     * Create directory or use existing directory left from a previously interrupted attempt
+     *
+     * @return Created or existing directory
+     * @throws ConflictException When directory cannot be created and is not found
+     */
+    @SuppressWarnings({"rawtypes"})
+    protected Path mkdir(final Session<?> session, final Directory feature, final Write writer, final Path directory,
+               final TransferStatus status) throws BackgroundException {
+        try {
+            return feature.mkdir(writer, directory, status);
+        }
+        catch(ConflictException e) {
+            if(session._getFeature(Find.class).find(directory)) {
+                log.warn("Use existing directory {} after failure {}", directory, e);
+                return directory;
+            }
+            throw e;
+        }
     }
 
     @Override

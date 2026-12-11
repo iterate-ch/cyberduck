@@ -38,6 +38,7 @@ import ch.cyberduck.core.cryptomator.legacy.features.CryptoDeleteV6Feature;
 import ch.cyberduck.core.cryptomator.legacy.features.CryptoDeleteV7Feature;
 import ch.cyberduck.core.cryptomator.legacy.features.CryptoDirectoryV6Feature;
 import ch.cyberduck.core.cryptomator.legacy.features.CryptoDirectoryV7Feature;
+import ch.cyberduck.core.cryptomator.legacy.features.CryptoFindFeature;
 import ch.cyberduck.core.cryptomator.legacy.features.CryptoMoveV6Feature;
 import ch.cyberduck.core.cryptomator.legacy.features.CryptoMoveV7Feature;
 import ch.cyberduck.core.cryptomator.legacy.features.CryptoMultipartWriteFeature;

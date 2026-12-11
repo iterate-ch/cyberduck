@@ -19,19 +19,22 @@ import ch.cyberduck.core.ListProgressListener;
 import ch.cyberduck.core.MemoryListProgressListener;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
+import ch.cyberduck.core.SimplePathPredicate;
+import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Find;
-import ch.cyberduck.core.features.Vault;
 import ch.cyberduck.core.vault.DecryptingListProgressListener;
+
+import java.util.EnumSet;
 
 public class CryptoFindFeature implements Find {
 
     private final Session<?> session;
     private final Find delegate;
-    private final Vault vault;
+    private final AbstractVault vault;
 
-    public CryptoFindFeature(final Session<?> session, final Find delegate, final Vault vault) {
+    public CryptoFindFeature(final Session<?> session, final Find delegate, final AbstractVault vault) {
         this.session = session;
         this.delegate = delegate;
         this.vault = vault;
@@ -52,6 +55,13 @@ public class CryptoFindFeature implements Find {
         final Path directory = file.getParent();
         // Decrypt directory listing and forward to proxy
         new DecryptingListProgressListener(session, vault, directory, listener).chunk(directory, memory.getContents());
+        if(found) {
+            if(file.isDirectory() && !new SimplePathPredicate(vault.getHome()).test(file)) {
+                // Folder interrupted while being created is missing metadata file written last
+                return delegate.find(new Path(encrypted, vault.getDirectoryMetadataFilename(),
+                        EnumSet.of(Path.Type.file, Path.Type.encrypted)));
+            }
+        }
         return found;
     }
 
