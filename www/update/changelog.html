@@ -140,17 +140,38 @@
     </li>
     <li><span class="label label-success">Feature</span> Remove support for discontinued hubiC (OVH)
     </li>
+    <li><span class="label label-success">Feature</span> Replace Bonjour with native DNS-SD service discovery (Windows)
+        (<a target="_blank" href="https://trac.cyberduck.io/ticket/15762">#15762</a>)
+    </li>
     <li><span class="label label-warning">Bugfix</span> Editing a remote file starts VS Code without showing a window
         (Windows) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18711">#18711</a>)
     </li>
+    <li><span class="label label-warning">Bugfix</span> Crash on launch when shell returns invalid icon handle (Windows)
+        (<a target="_blank" href="https://trac.cyberduck.io/ticket/17764">#17764</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Additional browser window opened after OAuth login (Windows) (<a
+            target="_blank" href="https://trac.cyberduck.io/ticket/18841">#18841</a>)
+    </li>
     <li><span class="label label-warning">Bugfix</span> Selection in browser is cleared after dragging files to Finder
         (macOS) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18569">#18569</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Dragging a file includes files previously copied or cut (macOS)
+        (<a target="_blank" href="https://trac.cyberduck.io/ticket/9726">#9726</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Overlapping columns in browser window (macOS) (<a
+            target="_blank" href="https://trac.cyberduck.io/ticket/16922">#16922</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Filename column can be hidden and column header menu out of sync
+        (macOS) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18902">#18902</a>)
     </li>
     <li><span class="label label-warning">Bugfix</span> Unable to make changes to shared folders and files (Google
         Drive) (<a target="_blank" href="https://trac.cyberduck.io/ticket/17421">#17421</a>)
     </li>
     <li><span class="label label-warning">Bugfix</span> No scroll bar appears after expanding a folder (<a
             target="_blank" href="https://trac.cyberduck.io/ticket/13677">#13677</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Bonjour menu not updated for discovered services (<a
+            target="_blank" href="https://trac.cyberduck.io/ticket/18894">#18894</a>)
     </li>
     <li><span class="label label-warning">Bugfix</span> Fails to launch OAuth URL (CLI, Windows) (<a target="_blank"
                                                                                                      href="https://trac.cyberduck.io/ticket/18737">#18737</a>)
@@ -185,6 +206,9 @@
     </li>
     <li><span class="label label-warning">Bugfix</span> Native memory growth (macOS) (<a target="_blank"
                                                                                          href="https://trac.cyberduck.io/ticket/18804">#18804</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Proxy auto configuration file from plain HTTP location fails to
+        load (macOS)
     </li>
     <li><span class="label label-warning">Bugfix</span> Delayed shutdown when quitting application (<a target="_blank"
                                                                                                        href="https://trac.cyberduck.io/ticket/16458">#16458</a>)
@@ -226,6 +250,9 @@
     <li><span class="label label-warning">Bugfix</span> Failure setting timestamp on a directory disables setting
         timestamps on files (FTP) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18760">#18760</a>)
     </li>
+    <li><span class="label label-warning">Bugfix</span> Failed data connection waits for timeout of control connection
+        (FTP)
+    </li>
     <li><span class="label label-warning">Bugfix</span> Stale connection after network change is neither retried nor
         closed (SMB) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18751">#18751</a>)
     </li>
@@ -252,6 +279,11 @@
     </li>
     <li><span class="label label-warning">Bugfix</span> Large object header not removed when overwriting file (OpenStack
         Swift) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18698">#18698</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Moving folder without placeholder object fails (Backblaze B2)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Upload to root of bookmark fails with stack overflow (Backblaze
+        B2) (<a target="_blank" href="https://trac.cyberduck.io/ticket/16093">#16093</a>)
     </li>
 </ul>
 
