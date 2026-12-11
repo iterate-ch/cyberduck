@@ -30,7 +30,7 @@ public class DisabledApplicationLoginRegistry implements ApplicationLoginRegistr
     }
 
     @Override
-    public boolean isRegistered(final Application application) {
-        return false;
+    public Status getStatus(final Application application) {
+        return Status.unknown;
     }
 }

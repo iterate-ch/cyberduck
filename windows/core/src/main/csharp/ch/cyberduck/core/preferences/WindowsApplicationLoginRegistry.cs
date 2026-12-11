@@ -63,19 +63,19 @@ public class WindowsApplicationLoginRegistry : ApplicationLoginRegistry
         }
     }
 
-    public bool isRegistered(Application application)
+    public ApplicationLoginRegistry.Status getStatus(Application application)
     {
         try
         {
             using (RegistryKey rkApp = Registry.CurrentUser.OpenSubKey(RunKey, false))
             {
-                return rkApp?.GetValue(application.getName()) != null;
+                return rkApp?.GetValue(application.getName()) != null ? ApplicationLoginRegistry.Status.enabled : ApplicationLoginRegistry.Status.disabled;
             }
         }
         catch (Exception e)
         {
             Log.warn($"Failure reading autostart: {e.Message}");
-            return false;
+            return ApplicationLoginRegistry.Status.unknown;
         }
     }
 }

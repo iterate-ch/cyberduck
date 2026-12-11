@@ -18,37 +18,59 @@ package ch.cyberduck.core.preferences;
 import ch.cyberduck.core.library.Native;
 import ch.cyberduck.core.local.Application;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 public class SMAppServiceApplicationLoginRegistry implements ApplicationLoginRegistry {
+    private static final Logger log = LogManager.getLogger(SMAppServiceApplicationLoginRegistry.class);
 
     static {
         Native.load("core");
     }
 
+    /**
+     * @return True if registered or already registered
+     */
     @Override
     public boolean register(final Application application) {
-        if(application.equals(new Application(PreferencesFactory.get().getProperty("application.identifier")))) {
-            return SMAppService.mainAppService().registerAndReturnError(null);
+        final SMAppService service = this.getService(application);
+        if(SMAppService.SMAppServiceStatusEnabled == service.status().intValue()) {
+            // Fails with kSMErrorAlreadyRegistered
+            log.debug("Service {} already registered", application);
+            return true;
         }
-        return SMAppService.loginItemServiceWithIdentifier(application.getIdentifier()).registerAndReturnError(null);
+        if(service.registerAndReturnError(null)) {
+            return true;
+        }
+        // Fails with kSMErrorLaunchDeniedByUser when disabled by user in System Settings
+        log.warn("Failure registering {} with status {}", application, this.getStatus(application));
+        return false;
     }
 
     @Override
     public boolean unregister(final Application application) {
-        if(application.equals(new Application(PreferencesFactory.get().getProperty("application.identifier")))) {
-            return SMAppService.mainAppService().unregisterAndReturnError(null);
-        }
-        return SMAppService.loginItemServiceWithIdentifier(application.getIdentifier()).unregisterAndReturnError(null);
+        return this.getService(application).unregisterAndReturnError(null);
     }
 
     @Override
-    public boolean isRegistered(final Application application) {
-        final SMAppService service;
+    public Status getStatus(final Application application) {
+        switch(this.getService(application).status().intValue()) {
+            case SMAppService.SMAppServiceStatusEnabled:
+                return Status.enabled;
+            case SMAppService.SMAppServiceStatusNotRegistered:
+                return Status.disabled;
+            case SMAppService.SMAppServiceStatusRequiresApproval:
+                // Returned when the user has denied execution in System Settings
+                return Status.requiresApproval;
+            default:
+                return Status.unknown;
+        }
+    }
+
+    private SMAppService getService(final Application application) {
         if(application.equals(new Application(PreferencesFactory.get().getProperty("application.identifier")))) {
-            service = SMAppService.mainAppService();
+            return SMAppService.mainAppService();
         }
-        else {
-            service = SMAppService.loginItemServiceWithIdentifier(application.getIdentifier());
-        }
-        return service.status().intValue() == SMAppService.SMAppServiceStatusEnabled;
+        return SMAppService.loginItemServiceWithIdentifier(application.getIdentifier());
     }
 }
