@@ -1587,7 +1587,6 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     @Action
     public void tableHeaderMenuItemClicked(final NSMenuItem sender) {
         final boolean enabled = !preferences.getBoolean(String.format("browser.column.%s", sender.representedObject()));
-        sender.setState(enabled ? NSCell.NSOnState : NSCell.NSOffState);
         preferences.setProperty(String.format("browser.column.%s", sender.representedObject()), enabled);
         updateBrowserTableColumns();
     }
@@ -1807,8 +1806,6 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             final NSMenuItem item = NSMenuItem.itemWithTitle(column.toString(), Foundation.selector("tableHeaderMenuItemClicked:"), StringUtils.EMPTY);
             item.setRepresentedObject(column.name());
             item.setTarget(this.id());
-            item.setEnabled(!BrowserColumn.filename.equals(column));
-            item.setState(preferences.getBoolean(String.format("browser.column.%s", column.name())) ? NSCell.NSOnState : NSCell.NSOffState);
             headerMenu.addItem(item);
         }
         table.headerView().setMenu(headerMenu);
@@ -3609,6 +3606,10 @@ public class BrowserController extends WindowController implements NSToolbar.Del
         }
         else if(action.equals(Foundation.selector("showHiddenFilesClicked:"))) {
             item.setState(this.getFilter() instanceof NullFilter ? NSCell.NSOnState : NSCell.NSOffState);
+        }
+        else if(action.equals(Foundation.selector("tableHeaderMenuItemClicked:"))) {
+            item.setState(preferences.getBoolean(String.format("browser.column.%s", item.representedObject())) ? NSCell.NSOnState : NSCell.NSOffState);
+            return !BrowserColumn.filename.name().equals(item.representedObject());
         }
         else if(action.equals(BrowserToolbarFactory.BrowserToolbarItem.encoding.action())) {
             if(this.isMounted()) {
