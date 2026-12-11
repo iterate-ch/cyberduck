@@ -122,17 +122,40 @@ controllers (`osx`, `windows`, `cli`'s `TerminalController`) submit workers and 
   spaces not tabs, `if(` / `for(` / `while(` with **no space** before the paren, final newline.
 - Every source file starts with the GPLv3 license header (newer files use the "iterate GmbH … version 3 of the License"
   wording; older ones say "version 2 … or (at your option) any later version"). Copy the header from a neighboring file
-  in the same module.
+  in the same module. New files get `2002-<current year>` in the copyright line, not the year of the file they were
+  copied or split from.
 - Logging: Log4j 2 via `org.apache.logging.log4j.LogManager.getLogger(<Class>.class)`, parameterized messages
   (`log.debug("... {}", value)`).
 - Test classes are `*Test.java` (JUnit 4, `@Test`, `@Category(IntegrationTest.class)` for anything hitting a network
   service). Assertions via `org.junit.Assert.*`.
 - Commit messages: short, imperative, capitalized single sentence ending with a period (e.g. "Fix expression.",
-  "Refactor to reusable workflow.").
+  "Refactor to reusable workflow."). Describe the change only: no issue numbers such as `(GH-123)` or `(MD-456)`, and
+  no `Relates to #N.` lines. The branch name and the pull request carry the issue reference.
 - License / distribution: GPLv3. GPL Maven artifacts are published to an S3-hosted repo (see README.md).
+
+## Git and pull request workflow
+
+- Before committing or branching, check the actual current branch (`git branch --show-current`) and look for a
+  prepared branch for the issue (`git branch --list '*GH-*'`). Commit there if it exists.
+- Branch names: `bugfix/GH-<issue>-<short-slug>` for fixes, `feature/GH-<issue>-<short-slug>` for features (e.g.
+  `bugfix/GH-17525-delete-cache-invalidation`).
+- Stage each new file with `git add <file>` as soon as it is created, so it shows up in the IDE. Never stage unrelated
+  files (e.g. local test credentials, `setup/app/codesign-requirement.bin`).
+- Don't push until the maintainer has verified the change (e.g. in the running app). Leave work committed locally with
+  a short list of what to check, and push only when asked.
+- Pull requests:
+  - Title is a plain description, without an issue number suffix such as `(GH-17890)`; the body links the issue with
+    `Fixes #N`.
+  - Set the milestone to the issue's milestone, queried right before creating the PR
+    (`gh issue view <n> --json milestone`). If the issue has none, use the current open release milestone carried by
+    recently merged PRs; never leave it unset.
+  - Copy the issue's labels onto the PR (`gh issue view <n> --json labels`, then `gh pr create --label …`).
+- When running tests, especially long integration runs, write the Maven output to a log file (ANSI-stripped, under a
+  gitignored `target/` folder) and share it when the run starts, when reporting status, and when it finishes.
 
 ## Attribution
 
-Do not add `Co-Authored-By` trailers in commit messages naming an AI. Using tools is fine and needs no disclosure.
+Do not add `Co-Authored-By` trailers in commit messages naming an AI, and do not append "Generated with …" footers to
+pull request or issue descriptions. Using tools is fine and needs no disclosure.
 Whoever submits the work is responsible for it either way, so there is nothing for the tool to take credit or blame for.
 Commits and pull requests are attributed to their human author.
