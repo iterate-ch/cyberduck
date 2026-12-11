@@ -53,7 +53,7 @@ public class StartupTaskApplicationLoginRegistry : ApplicationLoginRegistry
             // Fails silently when disabled by user in Task Manager or Settings or disabled by policy
             StartupTaskState state = task.RequestEnableAsync().AsTask().Result;
             Log.debug($"StartupTask {taskId} state {state} after enable request");
-            return IsActive(state);
+            return ToStatus(state).isEnabled();
         }
         catch (Exception e)
         {
@@ -77,23 +77,27 @@ public class StartupTaskApplicationLoginRegistry : ApplicationLoginRegistry
         }
     }
 
-    public bool isRegistered(Application application)
+    public ApplicationLoginRegistry.Status getStatus(Application application)
     {
         try
         {
             StartupTask task = StartupTask.GetAsync(taskId).AsTask().Result;
-            return IsActive(task.State);
+            return ToStatus(task.State);
         }
         catch (Exception e)
         {
             Log.warn($"Failure retrieving StartupTask {taskId}: {e.Message}");
-            return false;
+            return ApplicationLoginRegistry.Status.unknown;
         }
     }
 
-    private static bool IsActive(StartupTaskState state) => state switch
+    private static ApplicationLoginRegistry.Status ToStatus(StartupTaskState state) => state switch
     {
-        StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy => true,
-        _ => false,
+        StartupTaskState.Enabled => ApplicationLoginRegistry.Status.enabled,
+        StartupTaskState.EnabledByPolicy => ApplicationLoginRegistry.Status.enabledByPolicy,
+        StartupTaskState.Disabled => ApplicationLoginRegistry.Status.disabled,
+        StartupTaskState.DisabledByUser => ApplicationLoginRegistry.Status.disabledByUser,
+        StartupTaskState.DisabledByPolicy => ApplicationLoginRegistry.Status.disabledByPolicy,
+        _ => ApplicationLoginRegistry.Status.unknown,
     };
 }

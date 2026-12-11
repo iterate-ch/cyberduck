@@ -67,11 +67,11 @@ public class ServiceManagementApplicationLoginRegistry implements ApplicationLog
     /**
      * Querying the enabled state of login items registered with SMLoginItemSetEnabled is not supported
      *
-     * @return Always false
+     * @return Always unknown
      */
     @Override
-    public boolean isRegistered(final Application application) {
-        return false;
+    public Status getStatus(final Application application) {
+        return Status.unknown;
     }
 
     public interface ServiceManagementFunctions extends Library {
