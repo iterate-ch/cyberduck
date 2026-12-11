@@ -41,7 +41,7 @@ public class SMAppServiceApplicationLoginRegistry implements ApplicationLoginReg
     }
 
     @Override
-    public boolean isRegistered(final Application application) {
+    public Status getStatus(final Application application) {
         final SMAppService service;
         if(application.equals(new Application(PreferencesFactory.get().getProperty("application.identifier")))) {
             service = SMAppService.mainAppService();
@@ -49,6 +49,15 @@ public class SMAppServiceApplicationLoginRegistry implements ApplicationLoginReg
         else {
             service = SMAppService.loginItemServiceWithIdentifier(application.getIdentifier());
         }
-        return service.status().intValue() == SMAppService.SMAppServiceStatusEnabled;
+        switch(service.status().intValue()) {
+            case SMAppService.SMAppServiceStatusEnabled:
+                return Status.enabled;
+            case SMAppService.SMAppServiceStatusNotRegistered:
+                return Status.disabled;
+            case SMAppService.SMAppServiceStatusRequiresApproval:
+                return Status.requiresApproval;
+            default:
+                return Status.unknown;
+        }
     }
 }

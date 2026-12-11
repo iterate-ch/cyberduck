@@ -37,7 +37,66 @@ public interface ApplicationLoginRegistry {
 
     /**
      * @param application Bundle identifier
-     * @return True if application is registered to be launched when the user logs in to the system
+     * @return Status of application registered to be launched when the user logs in to the system
      */
-    boolean isRegistered(Application application);
+    Status getStatus(Application application);
+
+    /**
+     * Status of application registered to be launched when the user logs in to the system
+     */
+    enum Status {
+        /**
+         * Registered and launched at login
+         */
+        enabled,
+        /**
+         * Enabled by administrator policy and cannot be changed by the application
+         */
+        enabledByPolicy,
+        /**
+         * Not registered. Can be registered by the application
+         */
+        disabled,
+        /**
+         * Disabled by the user in system settings and cannot be enabled by the application
+         */
+        disabledByUser,
+        /**
+         * Disabled by administrator policy and cannot be changed by the application
+         */
+        disabledByPolicy,
+        /**
+         * Registered but requires approval by the user in system settings to be launched at login
+         */
+        requiresApproval,
+        /**
+         * Status cannot be determined
+         */
+        unknown;
+
+        /**
+         * @return True if application is launched at login
+         */
+        public boolean isEnabled() {
+            switch(this) {
+                case enabled:
+                case enabledByPolicy:
+                    return true;
+            }
+            return false;
+        }
+
+        /**
+         * @return True if the application can register or unregister itself
+         */
+        public boolean isModifiable() {
+            switch(this) {
+                case enabled:
+                case disabled:
+                case requiresApproval:
+                    return true;
+            }
+            return false;
+        }
+    }
 }
