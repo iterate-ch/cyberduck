@@ -28,6 +28,7 @@ import ch.cyberduck.core.cryptomator.features.CryptoTouchFeature;
 import ch.cyberduck.core.cryptomator.features.CryptoWriteFeature;
 import ch.cyberduck.core.dropbox.DropboxDeleteFeature;
 import ch.cyberduck.core.dropbox.DropboxDirectoryFeature;
+import ch.cyberduck.core.dropbox.DropboxFindFeature;
 import ch.cyberduck.core.dropbox.DropboxListService;
 import ch.cyberduck.core.dropbox.DropboxTouchFeature;
 import ch.cyberduck.core.dropbox.DropboxWriteFeature;
@@ -252,5 +253,45 @@ public class MoveWorkerTest extends AbstractDropboxTest {
         cryptomator.getFeature(session, Delete.class, new DropboxDeleteFeature(session)).delete(Collections.singletonList(vault), LoginCallback.noop, new Delete.DisabledCallback());
         new DropboxDeleteFeature(session).delete(Arrays.asList(fileRenamed, directoryRenamed), LoginCallback.noop, new Delete.DisabledCallback());
         session.getRegistry().clear();
+    }
+
+    @Test
+    public void testMoveVaultIntoFolder() throws Exception {
+        final Path home = new DefaultHomeFinderService(session).find();
+        // Plain folder outside of any vault
+        final Path parent = new DropboxDirectoryFeature(session).mkdir(new DropboxWriteFeature(session),
+                new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final Path folder = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final Path file = new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final DefaultVaultRegistry registry = new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator);
+        session.withRegistry(registry);
+        // Mark as vault as done when unlocked from browser
+        vault.setType(EnumSet.of(Path.Type.directory, Path.Type.vault));
+        vault.attributes().setVaultVersion(cryptomator.getVersion());
+        cryptomator.getFeature(session, Directory.class, new DropboxDirectoryFeature(session)).mkdir(
+                cryptomator.getFeature(session, Write.class, new DropboxWriteFeature(session)), folder, new TransferStatus());
+        new CryptoTouchFeature<>(session, new DropboxTouchFeature(session), cryptomator).touch(
+                new CryptoWriteFeature<>(session, new DropboxWriteFeature(session), cryptomator), file, new TransferStatus());
+        // Move vault into plain folder keeping its name
+        final Path moved = new Path(parent, vault.getName(), EnumSet.of(Path.Type.directory));
+        new MoveWorker(Collections.singletonMap(vault, moved), new SessionPool.SingleSessionPool(session, session.getRegistry()),
+                PathCache.empty(), ProgressListener.noop, LoginCallback.noop).run(session);
+        // Vault is closed after move
+        assertFalse(registry.contains(vault));
+        assertFalse(new DropboxFindFeature(session).find(vault));
+        assertTrue(new DropboxFindFeature(session).find(moved));
+        // Contents are not decrypted to target
+        assertFalse(new DropboxFindFeature(session).find(new Path(moved, folder.getName(), EnumSet.of(Path.Type.directory))));
+        assertTrue(new DropboxFindFeature(session).find(new Path(moved, "d", EnumSet.of(Path.Type.directory))));
+        // Unlock vault in new location
+        final AbstractVault reopened = provider.load(session, moved, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final Path movedFile = new Path(new Path(moved, folder.getName(), EnumSet.of(Path.Type.directory)), file.getName(), EnumSet.of(Path.Type.file));
+        assertTrue(reopened.getFeature(session, Find.class, new DefaultFindFeature(session)).find(movedFile));
+        session.getRegistry().clear();
+        new DropboxDeleteFeature(session).delete(Collections.singletonList(parent), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
