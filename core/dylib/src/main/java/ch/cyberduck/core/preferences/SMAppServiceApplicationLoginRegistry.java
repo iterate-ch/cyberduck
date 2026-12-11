@@ -39,4 +39,16 @@ public class SMAppServiceApplicationLoginRegistry implements ApplicationLoginReg
         }
         return SMAppService.loginItemServiceWithIdentifier(application.getIdentifier()).unregisterAndReturnError(null);
     }
+
+    @Override
+    public boolean isRegistered(final Application application) {
+        final SMAppService service;
+        if(application.equals(new Application(PreferencesFactory.get().getProperty("application.identifier")))) {
+            service = SMAppService.mainAppService();
+        }
+        else {
+            service = SMAppService.loginItemServiceWithIdentifier(application.getIdentifier());
+        }
+        return service.status().intValue() == SMAppService.SMAppServiceStatusEnabled;
+    }
 }
