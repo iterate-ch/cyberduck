@@ -51,8 +51,6 @@ namespace Ch.Cyberduck.Core.credentialmanager
         [Test]
         public void TestRemoveRepeatedly()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             var target = UUID.randomUUID().toString();
             try
             {
@@ -70,8 +68,6 @@ namespace Ch.Cyberduck.Core.credentialmanager
         [Test]
         public void TestSaveServiceEmbeddedUser([ValueSource(nameof(UserNames))] string user)
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             var target = $"protocol://{user}@service.{UUID.randomUUID().toString()}.tld";
             var credentials = new NetworkCredential(user, UUID.randomUUID().toString());
             Assert.That(WinCredentialManager.SaveCredentials(target, credentials));
@@ -84,8 +80,6 @@ namespace Ch.Cyberduck.Core.credentialmanager
         [Test]
         public void TestSaveServiceUser([ValueSource(nameof(UserNames))] string user)
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             var target = $"protocol://service.{UUID.randomUUID().toString()}.tld";
             var credentials = new NetworkCredential(user, UUID.randomUUID().toString());
             Assert.That(WinCredentialManager.SaveCredentials(target, credentials));
@@ -98,8 +92,6 @@ namespace Ch.Cyberduck.Core.credentialmanager
         [Test]
         public void TestSaveSimpleEmbeddedUser([ValueSource(nameof(UserNames))] string user)
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             var target = $"{user}@{UUID.randomUUID().toString()}";
             var credentials = new NetworkCredential(user, UUID.randomUUID().toString());
             Assert.That(WinCredentialManager.SaveCredentials(target, credentials));
@@ -112,8 +104,6 @@ namespace Ch.Cyberduck.Core.credentialmanager
         [Test]
         public void TestSaveSimpleUser([ValueSource(nameof(UserNames))] string user)
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             var target = UUID.randomUUID().toString();
             var credentials = new NetworkCredential(user, UUID.randomUUID().toString());
             Assert.That(WinCredentialManager.SaveCredentials(target, credentials));
@@ -126,8 +116,6 @@ namespace Ch.Cyberduck.Core.credentialmanager
         [Test]
         public void TestSaveHugeBlob()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             var target = UUID.randomUUID().toString();
             string blob;
             using (MemoryStream memory = new MemoryStream())

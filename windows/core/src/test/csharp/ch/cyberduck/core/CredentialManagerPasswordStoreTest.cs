@@ -48,8 +48,6 @@ namespace Ch.Cyberduck.Core
         [Test]
         public void TestAddLoginPassword()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             store.addLoginPassword(bookmark, "secret");
             Assert.That(store.findLoginPassword(bookmark), Is.EqualTo("secret"));
         }
@@ -57,8 +55,6 @@ namespace Ch.Cyberduck.Core
         [Test]
         public void TestAddLoginPasswordReplacesExisting()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             store.addLoginPassword(bookmark, "secret");
             store.addLoginPassword(bookmark, "changed");
             Assert.That(store.findLoginPassword(bookmark), Is.EqualTo("changed"));
@@ -67,8 +63,6 @@ namespace Ch.Cyberduck.Core
         [Test]
         public void TestAddLoginPasswordPerUser()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             store.addLoginPassword(bookmark, "secret");
             bookmark.getCredentials().setUsername("other");
             Assert.That(store.findLoginPassword(bookmark), Is.Null.Or.Empty);
@@ -97,8 +91,6 @@ namespace Ch.Cyberduck.Core
         [Test]
         public void TestDeleteLoginPasswordRemovesDeprecatedEntry()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             // Entry in deprecated format only found as fallback
             store.addPassword(bookmark.getProtocol().getScheme(), bookmark.getPort(), bookmark.getHostname(), "user", "legacy");
             Assert.That(store.findLoginPassword(bookmark), Is.EqualTo("legacy"));
@@ -109,8 +101,6 @@ namespace Ch.Cyberduck.Core
         [Test]
         public void TestLoginPasswordPreferredOverDeprecatedEntry()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             store.addPassword(bookmark.getProtocol().getScheme(), bookmark.getPort(), bookmark.getHostname(), "user", "legacy");
             store.addLoginPassword(bookmark, "secret");
             Assert.That(store.findLoginPassword(bookmark), Is.EqualTo("secret"));
@@ -119,8 +109,6 @@ namespace Ch.Cyberduck.Core
         [Test]
         public void TestSaveThenDeleteLoginPassword()
         {
-            // Credential Manager not available for runner service account
-            Assume.That(System.Environment.GetEnvironmentVariable("CI"), Is.Null);
             bookmark.getCredentials().setPassword("saved");
             store.save(bookmark);
             Assert.That(store.findLoginPassword(bookmark), Is.EqualTo("saved"));
