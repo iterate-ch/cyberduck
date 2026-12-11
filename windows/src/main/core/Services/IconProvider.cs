@@ -158,7 +158,17 @@ namespace Ch.Cyberduck.Core.Refresh.Services
                 {
                     return default;
                 }
+                if ((IntPtr)shfi.hIcon == IntPtr.Zero)
+                {
+                    Log.warn($"No icon returned for {filename}");
+                    return default;
+                }
                 return Get(shfi.hIcon, (c, s, i) => c.CacheIcon("ext", s, i, key));
+            }
+            catch (ArgumentException e)
+            {
+                Log.warn($"Failure retrieving icon for {filename}", e);
+                return default;
             }
             finally
             {
