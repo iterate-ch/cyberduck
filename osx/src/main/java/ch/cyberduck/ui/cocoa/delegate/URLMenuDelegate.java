@@ -21,6 +21,7 @@ package ch.cyberduck.ui.cocoa.delegate;
 
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
+import ch.cyberduck.binding.application.NSEvent;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
@@ -34,9 +35,13 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
+import org.rococoa.IDByReference;
 import org.rococoa.Selector;
+import org.rococoa.SelectorByReference;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.ArrayList;
@@ -45,6 +50,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public abstract class URLMenuDelegate extends AbstractMenuDelegate {
+    private static final Logger log = LogManager.getLogger(URLMenuDelegate.class);
 
     protected abstract SessionPool getSession();
 
@@ -89,7 +95,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
                 Iterator<Path> iter = selected.iterator();
                 final DescriptiveUrl url = this.getURLs(iter.next()).get(index.intValue() / 2);
                 item.setTitle(url.getHelp());
-                if(url.getType().equals(DescriptiveUrl.Type.provider)) {
+                if(url.equals(this.getDefaultURL(this.getURLs(selected.iterator().next())))) {
                     this.setShortcut(item, this.getKeyEquivalent(), this.getModifierMask());
                 }
                 else {
@@ -123,7 +129,20 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
         if(index.intValue() < 0 || index.intValue() / 2 >= reference.size()) {
             return list;
         }
-        final DescriptiveUrl url = reference.get(index.intValue() / 2);
+        return this.getURLs(reference, reference.get(index.intValue() / 2), selected);
+    }
+
+    /**
+     * @param reference URLs of first selected file
+     * @param url       URL selected from reference
+     * @param selected  Selected files
+     * @return Matching URL for each selected file
+     */
+    private List<DescriptiveUrl> getURLs(final List<DescriptiveUrl> reference, final DescriptiveUrl url, final List<Path> selected) {
+        final List<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
+        final Iterator<Path> iter = selected.iterator();
+        // Skip first selected file
+        iter.next();
         list.add(url);
         while(iter.hasNext()) {
             // Available URLs may differ for other selected files
@@ -145,17 +164,63 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
      */
     public abstract void handle(final List<DescriptiveUrl> selected);
 
-    @Override
-    public boolean validateMenuItem(final NSMenuItem item) {
+    /**
+     * @param urls URLs of selected file
+     * @return URL with keyboard shortcut or empty if none
+     */
+    protected DescriptiveUrl getDefaultURL(final List<DescriptiveUrl> urls) {
+        return new DescriptiveUrlBag(urls).find(DescriptiveUrl.Type.provider);
+    }
+
+    /**
+     * Handle keyboard shortcut without populating the menu
+     *
+     * @param target Set to target of action for keyboard shortcut. Null if not requested.
+     * @param action Set to action for keyboard shortcut. Null if not requested.
+     * @return True if keyboard shortcut matches and there is a URL for the selected files
+     */
+    public boolean menuHasKeyEquivalent_forEvent_target_action(final NSMenu menu, final NSEvent event,
+                                                               final IDByReference target, final SelectorByReference action) {
+        log.trace("menuHasKeyEquivalent_forEvent_target_action:{}", menu);
+        if(!this.isKeyEquivalent(event)) {
+            return false;
+        }
         final List<Path> selected = this.getSelected();
         if(selected.isEmpty()) {
             return false;
         }
-        final Selector action = item.action();
-        if(action.equals(this.getDefaultAction())) {
-            return StringUtils.isNotBlank(item.representedObject());
+        if(DescriptiveUrl.EMPTY.equals(this.getDefaultURL(this.getURLs(selected.iterator().next())))) {
+            return false;
+        }
+        if(target != null) {
+            target.setValue(this.getTarget());
+        }
+        if(action != null) {
+            action.setValue(this.getDefaultAction());
         }
         return true;
+    }
+
+    /**
+     * Action for keyboard shortcut
+     */
+    @Action
+    public void defaultURLClicked(final ID sender) {
+        final List<Path> selected = this.getSelected();
+        if(selected.isEmpty()) {
+            return;
+        }
+        final List<DescriptiveUrl> reference = this.getURLs(selected.iterator().next());
+        final DescriptiveUrl url = this.getDefaultURL(reference);
+        if(DescriptiveUrl.EMPTY.equals(url)) {
+            return;
+        }
+        this.handle(this.getURLs(reference, url, selected));
+    }
+
+    @Override
+    public boolean validateMenuItem(final NSMenuItem item) {
+        return !this.getSelected().isEmpty();
     }
 
     @Override
@@ -165,6 +230,6 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
 
     @Override
     public Selector getDefaultAction() {
-        return null;
+        return Foundation.selector("defaultURLClicked:");
     }
 }

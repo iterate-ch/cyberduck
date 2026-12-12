@@ -51,6 +51,9 @@ public abstract class CopyURLMenuDelegate extends URLMenuDelegate {
     protected List<DescriptiveUrl> getURLs(final Path selected) {
         final ArrayList<DescriptiveUrl> list = new ArrayList<DescriptiveUrl>();
         final SessionPool pool = this.getSession();
+        if(null == pool) {
+            return list;
+        }
         final UrlProvider provider = pool.getFeature(UrlProvider.class);
         if(provider != null) {
             list.addAll(provider.toUrl(selected));
