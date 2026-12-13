@@ -19,8 +19,9 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.NSTableCellView;
 import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSIndexSet;
 import ch.cyberduck.binding.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;

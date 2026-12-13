@@ -15,6 +15,9 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSTextStorage;
+import org.rococoa.cocoa.appkit.NSStepper;
+import org.rococoa.cocoa.appkit.NSSlider;
 import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;

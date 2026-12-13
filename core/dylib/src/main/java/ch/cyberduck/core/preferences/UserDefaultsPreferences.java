@@ -21,7 +21,7 @@ package ch.cyberduck.core.preferences;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSLocale;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSString;

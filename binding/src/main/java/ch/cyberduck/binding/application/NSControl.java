@@ -20,7 +20,7 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSFormatter;
+import org.rococoa.cocoa.foundation.NSFormatter;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ID;

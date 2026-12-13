@@ -22,7 +22,7 @@ import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSCell;
 import ch.cyberduck.binding.application.NSFont;
 import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSImageView;
+import org.rococoa.cocoa.appkit.NSImageView;
 import ch.cyberduck.binding.application.NSPopUpButton;
 import ch.cyberduck.binding.application.NSProgressIndicator;
 import ch.cyberduck.binding.application.NSTextField;
