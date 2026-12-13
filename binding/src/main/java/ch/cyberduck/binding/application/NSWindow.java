@@ -19,6 +19,7 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.NSResponder;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSDate;
 import ch.cyberduck.binding.foundation.NSDictionary;

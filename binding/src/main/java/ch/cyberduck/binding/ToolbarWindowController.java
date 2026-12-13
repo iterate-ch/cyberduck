@@ -24,7 +24,7 @@ import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.binding.application.NSWindow;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSMutableArray;
 import ch.cyberduck.binding.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;

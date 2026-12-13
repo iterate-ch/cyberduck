@@ -26,7 +26,7 @@ import ch.cyberduck.binding.application.WindowListener;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import ch.cyberduck.binding.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSThread;
+import org.rococoa.cocoa.foundation.NSThread;
 import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.AbstractController;
 import ch.cyberduck.core.threading.DefaultMainAction;

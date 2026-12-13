@@ -21,7 +21,7 @@ package ch.cyberduck.core.importer;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSData;
 import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSKeyedUnarchiver;
 import ch.cyberduck.binding.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;

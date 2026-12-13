@@ -21,7 +21,7 @@ import ch.cyberduck.binding.application.NSOpenPanel;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSURL;

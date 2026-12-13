@@ -15,6 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSPathControlItem;
 import ch.cyberduck.binding.foundation.NSURL;
 
 import org.rococoa.ID;
