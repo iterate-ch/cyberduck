@@ -34,7 +34,7 @@ import org.rococoa.cocoa.appkit.NSPopUpButton;
 import org.rococoa.cocoa.appkit.NSSecureTextField;
 import org.rococoa.cocoa.appkit.NSTextField;
 import org.rococoa.cocoa.appkit.NSView;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;

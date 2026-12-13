@@ -19,7 +19,7 @@ package ch.cyberduck.core.preferences;
  */
 
 import ch.cyberduck.binding.FoundationFactory;
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
+import ch.cyberduck.binding.FoundationKitFunctions;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSEnumerator;

@@ -15,7 +15,7 @@ package ch.cyberduck.core.keychain;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.CFAllocatorRef;
+import ch.cyberduck.binding.CFAllocatorRef;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSDictionary;

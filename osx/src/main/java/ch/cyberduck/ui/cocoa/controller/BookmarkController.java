@@ -42,7 +42,7 @@ import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
-import ch.cyberduck.binding.application.*;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSBundle;

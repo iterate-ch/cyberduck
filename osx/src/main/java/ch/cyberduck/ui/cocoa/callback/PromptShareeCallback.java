@@ -17,7 +17,7 @@ package ch.cyberduck.ui.cocoa.callback;
 
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.Share;

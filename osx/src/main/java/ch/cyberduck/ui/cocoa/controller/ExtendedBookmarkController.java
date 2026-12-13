@@ -23,7 +23,7 @@ import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.appkit.NSOpenPanel;
 import org.rococoa.cocoa.appkit.NSPopUpButton;
 import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.AbstractHostCollection;

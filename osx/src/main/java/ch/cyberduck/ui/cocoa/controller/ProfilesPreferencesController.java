@@ -40,7 +40,6 @@ import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.OutlineDataSource;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.*;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSDictionary;

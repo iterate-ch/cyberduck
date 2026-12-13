@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2025 iterate GmbH. All rights reserved.
@@ -15,13 +15,14 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSNumber;
-import junit.framework.TestCase;
+import org.rococoa.cocoa.foundation.NSFileManager;
+import org.junit.Assert;
+import org.junit.Test;
 
-public class NSNumberTest extends TestCase {
+public class NSFileManagerTest {
 
-    public void testNumberWithBoolean() {
-        TestCase.assertTrue(NSNumber.CLASS.numberWithBool(true).boolValue());
-        TestCase.assertFalse(NSNumber.CLASS.numberWithBool(false).boolValue());
+    @Test
+    public void testContainerURLForSecurityApplicationGroupIdentifier() {
+        Assert.assertNotNull(NSFileManager.CLASS.defaultManager().containerURLForSecurityApplicationGroupIdentifier("G69SCX94XU.duck"));
     }
 }

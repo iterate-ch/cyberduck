@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2015 David Kocher. All rights reserved.
@@ -17,13 +17,8 @@ package ch.cyberduck.binding.foundation;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import com.sun.jna.platform.mac.CoreFoundation;
+import com.sun.jna.ptr.PointerByReference;
 
-public class CFStringRef extends CoreFoundation.CFTypeRef {
+public class CFArrayRef extends PointerByReference {
 
-    public static CFStringRef toCFString(String s) {
-        final char[] chars = s.toCharArray();
-        int length = chars.length;
-        return FoundationKitFunctions.library.CFStringCreateWithCharacters(null, chars, CFIndex.valueOf(length));
-    }
 }

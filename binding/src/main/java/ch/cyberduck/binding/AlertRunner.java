@@ -16,7 +16,6 @@ package ch.cyberduck.binding;
  */
 
 import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
 
 /**
  * AlertRunner is an interface for managing the display and lifecycle

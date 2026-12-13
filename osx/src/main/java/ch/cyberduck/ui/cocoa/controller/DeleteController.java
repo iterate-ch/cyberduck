@@ -19,7 +19,7 @@ import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.WindowController;
 import org.rococoa.cocoa.appkit.NSAlert;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallbackFactory;

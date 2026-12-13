@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSUserNotification;
-import ch.cyberduck.binding.foundation.NSUserNotificationCenter;
+import org.rococoa.cocoa.foundation.NSUserNotification;
+import org.rococoa.cocoa.foundation.NSUserNotificationCenter;
 
 public interface UserNotificationCenterDelegate {
     void userNotificationCenter_didActivateNotification(NSUserNotificationCenter center, NSUserNotification notification);

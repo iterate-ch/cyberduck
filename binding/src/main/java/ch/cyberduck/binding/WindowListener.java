@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.application;
+package ch.cyberduck.binding;
 
 /*
  *  Copyright (c) 2005 David Kocher. All rights reserved.

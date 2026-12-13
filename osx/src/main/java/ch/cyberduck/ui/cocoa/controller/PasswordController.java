@@ -30,7 +30,7 @@ import org.rococoa.cocoa.appkit.NSSecureTextField;
 import org.rococoa.cocoa.appkit.NSTextField;
 import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import ch.cyberduck.core.BookmarkNameProvider;

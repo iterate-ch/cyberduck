@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2025 iterate GmbH. All rights reserved.
@@ -15,21 +15,13 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.rococoa.cocoa.foundation.NSPoint;
+import org.rococoa.cocoa.foundation.NSNumber;
+import junit.framework.TestCase;
 
-public class NSPointTest {
+public class NSNumberTest extends TestCase {
 
-    @Test
-    @Ignore
-    public void testEquals() {
-        Assert.assertEquals(new NSPoint(0, 0), new NSPoint(0, 0));
-    }
-
-    @Test
-    public void testNotEquals() {
-        Assert.assertNotEquals(new NSPoint(1, 1), new NSPoint(0, 0));
+    public void testNumberWithBoolean() {
+        TestCase.assertTrue(NSNumber.CLASS.numberWithBool(true).boolValue());
+        TestCase.assertFalse(NSNumber.CLASS.numberWithBool(false).boolValue());
     }
 }

@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.application;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2026 iterate GmbH. All rights reserved.
@@ -15,11 +15,9 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.PasteboardSupport;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSURL;
 

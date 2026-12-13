@@ -17,7 +17,7 @@ package ch.cyberduck.ui.cocoa.callback;
 
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.worker.Worker;
 import ch.cyberduck.ui.cocoa.controller.RecursiveAlertController;

@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2025 iterate GmbH. All rights reserved.
@@ -16,7 +16,6 @@ package ch.cyberduck.binding.foundation;
  */
 
 import org.rococoa.cocoa.CGFloat;
-import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSDictionary;

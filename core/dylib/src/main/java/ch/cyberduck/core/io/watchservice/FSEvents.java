@@ -15,11 +15,11 @@ package ch.cyberduck.core.io.watchservice;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.CFAllocatorRef;
-import ch.cyberduck.binding.foundation.CFArrayRef;
-import ch.cyberduck.binding.foundation.CFIndex;
-import ch.cyberduck.binding.foundation.CFRunLoopRef;
-import ch.cyberduck.binding.foundation.CFStringRef;
+import ch.cyberduck.binding.CFAllocatorRef;
+import ch.cyberduck.binding.CFArrayRef;
+import org.rococoa.cocoa.CFIndex;
+import ch.cyberduck.binding.CFRunLoopRef;
+import ch.cyberduck.binding.CFStringRef;
 
 import com.sun.jna.Callback;
 import com.sun.jna.Library;
