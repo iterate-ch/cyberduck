@@ -134,6 +134,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
+import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.CGFloat;
@@ -1564,7 +1565,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             @Override
             public void tableView_willDisplayCell_forTableColumn_row(final NSTableView view, final NSCell cell, final NSTableColumn tableColumn, final NSInteger row) {
                 final Path file = browserListModel.get(workdir).get(row.intValue());
-                if(cell.isKindOfClass(Foundation.getClass(NSTextFieldCell.class.getSimpleName()))) {
+                if(cell.isKindOfClass(ObjCClass.CLASS.classWithName(NSTextFieldCell.class.getSimpleName()))) {
                     if(!BrowserController.this.isConnected() || !HIDDEN_FILTER.accept(file)) {
                         Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.disabledControlTextColor());
                     }

@@ -148,7 +148,7 @@ public abstract class NSKeyedUnarchiver extends NSCoder {
         return CLASS.new_();
     }
 
-    public static abstract class _Class extends NSCoder._class_ {
+    public interface _Class extends ObjCClass {
         /**
          * Original signature : <code>+(id)unarchiveObjectWithData:(NSData*)</code><br>
          * <i>native declaration : NSKeyedArchiver.h:94</i>
