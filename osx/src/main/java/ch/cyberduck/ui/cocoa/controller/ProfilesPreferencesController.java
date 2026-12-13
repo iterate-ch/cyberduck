@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.OutlineViewDelegate;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.NSImageView;
@@ -185,7 +186,7 @@ public class ProfilesPreferencesController extends BundleController {
         }
     }
 
-    public final class ProfilesTableDelegate extends AbstractTableDelegate<Protocol, Void> implements NSOutlineView.Delegate {
+    public final class ProfilesTableDelegate extends AbstractTableDelegate<Protocol, Void> implements OutlineViewDelegate {
         private final Map<ProfileDescription, ProfileTableViewController> controllers = new HashMap<>();
 
         public ProfilesTableDelegate(final NSTableColumn selectedColumn) {

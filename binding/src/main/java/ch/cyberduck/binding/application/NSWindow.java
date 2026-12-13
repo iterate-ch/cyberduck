@@ -344,59 +344,6 @@ public abstract class NSWindow extends org.rococoa.cocoa.appkit.NSWindow {
         }
     }
 
-    public interface Delegate {
-        /**
-         * Tells the delegate that the user has attempted to close a window or the window has received a performClose:
-         * message. This method is optional.
-         * <p/>
-         * This method may not always be called during window closing. Specifically, this method is not called when a
-         * user quits an application. You can find additional information on application termination in Graceful
-         * Application Termination.
-         *
-         * @param sender
-         * @return
-         */
-        boolean windowShouldClose(NSWindow sender);
-
-        /**
-         * Tells the delegate that the user has attempted to close a window or the window has received a performClose:
-         * message. This method is optional.
-         * <p/>
-         * You can retrieve the NSWindow object in question by sending object to notification.
-         *
-         * @param notification
-         */
-        void windowWillClose(NSNotification notification);
-
-        /**
-         * Notifies the delegate that the window is about to open a sheet.
-         *
-         * @param notification
-         */
-        void windowWillBeginSheet(NSNotification notification);
-
-        /**
-         * Informs the delegate that the window has become the key window. This method is optional.
-         * <p/>
-         * You can retrieve the window object in question by sending object to notification.
-         *
-         * @param notification
-         */
-        void windowDidBecomeKey(NSNotification notification);
-
-        void windowDidBecomeMain(NSNotification notification);
-
-        /**
-         * Informs the delegate that the window has resigned key window status. This method is optional.
-         * <p/>
-         * You can retrieve the window object in question by sending object to notification.
-         *
-         * @param notification
-         */
-        void windowDidResignKey(NSNotification notification);
-
-        void windowDidResignMain(NSNotification notification);
-    }
 
     /**
      * <i>native declaration : :223</i><br>

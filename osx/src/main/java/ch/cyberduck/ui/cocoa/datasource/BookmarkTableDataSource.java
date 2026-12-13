@@ -224,7 +224,7 @@ public class BookmarkTableDataSource extends ListDataSource {
      * @param info contains details on this dragging operation.
      * @param row  The proposed location is row and action is operation. The data source should incorporate the data
      *             from the dragging pasteboard at this time.
-     * @see NSTableView.DataSource Invoked by view when the mouse button is released over a table view that previously
+     * @see TableViewDataSource Invoked by view when the mouse button is released over a table view that previously
      * decided to allow a drop.
      */
     @Override
@@ -426,12 +426,11 @@ public class BookmarkTableDataSource extends ListDataSource {
     /**
      * Delegate for a single file promise writing the bookmark file when requested by the drop target
      */
-    private static final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+    private static final class FilePromiseProviderDelegate extends Proxy implements ch.cyberduck.binding.FilePromiseProviderDelegate {
         /**
          * Queue for write requests to keep coordinated writes of the file promise provider off the main thread
          */
         private static final NSOperationQueue queue = NSOperationQueue.serial("bookmark-filepromise");
-
         private final Host bookmark;
         private final NSFilePromiseProvider provider;
 

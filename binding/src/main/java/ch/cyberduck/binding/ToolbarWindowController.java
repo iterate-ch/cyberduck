@@ -49,7 +49,7 @@ import java.util.Objects;
 /**
  * A window controller with a toolbar populated from a tabbed view.
  */
-public abstract class ToolbarWindowController extends WindowController implements NSToolbar.Delegate, NSTabView.Delegate {
+public abstract class ToolbarWindowController extends WindowController implements ToolbarDelegate, TabViewDelegate {
     private static final Logger log = LogManager.getLogger(ToolbarWindowController.class);
 
     private final Preferences preferences = PreferencesFactory.get();

@@ -15,13 +15,11 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSOperationQueue;
-import org.rococoa.cocoa.foundation.NSURL;
 
 import org.rococoa.ID;
-import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSURL;
 
 /**
  * An object that provides a promise for the pasteboard. Available in macOS 10.12+

@@ -28,9 +28,6 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 /// <i>native declaration : :23</i>
 public abstract class NSTabView extends org.rococoa.cocoa.appkit.NSTabView {
 
-    public interface Delegate {
-        void tabView_didSelectTabViewItem(NSTabView tabView, NSTabViewItem tabViewItem);
-    }
 
 
 

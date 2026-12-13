@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.OutlineViewDataSource;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.application.NSApplication;
 import ch.cyberduck.binding.application.NSDraggingInfo;
@@ -41,7 +42,7 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BrowserOutlineViewDataSource extends BrowserTableDataSource implements NSOutlineView.DataSource {
+public class BrowserOutlineViewDataSource extends BrowserTableDataSource implements OutlineViewDataSource {
     private static final Logger log = LogManager.getLogger(BrowserOutlineViewDataSource.class);
 
     public BrowserOutlineViewDataSource(final BrowserController controller, final Cache<Path> cache) {
@@ -80,7 +81,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
     }
 
     /**
-     * @see NSOutlineView.DataSource
+     * @see OutlineViewDataSource
      */
     @Override
     public boolean outlineView_isItemExpandable(final NSOutlineView view, final NSObject item) {
@@ -96,7 +97,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
     }
 
     /**
-     * @see NSOutlineView.DataSource
+     * @see OutlineViewDataSource
      */
     @Override
     public NSInteger outlineView_numberOfChildrenOfItem(final NSOutlineView view, final NSObject item) {
@@ -132,7 +133,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
     }
 
     /**
-     * @see NSOutlineView.DataSource
+     * @see OutlineViewDataSource
      * Invoked by outlineView, and returns the child item at the specified index. Children
      * of a given parent item are accessed sequentially. If item is null, this method should
      * return the appropriate child item of the root object

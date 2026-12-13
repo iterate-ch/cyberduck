@@ -63,7 +63,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean tableView_shouldSelectRow(final NSTableView view, final NSInteger row) {
@@ -71,7 +71,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean outlineView_shouldSelectItem(final NSOutlineView view, final NSObject item) {
@@ -79,7 +79,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean tableView_shouldEditTableColumn_row(final NSTableView view, final NSTableColumn c, final NSInteger row) {
@@ -87,7 +87,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean outlineView_shouldEditTableColumn_item(final NSOutlineView view, final NSTableColumn c, final NSObject item) {
@@ -95,14 +95,14 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public void outlineView_willDisplayCell_forTableColumn_item(final NSOutlineView view, final NSCell cell, final NSTableColumn tableColumn, final NSObject item) {
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public void tableView_willDisplayCell_forTableColumn_row(final NSTableView view, final NSCell cell, final NSTableColumn c, final NSInteger row) {
@@ -113,7 +113,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean selectionShouldChangeInTableView(final NSTableView view) {
@@ -121,7 +121,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.DataSource
+     * @see OutlineViewDataSource
      */
     @Delegate
     public boolean selectionShouldChangeInOutlineView(final NSTableView view) {
@@ -147,7 +147,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public void outlineView_didClickTableColumn(final NSOutlineView view, final NSTableColumn tableColumn) {
@@ -155,7 +155,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public void tableView_didClickTableColumn(final NSOutlineView view, final NSTableColumn tableColumn) {
@@ -191,7 +191,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public String outlineView_toolTipForCell_rect_tableColumn_item_mouseLocation(NSOutlineView t, NSCell cell, ID rect, NSTableColumn c, NSObject item, NSPoint mouseLocation) {
@@ -199,7 +199,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public String tableView_toolTipForCell_rect_tableColumn_row_mouseLocation(NSTableView t, NSCell cell, ID rect, NSTableColumn c, NSInteger row, NSPoint mouseLocation) {
@@ -248,7 +248,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     protected abstract boolean isTypeSelectSupported();
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public String outlineView_typeSelectStringForTableColumn_item(NSOutlineView view, NSTableColumn tableColumn, NSObject item) {
@@ -256,7 +256,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public String tableView_typeSelectStringForTableColumn_row(NSTableView view, NSTableColumn column, NSInteger row) {

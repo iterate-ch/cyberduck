@@ -55,33 +55,6 @@ public abstract class NSToolbar extends org.rococoa.cocoa.appkit.NSToolbar {
         NSToolbar alloc();
     }
 
-    public interface Delegate {
-        boolean validateToolbarItem(final NSToolbarItem item);
-
-        /**
-         * Original signature : <code>NSToolbarItem* toolbar(NSToolbar*, NSString*, BOOL)</code><br>
-         * <i>native declaration : :149</i>
-         */
-        org.rococoa.cocoa.appkit.NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(NSToolbar toolbar, String itemIdentifier, boolean flag);
-
-        /**
-         * Original signature : <code>NSArray* toolbarDefaultItemIdentifiers(NSToolbar*)</code><br>
-         * <i>native declaration : :152</i>
-         */
-        org.rococoa.cocoa.foundation.NSArray toolbarDefaultItemIdentifiers(NSToolbar toolbar);
-
-        /**
-         * Original signature : <code>NSArray* toolbarAllowedItemIdentifiers(NSToolbar*)</code><br>
-         * <i>native declaration : :155</i>
-         */
-        org.rococoa.cocoa.foundation.NSArray toolbarAllowedItemIdentifiers(NSToolbar toolbar);
-
-        /**
-         * Original signature : <code>NSArray* toolbarSelectableItemIdentifiers(NSToolbar*)</code><br>
-         * <i>native declaration : :159</i>
-         */
-        org.rococoa.cocoa.foundation.NSArray toolbarSelectableItemIdentifiers(NSToolbar toolbar);
-    }
 
     /**
      * Original signature : <code>id initWithIdentifier(NSString*)</code><br>

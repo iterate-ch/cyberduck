@@ -15,6 +15,10 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.MenuValidation;
+import ch.cyberduck.binding.ToolbarDelegate;
+import ch.cyberduck.binding.OutlineViewDelegate;
+import ch.cyberduck.binding.TableViewDelegate;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.FoundationConstants;
 import ch.cyberduck.binding.AbstractTableDelegate;
@@ -164,7 +168,7 @@ import java.util.Set;
 
 import static ch.cyberduck.ui.browser.SearchFilterFactory.HIDDEN_FILTER;
 
-public class BrowserController extends WindowController implements NSToolbar.Delegate, NSMenu.Validation, QLPreviewPanelController {
+public class BrowserController extends WindowController implements ToolbarDelegate, MenuValidation, QLPreviewPanelController {
     private static final Logger log = LogManager.getLogger(BrowserController.class);
 
     private static NSPoint cascade = new NSPoint(0, 0);
@@ -1418,7 +1422,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             }
 
             /**
-             * @see NSOutlineView.Delegate
+             * @see OutlineViewDelegate
              */
             @Override
             public void outlineView_willDisplayCell_forTableColumn_item(final NSOutlineView view, final NSCell cell, final NSTableColumn tableColumn, final NSObject item) {
@@ -1441,7 +1445,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             }
 
             /**
-             * @see NSOutlineView.Delegate
+             * @see OutlineViewDelegate
              */
             @Override
             public boolean outlineView_shouldExpandItem(final NSOutlineView view, final NSObject item) {
@@ -1481,7 +1485,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             }
 
             /**
-             * @see NSOutlineView.Delegate
+             * @see OutlineViewDelegate
              */
             @Override
             public void outlineViewItemDidExpand(final NSNotification notification) {
@@ -1495,7 +1499,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
             }
 
             /**
-             * @see NSOutlineView.Delegate
+             * @see OutlineViewDelegate
              */
             @Override
             public void outlineViewItemDidCollapse(final NSNotification notification) {
@@ -3848,7 +3852,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     }
 
     private abstract class AbstractBrowserOutlineViewDelegate extends AbstractBrowserTableDelegate
-            implements NSOutlineView.Delegate {
+            implements OutlineViewDelegate {
 
         protected AbstractBrowserOutlineViewDelegate(final NSTableColumn selectedColumn) {
             super(selectedColumn);
@@ -3888,7 +3892,7 @@ public class BrowserController extends WindowController implements NSToolbar.Del
     }
 
     private abstract class AbstractBrowserListViewDelegate<E> extends AbstractBrowserTableDelegate
-            implements NSTableView.Delegate {
+            implements TableViewDelegate {
 
         protected AbstractBrowserListViewDelegate(final NSTableColumn selectedColumn) {
             super(selectedColumn);

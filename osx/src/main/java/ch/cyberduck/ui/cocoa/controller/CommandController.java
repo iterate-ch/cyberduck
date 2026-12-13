@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.LayoutManagerDelegate;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Action;
@@ -49,7 +50,7 @@ import ch.cyberduck.core.threading.WindowMainAction;
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public class CommandController extends SheetController implements TranscriptListener, NSLayoutManager.Delegate {
+public class CommandController extends SheetController implements TranscriptListener, LayoutManagerDelegate {
 
     private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
         FoundationFactory.array(

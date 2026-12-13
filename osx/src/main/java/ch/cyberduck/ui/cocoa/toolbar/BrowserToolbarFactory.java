@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.ComboBoxDataSource;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.ProxyController;
@@ -61,7 +62,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
     private final ProxyController quickConnectPopupModel = new QuickConnectModel();
     private final AbstractHostCollection bookmarks;
 
-    private final class QuickConnectModel extends ProxyController implements NSComboBox.DataSource {
+    private final class QuickConnectModel extends ProxyController implements ComboBoxDataSource {
         @Override
         public NSInteger numberOfItemsInComboBox(final NSComboBox sender) {
             return new NSInteger(bookmarks.size());

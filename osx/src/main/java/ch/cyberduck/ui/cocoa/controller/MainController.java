@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.MenuValidation;
+import ch.cyberduck.binding.ApplicationDelegate;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
@@ -123,7 +125,7 @@ import com.google.common.util.concurrent.Uninterruptibles;
 /**
  * Setting the main menu and implements application delegate methods
  */
-public class MainController extends BundleController implements NSApplication.Delegate, NSMenu.Validation {
+public class MainController extends BundleController implements ApplicationDelegate, MenuValidation {
     private static final Logger log = LogManager.getLogger(MainController.class);
 
     /**

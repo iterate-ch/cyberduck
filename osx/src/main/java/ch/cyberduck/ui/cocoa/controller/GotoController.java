@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.ComboBoxDataSource;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Delegate;
@@ -118,7 +119,7 @@ public class GotoController extends AlertController {
         return true;
     }
 
-    private final class FolderComboboxModel extends ProxyController implements NSComboBox.DataSource {
+    private final class FolderComboboxModel extends ProxyController implements ComboBoxDataSource {
 
         private final Path workdir;
 
