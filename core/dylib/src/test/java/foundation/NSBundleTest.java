@@ -15,7 +15,7 @@ package foundation;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSBundle;
 
 import org.junit.Test;
 
@@ -25,6 +25,6 @@ public class NSBundleTest {
 
     @Test
     public void testAppStoreReceiptURL() {
-        assertNull(NSBundle.mainBundle().appStoreReceiptURL());
+        assertNull(NSBundle.CLASS.mainBundle().appStoreReceiptURL());
     }
 }

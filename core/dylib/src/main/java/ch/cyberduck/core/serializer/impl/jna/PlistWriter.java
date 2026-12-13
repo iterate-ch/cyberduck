@@ -19,7 +19,7 @@ package ch.cyberduck.core.serializer.impl.jna;
  */
 
 import org.rococoa.cocoa.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSMutableArray;
+import org.rococoa.cocoa.foundation.NSMutableArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Serializable;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -32,7 +32,7 @@ public class PlistWriter<S extends Serializable> implements Writer<S> {
 
     @Override
     public void write(final Collection<S> collection, final Local file) throws AccessDeniedException {
-        NSMutableArray list = NSMutableArray.array();
+        NSMutableArray list = NSMutableArray.CLASS.array();
         for(S bookmark : collection) {
             list.addObject(bookmark.<NSDictionary>serialize(new PlistSerializer()).id());
         }

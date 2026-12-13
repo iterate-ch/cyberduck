@@ -15,16 +15,18 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSColor;
 import ch.cyberduck.binding.application.NSFont;
 import ch.cyberduck.binding.application.NSTextView;
 import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSRange;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSRange;
 import ch.cyberduck.core.TranscriptListener;
 import ch.cyberduck.core.threading.ControllerMainAction;
 
@@ -33,23 +35,23 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 public abstract class TranscriptController extends BundleController implements TranscriptListener {
 
-    public static final NSDictionary FIXED_WITH_FONT_RESPONSE_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObjects(
+    public static final NSDictionary FIXED_WITH_FONT_RESPONSE_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(
             NSFont.userFixedPitchFontOfSize(9.0f),
             NSColor.disabledControlTextColor()),
-        NSArray.arrayWithObjects(
-            NSAttributedString.FontAttributeName,
-            NSAttributedString.ForegroundColorAttributeName
+        FoundationFactory.array(
+            AppKitConstants.NSFontAttributeName().toString(),
+            AppKitConstants.NSForegroundColorAttributeName().toString()
         )
     );
-    protected static final NSDictionary FIXED_WITH_FONT_REQUEST_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObjects(
+    protected static final NSDictionary FIXED_WITH_FONT_REQUEST_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(
             NSFont.userFixedPitchFontOfSize(9.0f),
             NSColor.controlTextColor()
         ),
-        NSArray.arrayWithObjects(
-            NSAttributedString.FontAttributeName,
-            NSAttributedString.ForegroundColorAttributeName
+        FoundationFactory.array(
+            AppKitConstants.NSFontAttributeName().toString(),
+            AppKitConstants.NSForegroundColorAttributeName().toString()
         )
     );
     @Outlet
@@ -99,9 +101,9 @@ public abstract class TranscriptController extends BundleController implements T
 
     private void write(final NSDictionary font, final String transcript) {
         logTextView.textStorage().appendAttributedString(
-            NSAttributedString.attributedStringWithAttributes(transcript + "\n", font)
+            FoundationFactory.attributedString(transcript + "\n", font)
         );
-        logTextView.scrollRangeToVisible(NSRange.NSMakeRange(logTextView.textStorage().length(), new NSUInteger(0)));
+        logTextView.scrollRangeToVisible(FoundationFactory.range(logTextView.textStorage().length(), new NSUInteger(0)));
     }
 
     public void clear() {

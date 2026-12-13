@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.FoundationConstants;
 import org.rococoa.cocoa.appkit.NSImageView;
 import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Action;
@@ -23,11 +25,11 @@ import ch.cyberduck.binding.HyperlinkAttributedStringFactory;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSIndexSet;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSRange;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSIndexSet;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSRange;
 import ch.cyberduck.core.AbstractCollectionListener;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.CollectionListener;
@@ -102,7 +104,7 @@ public class TransferController extends WindowController implements TransferList
         = new TransferToolbarFactory(this);
 
     private final NSNotificationCenter notificationCenter
-        = NSNotificationCenter.defaultCenter();
+        = NSNotificationCenter.CLASS.defaultCenter();
 
     private final Preferences preferences
         = PreferencesFactory.get();
@@ -274,7 +276,7 @@ public class TransferController extends WindowController implements TransferList
     @Outlet
     public void setFilterField(final NSTextField t) {
         this.filterField = t;
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
             Foundation.selector("filterFieldTextDidChange:"),
             NSControl.NSControlTextDidChangeNotification,
             t.id());
@@ -308,7 +310,7 @@ public class TransferController extends WindowController implements TransferList
         }
         final NSIndexSet selected = transferTable.selectedRowIndexes();
         final float bandwidth = Float.parseFloat(sender.representedObject().toString());
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Transfer transfer = collection.get(index.intValue());
             transfer.setBandwidth(bandwidth);
             if(transfer.isRunning()) {
@@ -383,8 +385,8 @@ public class TransferController extends WindowController implements TransferList
             public void selectionDidChange(final NSNotification notification) {
                 updateSelection();
                 transferTable.noteHeightOfRowsWithIndexesChanged(
-                    NSIndexSet.indexSetWithIndexesInRange(
-                        NSRange.NSMakeRange(new NSUInteger(0), new NSUInteger(transferTable.numberOfRows()))));
+                    NSIndexSet.CLASS.indexSetWithIndexesInRange(
+                        FoundationFactory.range(new NSUInteger(0), new NSUInteger(transferTable.numberOfRows()))));
             }
 
             @Delegate
@@ -407,7 +409,7 @@ public class TransferController extends WindowController implements TransferList
         // receive drag events from types
         // in fact we are not interested in file promises, but because the browser only writes file promises
         // to the dragging pasteboard, we listen for those events and then use the private pasteboard instead.
-        this.transferTable.registerForDraggedTypes(NSArray.arrayWithObjects(
+        this.transferTable.registerForDraggedTypes(FoundationFactory.array(
             NSPasteboard.NSPasteboardTypeString,
             // Accept file promises made myself
             NSPasteboard.kPasteboardTypeFilePromiseContent));
@@ -530,7 +532,7 @@ public class TransferController extends WindowController implements TransferList
         collection.add(transfer);
         final int row = collection.size() - 1;
         final NSInteger index = new NSInteger(row);
-        transferTable.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(index)), false);
+        transferTable.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
         transferTable.scrollRowToVisible(index);
     }
 
@@ -656,7 +658,7 @@ public class TransferController extends WindowController implements TransferList
     @Action
     public void stopButtonClicked(final ID sender) {
         final NSIndexSet selected = transferTable.selectedRowIndexes();
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Transfer transfer = transferTableModel.getSource().get(index.intValue());
             if(transfer.isRunning()) {
                 // Find matching background task
@@ -693,7 +695,7 @@ public class TransferController extends WindowController implements TransferList
     @Action
     public void resumeButtonClicked(final ID sender) {
         final NSIndexSet selected = transferTable.selectedRowIndexes();
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Collection<Transfer> transfers = transferTableModel.getSource();
             final Transfer transfer = transfers.get(index.intValue());
             if(!transfer.isRunning()) {
@@ -708,7 +710,7 @@ public class TransferController extends WindowController implements TransferList
     @Action
     public void reloadButtonClicked(final ID sender) {
         final NSIndexSet selected = transferTable.selectedRowIndexes();
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Collection<Transfer> transfers = transferTableModel.getSource();
             final Transfer transfer = transfers.get(index.intValue());
             if(!transfer.isRunning()) {
@@ -735,7 +737,7 @@ public class TransferController extends WindowController implements TransferList
         final NSIndexSet selected = transferTable.selectedRowIndexes();
         final Collection<Transfer> transfers = transferTableModel.getSource();
         final RevealService reveal = RevealServiceFactory.get();
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Transfer transfer = transfers.get(index.intValue());
             for(TransferItem l : transfer.getRoots()) {
                 reveal.reveal(l.local);
@@ -749,7 +751,7 @@ public class TransferController extends WindowController implements TransferList
         final Collection<Transfer> transfers = transferTableModel.getSource();
         int i = 0;
         final List<Transfer> remove = new ArrayList<>();
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Transfer t = transfers.get(index.intValue() - i);
             if(!t.isRunning()) {
                 remove.add(t);
@@ -769,7 +771,7 @@ public class TransferController extends WindowController implements TransferList
     public void trashButtonClicked(final ID sender) {
         final NSIndexSet selected = transferTable.selectedRowIndexes();
         final Collection<Transfer> transfers = transferTableModel.getSource();
-        for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Transfer transfer = transfers.get(index.intValue());
             if(!transfer.isRunning()) {
                 for(TransferItem l : transfer.getRoots()) {
@@ -812,7 +814,7 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public NSArray toolbarSelectableItemIdentifiers(final NSToolbar toolbar) {
-        return NSArray.array();
+        return NSArray.CLASS.array();
     }
 
     /**
@@ -875,7 +877,7 @@ public class TransferController extends WindowController implements TransferList
                 final int selected = transferTable.numberOfSelectedRows().intValue();
                 final int bytes = Integer.parseInt(item.representedObject().toString());
                 final NSIndexSet iterator = transferTable.selectedRowIndexes();
-                for(NSUInteger index = iterator.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = iterator.indexGreaterThanIndex(index)) {
+                for(NSUInteger index = iterator.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = iterator.indexGreaterThanIndex(index)) {
                     final Transfer transfer = collection.get(index.intValue());
                     if(BandwidthThrottle.UNLIMITED == transfer.getBandwidth().getRate()) {
                         if(BandwidthThrottle.UNLIMITED == bytes) {

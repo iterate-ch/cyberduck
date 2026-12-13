@@ -15,21 +15,23 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
+import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.NSImageView;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.diagnostics.Reachability;
 import ch.cyberduck.core.diagnostics.ReachabilityDiagnosticsFactory;
@@ -85,7 +87,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     private final LoginOptions options;
 
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.defaultCenter();
+            = NSNotificationCenter.CLASS.defaultCenter();
 
     private final HostPasswordStore keychain
             = PasswordStoreFactory.get();
@@ -160,7 +162,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Override
     public void loadBundle() {
         if(!awaked) {
-            if(!NSBundle.loadNibNamed("Bookmark", this.id())) {
+            if(!NSBundleNibLoadingDeprecated.CLASS.loadNibNamed_owner("Bookmark", this.id())) {
                 throw new FactoryException(String.format("Failure loading %s.xib", "Bookmark"));
             }
         }
@@ -361,7 +363,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setNicknameField(final NSTextField f) {
         this.nicknameField = f;
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("nicknameFieldDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 f.id());
@@ -377,16 +379,16 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setLabelsField(final NSTokenField f) {
         this.labelsField = f;
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("tokenFieldDidChange:"),
                 NSControl.NSControlTextDidEndEditingNotification,
                 f.id());
         this.addObserver(bookmark -> {
             if(bookmark.getLabels().isEmpty()) {
-                f.setObjectValue(NSArray.array().id());
+                f.setObjectValue(NSArray.CLASS.array().id());
             }
             else {
-                f.setObjectValue(NSArray.arrayWithObjects(bookmark.getLabels().toArray(new String[bookmark.getLabels().size()])).id());
+                f.setObjectValue(FoundationFactory.array(bookmark.getLabels().toArray(new String[bookmark.getLabels().size()])).id());
             }
         });
     }
@@ -408,7 +410,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     public void setCommentField(final NSTextView field) {
         this.commentField = field;
         this.commentField.setFont(NSFont.userFixedPitchFontOfSize(11f));
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("commentInputDidChange:"),
                 NSText.TextDidChangeNotification,
                 field.id());
@@ -429,7 +431,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setHostField(final NSTextField field) {
         this.hostField = field;
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("hostFieldDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 field.id());
@@ -505,7 +507,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
 
     public void setPortField(final NSTextField field) {
         this.portField = field;
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("portInputDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 portField.id());
@@ -529,7 +531,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setPathField(final NSTextField field) {
         this.pathField = field;
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("pathInputDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 pathField.id());
@@ -549,7 +551,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setUsernameField(final NSTextField field) {
         this.usernameField = field;
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("usernameFieldTextDidEndEditing:"),
                 NSControl.NSControlTextDidEndEditingNotification,
                 usernameField.id());
@@ -570,7 +572,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setUsernameLabel(final NSTextField label) {
         this.usernameLabel = label;
-        this.addObserver(bookmark -> usernameLabel.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+        this.addObserver(bookmark -> usernameLabel.setAttributedStringValue(FoundationFactory.attributedString(
                 String.format("%s:", bookmark.getProtocol().getUsernamePlaceholder()),
                 TRUNCATE_TAIL_ATTRIBUTES
         )));
@@ -616,7 +618,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setPasswordField(final NSSecureTextField field) {
         this.passwordField = field;
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("passwordFieldTextDidEndEditing:"),
                 NSControl.NSControlTextDidEndEditingNotification,
                 field.id());
@@ -672,7 +674,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setPasswordLabel(final NSTextField passwordLabel) {
         this.passwordLabel = passwordLabel;
-        this.addObserver(bookmark -> passwordLabel.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+        this.addObserver(bookmark -> passwordLabel.setAttributedStringValue(FoundationFactory.attributedString(
                 String.format("%s:", options.getPasswordPlaceholder()), TRUNCATE_TAIL_ATTRIBUTES
         )));
     }
@@ -835,7 +837,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     public void setWebURLField(final NSTextField field) {
         this.webURLField = field;
         final NSTextFieldCell cell = this.webURLField.cell();
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("webURLInputDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 field.id());
@@ -857,7 +859,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     @Outlet
     public void setKerberosRealmField(final NSTextField field) {
         this.kerberosRealmField = field;
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("kerberosRealmInputDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 field.id());
@@ -902,7 +904,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
                             else {
                                 String url = String.format("%sfavicon.ico", new DefaultWebUrlProvider().toUrl(bookmark).getUrl());
                                 // Default favicon location
-                                final NSData data = NSData.dataWithContentsOfURL(NSURL.URLWithString(url));
+                                final NSData data = NSData.CLASS.dataWithContentsOfURL(NSURL.CLASS.URLWithString(url));
                                 if(null == data) {
                                     return null;
                                 }

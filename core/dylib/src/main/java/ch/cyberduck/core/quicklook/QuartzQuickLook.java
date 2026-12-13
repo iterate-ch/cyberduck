@@ -15,7 +15,7 @@ package ch.cyberduck.core.quicklook;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.binding.quicklook.QLPreviewItem;
 import ch.cyberduck.binding.quicklook.QLPreviewPanel;
 import ch.cyberduck.binding.quicklook.QLPreviewPanelDataSource;
@@ -44,7 +44,7 @@ public final class QuartzQuickLook implements QuickLook {
             previews.add(new QLPreviewItem() {
                 @Override
                 public NSURL previewItemURL() {
-                    return NSURL.fileURLWithPath(selected.getAbsolute());
+                    return NSURL.CLASS.fileURLWithPath(selected.getAbsolute());
                 }
 
                 @Override

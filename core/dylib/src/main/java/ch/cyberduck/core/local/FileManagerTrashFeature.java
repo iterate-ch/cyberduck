@@ -15,9 +15,9 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSError;
-import ch.cyberduck.binding.foundation.NSFileManager;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.features.Trash;
@@ -33,8 +33,8 @@ public class FileManagerTrashFeature implements Trash {
     public void trash(final Local file) throws LocalAccessDeniedException {
         log.debug("Move {} to Trash", file);
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        if(!NSFileManager.defaultManager().trashItemAtURL_resultingItemURL_error(
-            NSURL.fileURLWithPath(file.getAbsolute()), null, error)) {
+        if(!NSFileManager.CLASS.defaultManager().trashItemAtURL_resultingItemURL_error(
+            NSURL.CLASS.fileURLWithPath(file.getAbsolute()), null, error)) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {
                 throw new LocalAccessDeniedException(file.getAbsolute());

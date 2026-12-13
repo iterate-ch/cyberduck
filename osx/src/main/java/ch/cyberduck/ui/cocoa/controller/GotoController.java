@@ -25,7 +25,7 @@ import ch.cyberduck.binding.application.NSComboBox;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSView;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.LocaleFactory;
@@ -141,7 +141,7 @@ public class GotoController extends AlertController {
 
         @Override
         public NSObject comboBox_objectValueForItemAtIndex(final NSComboBox sender, final NSInteger row) {
-            return NSString.stringWithString(cache.get(workdir)
+            return NSString.CLASS.stringWithString(cache.get(workdir)
                     .filter(comparator, filter).get(row.intValue()).getName());
         }
     }

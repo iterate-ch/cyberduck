@@ -15,7 +15,8 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
@@ -23,7 +24,7 @@ import ch.cyberduck.binding.application.NSMenuToolbarItem;
 import ch.cyberduck.binding.application.NSSearchField;
 import ch.cyberduck.binding.application.NSSearchToolbarItem;
 import ch.cyberduck.binding.application.NSToolbarItem;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.formatter.SizeFormatterFactory;
 import ch.cyberduck.core.io.BandwidthThrottle;
@@ -344,7 +345,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
 
     @Override
     public NSArray getDefault() {
-        return NSArray.arrayWithObjects(
+        return FoundationFactory.array(
             TransferToolbarItem.resume.name(),
             TransferToolbarItem.stop.name(),
             TransferToolbarItem.reload.name(),
@@ -359,7 +360,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
 
     @Override
     public NSArray getAllowed() {
-        return NSArray.arrayWithObjects(
+        return FoundationFactory.array(
             TransferToolbarItem.resume.name(),
             TransferToolbarItem.reload.name(),
             TransferToolbarItem.stop.name(),

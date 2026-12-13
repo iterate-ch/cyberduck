@@ -15,6 +15,7 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.application.NSColor;
 import ch.cyberduck.binding.application.NSFont;
 import ch.cyberduck.binding.application.NSMutableParagraphStyle;
@@ -23,10 +24,11 @@ import ch.cyberduck.binding.application.NSText;
 import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSTextView;
 import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.FactoryException;
 
@@ -89,23 +91,23 @@ public abstract class BundleController extends ProxyController {
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingTail));
     }
 
-    public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObject(PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
-        NSArray.arrayWithObject(NSAttributedString.ParagraphStyleAttributeName)
+    public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        NSArray.CLASS.arrayWithObject(PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.id()),
+        NSArray.CLASS.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
     );
 
-    public static final NSDictionary TRUNCATE_TAIL_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObject(PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
-        NSArray.arrayWithObject(NSAttributedString.ParagraphStyleAttributeName)
+    public static final NSDictionary TRUNCATE_TAIL_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        NSArray.CLASS.arrayWithObject(PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.id()),
+        NSArray.CLASS.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
     );
 
-    public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObjects(NSFont.menuFontOfSize(NSFont.smallSystemFontSize()),
+    public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(NSFont.menuFontOfSize(NSFont.smallSystemFontSize()),
             PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE,
             NSColor.secondaryLabelColor()),
-        NSArray.arrayWithObjects(NSAttributedString.FontAttributeName,
-            NSAttributedString.ParagraphStyleAttributeName,
-            NSAttributedString.ForegroundColorAttributeName)
+        FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(),
+            AppKitConstants.NSParagraphStyleAttributeName().toString(),
+            AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     public void loadBundle() {
@@ -124,7 +126,7 @@ public abstract class BundleController extends ProxyController {
         }
         log.info("Loading bundle {}", bundleName);
         // Unarchives the contents of the nib file and links them to a specific owner object
-        if(!NSBundle.loadNibNamed(bundleName, this.id())) {
+        if(!NSBundleNibLoadingDeprecated.CLASS.loadNibNamed_owner(bundleName, this.id())) {
             throw new FactoryException(String.format("Failure loading %s.xib", bundleName));
         }
         if(!awaked) {
@@ -173,6 +175,6 @@ public abstract class BundleController extends ProxyController {
         if(null == f) {
             return;
         }
-        f.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(StringUtils.isNotBlank(value) ? value : StringUtils.EMPTY, attributes));
+        f.setAttributedStringValue(FoundationFactory.attributedString(StringUtils.isNotBlank(value) ? value : StringUtils.EMPTY, attributes));
     }
 }

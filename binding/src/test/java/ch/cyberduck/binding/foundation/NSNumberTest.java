@@ -15,12 +15,13 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSNumber;
 import junit.framework.TestCase;
 
 public class NSNumberTest extends TestCase {
 
     public void testNumberWithBoolean() {
-        TestCase.assertTrue(NSNumber.numberWithBoolean(true).boolValue());
-        TestCase.assertFalse(NSNumber.numberWithBoolean(false).boolValue());
+        TestCase.assertTrue(NSNumber.CLASS.numberWithBool(true).boolValue());
+        TestCase.assertFalse(NSNumber.CLASS.numberWithBool(false).boolValue());
     }
 }

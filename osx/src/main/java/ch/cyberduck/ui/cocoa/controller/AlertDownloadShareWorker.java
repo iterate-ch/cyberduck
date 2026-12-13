@@ -4,6 +4,7 @@
 
 package ch.cyberduck.ui.cocoa.controller;
 
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.SystemAlertController;
@@ -11,7 +12,7 @@ import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.PasswordCallback;
@@ -51,7 +52,7 @@ public final class AlertDownloadShareWorker<Options> extends DownloadShareWorker
                     field.setEditable(false);
                     field.setSelectable(true);
                     field.cell().setWraps(false);
-                    field.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(url.getUrl(), TRUNCATE_MIDDLE_ATTRIBUTES));
+                    field.setAttributedStringValue(FoundationFactory.attributedString(url.getUrl(), TRUNCATE_MIDDLE_ATTRIBUTES));
                     return field;
                 }
             };

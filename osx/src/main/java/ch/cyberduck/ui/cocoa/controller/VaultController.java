@@ -24,8 +24,8 @@ import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSLevelIndicator;
 import ch.cyberduck.binding.application.NSSecureTextField;
 import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.PasswordStrengthValidator;
@@ -56,7 +56,7 @@ public class VaultController extends FolderController {
     private NSLevelIndicator strengthIndicator;
 
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.defaultCenter();
+            = NSNotificationCenter.CLASS.defaultCenter();
 
     private final PasswordStrengthValidator passwordStrengthValidator = new PasswordStrengthValidator();
 
@@ -106,7 +106,7 @@ public class VaultController extends FolderController {
                 this.addAccessorySubview(accessoryView, strengthIndicator);
                 passwordField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
                 passwordField.setPlaceholderString(LocaleFactory.localizedString("Passphrase", "Cryptomator"));
-                notificationCenter.addObserver(this.id(),
+                notificationCenter.addObserver_selector_name_object(this.id(),
                         Foundation.selector("passwordFieldTextDidChange:"),
                         NSControl.NSControlTextDidChangeNotification,
                         passwordField.id());

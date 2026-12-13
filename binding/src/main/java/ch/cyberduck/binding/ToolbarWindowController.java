@@ -23,10 +23,10 @@ import ch.cyberduck.binding.application.NSToolbarItem;
 import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.binding.application.NSWindow;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSMutableArray;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSMutableArray;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -229,7 +229,7 @@ public abstract class ToolbarWindowController extends WindowController implement
 
     @Override
     public org.rococoa.cocoa.foundation.NSArray toolbarAllowedItemIdentifiers(final NSToolbar toolbar) {
-        final NSMutableArray identifiers = NSMutableArray.array();
+        final NSMutableArray identifiers = NSMutableArray.CLASS.array();
         final Map<Label, NSView> panels = this.getPanels();
         for(Label label : panels.keySet()) {
             identifiers.addObject(NSString.CLASS.stringWithString(label.identifier).id());

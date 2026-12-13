@@ -21,7 +21,7 @@ import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSButton;
 import ch.cyberduck.binding.application.NSCell;
 import ch.cyberduck.binding.application.NSSecureTextField;
-import ch.cyberduck.binding.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LoginOptions;
 

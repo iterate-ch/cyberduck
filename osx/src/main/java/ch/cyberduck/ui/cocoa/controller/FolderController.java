@@ -15,15 +15,16 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSUInteger;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.binding.application.NSPopUpButton;
 import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
@@ -80,8 +81,8 @@ public class FolderController extends FileController {
                 final NSMenuItem item = regionPopup.itemWithTitle(region.toString());
                 item.setRepresentedObject(NSString.CLASS.stringWithString(region.getIdentifier()).id());
                 if(!StringUtils.equals(region.getIdentifier(), region.toString())) {
-                    final NSMutableAttributedString description = NSMutableAttributedString.create(item.title());
-                    description.appendAttributedString(NSMutableAttributedString.create(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
+                    final NSMutableAttributedString description = FoundationFactory.mutableAttributedString(item.title());
+                    description.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
                     item.setAttributedTitle(description);
                 }
                 if(region.equals(defaultRegion)) {

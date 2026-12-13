@@ -15,9 +15,9 @@ package ch.cyberduck.core.sparkle.bindings;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
@@ -36,7 +36,7 @@ public abstract class SPUUpdater extends NSObject {
      */
     public static SPUUpdater create(final SPUUserDriver userDriver, final ID delegate) {
         return CLASS.alloc().initWithHostBundle_applicationBundle_userDriver_delegate(
-                NSBundle.mainBundle(), NSBundle.mainBundle(), userDriver, delegate);
+                NSBundle.CLASS.mainBundle(), NSBundle.CLASS.mainBundle(), userDriver, delegate);
     }
 
     public interface _Class extends ObjCClass {

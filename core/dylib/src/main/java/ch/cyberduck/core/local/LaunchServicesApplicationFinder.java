@@ -18,10 +18,10 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Path;
@@ -140,7 +140,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                 defaultApplicationCache.put(extension, Application.notfound);
             }
             else {
-                final NSBundle bundle = NSBundle.bundleWithPath(path);
+                final NSBundle bundle = NSBundle.CLASS.bundleWithPath(path);
                 if(null == bundle) {
                     log.error("Loading bundle {} failed", path);
                     defaultApplicationCache.put(extension, Application.notfound);
@@ -177,7 +177,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                 path = workspace.fullPathForApplication(search);
             }
             if(StringUtils.isNotBlank(path)) {
-                final NSBundle app = NSBundle.bundleWithPath(path);
+                final NSBundle app = NSBundle.CLASS.bundleWithPath(path);
                 if(null == app) {
                     log.error("Loading bundle {} failed", path);
                     identifier = search;

@@ -18,7 +18,7 @@ package ch.cyberduck.core.importer;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.HostParser;
 import ch.cyberduck.core.Local;
@@ -56,7 +56,7 @@ public class InterarchyBookmarkCollection extends ThirdpartyBookmarkCollection {
 
     @Override
     protected void parse(final ProtocolFactory protocols, final Local file) {
-        NSDictionary serialized = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
+        NSDictionary serialized = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == serialized) {
             log.error("Invalid bookmark file:{}", file);
             return;

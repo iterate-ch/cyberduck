@@ -17,15 +17,16 @@ package ch.cyberduck.core.local;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSDate;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSError;
-import ch.cyberduck.binding.foundation.NSFileManager;
-import ch.cyberduck.binding.foundation.NSNumber;
+import org.rococoa.cocoa.foundation.NSDate;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSNumber;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.LocalAttributes;
 import ch.cyberduck.core.Permission;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -38,7 +39,7 @@ import org.rococoa.Rococoa;
 /**
  * Extending attributes with <code>NSFileManager</code>.
  *
- * @see ch.cyberduck.binding.foundation.NSFileManager
+ * @see org.rococoa.cocoa.foundation.NSFileManager
  */
 public class FinderLocalAttributes extends LocalAttributes {
 
@@ -54,7 +55,7 @@ public class FinderLocalAttributes extends LocalAttributes {
         // If flag is true and path is a symbolic link, the attributes of the linked-to file are returned;
         // if the link points to a nonexistent file, this method returns null. If flag is false,
         // the attributes of the symbolic link are returned.
-        final NSDictionary dict = NSFileManager.defaultManager().attributesOfItemAtPath_error(path, error);
+        final NSDictionary dict = NSFileManager.CLASS.defaultManager().attributesOfItemAtPath_error(path, error);
         if(null == dict) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {
@@ -100,7 +101,7 @@ public class FinderLocalAttributes extends LocalAttributes {
             if(local.isDirectory()) {
                 return -1L;
             }
-            final NSObject object = this.getNativeAttribute(NSFileManager.NSFileSize);
+            final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileSize().toString());
             if(object.isKindOfClass(Rococoa.createClass("NSNumber", NSNumber._Class.class))) {
                 final NSNumber number = Rococoa.cast(object, NSNumber.class);
                 return number.longValue();
@@ -120,7 +121,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     @Override
     public long getCreationDate() {
         try {
-            final NSObject object = this.getNativeAttribute(NSFileManager.NSFileCreationDate);
+            final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileCreationDate().toString());
             if(object.isKindOfClass(Rococoa.createClass("NSDate", NSDate._Class.class))) {
                 return (long) (Rococoa.cast(object, NSDate.class).timeIntervalSince1970() * 1000);
             }
@@ -134,7 +135,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     @Override
     public long getModificationDate() {
         try {
-            final NSObject object = this.getNativeAttribute(NSFileManager.NSFileModificationDate);
+            final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileModificationDate().toString());
             if(object.isKindOfClass(Rococoa.createClass("NSDate", NSDate._Class.class))) {
                 return (long) (Rococoa.cast(object, NSDate.class).timeIntervalSince1970() * 1000);
             }
@@ -148,7 +149,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     @Override
     public String getOwner() {
         try {
-            final NSObject object = this.getNativeAttribute(NSFileManager.NSFileOwnerAccountName);
+            final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileOwnerAccountName().toString());
             return object.toString();
         }
         catch(AccessDeniedException | NotfoundException e) {
@@ -159,7 +160,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     @Override
     public String getGroup() {
         try {
-            final NSObject object = this.getNativeAttribute(NSFileManager.NSFileGroupOwnerAccountName);
+            final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileGroupOwnerAccountName().toString());
             return object.toString();
         }
         catch(AccessDeniedException | NotfoundException e) {
@@ -177,7 +178,7 @@ public class FinderLocalAttributes extends LocalAttributes {
      */
     public Long getInode() {
         try {
-            final NSObject object = this.getNativeAttribute(NSFileManager.NSFileSystemFileNumber);
+            final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileSystemFileNumber().toString());
             if(object.isKindOfClass(Rococoa.createClass("NSNumber", NSNumber._Class.class))) {
                 final NSNumber number = Rococoa.cast(object, NSNumber.class);
                 return number.longValue();
@@ -211,7 +212,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return super.isExecutable();
             }
             try {
-                return NSFileManager.defaultManager().isExecutableFileAtPath(resolved.path());
+                return NSFileManager.CLASS.defaultManager().isExecutableFileAtPath(resolved.path());
             }
             finally {
                 local.release(resolved);
@@ -231,7 +232,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return super.isReadable();
             }
             try {
-                return NSFileManager.defaultManager().isReadableFileAtPath(resolved.path());
+                return NSFileManager.CLASS.defaultManager().isReadableFileAtPath(resolved.path());
             }
             finally {
                 local.release(resolved);
@@ -251,7 +252,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return super.isWritable();
             }
             try {
-                return NSFileManager.defaultManager().isWritableFileAtPath(resolved.path());
+                return NSFileManager.CLASS.defaultManager().isWritableFileAtPath(resolved.path());
             }
             finally {
                 local.release(resolved);

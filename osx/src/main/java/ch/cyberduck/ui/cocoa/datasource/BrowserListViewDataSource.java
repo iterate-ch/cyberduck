@@ -15,10 +15,11 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.FoundationConstants;
 import ch.cyberduck.binding.application.NSDraggingInfo;
 import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.NSIndexSet;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
@@ -141,7 +142,7 @@ public class BrowserListViewDataSource extends BrowserTableDataSource implements
         if(controller.isMounted()) {
             final AttributedList<Path> children = this.get(controller.workdir());
             final List<Path> selected = new ArrayList<>();
-            for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = rowIndexes.indexGreaterThanIndex(index)) {
+            for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = rowIndexes.indexGreaterThanIndex(index)) {
                 selected.add(children.get(index.intValue()));
             }
             this.draggingSessionWillBegin(selected);

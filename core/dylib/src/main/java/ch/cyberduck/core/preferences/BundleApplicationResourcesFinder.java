@@ -18,7 +18,7 @@ package ch.cyberduck.core.preferences;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSBundle;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.NotfoundException;
@@ -50,7 +50,7 @@ public class BundleApplicationResourcesFinder implements ApplicationResourcesFin
             return cached;
         }
         log.info("Loading application bundle resources");
-        final NSBundle main = NSBundle.mainBundle();
+        final NSBundle main = NSBundle.CLASS.mainBundle();
         if(null == main) {
             cached = null;
         }
@@ -76,7 +76,7 @@ public class BundleApplicationResourcesFinder implements ApplicationResourcesFin
         Local folder = executable.getParent();
         NSBundle b;
         do {
-            b = NSBundle.bundleWithPath(folder.getAbsolute());
+            b = NSBundle.CLASS.bundleWithPath(folder.getAbsolute());
             if(null == b) {
                 log.error("Loading bundle {} failed", folder);
                 break;

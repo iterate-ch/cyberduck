@@ -16,7 +16,7 @@ package ch.cyberduck.binding.application;
  */
 
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;

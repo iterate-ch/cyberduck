@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.toolbar;
  */
 
 import org.rococoa.cocoa.appkit.NSToolbarItem;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 
 public interface ToolbarFactory {
     /**

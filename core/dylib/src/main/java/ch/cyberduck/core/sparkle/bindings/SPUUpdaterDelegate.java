@@ -15,7 +15,7 @@ package ch.cyberduck.core.sparkle.bindings;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSError;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

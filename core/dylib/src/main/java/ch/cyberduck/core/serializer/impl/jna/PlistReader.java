@@ -18,7 +18,7 @@ package ch.cyberduck.core.serializer.impl.jna;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Serializable;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -40,7 +40,7 @@ public abstract class PlistReader<S extends Serializable> implements Reader<S> {
         if(!file.isFile()) {
             throw new LocalAccessDeniedException(file.getAbsolute());
         }
-        NSDictionary dict = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
+        NSDictionary dict = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == dict) {
             throw new AccessDeniedException(String.format("Failure parsing file %s", file.getName()));
         }

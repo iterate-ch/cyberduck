@@ -17,8 +17,8 @@ package ch.cyberduck.core.sparkle;
 
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSError;
 import ch.cyberduck.core.Controller;
 import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.library.Native;
@@ -56,7 +56,7 @@ public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker 
     public SparklePeriodicUpdateChecker(final Controller controller) {
         super(controller);
         delegate = new SparklePeriodicUpdateCheckerDelegate();
-        driver = SPUStandardUserDriver.create(NSBundle.mainBundle(), delegate.id());
+        driver = SPUStandardUserDriver.create(NSBundle.CLASS.mainBundle(), delegate.id());
         updater = SPUUpdater.create(driver, delegate.id());
         updater.clearFeedURLFromUserDefaults();
         // Update checks are scheduled using own timer from super class

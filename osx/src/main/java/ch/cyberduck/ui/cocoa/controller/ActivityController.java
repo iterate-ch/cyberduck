@@ -25,7 +25,7 @@ import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
 import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AbstractCollectionListener;
 import ch.cyberduck.core.LocaleFactory;

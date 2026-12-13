@@ -15,11 +15,13 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
 public final class TableCellAttributes {
@@ -28,18 +30,18 @@ public final class TableCellAttributes {
         //
     }
 
-    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(NSFont.systemFontOfSize(PreferencesFactory.get().getFloat("browser.font.size")), BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
-            NSArray.arrayWithObjects(NSAttributedString.FontAttributeName, NSAttributedString.ParagraphStyleAttributeName)
+    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSFont.systemFontOfSize(PreferencesFactory.get().getFloat("browser.font.size")), BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
+            FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(), AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
     public static NSDictionary browserFontLeftAlignment() {
         return BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT;
     }
 
-    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_RIGHT_ALIGNMENT = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(NSFont.systemFontOfSize(PreferencesFactory.get().getFloat("browser.font.size")), BundleController.PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
-            NSArray.arrayWithObjects(NSAttributedString.FontAttributeName, NSAttributedString.ParagraphStyleAttributeName)
+    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_RIGHT_ALIGNMENT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSFont.systemFontOfSize(PreferencesFactory.get().getFloat("browser.font.size")), BundleController.PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
+            FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(), AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
     public static NSDictionary browserFontRightAlignment() {

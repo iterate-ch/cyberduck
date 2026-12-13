@@ -18,14 +18,15 @@ package ch.cyberduck.core.preferences;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSLocale;
+import org.rococoa.cocoa.foundation.NSLocale;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
-import ch.cyberduck.binding.foundation.NSUserDefaults;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUserDefaults;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.cache.LRUCache;
@@ -48,7 +49,7 @@ import com.sun.jna.platform.mac.SystemB;
 /**
  * Concrete subclass using the Cocoa Preferences classes. The NSUserDefaults class is thread-safe.
  *
- * @see ch.cyberduck.binding.foundation.NSUserDefaults
+ * @see org.rococoa.cocoa.foundation.NSUserDefaults
  */
 public class UserDefaultsPreferences extends DefaultPreferences {
     private static final Logger log = LogManager.getLogger(UserDefaultsPreferences.class);
@@ -117,7 +118,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
             // Sets the value of the default identified by defaultName in the standard application domain.
             // Setting a default has no effect on the value returned by the objectForKey method if
             // the same key exists in a domain that precedes the application domain in the search list.
-            store.setObjectForKey(NSString.stringWithString(value), property);
+            store.setObject_forKey(NSString.CLASS.stringWithString(value).id(), property);
             cache.put(property, value);
         }
         else {
@@ -136,7 +137,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
         // Sets the value of the default identified by defaultName in the standard application domain.
         // Setting a default has no effect on the value returned by the objectForKey method if
         // the same key exists in a domain that precedes the application domain in the search list.
-        store.setObjectForKey(NSArray.arrayWithObjects(value.toArray(new String[value.size()])), property);
+        store.setObject_forKey(FoundationFactory.array(value.toArray(new String[value.size()])).id(), property);
     }
 
     @Override
@@ -151,7 +152,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
      */
     @Override
     public void load() {
-        store = NSUserDefaults.standardUserDefaults();
+        store = NSUserDefaults.CLASS.standardUserDefaults();
     }
 
     @Override
@@ -278,7 +279,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
     public List<String> systemLocales() {
         // Language ordering in system preferences. Can be overridden
         // using the "AppleLanguages" user default
-        return this.toList(NSLocale.preferredLanguages());
+        return this.toList(NSLocale.CLASS.preferredLanguages());
     }
 
     /**

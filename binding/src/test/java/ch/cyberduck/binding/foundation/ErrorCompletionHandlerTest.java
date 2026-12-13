@@ -15,6 +15,8 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSError;
 import org.junit.Test;
 import org.rococoa.ID;
 import org.rococoa.ObjCBlock;
@@ -68,8 +70,8 @@ public class ErrorCompletionHandlerTest {
         assertEquals(1, recorder.errors.size());
         final NSError error = recorder.errors.get(0);
         assertNotNull(error);
-        assertEquals(NSError.NSCocoaErrorDomain, error.domain());
-        assertEquals(NSError.NSFileWriteUnknownError, error.code().intValue());
+        assertEquals(FoundationConstants.NSCocoaErrorDomain().toString(), error.domain());
+        assertEquals(FoundationConstants.NSFileWriteUnknownError, error.code().intValue());
         assertEquals("Disk full", error.localizedDescription());
     }
 

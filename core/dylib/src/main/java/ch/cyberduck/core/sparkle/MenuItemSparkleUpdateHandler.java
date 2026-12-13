@@ -15,7 +15,7 @@ package ch.cyberduck.core.sparkle;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;

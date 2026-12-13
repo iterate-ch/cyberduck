@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import org.rococoa.cocoa.foundation.NSUInteger;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
@@ -33,10 +33,10 @@ import ch.cyberduck.binding.application.NSSecureTextField;
 import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
@@ -129,7 +129,7 @@ public class LoginController extends AlertController {
             passwordField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
             this.updateField(passwordField, bookmark.getCredentials().getPassword());
             passwordField.setPlaceholderString(options.getPasswordPlaceholder());
-            NSNotificationCenter.defaultCenter().addObserver(this.id(),
+            NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
                     Foundation.selector("passwordFieldTextDidChange:"),
                     NSControl.NSControlTextDidChangeNotification,
                     passwordField.id());
@@ -139,7 +139,7 @@ public class LoginController extends AlertController {
             usernameField = NSTextField.textFieldWithString(StringUtils.EMPTY);
             this.updateField(usernameField, bookmark.getCredentials().getUsername());
             usernameField.cell().setPlaceholderString(options.getUsernamePlaceholder());
-            NSNotificationCenter.defaultCenter().addObserver(this.id(),
+            NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
                     Foundation.selector("usernameFieldTextDidChange:"),
                     NSControl.NSControlTextDidChangeNotification,
                     usernameField.id());

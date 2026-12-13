@@ -1,8 +1,8 @@
 package ch.cyberduck.binding.application;
 
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSInteger;

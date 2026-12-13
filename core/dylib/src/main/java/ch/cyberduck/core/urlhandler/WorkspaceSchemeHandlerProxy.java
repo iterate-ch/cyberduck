@@ -15,9 +15,9 @@ package ch.cyberduck.core.urlhandler;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.library.Native;
 
 import org.rococoa.ID;

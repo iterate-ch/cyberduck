@@ -15,6 +15,7 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSFileManager;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -22,6 +23,6 @@ public class NSFileManagerTest {
 
     @Test
     public void testContainerURLForSecurityApplicationGroupIdentifier() {
-        Assert.assertNotNull(NSFileManager.defaultManager().containerURLForSecurityApplicationGroupIdentifier("G69SCX94XU.duck"));
+        Assert.assertNotNull(NSFileManager.CLASS.defaultManager().containerURLForSecurityApplicationGroupIdentifier("G69SCX94XU.duck"));
     }
 }

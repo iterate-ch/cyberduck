@@ -15,10 +15,10 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import static ch.cyberduck.binding.foundation.NSURL.NSURLBookmarkCreationOptions.NSURLBookmarkCreationSuitableForBookmarkFile;
-import static ch.cyberduck.binding.foundation.NSURL.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithoutImplicitSecurityScope;
-import static ch.cyberduck.binding.foundation.NSURL.NSURLBookmarkResolutionOptions.NSURLBookmarkResolutionWithoutMounting;
-import static ch.cyberduck.binding.foundation.NSURL.NSURLBookmarkResolutionOptions.NSURLBookmarkResolutionWithoutUI;
+import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationSuitableForBookmarkFile;
+import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithoutImplicitSecurityScope;
+import static org.rococoa.cocoa.foundation.NSURLBookmarkResolutionOptions.NSURLBookmarkResolutionWithoutMounting;
+import static org.rococoa.cocoa.foundation.NSURLBookmarkResolutionOptions.NSURLBookmarkResolutionWithoutUI;
 
 public class AliasFilesystemBookmarkResolver extends NSURLPromptBookmarkResolver {
 

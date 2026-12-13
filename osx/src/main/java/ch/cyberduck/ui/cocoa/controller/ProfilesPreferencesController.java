@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.NSImageView;
 import org.rococoa.cocoa.appkit.NSTableCellView;
 import ch.cyberduck.binding.AbstractTableDelegate;
@@ -25,14 +27,14 @@ import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.OutlineDataSource;
 import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.BookmarkCollection;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Protocol;
@@ -71,7 +73,7 @@ public class ProfilesPreferencesController extends BundleController {
 
     private final ProtocolFactory protocols = ProtocolFactory.get();
 
-    private final NSNotificationCenter notificationCenter = NSNotificationCenter.defaultCenter();
+    private final NSNotificationCenter notificationCenter = NSNotificationCenter.CLASS.defaultCenter();
 
     /**
      * Synchronized ist of available profiles
@@ -115,7 +117,7 @@ public class ProfilesPreferencesController extends BundleController {
         this.searchField.cell().setSendsActionOnEndEditing(false);
         this.searchField.setTarget(this.id());
         this.searchField.setAction(Foundation.selector("searchFieldTextDidChange:"));
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("searchFieldTextDidEndEditing:"),
                 NSControl.NSControlTextDidEndEditingNotification,
                 this.searchField.id());
@@ -330,7 +332,7 @@ public class ProfilesPreferencesController extends BundleController {
         public NSObject outlineView_child_ofItem(final NSOutlineView outlineView, final NSInteger index, final NSObject item) {
             if(null == item) {
                 // If item is nil, returns the appropriate child item of the root object.
-                return NSString.stringWithString(profiles.get(index.intValue()).getChecksum().hash);
+                return NSString.CLASS.stringWithString(profiles.get(index.intValue()).getChecksum().hash);
             }
             return null;
         }
@@ -352,26 +354,26 @@ public class ProfilesPreferencesController extends BundleController {
         }
     }
 
-    private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(
+    private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(
                     NSFont.boldSystemFontOfSize(NSFont.systemFontSize()),
                     NSColor.controlTextColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
-            NSArray.arrayWithObjects(
-                    NSAttributedString.FontAttributeName,
-                    NSAttributedString.ForegroundColorAttributeName,
-                    NSAttributedString.ParagraphStyleAttributeName)
+            FoundationFactory.array(
+                    AppKitConstants.NSFontAttributeName().toString(),
+                    AppKitConstants.NSForegroundColorAttributeName().toString(),
+                    AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
-    private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(
+    private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(
                     NSFont.systemFontOfSize(NSFont.systemFontSize()),
                     NSColor.secondaryLabelColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
-            NSArray.arrayWithObjects(
-                    NSAttributedString.FontAttributeName,
-                    NSAttributedString.ForegroundColorAttributeName,
-                    NSAttributedString.ParagraphStyleAttributeName)
+            FoundationFactory.array(
+                    AppKitConstants.NSFontAttributeName().toString(),
+                    AppKitConstants.NSForegroundColorAttributeName().toString(),
+                    AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
     public final class ProfileTableViewController extends BundleController {
@@ -408,8 +410,8 @@ public class ProfilesPreferencesController extends BundleController {
 
         public void setTextField(final NSTextField textField) {
             this.textField = textField;
-            final NSMutableAttributedString s = NSMutableAttributedString.create(description.getDescription(), PRIMARY_FONT_ATTRIBUTES);
-            s.appendAttributedString(NSMutableAttributedString.create(String.format("\n%s", description.getName()), SECONDARY_FONT_ATTRIBUTES));
+            final NSMutableAttributedString s = FoundationFactory.mutableAttributedString(description.getDescription(), PRIMARY_FONT_ATTRIBUTES);
+            s.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", description.getName()), SECONDARY_FONT_ATTRIBUTES));
             this.textField.setAttributedStringValue(s);
         }
 

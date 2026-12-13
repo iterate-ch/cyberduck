@@ -15,7 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
@@ -23,9 +24,9 @@ import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.binding.application.*;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
-import ch.cyberduck.binding.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.DescriptiveUrl;
@@ -69,7 +70,7 @@ import java.util.EnumSet;
 public abstract class TransferPromptController extends SheetController implements TransferPrompt, ProgressListener, TranscriptListener {
     private static final Logger log = LogManager.getLogger(TransferPromptController.class);
 
-    private static final NSAttributedString UNKNOWN_STRING = NSAttributedString.attributedStringWithAttributes(
+    private static final NSAttributedString UNKNOWN_STRING = FoundationFactory.attributedString(
             LocaleFactory.localizedString("Unknown"),
             TRUNCATE_MIDDLE_ATTRIBUTES);
 
@@ -170,7 +171,7 @@ public abstract class TransferPromptController extends SheetController implement
             return;
         }
         // Update the status label at the bottom of the browser window
-        statusLabel.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(message,
+        statusLabel.setAttributedStringValue(FoundationFactory.attributedString(message,
                 TRUNCATE_MIDDLE_ATTRIBUTES));
     }
 
@@ -180,7 +181,7 @@ public abstract class TransferPromptController extends SheetController implement
     public void reload() {
         log.debug("Reload table view");
         browserView.reloadData();
-        statusLabel.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+        statusLabel.setAttributedStringValue(FoundationFactory.attributedString(
                 MessageFormat.format(LocaleFactory.localizedString("{0} Items"), String.valueOf(browserView.numberOfRows())),
                 TRUNCATE_MIDDLE_ATTRIBUTES));
     }
@@ -299,14 +300,14 @@ public abstract class TransferPromptController extends SheetController implement
                     final TransferItem item = cache.lookup(new NSObjectTransferItemReference(
                             browserView.itemAtRow(browserView.selectedRow())));
                     if(item.local != null) {
-                        localURLField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                        localURLField.setAttributedStringValue(FoundationFactory.attributedString(
                                 item.local.getAbsolute(),
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                         if(item.local.attributes().getSize() == -1) {
                             localSizeField.setAttributedStringValue(UNKNOWN_STRING);
                         }
                         else {
-                            localSizeField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                            localSizeField.setAttributedStringValue(FoundationFactory.attributedString(
                                     SizeFormatterFactory.get().format(item.local.attributes().getSize()),
                                     TRUNCATE_MIDDLE_ATTRIBUTES));
                         }
@@ -314,12 +315,12 @@ public abstract class TransferPromptController extends SheetController implement
                             localModificationField.setAttributedStringValue(UNKNOWN_STRING);
                         }
                         else {
-                            localModificationField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                            localModificationField.setAttributedStringValue(FoundationFactory.attributedString(
                                     UserDateFormatterFactory.get().getLongFormat(item.local.attributes().getModificationDate()),
                                     TRUNCATE_MIDDLE_ATTRIBUTES));
                         }
                     }
-                    remoteURLField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                    remoteURLField.setAttributedStringValue(FoundationFactory.attributedString(
                             new DefaultUrlProvider(transfer.getSource()).toUrl(item.remote, EnumSet.of(DescriptiveUrl.Type.provider)).find(DescriptiveUrl.Type.provider).getUrl(),
                             TRUNCATE_MIDDLE_ATTRIBUTES));
                     final TransferStatus status = browserModel.getStatus(item);
@@ -327,7 +328,7 @@ public abstract class TransferPromptController extends SheetController implement
                         remoteSizeField.setAttributedStringValue(UNKNOWN_STRING);
                     }
                     else {
-                        remoteSizeField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                        remoteSizeField.setAttributedStringValue(FoundationFactory.attributedString(
                                 SizeFormatterFactory.get().format(status.getRemote().getSize()),
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                     }
@@ -335,7 +336,7 @@ public abstract class TransferPromptController extends SheetController implement
                         remoteModificationField.setAttributedStringValue(UNKNOWN_STRING);
                     }
                     else {
-                        remoteModificationField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                        remoteModificationField.setAttributedStringValue(FoundationFactory.attributedString(
                                 UserDateFormatterFactory.get().getLongFormat(status.getRemote().getModificationDate()),
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                     }
@@ -448,8 +449,8 @@ public abstract class TransferPromptController extends SheetController implement
 
         for(TransferAction action : TransferAction.forTransfer(transfer.getType())) {
             this.actionPopup.addItemWithTitle(action.getTitle());
-            final NSMutableAttributedString title = NSMutableAttributedString.create(action.getTitle());
-            title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+            final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(action.getTitle());
+            title.appendAttributedString(FoundationFactory.attributedString(
                     String.format("\n%s", action.getDescription()), MENU_HELP_FONT_ATTRIBUTES));
             this.actionPopup.lastItem().setAttributedTitle(title);
             this.actionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());

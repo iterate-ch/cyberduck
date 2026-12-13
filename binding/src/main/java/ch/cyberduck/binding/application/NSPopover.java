@@ -15,7 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotification;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;

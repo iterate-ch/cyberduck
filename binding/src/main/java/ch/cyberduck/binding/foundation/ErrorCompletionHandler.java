@@ -15,6 +15,9 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSInteger;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
@@ -55,7 +58,11 @@ public final class ErrorCompletionHandler {
      * @param description Localized description of failure
      */
     public void failure(final String description) {
-        this.invoke(NSError.errorWithDescription(NSError.NSCocoaErrorDomain, NSError.NSFileWriteUnknownError, description));
+        this.invoke(NSError.CLASS.errorWithDomain_code_userInfo(FoundationConstants.NSCocoaErrorDomain().toString(),
+                new NSInteger(FoundationConstants.NSFileWriteUnknownError),
+                org.rococoa.cocoa.foundation.NSDictionary.CLASS.dictionaryWithObject_forKey(
+                        org.rococoa.cocoa.foundation.NSString.CLASS.stringWithString(description).id(),
+                        FoundationConstants.NSLocalizedDescriptionKey().id())));
     }
 
     private void invoke(final NSError error) {

@@ -15,7 +15,7 @@ package ch.cyberduck.core.proxy;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSAppleScript;
+import org.rococoa.cocoa.foundation.NSAppleScript;
 
 public final class SystemPreferencesProxyConfiguration implements ProxyFinder.Configuration {
 
@@ -25,7 +25,7 @@ public final class SystemPreferencesProxyConfiguration implements ProxyFinder.Co
                 "activate\n" +
                 "reveal anchor \"Proxies\" of pane \"com.apple.preference.network\"\n" +
                 "end tell";
-        final NSAppleScript open = NSAppleScript.createWithSource(script);
+        final NSAppleScript open = NSAppleScript.CLASS.alloc().initWithSource(script);
         open.executeAndReturnError(null);
     }
 }

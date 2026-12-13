@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSString;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSDraggingInfo;
@@ -23,10 +25,10 @@ import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableView;
 import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.Acl;
@@ -227,30 +229,30 @@ public abstract class BrowserTableDataSource extends ProxyController {
         }
         log.trace("Lookup failed for {} in cache", key);
         if(identifier.equals(BrowserColumn.filename.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     item.getName(),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.size.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     sizeFormatter.format(item.attributes().getSize()),
                     TableCellAttributes.browserFontRightAlignment());
         }
         else if(identifier.equals(BrowserColumn.modified.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     dateFormatter.getShortFormat(item.attributes().getModificationDate(),
                             preferences.getBoolean("browser.date.natural")),
                     TableCellAttributes.browserFontLeftAlignment()
             );
         }
         else if(identifier.equals(BrowserColumn.owner.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isBlank(item.attributes().getOwner()) ?
                             LocaleFactory.localizedString("Unknown") : item.attributes().getOwner(),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.group.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isBlank(item.attributes().getGroup()) ?
                             LocaleFactory.localizedString("Unknown") : item.attributes().getGroup(),
                     TableCellAttributes.browserFontLeftAlignment());
@@ -263,47 +265,47 @@ public abstract class BrowserTableDataSource extends ProxyController {
                     s.append(String.format("%s%s:%s", s.length() == 0 ? StringUtils.EMPTY : ", ",
                             entry.getKey().getDisplayName(), entry.getValue()));
                 }
-                value = NSAttributedString.attributedStringWithAttributes(s.toString(),
+                value = FoundationFactory.attributedString(s.toString(),
                         TableCellAttributes.browserFontLeftAlignment());
             }
             else {
                 final Permission permission = item.attributes().getPermission();
-                value = NSAttributedString.attributedStringWithAttributes(
+                value = FoundationFactory.attributedString(
                         permission.getDescription(),
                         TableCellAttributes.browserFontLeftAlignment());
             }
         }
         else if(identifier.equals(BrowserColumn.kind.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     descriptor.getKind(item),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.extension.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     item.isFile() ? StringUtils.isNotBlank(item.getExtension()) ? item.getExtension() :
                             LocaleFactory.localizedString("None") : LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.region.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isNotBlank(item.attributes().getRegion()) ? item.attributes().getRegion() :
                             LocaleFactory.localizedString("Unknown"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.version.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isNotBlank(item.attributes().getVersionId()) ? item.attributes().getVersionId() :
                             LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.checksum.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     !Checksum.NONE.equals(item.attributes().getChecksum()) ? item.attributes().getChecksum().hash :
                             StringUtils.isNotBlank(item.attributes().getETag()) ? item.attributes().getETag() : LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.storageclass.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isNotBlank(item.attributes().getStorageClass()) ?
                             LocaleFactory.localizedString(item.attributes().getStorageClass(), "S3") :
                             LocaleFactory.localizedString("None"),
@@ -325,7 +327,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public boolean acceptDrop(final NSTableView view, final Path destination, final NSDraggingInfo info) {
         log.debug("Accept drop for destination {}", destination);
         // Mount .webloc URLs dragged to browser window
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeURL).id())) != null) {
             for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
                 if(Scheme.isURL(url)) {
                     try {
@@ -340,7 +342,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
             }
         }
         if(controller.isMounted()) {
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())) != null) {
                 // A file drag has been received by another application; upload to the dragged directory
                 final List<String> filenames = info.draggingPasteboard().filenames();
                 if(filenames.isEmpty()) {
@@ -399,7 +401,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public NSUInteger validateDrop(final NSTableView view, final Path destination, final NSInteger row, final NSDraggingInfo info) {
         log.debug("Validate drop for destination {}", destination);
         // Dragging URLs to mount new session
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeURL).id())) != null) {
             for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
                 // Validate if .webloc URLs dragged to browser window have a known protocol
                 if(Scheme.isURL(url)) {
@@ -425,7 +427,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
                 return NSDraggingInfo.NSDragOperationNone;
             }
             // Files dragged form other application
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())) != null) {
                 this.setDropRowAndDropOperation(view, destination, row);
                 return NSDraggingInfo.NSDragOperationCopy;
             }
