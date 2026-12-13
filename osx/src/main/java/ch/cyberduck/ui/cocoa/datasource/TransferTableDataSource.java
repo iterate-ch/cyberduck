@@ -15,12 +15,15 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSDragOperation;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.ListDataSource;
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSPasteboard;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSObject;
@@ -145,18 +148,18 @@ public class TransferTableDataSource extends ListDataSource {
     public NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                                                final NSInteger row, final NSUInteger operation) {
         log.debug("tableViewValidateDrop:row:{},operation:{}", row, operation);
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id())) != null) {
-            view.setDropRow(row, NSTableView.NSTableViewDropAbove);
-            return NSDraggingInfo.NSDragOperationCopy;
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id())) != null) {
+            view.setDropRow_dropOperation(row, new NSUInteger(NSTableViewDropOperation.NSTableViewDropAbove));
+            return new NSUInteger(NSDragOperation.NSDragOperationCopy);
         }
         for(PathPasteboard pasteboard : PathPasteboardFactory.allDraggingPasteboards()) {
             if(!pasteboard.isEmpty()) {
-                view.setDropRow(row, NSTableView.NSTableViewDropAbove);
-                return NSDraggingInfo.NSDragOperationCopy;
+                view.setDropRow_dropOperation(row, new NSUInteger(NSTableViewDropOperation.NSTableViewDropAbove));
+                return new NSUInteger(NSDragOperation.NSDragOperationCopy);
             }
         }
         log.debug("tableViewValidateDrop:DragOperationNone");
-        return NSDraggingInfo.NSDragOperationNone;
+        return new NSUInteger(NSDragOperation.NSDragOperationNone);
     }
 
     /**
@@ -168,8 +171,8 @@ public class TransferTableDataSource extends ListDataSource {
     @Override
     public boolean tableView_acceptDrop_row_dropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                           final NSInteger row, final NSUInteger operation) {
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id())) != null) {
-            String droppedText = draggingInfo.draggingPasteboard().stringForType(NSPasteboard.NSPasteboardTypeString);// get the data from paste board
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id())) != null) {
+            String droppedText = draggingInfo.draggingPasteboard().stringForType(AppKitConstants.NSPasteboardTypeString().toString());// get the data from paste board
             if(StringUtils.isNotBlank(droppedText)) {
                 log.info("Dropped text {}", droppedText);
                 final DownloadController c = new DownloadController(droppedText);
@@ -194,7 +197,7 @@ public class TransferTableDataSource extends ListDataSource {
             }
             collection.add(row.intValue(), new DownloadTransfer(host, downloads));
             view.reloadData();
-            view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
+            view.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
             view.scrollRowToVisible(row);
             pasteboard.clear();
         }

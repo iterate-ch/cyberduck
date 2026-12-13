@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.application.NSAlert;
+import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
 
 public class RedirectAlertController extends AlertController {
@@ -28,7 +28,7 @@ public class RedirectAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
         alert.setMessageText(LocaleFactory.localizedString("Redirect"));
         alert.setInformativeText(LocaleFactory.localizedString(String.format("Allow redirect for method %s", method), "Alert"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Allow"));

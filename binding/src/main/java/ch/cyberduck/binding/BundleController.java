@@ -15,15 +15,18 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSTextAlignment;
+import org.rococoa.cocoa.appkit.NSLineBreakMode;
 import org.rococoa.cocoa.appkit.AppKitConstants;
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.application.NSMutableParagraphStyle;
-import ch.cyberduck.binding.application.NSParagraphStyle;
-import ch.cyberduck.binding.application.NSText;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSTextView;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSMutableParagraphStyle;
+import org.rococoa.cocoa.appkit.NSParagraphStyle;
+import org.rococoa.cocoa.appkit.NSText;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
@@ -50,26 +53,27 @@ public abstract class BundleController extends ProxyController {
     public static final NSMutableParagraphStyle PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL;
 
     static {
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(new NSInteger(NSText.NSTextAlignmentLeft));
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingMiddle));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.CLASS.alloc().init();
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentLeft));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingMiddle));
     }
 
     static {
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSText.NSTextAlignmentLeft));
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingTail));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.CLASS.alloc().init();
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentLeft));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
 
     public static final int TEXT_ALIGNMENT_RIGHT;
 
     static {
         if(Factory.Platform.osversion.matches("(10|11)\\..*")) {
-            TEXT_ALIGNMENT_RIGHT = NSText.NSRightTextAlignment;
+            // NSRightTextAlignment with value of x86_64 ABI
+            TEXT_ALIGNMENT_RIGHT = 1;
         }
         else {
             // Fix #12703 for macOS 12+
-            TEXT_ALIGNMENT_RIGHT = NSText.NSTextAlignmentRight;
+            TEXT_ALIGNMENT_RIGHT = (int) NSTextAlignment.NSTextAlignmentRight;
         }
     }
 
@@ -77,18 +81,19 @@ public abstract class BundleController extends ProxyController {
 
     static {
         if(Factory.Platform.osversion.matches("(10|11)\\..*")) {
-            TEXT_ALIGNMENT_CENTER = NSText.NSCenterTextAlignment;
+            // NSCenterTextAlignment with value of x86_64 ABI
+            TEXT_ALIGNMENT_CENTER = 2;
         }
         else {
             // Fix #12703 for macOS 12+
-            TEXT_ALIGNMENT_CENTER = NSText.NSTextAlignmentCenter;
+            TEXT_ALIGNMENT_CENTER = (int) NSTextAlignment.NSTextAlignmentCenter;
         }
     }
 
     static {
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.CLASS.alloc().init();
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(TEXT_ALIGNMENT_RIGHT));
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingTail));
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
 
     public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
@@ -102,9 +107,9 @@ public abstract class BundleController extends ProxyController {
     );
 
     public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-        FoundationFactory.array(NSFont.menuFontOfSize(NSFont.smallSystemFontSize()),
+        FoundationFactory.array(NSFont.CLASS.menuFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())),
             PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE,
-            NSColor.secondaryLabelColor()),
+            NSColor.CLASS.secondaryLabelColor()),
         FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(),
             AppKitConstants.NSParagraphStyleAttributeName().toString(),
             AppKitConstants.NSForegroundColorAttributeName().toString())

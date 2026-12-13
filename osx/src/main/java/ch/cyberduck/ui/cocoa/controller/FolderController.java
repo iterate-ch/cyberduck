@@ -15,15 +15,17 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
@@ -48,7 +50,7 @@ public class FolderController extends FileController {
     private final Callback callback;
 
     @Outlet
-    private final NSPopUpButton regionPopup = NSPopUpButton.buttonPullsDown(false);
+    private final NSPopUpButton regionPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     public FolderController(final Path workdir, final Path selected, final Cache<Path> cache, final Set<Location.Name> regions, final Location.Name defaultRegion, final Callback callback) {
         super(workdir, selected, cache);
@@ -61,8 +63,8 @@ public class FolderController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new folder", "Folder"));
         final String message = LocaleFactory.localizedString("Enter the name for the new folder", "Folder");
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -75,7 +77,7 @@ public class FolderController extends FileController {
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         final org.rococoa.cocoa.appkit.NSView input = super.getAccessoryView(alert);
         if(this.hasLocation()) {
-            final NSView accessoryView = NSView.create();
+            final NSView accessoryView = NSView.CLASS.alloc().init();
             regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
                 regionPopup.addItemWithTitle(region.toString());
                 final NSMenuItem item = regionPopup.itemWithTitle(region.toString());

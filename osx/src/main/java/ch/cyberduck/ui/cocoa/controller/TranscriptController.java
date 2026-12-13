@@ -15,14 +15,15 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.application.NSTextView;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSDictionary;
@@ -37,8 +38,8 @@ public abstract class TranscriptController extends BundleController implements T
 
     public static final NSDictionary FIXED_WITH_FONT_RESPONSE_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
         FoundationFactory.array(
-            NSFont.userFixedPitchFontOfSize(9.0f),
-            NSColor.disabledControlTextColor()),
+            NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)),
+            NSColor.CLASS.disabledControlTextColor()),
         FoundationFactory.array(
             AppKitConstants.NSFontAttributeName().toString(),
             AppKitConstants.NSForegroundColorAttributeName().toString()
@@ -46,8 +47,8 @@ public abstract class TranscriptController extends BundleController implements T
     );
     protected static final NSDictionary FIXED_WITH_FONT_REQUEST_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
         FoundationFactory.array(
-            NSFont.userFixedPitchFontOfSize(9.0f),
-            NSColor.controlTextColor()
+            NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)),
+            NSColor.CLASS.controlTextColor()
         ),
         FoundationFactory.array(
             AppKitConstants.NSFontAttributeName().toString(),

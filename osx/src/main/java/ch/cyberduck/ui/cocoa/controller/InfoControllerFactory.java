@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplication;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -37,7 +37,7 @@ public final class InfoControllerFactory {
     }
 
     public static InfoController create(final BrowserController parent, final List<Path> selected) {
-        synchronized(NSApplication.sharedApplication()) {
+        synchronized(NSApplication.CLASS.sharedApplication()) {
             if(preferences.getBoolean("browser.info.inspector")) {
                 if(open.containsKey(parent)) {
                     final InfoController c = open.get(parent);

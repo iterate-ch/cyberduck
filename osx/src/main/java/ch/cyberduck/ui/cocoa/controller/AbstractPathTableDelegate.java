@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AbstractTableDelegate;
-import ch.cyberduck.binding.application.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 import ch.cyberduck.core.NullComparator;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.ui.browser.BrowserColumn;

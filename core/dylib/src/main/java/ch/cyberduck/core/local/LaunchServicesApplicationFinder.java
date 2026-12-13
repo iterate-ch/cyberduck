@@ -19,7 +19,7 @@ package ch.cyberduck.core.local;
  */
 
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSObject;
@@ -44,7 +44,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
         Native.load("core");
     }
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     public LaunchServicesApplicationFinder() {
         //

@@ -15,11 +15,12 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSApplication;
 import org.rococoa.cocoa.foundation.NSBundle;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.StringAppender;
@@ -39,7 +40,7 @@ public class DonateAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
         alert.setMessageText(LocaleFactory.localizedString("Thank you for using Cyberduck!", "Donate"));
         final StringAppender message = new StringAppender();
         message.append(LocaleFactory.localizedString("This is free software, but it still costs money to write, support, and distribute it. If you enjoy using it, please consider a donation to the authors of this software. It will help to make Cyberduck even better!", "Donate"));
@@ -48,7 +49,7 @@ public class DonateAlertController extends AlertController {
         alert.addButtonWithTitle(LocaleFactory.localizedString("Donate", "Donate"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Later", "Donate"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Buy in Mac App Store", "Donate"));
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setShowsSuppressionButton(preferences.getBoolean("donate.reminder.suppress.enable"));
         alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't show again for this version", "Donate"));
         return alert;

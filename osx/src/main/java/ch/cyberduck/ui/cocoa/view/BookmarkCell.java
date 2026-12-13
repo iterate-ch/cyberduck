@@ -18,7 +18,7 @@ package ch.cyberduck.ui.cocoa.view;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSCell;
+import org.rococoa.cocoa.appkit.NSCell;
 
 import org.rococoa.ObjCClass;
 

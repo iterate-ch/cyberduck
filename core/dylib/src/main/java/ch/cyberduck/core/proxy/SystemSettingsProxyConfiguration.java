@@ -18,13 +18,13 @@ package ch.cyberduck.core.proxy;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSURL;
 
 public final class SystemSettingsProxyConfiguration implements ProxyFinder.Configuration {
 
     @Override
     public void configure() {
-        NSWorkspace.sharedWorkspace().openURL(NSURL.CLASS.URLWithString("x-apple.systempreferences:com.apple.Network-Settings.extension"));
+        NSWorkspace.CLASS.sharedWorkspace().openURL(NSURL.CLASS.URLWithString("x-apple.systempreferences:com.apple.Network-Settings.extension"));
     }
 }

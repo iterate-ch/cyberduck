@@ -18,7 +18,7 @@ package ch.cyberduck.ui.cocoa;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplication;
 import ch.cyberduck.core.Protocol;
 import ch.cyberduck.core.ProtocolFactory;
 import ch.cyberduck.core.logging.LoggerPrintStream;
@@ -48,7 +48,7 @@ public final class MainApplication {
             // The NSApplication class sets up autorelease pools (instances of the NSAutoreleasePool class)
             // during initialization and inside the event loop—specifically, within its initialization
             // (or sharedApplication) and run methods.
-            final NSApplication app = NSApplication.sharedApplication();
+            final NSApplication app = NSApplication.CLASS.sharedApplication();
 
             // Register factory implementations.
             final Preferences preferences = new ApplicationUserDefaultsPreferences();

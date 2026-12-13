@@ -15,7 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 
 import java.util.HashMap;
 
@@ -24,7 +24,7 @@ public class TableColumnFactory extends HashMap<String, NSTableColumn> {
 
     public NSTableColumn create(final String identifier) {
         if(!this.containsKey(identifier)) {
-            this.put(identifier, NSTableColumn.tableColumnWithIdentifier(identifier));
+            this.put(identifier, NSTableColumn.CLASS.alloc().initWithIdentifier(identifier));
         }
         return this.get(identifier);
     }

@@ -17,8 +17,8 @@ package ch.cyberduck.binding;
 
 import ch.cyberduck.binding.application.AlertSheetReturnCodeMapper;
 import ch.cyberduck.binding.application.AppKitFunctionsLibrary;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.ui.InputValidator;
 

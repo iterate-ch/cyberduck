@@ -15,6 +15,28 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.appkit.NSViewController;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSTextFieldCell;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTableViewGridLineStyle;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSPopoverBehavior;
+import org.rococoa.cocoa.appkit.NSPopover;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSLayoutManager;
+import org.rococoa.cocoa.appkit.NSImageCell;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSButtonCell;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
@@ -79,13 +101,13 @@ public abstract class TransferPromptController extends SheetController implement
     protected final Cache<TransferItem> cache
             = new ReverseLookupCache<>(new TransferItemCache(Integer.MAX_VALUE), Integer.MAX_VALUE);
 
-    protected final NSButtonCell buttonCellPrototype = NSButtonCell.buttonCell();
+    protected final NSButtonCell buttonCellPrototype = NSButtonCell.CLASS.alloc().init();
     protected final NSTextFieldCell outlineCellPrototype = OutlineCell.outlineCell();
-    protected final NSImageCell imageCellPrototype = NSImageCell.imageCell();
-    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.textFieldCell();
+    protected final NSImageCell imageCellPrototype = NSImageCell.CLASS.alloc().init();
+    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.CLASS.alloc().init();
 
     // Setting appearance attributes
-    final NSLayoutManager layoutManager = NSLayoutManager.layoutManager();
+    final NSLayoutManager layoutManager = NSLayoutManager.CLASS.alloc().init();
 
     private final TableColumnFactory tableColumnsFactory
             = new TableColumnFactory();
@@ -150,10 +172,10 @@ public abstract class TransferPromptController extends SheetController implement
     @Outlet
     public void setDetailsView(final NSView detailsView) {
         this.detailsView = detailsView;
-        this.detailsPopover = NSPopover.create();
+        this.detailsPopover = NSPopover.CLASS.alloc().init();
         this.detailsPopover.setAnimates(true);
-        this.detailsPopover.setBehavior(new NSInteger(NSPopover.NSPopoverBehaviorSemitransient));
-        final NSViewController viewController = NSViewController.create();
+        this.detailsPopover.setBehavior(new NSInteger(NSPopoverBehavior.NSPopoverBehaviorSemitransient));
+        final NSViewController viewController = NSViewController.CLASS.alloc().init();
         viewController.setView(detailsView);
         this.detailsPopover.setContentViewController(viewController);
     }
@@ -207,14 +229,14 @@ public abstract class TransferPromptController extends SheetController implement
         this.browserView = view;
         this.browserView.setHeaderView(null);
         this.browserView.setRowHeight(new CGFloat(layoutManager.defaultLineHeightForFont(
-                NSFont.systemFontOfSize(preferences.getFloat("browser.font.size"))).intValue() + 2));
+                NSFont.CLASS.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.filename.name());
             c.headerCell().setStringValue(LocaleFactory.localizedString("Filename"));
-            c.setMinWidth(100f);
-            c.setWidth(220f);
-            c.setMaxWidth(800f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask));
+            c.setMinWidth(new CGFloat(100f));
+            c.setWidth(new CGFloat(220f));
+            c.setMaxWidth(new CGFloat(800f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask | NSTableColumnResizingOptions.NSTableColumnUserResizingMask));
             c.setEditable(false);
             c.setDataCell(outlineCellPrototype.id());
             this.browserView.addTableColumn(c);
@@ -223,10 +245,10 @@ public abstract class TransferPromptController extends SheetController implement
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.size.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(50f);
-            c.setWidth(80f);
-            c.setMaxWidth(100f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask));
+            c.setMinWidth(new CGFloat(50f));
+            c.setWidth(new CGFloat(80f));
+            c.setMaxWidth(new CGFloat(100f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask | NSTableColumnResizingOptions.NSTableColumnUserResizingMask));
             c.setEditable(false);
             c.setDataCell(textCellPrototype.id());
             this.browserView.addTableColumn(c);
@@ -234,27 +256,27 @@ public abstract class TransferPromptController extends SheetController implement
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.warning.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(20f);
-            c.setWidth(20f);
-            c.setMaxWidth(20f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
+            c.setMinWidth(new CGFloat(20f));
+            c.setWidth(new CGFloat(20f));
+            c.setMaxWidth(new CGFloat(20f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             c.setDataCell(imageCellPrototype.id());
-            c.dataCell().setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
             this.browserView.addTableColumn(c);
         }
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.include.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(20f);
-            c.setWidth(20f);
-            c.setMaxWidth(20f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
+            c.setMinWidth(new CGFloat(20f));
+            c.setWidth(new CGFloat(20f));
+            c.setMaxWidth(new CGFloat(20f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             final NSButtonCell cell = buttonCellPrototype;
             cell.setTitle(StringUtils.EMPTY);
-            cell.setControlSize(new NSUInteger(NSCell.NSSmallControlSize));
-            cell.setButtonType(new NSUInteger(NSButtonCell.NSSwitchButton));
+            cell.setControlSize(new NSUInteger(AppKitConstants.NSSmallControlSize));
+            cell.setButtonType(new NSUInteger(AppKitConstants.NSSwitchButton));
             cell.setAllowsMixedState(false);
             cell.setTarget(this.id());
             cell.setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
@@ -367,10 +389,10 @@ public abstract class TransferPromptController extends SheetController implement
                 }
                 if(cell.isKindOfClass(ObjCClass.CLASS.classWithName(NSTextFieldCell.class.getSimpleName()))) {
                     if(status.isRejected()) {
-                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.disabledControlTextColor());
+                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.disabledControlTextColor());
                     }
                     else {
-                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.controlTextColor());
+                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.controlTextColor());
                     }
                 }
             }
@@ -383,16 +405,16 @@ public abstract class TransferPromptController extends SheetController implement
         this.browserView.setAllowsColumnReordering(true);
         this.browserView.setUsesAlternatingRowBackgroundColors(preferences.getBoolean("browser.alternatingRows"));
         if(preferences.getBoolean("browser.horizontalLines") && preferences.getBoolean("browser.verticalLines")) {
-            this.browserView.setGridStyleMask(new NSUInteger(NSTableView.NSTableViewSolidHorizontalGridLineMask.intValue() | NSTableView.NSTableViewSolidVerticalGridLineMask.intValue()));
+            this.browserView.setGridStyleMask(new NSUInteger(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidHorizontalGridLineMask).intValue() | new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidVerticalGridLineMask).intValue()));
         }
         else if(preferences.getBoolean("browser.verticalLines")) {
-            this.browserView.setGridStyleMask(NSTableView.NSTableViewSolidVerticalGridLineMask);
+            this.browserView.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidVerticalGridLineMask));
         }
         else if(preferences.getBoolean("browser.horizontalLines")) {
-            this.browserView.setGridStyleMask(NSTableView.NSTableViewSolidHorizontalGridLineMask);
+            this.browserView.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidHorizontalGridLineMask));
         }
         else {
-            this.browserView.setGridStyleMask(NSTableView.NSTableViewGridNone);
+            this.browserView.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewGridNone));
         }
         this.browserView.sizeToFit();
     }

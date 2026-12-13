@@ -15,14 +15,17 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSPrintInfo;
-import ch.cyberduck.binding.application.NSPrintOperation;
-import ch.cyberduck.binding.application.NSPrintPanel;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSPrintingOrientation;
+import org.rococoa.cocoa.appkit.NSPrintPanelOptions;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSPrintInfo;
+import org.rococoa.cocoa.appkit.NSPrintOperation;
+import org.rococoa.cocoa.appkit.NSPrintPanel;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.binding.application.WindowListener;
 import org.rococoa.cocoa.foundation.NSNotification;
@@ -262,14 +265,14 @@ public abstract class WindowController extends BundleController implements Windo
      * Resize window frame to fit the content view of the currently selected tab.
      */
     public void resize() {
-        final NSRect windowFrame = NSWindow.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
+        final NSRect windowFrame = NSWindow.CLASS.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
         final double height = this.getMinWindowHeight();
         final NSRect frameRect = new NSRect(
                 new NSPoint(windowFrame.origin.x.doubleValue(), windowFrame.origin.y.doubleValue() + windowFrame.size.height.doubleValue() - height),
                 new NSSize(windowFrame.size.width.doubleValue(), height)
         );
         log.debug("Resize window {} to {}", window, frameRect);
-        window.setFrame_display_animate(NSWindow.frameRectForContentRect_styleMask(frameRect, window.styleMask()),
+        window.setFrame_display_animate(NSWindow.CLASS.frameRectForContentRect_styleMask(frameRect, window.styleMask()),
                 true, window.isVisible());
         for(WindowListener listener : listeners) {
             listener.windowDidResize(frameRect.size);
@@ -289,7 +292,7 @@ public abstract class WindowController extends BundleController implements Windo
     }
 
     protected double toolbarHeightForWindow() {
-        final NSRect windowFrame = NSWindow.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
+        final NSRect windowFrame = NSWindow.CLASS.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
         return windowFrame.size.height.doubleValue() - window.contentView().frame().size.height.doubleValue();
     }
 
@@ -305,12 +308,12 @@ public abstract class WindowController extends BundleController implements Windo
      * @param select Selected
      */
     protected void setState(final NSButton toggle, final boolean select) {
-        if(select && NSCell.NSOffState == toggle.state().intValue()
-                || !select && NSCell.NSOnState == toggle.state().intValue()) {
+        if(select && AppKitConstants.NSOffState == toggle.state().intValue()
+                || !select && AppKitConstants.NSOnState == toggle.state().intValue()) {
             // Synchronize state
             toggle.performClick(null);
         }
-        toggle.setState(new NSInteger(new NSInteger(select ? NSCell.NSOnState : NSCell.NSOffState)));
+        toggle.setState(new NSInteger(new NSInteger(select ? AppKitConstants.NSOnState : AppKitConstants.NSOffState)));
     }
 
     @Action
@@ -319,13 +322,13 @@ public abstract class WindowController extends BundleController implements Windo
     }
 
     protected void print(org.rococoa.cocoa.appkit.NSView view) {
-        NSPrintInfo print = NSPrintInfo.sharedPrintInfo();
-        print.setOrientation(new NSInteger(NSPrintInfo.NSPrintingOrientation.NSLandscapeOrientation));
+        NSPrintInfo print = NSPrintInfo.CLASS.sharedPrintInfo();
+        print.setOrientation(new NSInteger(NSPrintingOrientation.NSLandscapeOrientation));
         NSPrintOperation op = NSPrintOperation.CLASS.printOperationWithView_printInfo(view, print);
         op.setShowsPrintPanel(true);
         final NSPrintPanel panel = op.printPanel();
-        panel.setOptions(new NSUInteger(panel.options().longValue() | NSPrintPanel.NSPrintPanelShowsOrientation
-                | NSPrintPanel.NSPrintPanelShowsPaperSize | NSPrintPanel.NSPrintPanelShowsScaling));
+        panel.setOptions(new NSUInteger(panel.options().longValue() | NSPrintPanelOptions.NSPrintPanelShowsOrientation
+                | NSPrintPanelOptions.NSPrintPanelShowsPaperSize | NSPrintPanelOptions.NSPrintPanelShowsScaling));
         op.runOperationModalForWindow_delegate_didRunSelector_contextInfo(window, this.id(),
                 Foundation.selector("printOperationDidRun:success:contextInfo:"), (com.sun.jna.Pointer) null);
     }
@@ -365,7 +368,7 @@ public abstract class WindowController extends BundleController implements Windo
             sheet.orderOut(null);
             // Ends a document modal session by specifying the sheet window
             log.debug("End sheet window for {}", controller);
-            NSApplication.sharedApplication().endSheet(controller.window(), returncode);
+            NSApplication.CLASS.sharedApplication().endSheet_returnCode(controller.window(), new NSInteger(returncode));
         }
 
         /**
@@ -376,7 +379,7 @@ public abstract class WindowController extends BundleController implements Windo
             final Proxy proxy = new SheetDidCloseReturnCodeDelegate(callback);
             reference.set(proxy);
             log.debug("Begin sheet {} for {}", sheet, controller);
-            NSApplication.sharedApplication().beginSheet(sheet, window,
+            NSApplication.CLASS.sharedApplication().beginSheet_modalForWindow_modalDelegate_didEndSelector_contextInfo(sheet, window,
                     proxy.id(), SheetDidCloseReturnCodeDelegate.selector, null);
         }
     }

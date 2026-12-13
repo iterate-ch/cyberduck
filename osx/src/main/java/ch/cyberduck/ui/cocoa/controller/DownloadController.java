@@ -15,13 +15,14 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import ch.cyberduck.core.DefaultPathKindDetector;
 import ch.cyberduck.core.Host;
@@ -62,8 +63,8 @@ public class DownloadController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("New Download", "Download"));
         alert.setInformativeText(LocaleFactory.localizedString("URL", "Download"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Download", "Download"));
@@ -73,7 +74,7 @@ public class DownloadController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        urlField = NSTextField.textFieldWithString(StringUtils.EMPTY);
+        urlField = NSTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
         urlField.cell().setWraps(false);
         urlField.setAttributedStringValue(FoundationFactory.attributedString(StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES));
         return urlField;

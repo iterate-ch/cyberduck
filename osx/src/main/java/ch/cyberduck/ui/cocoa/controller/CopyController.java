@@ -15,9 +15,11 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.AppKitFactory;
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSCell;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSCell;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
@@ -105,7 +107,7 @@ public class CopyController extends ProxyController {
             if(iter.hasNext()) {
                 alertText.append(String.format("\n%s …)", Character.toString('\u2022')));
             }
-            final NSAlert alert = NSAlert.alert(LocaleFactory.localizedString("Copy", "Transfer"), //title
+            final NSAlert alert = AppKitFactory.alert(LocaleFactory.localizedString("Copy", "Transfer"), //title
                     alertText.toString(), LocaleFactory.localizedString("Copy", "Transfer"), // default button
                     LocaleFactory.localizedString("Cancel"), //alternative button
                     null //other button
@@ -115,7 +117,7 @@ public class CopyController extends ProxyController {
             parent.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(final int returncode) {
-                    if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
                         // Never show again.
                         preferences.setProperty("browser.copy.confirm", false);
                     }

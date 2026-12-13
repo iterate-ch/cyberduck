@@ -15,15 +15,17 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.features.Share;
@@ -35,7 +37,7 @@ import java.util.Set;
 public class ShareeController extends AlertController {
 
     @Outlet
-    private final NSPopUpButton shareePopup = NSPopUpButton.buttonPullsDown(false);
+    private final NSPopUpButton shareePopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     private final Host host;
     private final Share.Type type;
@@ -51,8 +53,8 @@ public class ShareeController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), 64));
         switch(type) {
             case download:
@@ -67,7 +69,7 @@ public class ShareeController extends AlertController {
 
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         shareePopup.addItemWithTitle(Share.Sharee.world.getDescription());
-        shareePopup.menu().addItem(NSMenuItem.separatorItem());
+        shareePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         sharees.stream().sorted(Comparator.comparing(Share.Sharee::getDescription)).forEach(sharee -> {
             if(!sharee.equals(Share.Sharee.world)) {
                 shareePopup.addItemWithTitle(sharee.getDescription());

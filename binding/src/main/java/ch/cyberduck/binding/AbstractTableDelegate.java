@@ -15,11 +15,11 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSEvent;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
@@ -91,7 +91,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
      */
     @Delegate
     public boolean outlineView_shouldEditTableColumn_item(final NSOutlineView view, final NSTableColumn c, final NSObject item) {
-        return this.isColumnRowEditable(c, view.rowForItem(item));
+        return this.isColumnRowEditable(c, view.rowForItem(item.id()));
     }
 
     /**

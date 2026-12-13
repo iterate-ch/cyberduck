@@ -15,6 +15,25 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSTokenField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSTextFieldCell;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSText;
+import org.rococoa.cocoa.appkit.NSTabViewItem;
+import org.rococoa.cocoa.appkit.NSTabView;
+import org.rococoa.cocoa.appkit.NSSecureTextField;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSControl;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSButton;
 import ch.cyberduck.binding.TabViewDelegate;
 import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
 import ch.cyberduck.binding.FoundationFactory;
@@ -294,25 +313,25 @@ public abstract class BookmarkController extends SheetController implements TabV
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.ftp, Protocol.Type.sftp, Protocol.Type.dav, Protocol.Type.smb)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.s3, Protocol.Type.swift, Protocol.Type.azure, Protocol.Type.b2, Protocol.Type.googlestorage)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.dropbox, Protocol.Type.box, Protocol.Type.onedrive, Protocol.Type.googledrive, Protocol.Type.nextcloud, Protocol.Type.owncloud, Protocol.Type.dracoon, Protocol.Type.brick)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.file)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(Protocol protocol : protocols.find(new ProfileProtocolPredicate())) {
             this.addProtocol(protocol);
         }
         this.addObserver(bookmark -> protocolPopup.selectItemAtIndex(protocolPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(bookmark.getProtocol().hashCode())).id())));
         if(HostPreferencesFactory.get(bookmark).getBoolean("preferences.profiles.enable")) {
-            this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
+            this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
             this.protocolPopup.addItemWithTitle(String.format("%s%s", LocaleFactory.localizedString("More Options", "Bookmark"), "…"));
         }
     }
@@ -366,7 +385,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.nicknameField = f;
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("nicknameFieldDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 f.id());
         this.addObserver(bookmark -> updateField(nicknameField, BookmarkNameProvider.toString(bookmark)));
     }
@@ -382,7 +401,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.labelsField = f;
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("tokenFieldDidChange:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 f.id());
         this.addObserver(bookmark -> {
             if(bookmark.getLabels().isEmpty()) {
@@ -410,10 +429,10 @@ public abstract class BookmarkController extends SheetController implements TabV
     @Outlet
     public void setCommentField(final NSTextView field) {
         this.commentField = field;
-        this.commentField.setFont(NSFont.userFixedPitchFontOfSize(11f));
+        this.commentField.setFont(NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(11f)));
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("commentInputDidChange:"),
-                NSText.TextDidChangeNotification,
+                AppKitConstants.NSTextDidChangeNotification().toString(),
                 field.id());
         this.addObserver(bookmark -> {
             // Do not replace unchanged text to preserve the selection while typing
@@ -434,12 +453,12 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.hostField = field;
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("hostFieldDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 field.id());
         this.addObserver(bookmark -> {
             updateField(hostField, bookmark.getHostname());
             hostField.setEnabled(bookmark.getProtocol().isHostnameConfigurable());
-            hostField.cell().setPlaceholderString(bookmark.getProtocol().getHostnamePlaceholder());
+            hostField.setPlaceholderString(bookmark.getProtocol().getHostnamePlaceholder());
         });
     }
 
@@ -510,7 +529,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.portField = field;
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("portInputDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 portField.id());
         this.addObserver(bookmark -> {
             updateField(portField, String.valueOf(bookmark.getPort()));
@@ -534,12 +553,12 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.pathField = field;
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("pathInputDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 pathField.id());
         this.addObserver(bookmark -> {
             updateField(pathField, bookmark.getDefaultPath());
             pathField.setEnabled(bookmark.getProtocol().isPathConfigurable());
-            pathField.cell().setPlaceholderString(bookmark.getProtocol().getPathPlaceholder());
+            pathField.setPlaceholderString(bookmark.getProtocol().getPathPlaceholder());
         });
     }
 
@@ -554,11 +573,11 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.usernameField = field;
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("usernameFieldTextDidEndEditing:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 usernameField.id());
         this.addObserver(bookmark -> {
             updateField(usernameField, bookmark.getCredentials().getUsername());
-            usernameField.cell().setPlaceholderString(bookmark.getProtocol().getUsernamePlaceholder());
+            usernameField.setPlaceholderString(bookmark.getProtocol().getUsernamePlaceholder());
             usernameField.setEnabled(options.user && !bookmark.getCredentials().isAnonymousLogin());
         });
     }
@@ -586,17 +605,17 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.anonymousCheckbox.setAction(Foundation.selector("anonymousCheckboxClicked:"));
         this.addObserver(bookmark -> {
             anonymousCheckbox.setEnabled(options.anonymous);
-            anonymousCheckbox.setState(new NSInteger(bookmark.getCredentials().isAnonymousLogin() ? NSCell.NSOnState : NSCell.NSOffState));
+            anonymousCheckbox.setState(new NSInteger(bookmark.getCredentials().isAnonymousLogin() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         });
     }
 
     @Action
     public void anonymousCheckboxClicked(final NSButton sender) {
-        if(sender.state().intValue() == NSCell.NSOnState) {
+        if(sender.state().intValue() == AppKitConstants.NSOnState) {
             bookmark.getCredentials().setUsername(HostPreferencesFactory.get(bookmark).getProperty("connection.login.anon.name"));
             bookmark.getCredentials().setPassword(HostPreferencesFactory.get(bookmark).getProperty("connection.login.anon.pass"));
         }
-        if(sender.state().intValue() == NSCell.NSOffState) {
+        if(sender.state().intValue() == AppKitConstants.NSOffState) {
             this.resetAnonymousLogin();
         }
         this.update();
@@ -621,7 +640,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.passwordField = field;
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("passwordFieldTextDidEndEditing:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 field.id());
         this.addObserver(bookmark -> {
             passwordField.setPlaceholderString(options.getPasswordPlaceholder());
@@ -692,7 +711,7 @@ public abstract class BookmarkController extends SheetController implements TabV
             certificatePopup.addItemWithTitle(LocaleFactory.localizedString("None"));
             certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
             if(options.certificate) {
-                certificatePopup.menu().addItem(NSMenuItem.separatorItem());
+                certificatePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
                 for(String certificate : certificates) {
                     certificatePopup.addItemWithTitle(certificate);
                     certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(certificate).id());
@@ -728,7 +747,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         final List<String> timezones = Arrays.asList(TimeZone.getAvailableIDs());
         this.timezonePopup.addItemWithTitle(UTC.getID());
         this.timezonePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(UTC.getID()).id());
-        this.timezonePopup.menu().addItem(NSMenuItem.separatorItem());
+        this.timezonePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         timezones.sort(Comparator.comparing(o -> TimeZone.getTimeZone(o).getID()));
         for(String tz : timezones) {
             if(tz.matches(TIMEZONE_CONTINENT_PREFIXES)) {
@@ -775,7 +794,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.encodingPopup.setAction(action);
         this.encodingPopup.removeAllItems();
         this.encodingPopup.addItemWithTitle(DEFAULT);
-        this.encodingPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.encodingPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(String encoding : new DefaultCharsetProvider().availableCharsets()) {
             this.encodingPopup.addItemWithTitle(encoding);
             this.encodingPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(encoding).id());
@@ -816,7 +835,7 @@ public abstract class BookmarkController extends SheetController implements TabV
             this.ftpModePopup.addItemWithTitle(m.toString());
             this.ftpModePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(m.name()).id());
             if(m.equals(FTPConnectMode.unknown)) {
-                this.ftpModePopup.menu().addItem(NSMenuItem.separatorItem());
+                this.ftpModePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
             }
         }
         this.addObserver(new BookmarkObserver() {
@@ -837,10 +856,10 @@ public abstract class BookmarkController extends SheetController implements TabV
     @Outlet
     public void setWebURLField(final NSTextField field) {
         this.webURLField = field;
-        final NSTextFieldCell cell = this.webURLField.cell();
+        final NSTextFieldCell cell = Rococoa.cast(this.webURLField.cell(), NSTextFieldCell.class);
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("webURLInputDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 field.id());
         this.addObserver(new BookmarkObserver() {
             @Override
@@ -862,7 +881,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.kerberosRealmField = field;
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("kerberosRealmInputDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 field.id());
         this.addObserver(bookmark -> {
             kerberosRealmField.setEnabled(bookmark.getProtocol().getType() == Protocol.Type.sftp);
@@ -909,7 +928,7 @@ public abstract class BookmarkController extends SheetController implements TabV
                                 if(null == data) {
                                     return null;
                                 }
-                                favicon = NSImage.imageWithData(data);
+                                favicon = NSImage.CLASS.alloc().initWithData(data);
                             }
                             if(null != favicon) {
                                 favicon.setSize(new NSSize(16, 16));
@@ -944,13 +963,13 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.privateKeyPopup.removeAllItems();
         this.privateKeyPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
         this.privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
-        this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.privateKeyPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
             this.privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
             this.privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(toRepresentedObject(key)).id());
         }
         // Choose another folder
-        this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.privateKeyPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         this.privateKeyPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
         this.addObserver(bookmark -> {
             privateKeyPopup.setEnabled(options.publickey);
@@ -1017,14 +1036,13 @@ public abstract class BookmarkController extends SheetController implements TabV
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
         final String selected = sender.selectedItem().representedObject().toString();
         if(null == selected) {
-            privateKeyOpenPanel = NSOpenPanel.openPanel();
+            privateKeyOpenPanel = NSOpenPanel.CLASS.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);
             privateKeyOpenPanel.setCanChooseFiles(true);
             privateKeyOpenPanel.setAllowsMultipleSelection(false);
             privateKeyOpenPanel.setMessage(LocaleFactory.localizedString("Select the private key in PEM or PuTTY format", "Credentials"));
             privateKeyOpenPanel.setPrompt(LocaleFactory.localizedString("Choose"));
-            privateKeyOpenPanel.beginSheetForDirectory(LocalFactory.get("~/.ssh").getAbsolute(), null, window, this.id(),
-                    Foundation.selector("privateKeyPanelDidEnd:returnCode:contextInfo:"), null);
+            privateKeyOpenPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(LocalFactory.get("~/.ssh").getAbsolute(), null, window, this.id(), Foundation.selector("privateKeyPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else if(StringUtils.isBlank(selected)) {
             bookmark.getCredentials().setIdentity(null);

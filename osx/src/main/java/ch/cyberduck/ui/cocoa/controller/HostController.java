@@ -17,12 +17,12 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSImage;
+import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSImageView;
-import ch.cyberduck.binding.application.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
 import org.rococoa.cocoa.appkit.NSTableCellView;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSTokenField;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTokenField;
 import org.rococoa.cocoa.foundation.NSMutableArray;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.BookmarkNameProvider;

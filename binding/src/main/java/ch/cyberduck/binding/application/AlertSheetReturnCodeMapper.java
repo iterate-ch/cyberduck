@@ -17,6 +17,10 @@ package ch.cyberduck.binding.application;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.NSPanel;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -38,17 +42,17 @@ public final class AlertSheetReturnCodeMapper {
     public int getOption(final int option) {
         log.debug("Map selected tag {}", option);
         switch(option) {
-            case NSPanel.NSOKButton:
+            case AppKitConstants.NSOKButton:
                 return SheetCallback.DEFAULT_OPTION;
-            case NSPanel.NSCancelButton:
+            case AppKitConstants.NSCancelButton:
                 return SheetCallback.CANCEL_OPTION;
         }
         switch(option) {
-            case NSAlert.NSAlertFirstButtonReturn:
+            case (int) AppKitConstants.NSAlertFirstButtonReturn:
                 return SheetCallback.DEFAULT_OPTION;
-            case NSAlert.NSAlertSecondButtonReturn:
+            case (int) AppKitConstants.NSAlertSecondButtonReturn:
                 return SheetCallback.CANCEL_OPTION;
-            case NSAlert.NSAlertThirdButtonReturn:
+            case (int) AppKitConstants.NSAlertThirdButtonReturn:
                 return SheetCallback.ALTERNATE_OPTION;
         }
         log.warn("Unknown return code {}", option);

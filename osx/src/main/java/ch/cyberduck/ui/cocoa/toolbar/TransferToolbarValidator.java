@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.toolbar;
  */
 
 import org.rococoa.cocoa.foundation.FoundationConstants;
-import ch.cyberduck.binding.application.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.pasteboard.PathPasteboardFactory;

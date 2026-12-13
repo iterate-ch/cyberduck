@@ -4,13 +4,14 @@
 
 package ch.cyberduck.ui.cocoa.controller;
 
+import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.SystemAlertController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
 import ch.cyberduck.binding.application.SheetCallback;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
@@ -38,7 +39,7 @@ public final class AlertUploadShareWorker<Options> extends UploadShareWorker<Opt
     @Override
     public void cleanup(final DescriptiveUrl url) {
         if(null != url) {
-            final AlertController alert = new SystemAlertController(NSAlert.alert(LocaleFactory.localizedString("Create Upload Share", "Upload"),
+            final AlertController alert = new SystemAlertController(AppKitFactory.alert(LocaleFactory.localizedString("Create Upload Share", "Upload"),
                     MessageFormat.format(LocaleFactory.localizedString("You have successfully created the upload account {0}", "SDS"), file.getName()),
                     LocaleFactory.localizedString("Continue", "Credentials"),
                     DescriptiveUrl.EMPTY != url ? LocaleFactory.localizedString("Copy", "Main") : null,
@@ -48,7 +49,7 @@ public final class AlertUploadShareWorker<Options> extends UploadShareWorker<Opt
                     if(DescriptiveUrl.EMPTY == url) {
                         return null;
                     }
-                    final NSTextField field = NSTextField.textFieldWithString(url.getUrl());
+                    final NSTextField field = NSTextField.CLASS.textFieldWithString(url.getUrl());
                     field.setEditable(false);
                     field.setSelectable(true);
                     field.cell().setWraps(false);

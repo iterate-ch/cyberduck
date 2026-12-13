@@ -15,20 +15,21 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSControl;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSSecureTextField;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSControl;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSSecureTextField;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSNotificationCenter;
@@ -65,8 +66,8 @@ public class PasswordController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(reason).toString());
@@ -78,7 +79,7 @@ public class PasswordController extends AlertController {
         alert.setShowsSuppressionButton(options.keychain);
         if(options.keychain) {
             alert.suppressionButton().setTitle(LocaleFactory.localizedString("Save Password", "Keychain"));
-            alert.suppressionButton().setState(new NSInteger(credentials.isSaved() ? NSCell.NSOnState : NSCell.NSOffState));
+            alert.suppressionButton().setState(new NSInteger(credentials.isSaved() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         }
         return alert;
     }
@@ -92,7 +93,7 @@ public class PasswordController extends AlertController {
     @Action
     public void suppressionButtonClicked(final NSButton sender) {
         super.suppressionButtonClicked(sender);
-        credentials.setSaved(sender.state().intValue() == NSCell.NSOnState);
+        credentials.setSaved(sender.state().intValue() == AppKitConstants.NSOnState);
     }
 
     @Action
@@ -103,16 +104,16 @@ public class PasswordController extends AlertController {
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         if(options.password) {
-            inputField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
+            inputField = NSSecureTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
         }
         else {
-            inputField = NSTextField.textFieldWithString(StringUtils.EMPTY);
+            inputField = NSTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
         }
-        final NSView accessoryView = NSView.create();
+        final NSView accessoryView = NSView.CLASS.alloc().init();
         inputField.setPlaceholderString(options.getPasswordPlaceholder());
         NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
                 Foundation.selector("passwordFieldTextDidChange:"),
-                NSControl.NSControlTextDidChangeNotification,
+                AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 inputField.id());
         this.addAccessorySubview(accessoryView, inputField);
         return accessoryView;

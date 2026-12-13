@@ -18,8 +18,8 @@ package ch.cyberduck.ui.cocoa.view;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSTextFieldCell;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSTextFieldCell;
 
 import org.rococoa.ObjCClass;
 

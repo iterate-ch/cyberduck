@@ -15,22 +15,23 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.CGFloat;
 import ch.cyberduck.binding.LayoutManagerDelegate;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.application.NSImage;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSImageView;
-import ch.cyberduck.binding.application.NSLayoutManager;
-import ch.cyberduck.binding.application.NSProgressIndicator;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSTextView;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSLayoutManager;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSDictionary;
@@ -54,8 +55,8 @@ public class CommandController extends SheetController implements TranscriptList
 
     private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
         FoundationFactory.array(
-            NSFont.userFixedPitchFontOfSize(9.0f),
-            NSColor.controlTextColor()
+            NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)),
+            NSColor.CLASS.controlTextColor()
         ),
         FoundationFactory.array(
             AppKitConstants.NSFontAttributeName().toString(),

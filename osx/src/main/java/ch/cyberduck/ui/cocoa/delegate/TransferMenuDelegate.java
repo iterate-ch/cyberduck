@@ -20,9 +20,9 @@ package ch.cyberduck.ui.cocoa.delegate;
 
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.local.RevealServiceFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;

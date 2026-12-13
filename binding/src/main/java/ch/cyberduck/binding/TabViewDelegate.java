@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSTabView;
-import ch.cyberduck.binding.application.NSTabViewItem;
+import org.rococoa.cocoa.appkit.NSTabView;
+import org.rococoa.cocoa.appkit.NSTabViewItem;
 
 public interface TabViewDelegate {
     void tabView_didSelectTabViewItem(NSTabView tabView, NSTabViewItem tabViewItem);

@@ -15,11 +15,15 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.Rococoa;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.transfer.SyncTransfer;
 import ch.cyberduck.ui.cocoa.datasource.SyncPromptDataSource;
@@ -43,25 +47,25 @@ public class SyncPromptController extends TransferPromptController {
         {
             NSTableColumn c = tableColumnsFactory.create(SyncPromptDataSource.Column.sync.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(20f);
-            c.setWidth(20f);
-            c.setMaxWidth(20f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
+            c.setMinWidth(new CGFloat(20f));
+            c.setWidth(new CGFloat(20f));
+            c.setMaxWidth(new CGFloat(20f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             c.setDataCell(imageCellPrototype.id());
-            c.dataCell().setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
             view.addTableColumn(c);
         }
         {
             NSTableColumn c = tableColumnsFactory.create(SyncPromptDataSource.Column.create.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(20f);
-            c.setWidth(20f);
-            c.setMaxWidth(20f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
+            c.setMinWidth(new CGFloat(20f));
+            c.setWidth(new CGFloat(20f));
+            c.setMaxWidth(new CGFloat(20f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             c.setDataCell(imageCellPrototype.id());
-            c.dataCell().setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
             view.addTableColumn(c);
         }
         view.sizeToFit();

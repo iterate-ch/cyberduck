@@ -15,7 +15,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSImage;
+import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.pool.SessionPool;

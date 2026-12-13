@@ -15,16 +15,17 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ListDataSource;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AbstractCollectionListener;
@@ -144,9 +145,9 @@ public class ActivityController extends WindowController {
         this.table.setRowHeight(new CGFloat(52));
         {
             final NSTableColumn c = tableColumnsFactory.create(ActivityColumn.single.name());
-            c.setMinWidth(80f);
-            c.setWidth(300f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
+            c.setMinWidth(new CGFloat(80f));
+            c.setWidth(new CGFloat(300f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             this.table.addTableColumn(c);
         }
         this.table.setDataSource((model = new ListDataSource() {

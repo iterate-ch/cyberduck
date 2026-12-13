@@ -15,7 +15,7 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSLayoutManager;
+import org.rococoa.cocoa.appkit.NSLayoutManager;
 import org.rococoa.cocoa.foundation.NSObject;
 
 public interface LayoutManagerDelegate {

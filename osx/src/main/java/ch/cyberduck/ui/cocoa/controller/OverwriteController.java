@@ -15,8 +15,9 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSAlert;
+import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
@@ -67,7 +68,7 @@ public class OverwriteController extends ProxyController {
             alertText.append('\n').append('\u2022').append(' ').append('…');
         }
         if(shouldWarn) {
-            NSAlert alert = NSAlert.alert(
+            NSAlert alert = AppKitFactory.alert(
                 LocaleFactory.localizedString("Overwrite"), //title
                 alertText.toString(),
                 LocaleFactory.localizedString("Overwrite"), // defaultbutton

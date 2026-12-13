@@ -15,6 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSSearchField;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
@@ -24,7 +25,7 @@ public class NSSearchFieldTest {
 
     @Test
     public void testSendsSearchStringImmediately() {
-        final NSSearchField f = NSSearchField.searchField();
+        final NSSearchField f = NSSearchField.CLASS.alloc().init();
         f.setSendsSearchStringImmediately(true);
         assertTrue(f.sendsSearchStringImmediately());
         f.setSendsSearchStringImmediately(false);
@@ -34,7 +35,7 @@ public class NSSearchFieldTest {
 
     @Test
     public void testSendsWholeSearchString() {
-        final NSSearchField f = NSSearchField.searchField();
+        final NSSearchField f = NSSearchField.CLASS.alloc().init();
         f.setSendsWholeSearchString(true);
         assertTrue(f.sendsWholeSearchString());
         f.setSendsWholeSearchString(false);

@@ -18,6 +18,7 @@ package ch.cyberduck.binding.application;
  * feedback@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.NSTextField;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.rococoa.cocoa.foundation.NSRect;
@@ -29,12 +30,12 @@ public class NSTextFieldTest {
     @Test
     @Ignore
     public void testEquals() {
-        assertEquals(new NSRect(100, 16), NSTextField.textfieldWithFrame(new NSRect(100, 16)).frame());
+        assertEquals(new NSRect(100, 16), NSTextField.CLASS.alloc().initWithFrame(new NSRect(100, 16)).frame());
     }
 
     @Test
     public void testTextfieldWithFrame() {
-        assertEquals(100, NSTextField.textfieldWithFrame(new NSRect(100, 16)).frame().size.width.intValue());
-        assertEquals(16, NSTextField.textfieldWithFrame(new NSRect(100, 16)).frame().size.height.intValue());
+        assertEquals(100, NSTextField.CLASS.alloc().initWithFrame(new NSRect(100, 16)).frame().size.width.intValue());
+        assertEquals(16, NSTextField.CLASS.alloc().initWithFrame(new NSRect(100, 16)).frame().size.height.intValue());
     }
 }

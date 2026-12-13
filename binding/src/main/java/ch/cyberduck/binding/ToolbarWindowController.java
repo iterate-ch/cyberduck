@@ -15,13 +15,16 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSTabView;
-import ch.cyberduck.binding.application.NSTabViewItem;
-import ch.cyberduck.binding.application.NSToolbar;
-import ch.cyberduck.binding.application.NSToolbarItem;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSAutoresizingMaskOptions;
+import org.rococoa.cocoa.appkit.NSToolbarDisplayMode;
+import org.rococoa.cocoa.appkit.NSToolbarSizeMode;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSTabView;
+import org.rococoa.cocoa.appkit.NSTabViewItem;
+import org.rococoa.cocoa.appkit.NSToolbar;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSEnumerator;
@@ -60,7 +63,7 @@ public abstract class ToolbarWindowController extends WindowController implement
     private String windowName;
 
     protected NSTabView tabView;
-    private final NSToolbar toolbar = NSToolbar.toolbarWithIdentifier(this.getToolbarName());
+    private final NSToolbar toolbar = NSToolbar.CLASS.alloc().initWithIdentifier(this.getToolbarName());
 
     /**
      * @return Content for the tabs.
@@ -98,7 +101,7 @@ public abstract class ToolbarWindowController extends WindowController implement
 
     public void setTabView(NSTabView view) {
         this.tabView = view;
-        this.tabView.setAutoresizingMask(new NSUInteger(NSView.NSViewWidthSizable | NSView.NSViewHeightSizable));
+        this.tabView.setAutoresizingMask(new NSUInteger(NSAutoresizingMaskOptions.NSViewWidthSizable | NSAutoresizingMaskOptions.NSViewHeightSizable));
         this.tabView.setDelegate(this.id());
     }
 
@@ -114,7 +117,7 @@ public abstract class ToolbarWindowController extends WindowController implement
         final Map<Label, NSView> panels = this.getPanels();
         for(Map.Entry<Label, NSView> tab : panels.entrySet()) {
             final Label label = tab.getKey();
-            final NSTabViewItem item = NSTabViewItem.itemWithIdentifier(label.identifier);
+            final NSTabViewItem item = NSTabViewItem.CLASS.alloc().initWithIdentifier(NSString.CLASS.stringWithString(label.identifier).id());
             item.setView(tab.getValue());
             item.setLabel(label.label);
             tabView.addTabViewItem(item);
@@ -186,11 +189,11 @@ public abstract class ToolbarWindowController extends WindowController implement
     }
 
     protected NSUInteger getToolbarSize() {
-        return NSToolbar.NSToolbarSizeModeRegular;
+        return new NSUInteger(NSToolbarSizeMode.NSToolbarSizeModeRegular);
     }
 
     protected NSUInteger getToolbarMode() {
-        return NSToolbar.NSToolbarDisplayModeIconAndLabel;
+        return new NSUInteger(NSToolbarDisplayMode.NSToolbarDisplayModeIconAndLabel);
     }
 
     private String getToolbarName() {
@@ -208,7 +211,7 @@ public abstract class ToolbarWindowController extends WindowController implement
                                                                                  final String itemIdentifier,
                                                                                  final boolean flag) {
         if(!cache.containsKey(itemIdentifier)) {
-            cache.put(itemIdentifier, NSToolbarItem.itemWithIdentifier(itemIdentifier));
+            cache.put(itemIdentifier, NSToolbarItem.CLASS.alloc().initWithItemIdentifier(itemIdentifier));
         }
         final NSToolbarItem toolbarItem = cache.get(itemIdentifier);
         final NSTabViewItem tab = tabView.tabViewItemAtIndex(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(itemIdentifier).id()));

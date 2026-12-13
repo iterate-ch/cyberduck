@@ -15,6 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.junit.Test;
 
 import static org.junit.Assert.assertNotNull;
@@ -23,7 +24,7 @@ public class NSWorkspaceTest {
 
     @Test
     public void sharedWorkspace() throws Exception {
-        final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+        final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
         assertNotNull(workspace);
     }
 }

@@ -15,10 +15,11 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.application.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSPasteboard;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
 import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.Archive;
 import ch.cyberduck.core.AttributedList;
@@ -128,8 +129,8 @@ public class BrowserToolbarValidator implements ToolbarValidator {
         else if(action.equals(Foundation.selector("paste:"))) {
             if(this.isBrowser() && controller.isMounted()) {
                 if(controller.getPasteboard().isEmpty()) {
-                    NSPasteboard pboard = NSPasteboard.generalPasteboard();
-                    return pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())) != null;
+                    NSPasteboard pboard = NSPasteboard.CLASS.generalPasteboard();
+                    return pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null;
                 }
                 return true;
             }

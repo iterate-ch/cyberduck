@@ -15,7 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplication;
 
 public final class ActivityControllerFactory {
 
@@ -26,7 +26,7 @@ public final class ActivityControllerFactory {
     }
 
     public static ActivityController get() {
-        synchronized(NSApplication.sharedApplication()) {
+        synchronized(NSApplication.CLASS.sharedApplication()) {
             if(null == shared) {
                 shared = new ActivityController() {
                     @Override

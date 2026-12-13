@@ -15,12 +15,14 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.NSPopover;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSViewController;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSPopoverBehavior;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSPopover;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSViewController;
+import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.binding.application.WindowListener;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
@@ -281,7 +283,7 @@ public class ProxyController extends AbstractController {
             log.debug("Configure window {}", sheet);
             sheet.setHidesOnDeactivate(false);
             // Activate ignoring other applications and move window to floating window level
-            sheet.setLevel(new NSInteger(NSWindow.NSWindowLevel.NSFloatingWindowLevel));
+            sheet.setLevel(new NSInteger(AppKitConstants.NSFloatingWindowLevel));
             super.alert(sheet, callback);
         }
     }
@@ -298,7 +300,7 @@ public class ProxyController extends AbstractController {
         public void closed(final NSWindow sheet, final int returncode) {
             log.debug("Stop modal with return code {}", returncode);
             // The result code you want returned from the runModalForWindow:
-            NSApplication.sharedApplication().stopModalWithCode(new NSInteger(returncode));
+            NSApplication.CLASS.sharedApplication().stopModalWithCode(new NSInteger(returncode));
             // Close window
             sheet.close();
         }
@@ -313,12 +315,12 @@ public class ProxyController extends AbstractController {
         @Override
         public void alert(final NSWindow sheet, final SheetCallback callback) {
             sheet.setPreventsApplicationTerminationWhenModal(false);
-            sheet.setLevel(new NSInteger(NSWindow.NSWindowLevel.NSModalPanelWindowLevel));
+            sheet.setLevel(new NSInteger(AppKitConstants.NSModalPanelWindowLevel));
             // This method runs a modal event loop for the specified window synchronously. It displays the specified window, makes it key,
             // starts the run loop, and processes events for that window.
             log.debug("Run modal for window {} with callback {}", sheet, callback);
             // You do not need to show the window yourself
-            callback.callback(NSApplication.sharedApplication().runModalForWindow(sheet).intValue());
+            callback.callback(NSApplication.CLASS.sharedApplication().runModalForWindow(sheet).intValue());
         }
     }
 
@@ -340,7 +342,7 @@ public class ProxyController extends AbstractController {
     }
 
     public static class PopoverAlertRunner extends Proxy implements AlertRunner, AlertRunner.CloseHandler, WindowListener {
-        private final NSPopover popover = NSPopover.create();
+        private final NSPopover popover = NSPopover.CLASS.alloc().init();
         private final org.rococoa.cocoa.appkit.NSView positioningView;
         private final NSRect positioningRect;
         private final SheetController controller;
@@ -357,7 +359,7 @@ public class ProxyController extends AbstractController {
         }
 
         public PopoverAlertRunner(final org.rococoa.cocoa.appkit.NSView positioningView, final NSRect positioningRect, final SheetController controller) {
-            this(positioningView, positioningRect, controller, NSPopover.NSPopoverBehaviorSemitransient);
+            this(positioningView, positioningRect, controller, (int) NSPopoverBehavior.NSPopoverBehaviorSemitransient);
         }
 
         public PopoverAlertRunner(final org.rococoa.cocoa.appkit.NSView positioningView, final NSRect positioningRect, final SheetController controller, final int behaviour) {
@@ -371,13 +373,13 @@ public class ProxyController extends AbstractController {
 
         @Override
         public void alert(final NSWindow sheet, final SheetCallback callback) {
-            NSApplication.sharedApplication().activateIgnoringOtherApps(true);
+            NSApplication.CLASS.sharedApplication().activateIgnoringOtherApps(true);
             final Proxy proxy = new PopoverDelegate(controller, option, callback);
             reference.set(proxy);
             popover.setDelegate(proxy.id());
             popover.setAnimates(false);
             popover.setBehavior(new NSInteger(behaviour));
-            final NSViewController viewController = NSViewController.create();
+            final NSViewController viewController = NSViewController.CLASS.alloc().init();
             viewController.setView(sheet.contentView());
             popover.setContentViewController(viewController);
             popover.showRelativeToRect_ofView_preferredEdge(positioningRect, positioningView,
@@ -422,9 +424,9 @@ public class ProxyController extends AbstractController {
 
         @Delegate
         public void popoverWillClose(final NSNotification notification) {
-            final NSObject popoverCloseReasonValue = notification.userInfo().objectForKey(NSString.CLASS.stringWithString(NSPopover.NSPopoverCloseReasonKey).id());
+            final NSObject popoverCloseReasonValue = notification.userInfo().objectForKey(AppKitConstants.NSPopoverCloseReasonKey().id());
             if(popoverCloseReasonValue != null) {
-                if(NSPopover.NSPopoverCloseReasonValue.NSPopoverCloseReasonStandard.equals(popoverCloseReasonValue.toString())) {
+                if(AppKitConstants.NSPopoverCloseReasonStandard().toString().equals(popoverCloseReasonValue.toString())) {
                     log.debug("Notify {} of return code {}", callback, returncode.get());
                     // No window close notification for popover
                     controller.invalidate();

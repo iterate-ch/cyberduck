@@ -19,7 +19,7 @@ package ch.cyberduck.core.local;
 
 import org.rococoa.cocoa.foundation.FoundationConstants;
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSDate;
 import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSError;
@@ -192,7 +192,7 @@ public class FinderLocalAttributes extends LocalAttributes {
 
     @Override
     public boolean isBundle() {
-        return NSWorkspace.sharedWorkspace().isFilePackageAtPath(local.getAbsolute());
+        return NSWorkspace.CLASS.sharedWorkspace().isFilePackageAtPath(local.getAbsolute());
     }
 
     /**

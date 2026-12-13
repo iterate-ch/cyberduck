@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplication;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.ProtocolFactory;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -34,7 +34,7 @@ public final class ConnectionControllerFactory {
     }
 
     public static ConnectionController create(final WindowController parent) {
-        synchronized(NSApplication.sharedApplication()) {
+        synchronized(NSApplication.CLASS.sharedApplication()) {
             if(!open.containsKey(parent)) {
                 final ConnectionController c = new ConnectionController(
                     new Host(ProtocolFactory.get().forNameOrDefault(PreferencesFactory.get().getProperty("connection.protocol.default")))

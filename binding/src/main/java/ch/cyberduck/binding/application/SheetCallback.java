@@ -18,6 +18,8 @@ package ch.cyberduck.binding.application;
  *  dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -29,15 +31,15 @@ public interface SheetCallback {
     /**
      * Use default option; 'OK'
      */
-    int DEFAULT_OPTION = NSAlert.NSAlertDefaultReturn;
+    int DEFAULT_OPTION = AppKitConstants.NSAlertDefaultReturn;
     /**
      * Cancel option
      */
-    int CANCEL_OPTION = NSAlert.NSAlertOtherReturn;
+    int CANCEL_OPTION = AppKitConstants.NSAlertOtherReturn;
     /**
      * Alternate action
      */
-    int ALTERNATE_OPTION = NSAlert.NSAlertAlternateReturn;
+    int ALTERNATE_OPTION = AppKitConstants.NSAlertAlternateReturn;
 
     /**
      * Called after the sheet has been dismissed by the user.
