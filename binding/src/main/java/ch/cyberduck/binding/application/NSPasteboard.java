@@ -34,8 +34,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /// <i>native declaration : :52</i>
-public abstract class NSPasteboard extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSPasteboard", _Class.class);
+public abstract class NSPasteboard extends org.rococoa.cocoa.appkit.NSPasteboard {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSPasteboard", _Class.class);
 
     public static NSPasteboard generalPasteboard() {
         return CLASS.generalPasteboard();
@@ -45,7 +45,7 @@ public abstract class NSPasteboard extends NSObject {
         return CLASS.pasteboardWithName(name);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSPasteboard._Class {
         /**
          * Original signature : <code>NSPasteboard* generalPasteboard()</code><br>
          * <i>native declaration : :65</i>
@@ -80,52 +80,27 @@ public abstract class NSPasteboard extends NSObject {
          * Original signature : <code>NSPasteboard* pasteboardByFilteringData(NSData*, NSString*)</code><br>
          * <i>native declaration : :72</i>
          */
-        NSPasteboard pasteboardByFilteringData_ofType(NSData data, String type);
+        NSPasteboard pasteboardByFilteringData_ofType(org.rococoa.cocoa.foundation.NSData data, String type);
 
         /**
          * Original signature : <code>NSPasteboard* pasteboardByFilteringTypesInPasteboard(NSPasteboard*)</code><br>
          * <i>native declaration : :73</i>
          */
-        NSPasteboard pasteboardByFilteringTypesInPasteboard(NSPasteboard pboard);
+        NSPasteboard pasteboardByFilteringTypesInPasteboard(org.rococoa.cocoa.appkit.NSPasteboard pboard);
     }
 
-    /**
-     * Original signature : <code>NSString* name()</code><br>
-     * <i>native declaration : :75</i>
-     */
-    public abstract String name();
 
-    /**
-     * Original signature : <code>void releaseGlobally()</code><br>
-     * <i>native declaration : :77</i>
-     */
-    public abstract void releaseGlobally();
 
     public int declareTypes(NSArray newTypes, org.rococoa.ID newOwner) {
-        return this.declareTypes_owner(newTypes, newOwner);
+        return this.declareTypes_owner(newTypes, newOwner).intValue();
     }
 
-    /**
-     * Original signature : <code>NSInteger declareTypes(NSArray*, id)</code><br>
-     * <i>native declaration : :79</i>
-     */
-    public abstract int declareTypes_owner(NSArray newTypes, org.rococoa.ID newOwner);
 
     public NSInteger addTypes(NSArray newTypes, org.rococoa.ID newOwner) {
         return this.addTypes_owner(newTypes, newOwner);
     }
 
-    /**
-     * Original signature : <code>NSInteger addTypes(NSArray*, id)</code><br>
-     * <i>native declaration : :80</i>
-     */
-    public abstract NSInteger addTypes_owner(NSArray newTypes, org.rococoa.ID newOwner);
 
-    /**
-     * Original signature : <code>NSInteger changeCount()</code><br>
-     * <i>native declaration : :81</i>
-     */
-    public abstract NSInteger changeCount();
 
     /**
      * Original signature : <code>NSArray* types()</code><br>
@@ -133,17 +108,7 @@ public abstract class NSPasteboard extends NSObject {
      */
     public abstract NSArray types();
 
-    /**
-     * Original signature : <code>NSString* availableTypeFromArray(NSArray*)</code><br>
-     * <i>native declaration : :84</i>
-     */
-    public abstract String availableTypeFromArray(NSArray types);
 
-    /**
-     * Original signature : <code>BOOL setData(NSData*, NSString*)</code><br>
-     * <i>native declaration : :86</i>
-     */
-    public abstract boolean setData_forType(NSData data, String dataType);
 
     /**
      * Original signature : <code>NSData* dataForType(NSString*)</code><br>
@@ -151,50 +116,19 @@ public abstract class NSPasteboard extends NSObject {
      */
     public abstract NSData dataForType(String dataType);
 
-    /**
-     * Original signature : <code>BOOL setPropertyList(id, NSString*)</code><br>
-     * <i>native declaration : :89</i>
-     */
-    public abstract boolean setPropertyList_forType(NSObject plist, String dataType);
 
     public boolean setPropertyListForType(NSObject plist, String dataType) {
-        return this.setPropertyList_forType(plist, dataType);
+        return this.setPropertyList_forType(plist.id(), dataType);
     }
 
-    /**
-     * Original signature : <code>id propertyListForType(NSString*)</code><br>
-     * <i>native declaration : :90</i>
-     */
-    public abstract NSObject propertyListForType(String dataType);
 
     public boolean setStringForType(String string, String dataType) {
         return this.setString_forType(string, dataType);
     }
 
-    /**
-     * Original signature : <code>BOOL setString(NSString*, NSString*)</code><br>
-     * <i>native declaration : :92</i>
-     */
-    public abstract boolean setString_forType(String string, String dataType);
 
-    /**
-     * Original signature : <code>NSString* stringForType(NSString*)</code><br>
-     * <i>native declaration : :93</i>
-     */
-    public abstract String stringForType(String dataType);
 
-    /**
-     * Clears the existing contents of the pasteboard. Must be called before writing objects.
-     *
-     * @return Change count of the receiver
-     */
-    public abstract NSInteger clearContents();
 
-    /**
-     * @param objects Objects implementing NSPasteboardWriting such as NSURL or NSString. Written as one item each.
-     * @return False if any of the objects could not be written
-     */
-    public abstract boolean writeObjects(NSArray objects);
 
     /**
      * @return Items on the pasteboard. One item for each dragged file or URL.
@@ -240,29 +174,9 @@ public abstract class NSPasteboard extends NSObject {
         return filenames;
     }
 
-    /**
-     * Original signature : <code>BOOL writeFileContents(NSString*)</code><br>
-     * <i>from NSFileContents native declaration : :98</i>
-     */
-    public abstract boolean writeFileContents(String filename);
 
-    /**
-     * Original signature : <code>NSString* readFileContentsType(NSString*, NSString*)</code><br>
-     * <i>from NSFileContents native declaration : :99</i>
-     */
-    public abstract String readFileContentsType_toFile(String type, String filename);
 
-    /**
-     * Original signature : <code>BOOL writeFileWrapper(NSFileWrapper*)</code><br>
-     * <i>from NSFileContents native declaration : :101</i>
-     */
-    public abstract boolean writeFileWrapper(com.sun.jna.Pointer wrapper);
 
-    /**
-     * Original signature : <code>NSFileWrapper* readFileWrapper()</code><br>
-     * <i>from NSFileContents native declaration : :102</i>
-     */
-    public abstract com.sun.jna.Pointer readFileWrapper();
 
     /**
      * Plain text

@@ -23,8 +23,8 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 
-public abstract class NSUserNotificationCenter extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSUserNotificationCenter", _Class.class);
+public abstract class NSUserNotificationCenter extends org.rococoa.cocoa.foundation.NSUserNotificationCenter {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSUserNotificationCenter", _Class.class);
 
     /**
      * Get a singleton user notification center that posts notifications for this process.<br> Original signature :
@@ -35,7 +35,7 @@ public abstract class NSUserNotificationCenter extends NSObject {
         return CLASS.defaultUserNotificationCenter();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSUserNotificationCenter._Class {
         /**
          * Get a singleton user notification center that posts notifications for this process.<br> Original signature :
          * <code>+(NSUserNotificationCenter*)defaultUserNotificationCenter</code><br>
@@ -45,15 +45,11 @@ public abstract class NSUserNotificationCenter extends NSObject {
     }
 
     // Add a notification to the center for scheduling.
-    public abstract void scheduleNotification(NSUserNotification notification);
 
     // Cancels a notification. If the deliveryDate occurs before the cancellation finishes, the notification
     // may still be delivered. If the notification is not in the scheduled list, nothing happens.
-    public abstract void removeScheduledNotification(NSUserNotification notification);
 
-    public abstract void removeAllDeliveredNotifications();
 
-    public abstract void setDelegate(ID delegate);
 
     public interface Delegate {
         void userNotificationCenter_didActivateNotification(NSUserNotificationCenter center, NSUserNotification notification);

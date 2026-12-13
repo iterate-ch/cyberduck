@@ -18,6 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.application.NSEvent;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
@@ -103,7 +104,7 @@ public abstract class EditMenuDelegate extends AbstractMenuDelegate {
             return false;
         }
         final Application application = applications.get(index.intValue());
-        item.setRepresentedObject(application.getIdentifier());
+        item.setRepresentedObject(NSString.CLASS.stringWithString(application.getIdentifier()).id());
         final String editor = applications.get(index.intValue()).getName();
         if(StringUtils.isBlank(editor)) {
             item.setTitle(LocaleFactory.localizedString("Unknown"));

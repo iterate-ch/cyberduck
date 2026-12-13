@@ -21,14 +21,14 @@ import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSRect;
 
-public abstract class NSPathControl extends NSControl {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSPathControl", _Class.class);
+public abstract class NSPathControl extends org.rococoa.cocoa.appkit.NSPathControl {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSPathControl", _Class.class);
 
     public static NSPathControl pathControlWithFrame(NSRect frameRect) {
         return CLASS.alloc().initWithFrame(frameRect);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSPathControl._Class {
         NSPathControl alloc();
     }
 
@@ -37,11 +37,9 @@ public abstract class NSPathControl extends NSControl {
 
     public abstract NSURL URL();
 
-    public abstract void setURL(NSURL aString);
 
     public abstract NSPathControlItem clickedPathItem();
 
-    public abstract void setDelegate(ID delegate);
 
     /**
      * A set of methods that can be implemented by the delegate of a path control object to support dragging to and from the control.

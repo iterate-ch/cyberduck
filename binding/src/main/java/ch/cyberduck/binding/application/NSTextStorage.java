@@ -24,79 +24,18 @@ import ch.cyberduck.binding.foundation.NSMutableAttributedString;
 
 import org.rococoa.cocoa.foundation.NSInteger;
 
-public abstract class NSTextStorage extends NSMutableAttributedString {
+public abstract class NSTextStorage extends org.rococoa.cocoa.appkit.NSTextStorage {
 
-    /**
-     * These methods manage the list of layout managers.<br>
-     * Original signature : <code>void addLayoutManager(NSLayoutManager*)</code><br>
-     * Retains & calls setTextStorage: on the item<br>
-     * <i>native declaration : :45</i>
-     */
-    public abstract void addLayoutManager(NSLayoutManager obj);
 
-    /**
-     * Original signature : <code>void removeLayoutManager(NSLayoutManager*)</code><br>
-     * <i>native declaration : :46</i>
-     */
-    public abstract void removeLayoutManager(NSLayoutManager obj);
 
     /**
      * Original signature : <code>NSArray* layoutManagers()</code><br>
      * <i>native declaration : :47</i>
      */
     public abstract NSArray layoutManagers();
-    /**
-     * <i>native declaration : :51</i><br>
-     * Conversion Error : NSRange
-     */
-    /**
-     * This is called from edited:range:changeInLength: or endEditing. This method sends out NSTextStorageWillProcessEditing, then fixes the attributes, then sends out NSTextStorageDidProcessEditing, and finally notifies the layout managers of change with the textStorage:edited:range:changeInLength:invalidatedRange: method.<br>
-     * Original signature : <code>void processEditing()</code><br>
-     * <i>native declaration : :55</i>
-     */
-    public abstract void processEditing();
-    /**
-     * <i>native declaration : :58</i><br>
-     * Conversion Error : NSRange
-     */
-    /**
-     * <i>native declaration : :61</i><br>
-     * Conversion Error : NSRange
-     */
-    /**
-     * Original signature : <code>BOOL fixesAttributesLazily()</code><br>
-     * <i>native declaration : :65</i>
-     */
-    public abstract boolean fixesAttributesLazily();
 
-    /**
-     * These methods return information about the editing status. Especially useful when there are outstanding beginEditing calls or during processEditing... editedRange.location will be NSNotFound if nothing has been edited.<br>
-     * Original signature : <code>NSUInteger editedMask()</code><br>
-     * <i>native declaration : :69</i>
-     */
-    public abstract int editedMask();
-    /**
-     * <i>native declaration : :70</i><br>
-     * Conversion Error : NSRange
-     */
-    /**
-     * Original signature : <code>NSInteger changeInLength()</code><br>
-     * <i>native declaration : :71</i>
-     */
-    public abstract NSInteger changeInLength();
 
-    /**
-     * Set/get the delegate<br>
-     * Original signature : <code>void setDelegate(id)</code><br>
-     * <i>native declaration : :75</i>
-     */
-    public abstract void setDelegate(org.rococoa.ID delegate);
 
-    /**
-     * Original signature : <code>id delegate()</code><br>
-     * <i>native declaration : :76</i>
-     */
-    public abstract org.rococoa.ID delegate();
     /// <i>native declaration : :30</i>
 }
 

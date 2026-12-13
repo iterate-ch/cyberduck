@@ -15,5 +15,5 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-public abstract class NSSlider extends NSControl {
+public abstract class NSSlider extends org.rococoa.cocoa.appkit.NSSlider {
 }

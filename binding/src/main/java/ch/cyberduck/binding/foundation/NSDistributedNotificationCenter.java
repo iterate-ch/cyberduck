@@ -22,10 +22,10 @@ package ch.cyberduck.binding.foundation;
 import org.rococoa.ObjCClass;
 
 /// <i>native declaration : :27</i>
-public abstract class NSDistributedNotificationCenter extends NSNotificationCenter {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSDistributedNotificationCenter", _Class.class);
+public abstract class NSDistributedNotificationCenter extends org.rococoa.cocoa.foundation.NSDistributedNotificationCenter {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSDistributedNotificationCenter", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSDistributedNotificationCenter._Class {
         /**
          * Original signature : <code>NSDistributedNotificationCenter* notificationCenterForType(NSString*)</code><br>
          * <i>native declaration : :29</i>
@@ -39,13 +39,8 @@ public abstract class NSDistributedNotificationCenter extends NSNotificationCent
         NSDistributedNotificationCenter defaultCenter();
     }
 
-    public static NSNotificationCenter defaultCenter() {
+    public static NSDistributedNotificationCenter defaultCenter() {
         return CLASS.defaultCenter();
     }
 
-    /**
-     * Original signature : <code>void postNotificationName(NSString*, NSString*, NSDictionary*, BOOL)</code><br>
-     * <i>native declaration : :38</i>
-     */
-    public abstract void postNotificationName_object_userInfo_deliverImmediately(String name, String object, NSDictionary userInfo, boolean deliverImmediately);
 }

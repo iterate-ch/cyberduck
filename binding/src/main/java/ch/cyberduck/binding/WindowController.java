@@ -36,6 +36,8 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
@@ -303,12 +305,12 @@ public abstract class WindowController extends BundleController implements NSWin
      * @param select Selected
      */
     protected void setState(final NSButton toggle, final boolean select) {
-        if(select && NSCell.NSOffState == toggle.state()
-                || !select && NSCell.NSOnState == toggle.state()) {
+        if(select && NSCell.NSOffState == toggle.state().intValue()
+                || !select && NSCell.NSOnState == toggle.state().intValue()) {
             // Synchronize state
             toggle.performClick(null);
         }
-        toggle.setState(select ? NSCell.NSOnState : NSCell.NSOffState);
+        toggle.setState(new NSInteger(new NSInteger(select ? NSCell.NSOnState : NSCell.NSOffState)));
     }
 
     @Action
@@ -316,16 +318,16 @@ public abstract class WindowController extends BundleController implements NSWin
         BrowserLauncherFactory.get().open(ProviderHelpServiceFactory.get().help());
     }
 
-    protected void print(NSView view) {
+    protected void print(org.rococoa.cocoa.appkit.NSView view) {
         NSPrintInfo print = NSPrintInfo.sharedPrintInfo();
-        print.setOrientation(NSPrintInfo.NSPrintingOrientation.NSLandscapeOrientation);
-        NSPrintOperation op = NSPrintOperation.printOperationWithView_printInfo(view, print);
+        print.setOrientation(new NSInteger(NSPrintInfo.NSPrintingOrientation.NSLandscapeOrientation));
+        NSPrintOperation op = NSPrintOperation.CLASS.printOperationWithView_printInfo(view, print);
         op.setShowsPrintPanel(true);
         final NSPrintPanel panel = op.printPanel();
-        panel.setOptions(panel.options() | NSPrintPanel.NSPrintPanelShowsOrientation
-                | NSPrintPanel.NSPrintPanelShowsPaperSize | NSPrintPanel.NSPrintPanelShowsScaling);
+        panel.setOptions(new NSUInteger(panel.options().longValue() | NSPrintPanel.NSPrintPanelShowsOrientation
+                | NSPrintPanel.NSPrintPanelShowsPaperSize | NSPrintPanel.NSPrintPanelShowsScaling));
         op.runOperationModalForWindow_delegate_didRunSelector_contextInfo(window, this.id(),
-                Foundation.selector("printOperationDidRun:success:contextInfo:"), null);
+                Foundation.selector("printOperationDidRun:success:contextInfo:"), (com.sun.jna.Pointer) null);
     }
 
     public void printOperationDidRun_success_contextInfo(NSPrintOperation op, boolean success, ID contextInfo) {

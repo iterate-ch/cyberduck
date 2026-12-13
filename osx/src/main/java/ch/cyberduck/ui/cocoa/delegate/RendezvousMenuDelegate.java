@@ -18,6 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
@@ -47,7 +48,7 @@ public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(RendezvousCollection.defaultCollection().lookup(sender.representedObject()));
+                MainController.newDocument().mount(RendezvousCollection.defaultCollection().lookup(sender.representedObject().toString()));
             }
         });
     }
@@ -79,7 +80,7 @@ public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
             item.setImage(IconCacheFactory.<NSImage>get().iconNamed(h.getProtocol().icon(), 16));
             item.setTarget(this.id());
             item.setAction(this.getDefaultAction());
-            item.setRepresentedObject(h.getUuid());
+            item.setRepresentedObject(NSString.CLASS.stringWithString(h.getUuid()).id());
         }
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);
     }

@@ -15,9 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-public abstract class NSStatusBarButton extends NSButton {
+public abstract class NSStatusBarButton extends org.rococoa.cocoa.appkit.NSStatusBarButton {
 
-    public abstract boolean appearsDisabled();
 
-    public abstract void setAppearsDisabled(boolean appearsDisabled);
 }

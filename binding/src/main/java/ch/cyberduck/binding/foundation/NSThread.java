@@ -22,20 +22,10 @@ package ch.cyberduck.binding.foundation;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 
-public abstract class NSThread extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSThread", _Class.class);
+public abstract class NSThread extends org.rococoa.cocoa.foundation.NSThread {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSThread", _Class.class);
 
-    public static boolean isMainThread() {
-        return CLASS.isMainThread();
-    }
+    public interface _Class extends org.rococoa.cocoa.foundation.NSThread._Class {
 
-    public interface _Class extends ObjCClass {
-
-        /**
-         * Returns a Boolean value that indicates whether the current thread is the main thread.
-         *
-         * @return
-         */
-        boolean isMainThread();
     }
 }

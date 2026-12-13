@@ -19,13 +19,12 @@ import ch.cyberduck.binding.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSURL;
 
-public abstract class NSPathControlItem extends NSObject {
+public abstract class NSPathControlItem extends org.rococoa.cocoa.appkit.NSPathControlItem {
 
     public abstract NSImage image();
 
     public abstract NSAttributedString attributedTitle();
 
-    public abstract String title();
 
     public abstract NSURL URL();
 }

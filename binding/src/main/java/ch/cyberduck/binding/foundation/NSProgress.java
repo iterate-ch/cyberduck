@@ -20,10 +20,10 @@ import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 
-public abstract class NSProgress extends NSObject {
-    private static final _Class CLASS = Rococoa.createClass("NSProgress", _Class.class);
+public abstract class NSProgress extends org.rococoa.cocoa.foundation.NSProgress {
+    public static final _Class CLASS = Rococoa.createClass("NSProgress", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSProgress._Class {
         NSProgress alloc();
 
         NSProgress progressWithTotalUnitCount(long count);
@@ -94,59 +94,11 @@ public abstract class NSProgress extends NSObject {
      * @param userInfo The user information dictionary for the progress object. May be nil.
      * @return This is the designated initializer for the NSProgress class.
      */
-    public abstract NSProgress initWithParent_userInfo(NSProgress parent, NSDictionary userInfo);
+    public abstract NSProgress initWithParent_userInfo(org.rococoa.cocoa.foundation.NSProgress parentProgressOrNil, org.rococoa.cocoa.foundation.NSDictionary userInfoOrNil);
 
-    /**
-     * This property identifies the kind of progress being made, such as NSProgressKindFile. It can be nil.
-     * <p>
-     * If the value of the localizedDescription property has not previously been set to a non-nil value, the
-     * default localizedDescription getter uses the progress kind to determine how to use the values of other
-     * properties, as well as values in the user info dictionary, to create a string that is presentable to the user.
-     *
-     * @param kind A string identifying the kind of progress being made.
-     */
-    public abstract void setKind(String kind);
 
-    /**
-     * Balance the most recent previous invocation of becomeCurrentWithPendingUnitCount: on the same thread by
-     * restoring the current progress object to what it was before becomeCurrentWithPendingUnitCount: was invoked.
-     */
-    public abstract void resignCurrent();
 
-    /**
-     * By default, NSProgress objects are not pausable.
-     * <p>
-     * You typically use this property to communicate whether controls for pausing should appear in a progress
-     * reporting user interface. NSProgress itself does not do anything with this property other than help pass
-     * the value from progress reporters to progress observers.
-     * <p>
-     * If an NSProgress is pausable, you should implement the ability to pause either by setting a block for the
-     * pausingHandler property, or by polling the paused property periodically while performing the relevant work.
-     * <p>
-     * It is valid for the value of this property to change during the lifetime of an NSProgress object. By default,
-     * NSProgress is KVO-compliant for this property, sending notifications on the same thread that updates the property.
-     *
-     * @param value Indicates whether the receiver is tracking work that can be paused.
-     */
-    public abstract void setPausable(boolean value);
 
-    /**
-     * <p>
-     * By default, NSProgress objects are cancellable.
-     * <p>
-     * You typically use this property to communicate whether controls for canceling should appear in a progress reporting
-     * user interface. NSProgress itself does not do anything with this property other than help pass the value from
-     * progress reporters to progress observers.
-     * <p>
-     * If an NSProgress is cancellable, you should implement the ability to cancel progress either by setting a block
-     * or the cancellationHandler property, or by polling the cancelled property periodically while performing the relevant work.
-     * <p>
-     * It is valid for the value of this property to change during the lifetime of an NSProgress object. By default,
-     * NSProgress is KVO-compliant for this property, sending notifications on the same thread that updates the property.
-     *
-     * @param value Indicates whether the receiver is tracking work that can be cancelled.
-     */
-    public abstract void setCancellable(boolean value);
 
 
     /**
@@ -163,46 +115,9 @@ public abstract class NSProgress extends NSObject {
      */
     public abstract void registerCancellationHandler(ID completionHandler);
 
-    /**
-     * For an NSProgress with a kind of NSProgressKindFile, the unit of this property is bytes while the NSProgressFileTotalCountKey
-     * and NSProgressFileCompletedCountKey keys in the userInfo dictionary are used for the overall count of files.
-     * <p>
-     * For any other kind of NSProgress, the unit of measurement does not matter as long as it is consistent. The values
-     * may be reported to the user in the localizedDescription and localizedAdditionalDescription.
-     *
-     * @param completedUnitCount The number of units of work for the current job that have already been completed.
-     */
-    public abstract void setCompletedUnitCount(long completedUnitCount);
 
-    /**
-     * For an NSProgress with a kind of NSProgressKindFile, the unit of this property is bytes while the
-     * NSProgressFileTotalCountKey and NSProgressFileCompletedCountKey keys in the userInfo dictionary are used for the overall count of files.
-     *
-     * @param totalUnitCount The total number of units of work tracked for the current progress.
-     */
-    public abstract void setTotalUnitCount(long totalUnitCount);
 
-    /**
-     * For an NSProgress with a kind of NSProgressKindFile, the unit of this property is bytes, and the NSProgressFileTotalCountKey and
-     * NSProgressFileCompletedCountKey keys in the userInfo dictionary report the overall count of files.
-     * <p>
-     * For any other kind of NSProgress, the unit of measurement doesn’t matter as long as it’s consistent. You can report the values to
-     * the user in the localizedDescription and localizedAdditionalDescription.
-     *
-     * @return The total number of tracked units of work for the current progress.
-     */
-    public abstract long totalUnitCount();
 
-    /**
-     * For an NSProgress with a kind of NSProgressKindFile, the unit of this property is bytes, and the NSProgressFileTotalCountKey and
-     * NSProgressFileCompletedCountKey keys in the userInfo dictionary report the overall count of files.
-     * <p>
-     * For any other kind of NSProgress, the unit of measurement doesn’t matter as long as it’s consistent. You can report the values to
-     * the user in the localizedDescription and localizedAdditionalDescription.
-     *
-     * @return The number of completed units of work for the current job.
-     */
-    public abstract long completedUnitCount();
 
     /**
      * If the current progress is operating on a set of files, set this property to the total number of files in the operation.
@@ -233,60 +148,12 @@ public abstract class NSProgress extends NSObject {
      */
     public abstract NSDictionary userInfo();
 
-    /**
-     * Publishes the progress object for other processes to observe it.
-     */
-    public abstract void publish();
 
-    /**
-     * Removes a progress object from publication, making it unobservable by other processes.
-     */
-    public abstract void unpublish();
 
-    /**
-     * Sets the receiver as the current progress object of the current thread and specifies the portion of work to be
-     * performed by the next child progress object of the receiver.
-     *
-     * @param unitCount The number of units of work to be carried out by the next progress object that is initialized by
-     *                  invoking the initWithParent:userInfo: method in the current thread with the receiver set as the parent.
-     *                  This number represents the portion of work to be performed in relation to the total number of units
-     *                  of work to be performed by the receiver (represented by the value of the receiver’s totalUnitCount
-     *                  property). The units of work represented by this parameter must be the same units of work that are
-     *                  used in the receiver’s totalUnitCount property.
-     */
-    public abstract void becomeCurrentWithPendingUnitCount(long unitCount);
 
-    /**
-     * Sets a value in the user info dictionary.
-     *
-     * @param objectOrNil The object to set for the specified key, or nil to remove an existing entry in the dictionary.
-     * @param key         The key for storing the specified object.
-     */
-    public abstract void setUserInfoObject_forKey(NSObject objectOrNil, String key);
 
-    /**
-     * Set this value when the kind property is NSProgressKindFile to describe the kind of file operation.
-     *
-     * @param kind The kind of file operation for the progress object.
-     * @since macOS 10.13+
-     */
-    public abstract void setFileOperationKind(String kind);
 
-    /**
-     * Set this value for a progress that you publish to subscribers that register for updates using addSubscriberForFileURL:withPublishingHandler:.
-     *
-     * @param url A URL that represents the file for the current progress object.
-     * @since macOS 10.13+
-     */
-    public abstract void setFileURL(NSURL url);
 
-    /**
-     * If present, NSProgress presents additional information in its localized description by setting a value in the userInfo dictionary.
-     *
-     * @param throughput A value that represents the speed of data processing, in bytes per second.
-     * @since macOS 10.13+
-     */
-    public abstract void setThroughput(NSNumber throughput);
 
     /**
      * The value that indicates that the progress is tracking a file operation.

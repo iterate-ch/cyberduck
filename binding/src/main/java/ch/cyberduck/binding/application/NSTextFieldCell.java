@@ -25,24 +25,19 @@ import ch.cyberduck.binding.foundation.NSAttributedString;
 import org.rococoa.ObjCClass;
 
 /// <i>native declaration : :21</i>
-public abstract class NSTextFieldCell extends NSActionCell {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTextFieldCell", _Class.class);
+public abstract class NSTextFieldCell extends org.rococoa.cocoa.appkit.NSTextFieldCell {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTextFieldCell", _Class.class);
 
     public static NSTextFieldCell textFieldCell() {
         return CLASS.alloc().init();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSTextFieldCell._Class {
         NSTextFieldCell alloc();
     }
 
     public abstract NSTextFieldCell init();
 
-    /**
-     * Original signature : <code>void setBackgroundColor(NSColor*)</code><br>
-     * <i>native declaration : :40</i>
-     */
-    public abstract void setBackgroundColor(NSColor color);
 
     /**
      * Original signature : <code>NSColor* backgroundColor()</code><br>
@@ -50,23 +45,8 @@ public abstract class NSTextFieldCell extends NSActionCell {
      */
     public abstract NSColor backgroundColor();
 
-    /**
-     * Original signature : <code>void setDrawsBackground(BOOL)</code><br>
-     * <i>native declaration : :42</i>
-     */
-    public abstract void setDrawsBackground(boolean flag);
 
-    /**
-     * Original signature : <code>BOOL drawsBackground()</code><br>
-     * <i>native declaration : :43</i>
-     */
-    public abstract boolean drawsBackground();
 
-    /**
-     * Original signature : <code>void setTextColor(NSColor*)</code><br>
-     * <i>native declaration : :44</i>
-     */
-    public abstract void setTextColor(NSColor color);
 
     /**
      * Original signature : <code>NSColor* textColor()</code><br>
@@ -78,37 +58,12 @@ public abstract class NSTextFieldCell extends NSActionCell {
      * Original signature : <code>NSText* setUpFieldEditorAttributes(NSText*)</code><br>
      * <i>native declaration : :46</i>
      */
-    public abstract NSText setUpFieldEditorAttributes(NSText textObj);
+    public abstract NSText setUpFieldEditorAttributes(org.rococoa.cocoa.appkit.NSText textObj);
 
-    /**
-     * Original signature : <code>void setBezelStyle(NSTextFieldBezelStyle)</code><br>
-     * <i>native declaration : :49</i>
-     */
-    public abstract void setBezelStyle(int style);
 
-    /**
-     * Original signature : <code>NSTextFieldBezelStyle bezelStyle()</code><br>
-     * <i>native declaration : :50</i>
-     */
-    public abstract int bezelStyle();
 
-    /**
-     * Original signature : <code>void setPlaceholderString(NSString*)</code><br>
-     * <i>native declaration : :54</i>
-     */
-    public abstract void setPlaceholderString(String string);
 
-    /**
-     * Original signature : <code>NSString* placeholderString()</code><br>
-     * <i>native declaration : :55</i>
-     */
-    public abstract String placeholderString();
 
-    /**
-     * Original signature : <code>void setPlaceholderAttributedString(NSAttributedString*)</code><br>
-     * <i>native declaration : :56</i>
-     */
-    public abstract void setPlaceholderAttributedString(NSAttributedString string);
 
     /**
      * Original signature : <code>NSAttributedString* placeholderAttributedString()</code><br>
@@ -116,11 +71,6 @@ public abstract class NSTextFieldCell extends NSActionCell {
      */
     public abstract NSAttributedString placeholderAttributedString();
 
-    /**
-     * Original signature : <code>void setWantsNotificationForMarkedText(BOOL)</code><br>
-     * <i>native declaration : :61</i>
-     */
-    public abstract void setWantsNotificationForMarkedText(boolean flag);
 
     /**
      * Returns an array of locale identifiers representing input sources allowed to be enabled when the receiver has the keyboard focus.<br>
@@ -129,9 +79,4 @@ public abstract class NSTextFieldCell extends NSActionCell {
      */
     public abstract NSArray allowedInputSourceLocales();
 
-    /**
-     * Original signature : <code>void setAllowedInputSourceLocales(NSArray*)</code><br>
-     * <i>native declaration : :66</i>
-     */
-    public abstract void setAllowedInputSourceLocales(NSArray localeIdentifiers);
 }

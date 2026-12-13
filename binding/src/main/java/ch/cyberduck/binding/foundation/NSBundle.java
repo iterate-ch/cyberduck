@@ -24,8 +24,8 @@ import org.rococoa.ObjCClass;
 import org.rococoa.ObjCObjectByReference;
 
 /// <i>native declaration : :12</i>
-public abstract class NSBundle extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSBundle", _Class.class);
+public abstract class NSBundle extends org.rococoa.cocoa.foundation.NSBundle {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSBundle", _Class.class);
 
     private static NSBundle mainBundle = null;
 
@@ -49,7 +49,7 @@ public abstract class NSBundle extends NSObject {
     }
 
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSBundle._Class {
         /**
          * Original signature : <code>NSBundle* mainBundle)</code><br>
          * <i>native declaration : :24</i>
@@ -80,12 +80,6 @@ public abstract class NSBundle extends NSObject {
          */
         NSArray allFrameworks();
 
-        /**
-         * In the following methods, bundlePath is an absolute path to a bundle, and may not be nil; subpath is a relative path to a subdirectory inside the relevant global or localized resource directory, and should be nil if the resource file in question is not in a subdirectory.<br>
-         * Original signature : <code>String* pathForResource(String*, String*, String*)</code><br>
-         * <i>native declaration : :62</i>
-         */
-        String pathForResource_ofType_inDirectory(String name1, String ext2, String bundlePath3);
 
         /**
          * Original signature : <code>NSArray* pathsForResourcesOfType(String*, String*)</code><br>
@@ -97,13 +91,13 @@ public abstract class NSBundle extends NSObject {
          * Original signature : <code>NSArray* preferredLocalizationsFromArray(NSArray*)</code><br>
          * <i>native declaration : :85</i>
          */
-        NSArray preferredLocalizationsFromArray(NSArray localizationsArray1);
+        NSArray preferredLocalizationsFromArray(org.rococoa.cocoa.foundation.NSArray localizationsArray);
 
         /**
          * Original signature : <code>NSArray* preferredLocalizationsFromArray(NSArray*, NSArray*)</code><br>
          * <i>native declaration : :87</i>
          */
-        NSArray preferredLocalizationsFromArray_forPreferences(NSArray localizationsArray1, NSArray preferencesArray2);
+        NSArray preferredLocalizationsFromArray_forPreferences(org.rococoa.cocoa.foundation.NSArray localizationsArray, org.rococoa.cocoa.foundation.NSArray preferencesArray);
 
         boolean loadNibNamed_owner(String nibName, org.rococoa.ID owner);
     }
@@ -114,35 +108,10 @@ public abstract class NSBundle extends NSObject {
      */
     public abstract NSBundle initWithPath(String path1);
 
-    /**
-     * Original signature : <code>BOOL load)</code><br>
-     * <i>native declaration : :34</i>
-     */
-    public abstract boolean load();
 
-    /**
-     * Original signature : <code>BOOL isLoaded)</code><br>
-     * <i>native declaration : :36</i>
-     */
-    public abstract boolean isLoaded();
 
-    /**
-     * Original signature : <code>BOOL unload)</code><br>
-     * <i>native declaration : :37</i>
-     */
-    public abstract boolean unload();
 
-    /**
-     * Original signature : <code>BOOL preflightAndReturnError(NSError**)</code><br>
-     * <i>native declaration : :41</i>
-     */
-    public abstract boolean preflightAndReturnError(ObjCObjectByReference error1);
 
-    /**
-     * Original signature : <code>BOOL loadAndReturnError(NSError**)</code><br>
-     * <i>native declaration : :42</i>
-     */
-    public abstract boolean loadAndReturnError(ObjCObjectByReference error1);
 
     /**
      * Use this app bundle property to locate the app receipt if it's present; this property is nil if the receipt isn’t present.
@@ -151,71 +120,16 @@ public abstract class NSBundle extends NSObject {
      */
     public abstract NSURL appStoreReceiptURL();
 
-    /**
-     * Original signature : <code>String* bundlePath)</code><br>
-     * <i>native declaration : :45</i>
-     */
-    public abstract String bundlePath();
 
-    /**
-     * Original signature : <code>String* resourcePath)</code><br>
-     * <i>native declaration : :46</i>
-     */
-    public abstract String resourcePath();
 
-    /**
-     * Original signature : <code>String* executablePath)</code><br>
-     * <i>native declaration : :47</i>
-     */
-    public abstract String executablePath();
 
-    /**
-     * Original signature : <code>String* pathForAuxiliaryExecutable(String*)</code><br>
-     * <i>native declaration : :48</i>
-     */
-    public abstract String pathForAuxiliaryExecutable(String executableName1);
 
-    /**
-     * Original signature : <code>String* privateFrameworksPath)</code><br>
-     * <i>native declaration : :50</i>
-     */
-    public abstract String privateFrameworksPath();
 
-    /**
-     * Original signature : <code>String* sharedFrameworksPath)</code><br>
-     * <i>native declaration : :51</i>
-     */
-    public abstract String sharedFrameworksPath();
 
-    /**
-     * Original signature : <code>String* sharedSupportPath)</code><br>
-     * <i>native declaration : :52</i>
-     */
-    public abstract String sharedSupportPath();
 
-    /**
-     * Original signature : <code>String* builtInPlugInsPath)</code><br>
-     * <i>native declaration : :53</i>
-     */
-    public abstract String builtInPlugInsPath();
 
-    /**
-     * Original signature : <code>String* bundleIdentifier)</code><br>
-     * <i>native declaration : :55</i>
-     */
-    public abstract String bundleIdentifier();
 
-    /**
-     * Original signature : <code>String* pathForResource(String*, String*)</code><br>
-     * <i>native declaration : :63</i>
-     */
-    public abstract String pathForResource_ofType(String name1, String ext2);
 
-    /**
-     * Original signature : <code>String* pathForResource(String*, String*, String*, String*)</code><br>
-     * <i>native declaration : :65</i>
-     */
-    public abstract String pathForResource_ofType_inDirectory_forLocalization(String name1, String ext2, String subpath3, String localizationName4);
 
     /**
      * Original signature : <code>NSArray* pathsForResourcesOfType(String*, String*, String*)</code><br>
@@ -227,11 +141,6 @@ public abstract class NSBundle extends NSObject {
         return localizedStringForKey_value_table(key, key, tableName);
     }
 
-    /**
-     * Original signature : <code>String* localizedStringForKey(String*, String*, String*)</code><br>
-     * <i>native declaration : :71</i>
-     */
-    public abstract String localizedStringForKey_value_table(String key1, String value2, String tableName3);
 
     /**
      * Original signature : <code>NSDictionary* infoDictionary)</code><br>
@@ -245,11 +154,6 @@ public abstract class NSBundle extends NSObject {
      */
     public abstract NSDictionary localizedInfoDictionary();
 
-    /**
-     * Original signature : <code>id objectForInfoDictionaryKey(String*)</code><br>
-     * <i>native declaration : :76</i>
-     */
-    public abstract NSObject objectForInfoDictionaryKey(String key1);
 
     /**
      * Original signature : <code>NSArray* localizations)</code><br>
@@ -263,9 +167,4 @@ public abstract class NSBundle extends NSObject {
      */
     public abstract NSArray preferredLocalizations();
 
-    /**
-     * Original signature : <code>String* developmentLocalization)</code><br>
-     * <i>native declaration : :82</i>
-     */
-    public abstract String developmentLocalization();
 }

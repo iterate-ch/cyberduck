@@ -15,22 +15,23 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-public abstract class NSSearchToolbarItem extends NSToolbarItem {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSSearchToolbarItem", _Class.class);
+public abstract class NSSearchToolbarItem extends org.rococoa.cocoa.appkit.NSSearchToolbarItem {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSSearchToolbarItem", _Class.class);
 
-    public static NSToolbarItem itemWithIdentifier(String itemIdentifier) {
+    public static NSSearchToolbarItem itemWithIdentifier(String itemIdentifier) {
         return CLASS.alloc().initWithItemIdentifier(itemIdentifier);
     }
+
+    public interface _Class extends org.rococoa.cocoa.appkit.NSSearchToolbarItem._Class {
+        NSSearchToolbarItem alloc();
+    }
+
+    @Override
+    public abstract NSSearchToolbarItem initWithItemIdentifier(String itemIdentifier);
 
     /**
      * @return The search field displayed in the toolbar item
      */
     public abstract NSSearchField searchField();
 
-    /**
-     * Replace the default search field of the toolbar item. Use instead of setView:
-     *
-     * @param searchField Search field to display
-     */
-    public abstract void setSearchField(NSSearchField searchField);
 }

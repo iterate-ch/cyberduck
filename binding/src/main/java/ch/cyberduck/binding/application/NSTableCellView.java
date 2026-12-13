@@ -17,9 +17,8 @@ package ch.cyberduck.binding.application;
 
 import org.rococoa.cocoa.foundation.NSObject;
 
-public abstract class NSTableCellView extends NSView {
+public abstract class NSTableCellView extends org.rococoa.cocoa.appkit.NSTableCellView {
 
-    public abstract NSObject objectValue();
 
     public abstract NSImageView imageView();
 

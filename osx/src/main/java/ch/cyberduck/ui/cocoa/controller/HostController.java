@@ -24,6 +24,7 @@ import ch.cyberduck.binding.application.NSTableCellView;
 import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSTokenField;
 import ch.cyberduck.binding.foundation.NSMutableArray;
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -128,8 +129,8 @@ public class HostController extends BundleController implements BackgroundAction
         bookmarkIconView.setImage(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), size));
         this.updateField(nicknameField, BookmarkNameProvider.toString(host));
         final NSMutableArray labels = NSMutableArray.array();
-        host.getLabels().forEach(labels::addObject);
-        labelsField.setObjectValue(labels);
+        host.getLabels().forEach(label -> labels.addObject(NSString.CLASS.stringWithString(label).id()));
+        labelsField.setObjectValue(labels.id());
         hostnameField.setHidden(size == BookmarkCell.SMALL_BOOKMARK_SIZE);
         this.updateField(hostnameField, host.getHostname());
         usernameField.setHidden(size == BookmarkCell.SMALL_BOOKMARK_SIZE || size == BookmarkCell.MEDIUM_BOOKMARK_SIZE);

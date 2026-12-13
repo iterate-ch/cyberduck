@@ -22,10 +22,10 @@ package ch.cyberduck.binding.foundation;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 
-public abstract class NSLocale extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSLocale", _Class.class);
+public abstract class NSLocale extends org.rococoa.cocoa.foundation.NSLocale {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSLocale", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSLocale._Class {
         /// <i>native declaration : NSLocale.h</i>
 
         NSLocale alloc();
@@ -79,19 +79,7 @@ public abstract class NSLocale extends NSObject {
          */
         NSDictionary componentsFromLocaleIdentifier(String string);
 
-        /**
-         * Original signature : <code>NSString* localeIdentifierFromComponents(NSDictionary*)</code><br>
-         * From category NSLocale<br>
-         * <i>from NSLocaleGeneralInfo native declaration : /System/Library/Frameworks/framework/Headers/NSLocale.h:48</i>
-         */
-        String localeIdentifierFromComponents(NSDictionary dict);
 
-        /**
-         * Original signature : <code>NSString* canonicalLocaleIdentifierFromString(NSString*)</code><br>
-         * From category NSLocale<br>
-         * <i>from NSLocaleGeneralInfo native declaration : /System/Library/Frameworks/framework/Headers/NSLocale.h:50</i>
-         */
-        String canonicalLocaleIdentifierFromString(String string);
 
         /**
          * Original signature : <code>systemLocale()</code><br>
@@ -223,17 +211,5 @@ public abstract class NSLocale extends NSObject {
         return CLASS.alloc().initWithLocaleIdentifier(string);
     }
 
-    /**
-     * Original signature : <code>NSString* localeIdentifier()</code><br>
-     * From category NSLocale<br>
-     * same as NSLocaleIdentifier<br>
-     * <i>from NSExtendedLocale native declaration : /System/Library/Frameworks/framework/Headers/NSLocale.h:24</i>
-     */
-    public abstract String localeIdentifier();
 
-    /**
-     * Original signature : <code>-(NSString*)displayNameForKey:(id) value:(id)</code><br>
-     * <i>native declaration : NSLocale.h:19</i>
-     */
-    public abstract String displayNameForKey_value(String key, String value);
 }

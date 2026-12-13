@@ -18,7 +18,8 @@ package ch.cyberduck.core.serializer.impl.jna;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSDictionary;
+import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.binding.foundation.NSMutableArray;
 import ch.cyberduck.binding.foundation.NSMutableDictionary;
 import ch.cyberduck.binding.foundation.NSNumber;
@@ -54,7 +55,7 @@ public class PlistSerializer implements Serializer<NSDictionary> {
     public <O extends Serializable> void setListForKey(final Collection<O> value, final String key) {
         final NSMutableArray list = NSMutableArray.array();
         for(Serializable serializable : value) {
-            list.addObject(serializable.serialize(new PlistSerializer()));
+            list.addObject(serializable.<NSDictionary>serialize(new PlistSerializer()).id());
         }
         dict.setObjectForKey(list, key);
     }
@@ -63,7 +64,7 @@ public class PlistSerializer implements Serializer<NSDictionary> {
     public void setStringListForKey(final Collection<String> value, final String key) {
         final NSMutableArray list = NSMutableArray.array();
         for(String serializable : value) {
-            list.addObject(serializable);
+            list.addObject(NSString.CLASS.stringWithString(serializable).id());
         }
         dict.setObjectForKey(list, key);
     }

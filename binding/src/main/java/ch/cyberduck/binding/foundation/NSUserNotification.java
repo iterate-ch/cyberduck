@@ -24,14 +24,14 @@ import ch.cyberduck.binding.application.NSImage;
 
 import org.rococoa.ObjCClass;
 
-public abstract class NSUserNotification extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSUserNotification", _Class.class);
+public abstract class NSUserNotification extends org.rococoa.cocoa.foundation.NSUserNotification {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSUserNotification", _Class.class);
 
     public static NSUserNotification notification() {
         return CLASS.alloc().init();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSUserNotification._Class {
         NSUserNotification alloc();
     }
 
@@ -39,53 +39,27 @@ public abstract class NSUserNotification extends NSObject {
 
     public abstract String getTitle();
 
-    public abstract void setTitle(String title);
 
     public abstract String getSubtitle();
 
-    public abstract void setSubtitle(String subtitle);
 
     public abstract String getInformativeText();
 
-    public abstract void setInformativeText(String informativeText);
 
     /**
      * Available in OS X v10.9 and later.
      */
     public abstract NSImage getContentImage();
 
-    /**
-     * Available in OS X v10.9 and later.
-     */
-    public abstract void setContentImage(NSImage contentImage);
 
-    /**
-     * Available in OS X v10.9 and later.
-     */
-    public abstract String identifier();
 
-    /**
-     * This identifier is unique to a notification. A notification delivered with the same identifier
-     * as an existing notification will replace that notification, rather then display a new one.
-     * <p/>
-     * Available in OS X v10.9 and later.
-     */
-    public abstract void setIdentifier(String identifier);
 
-    /**
-     * Application-specific user info that can be attached to the notification.
-     */
-    public abstract void setUserInfo(NSDictionary userInfo);
 
     public abstract NSDictionary userInfo();
 
-    public abstract void setHasActionButton(boolean flag);
 
-    public abstract void setActionButtonTitle(String title);
 
-    public abstract void setOtherButtonTitle(String title);
 
-    public abstract int activationType();
 
     public enum ActivationType {
         NSUserNotificationActivationTypeNone,

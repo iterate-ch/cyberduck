@@ -87,6 +87,7 @@ import org.rococoa.cocoa.foundation.NSSize;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.text.MessageFormat;
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -259,7 +260,7 @@ public class TransferController extends WindowController implements TransferList
         if(null == sender.representedObject()) {
             return;
         }
-        final int connections = Integer.parseInt(sender.representedObject());
+        final int connections = Integer.parseInt(sender.representedObject().toString());
         preferences.setProperty("queue.connections.limit", connections);
         final TransferQueue queue = TransferQueueFactory.get();
         queue.resize(connections);
@@ -305,7 +306,7 @@ public class TransferController extends WindowController implements TransferList
             return;
         }
         final NSIndexSet selected = transferTable.selectedRowIndexes();
-        final float bandwidth = Float.parseFloat(sender.representedObject());
+        final float bandwidth = Float.parseFloat(sender.representedObject().toString());
         for(NSUInteger index = selected.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = selected.indexGreaterThanIndex(index)) {
             final Transfer transfer = collection.get(index.intValue());
             transfer.setBandwidth(bandwidth);
@@ -345,7 +346,7 @@ public class TransferController extends WindowController implements TransferList
             NSTableColumn c = tableColumnsFactory.create(TransferColumn.progress.name());
             c.setMinWidth(80f);
             c.setWidth(300f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
             this.transferTable.addTableColumn(c);
         }
         this.transferTable.setDataSource((transferTableModel = new TransferTableDataSource()).id());
@@ -386,7 +387,7 @@ public class TransferController extends WindowController implements TransferList
             }
 
             @Delegate
-            public NSView tableView_viewForTableColumn_row(final NSTableView view, final NSTableColumn column, final NSInteger row) {
+            public org.rococoa.cocoa.appkit.NSView tableView_viewForTableColumn_row(final NSTableView view, final NSTableColumn column, final NSInteger row) {
                 final ProgressController controller = transferTableModel.getController(row.intValue());
                 return controller.view();
             }
@@ -506,7 +507,7 @@ public class TransferController extends WindowController implements TransferList
             this.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(int returncode) {
-                    if(alert.suppressionButton().state() == NSCell.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
                         // Never show again.
                         preferences.setProperty("queue.size.warn", Integer.MAX_VALUE);
                     }
@@ -528,7 +529,7 @@ public class TransferController extends WindowController implements TransferList
         collection.add(transfer);
         final int row = collection.size() - 1;
         final NSInteger index = new NSInteger(row);
-        transferTable.selectRowIndexes(NSIndexSet.indexSetWithIndex(index), false);
+        transferTable.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(index)), false);
         transferTable.scrollRowToVisible(index);
     }
 
@@ -629,7 +630,7 @@ public class TransferController extends WindowController implements TransferList
     }
 
     @Override
-    public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String identifier, final boolean flag) {
+    public org.rococoa.cocoa.appkit.NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar, final String identifier, final boolean flag) {
         return toolbarFactory.create(identifier, flag);
     }
 
@@ -838,8 +839,8 @@ public class TransferController extends WindowController implements TransferList
             }
         }
         else if(action.equals(TransferToolbarFactory.TransferToolbarItem.connections.action())) {
-            item.setState(StringUtils.equals(item.representedObject(), preferences.getProperty("queue.connections.limit")) ?
-                NSCell.NSOnState : NSCell.NSOffState);
+            item.setState(new NSInteger(StringUtils.equals(Objects.toString(item.representedObject(), null), preferences.getProperty("queue.connections.limit")) ?
+                NSCell.NSOnState : NSCell.NSOffState));
         }
         return toolbarValidator.validate(action);
     }
@@ -871,27 +872,27 @@ public class TransferController extends WindowController implements TransferList
         public boolean menuUpdateItemAtIndex(final NSMenu menu, final NSMenuItem item, final NSInteger i, final boolean cancel) {
             if(item.representedObject() != null) {
                 final int selected = transferTable.numberOfSelectedRows().intValue();
-                final int bytes = Integer.parseInt(item.representedObject());
+                final int bytes = Integer.parseInt(item.representedObject().toString());
                 final NSIndexSet iterator = transferTable.selectedRowIndexes();
                 for(NSUInteger index = iterator.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = iterator.indexGreaterThanIndex(index)) {
                     final Transfer transfer = collection.get(index.intValue());
                     if(BandwidthThrottle.UNLIMITED == transfer.getBandwidth().getRate()) {
                         if(BandwidthThrottle.UNLIMITED == bytes) {
-                            item.setState(selected > 1 ? NSCell.NSMixedState : NSCell.NSOnState);
+                            item.setState(new NSInteger(selected > 1 ? NSCell.NSMixedState : NSCell.NSOnState));
                             break;
                         }
                         else {
-                            item.setState(NSCell.NSOffState);
+                            item.setState(new NSInteger(NSCell.NSOffState));
                         }
                     }
                     else {
                         final int bandwidth = (int) transfer.getBandwidth().getRate();
                         if(bytes == bandwidth) {
-                            item.setState(selected > 1 ? NSCell.NSMixedState : NSCell.NSOnState);
+                            item.setState(new NSInteger(selected > 1 ? NSCell.NSMixedState : NSCell.NSOnState));
                             break;
                         }
                         else {
-                            item.setState(NSCell.NSOffState);
+                            item.setState(new NSInteger(NSCell.NSOffState));
                         }
                     }
                 }

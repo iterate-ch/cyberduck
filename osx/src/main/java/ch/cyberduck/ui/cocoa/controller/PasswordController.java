@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
@@ -45,7 +47,7 @@ import org.rococoa.Foundation;
 public class PasswordController extends AlertController {
 
     @Outlet
-    private NSTextField inputField;
+    private org.rococoa.cocoa.appkit.NSTextField inputField;
 
     private final Host bookmark;
     private final Credentials credentials;
@@ -64,7 +66,7 @@ public class PasswordController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(reason).toString());
@@ -76,7 +78,7 @@ public class PasswordController extends AlertController {
         alert.setShowsSuppressionButton(options.keychain);
         if(options.keychain) {
             alert.suppressionButton().setTitle(LocaleFactory.localizedString("Save Password", "Keychain"));
-            alert.suppressionButton().setState(credentials.isSaved() ? NSCell.NSOnState : NSCell.NSOffState);
+            alert.suppressionButton().setState(new NSInteger(credentials.isSaved() ? NSCell.NSOnState : NSCell.NSOffState));
         }
         return alert;
     }
@@ -90,7 +92,7 @@ public class PasswordController extends AlertController {
     @Action
     public void suppressionButtonClicked(final NSButton sender) {
         super.suppressionButtonClicked(sender);
-        credentials.setSaved(sender.state() == NSCell.NSOnState);
+        credentials.setSaved(sender.state().intValue() == NSCell.NSOnState);
     }
 
     @Action
@@ -99,7 +101,7 @@ public class PasswordController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         if(options.password) {
             inputField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
         }
@@ -107,7 +109,7 @@ public class PasswordController extends AlertController {
             inputField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         }
         final NSView accessoryView = NSView.create();
-        inputField.cell().setPlaceholderString(options.getPasswordPlaceholder());
+        inputField.setPlaceholderString(options.getPasswordPlaceholder());
         NSNotificationCenter.defaultCenter().addObserver(this.id(),
                 Foundation.selector("passwordFieldTextDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,

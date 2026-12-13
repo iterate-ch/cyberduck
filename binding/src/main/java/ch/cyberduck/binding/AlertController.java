@@ -60,7 +60,7 @@ public abstract class AlertController extends SheetController implements InputVa
         return null;
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         return null;
     }
 
@@ -86,7 +86,7 @@ public abstract class AlertController extends SheetController implements InputVa
             b.setTarget(this.id());
             b.setAction(SheetController.BUTTON_CLOSE_SELECTOR);
         }
-        final NSView accessory = this.getAccessoryView(alert);
+        final org.rococoa.cocoa.appkit.NSView accessory = this.getAccessoryView(alert);
         if(accessory != null) {
             log.debug("Add accessory view {}", accessory);
             final NSRect frame = this.getFrame(accessory);
@@ -111,9 +111,9 @@ public abstract class AlertController extends SheetController implements InputVa
         window.setReleasedWhenClosed(false);
     }
 
-    protected NSRect getFrame(final NSView accessory) {
+    protected NSRect getFrame(final org.rococoa.cocoa.appkit.NSView accessory) {
         final NSRect frame = new NSRect(window.frame().size.width.doubleValue(), accessory.frame().size.height.doubleValue());
-        final NSEnumerator enumerator = accessory.subviews().objectEnumerator();
+        final org.rococoa.cocoa.foundation.NSEnumerator enumerator = accessory.subviews().objectEnumerator();
         NSObject next;
         while(null != (next = enumerator.nextObject())) {
             final NSView subview = Rococoa.cast(next, NSView.class);
@@ -142,7 +142,7 @@ public abstract class AlertController extends SheetController implements InputVa
 
     @Action
     public void suppressionButtonClicked(final NSButton sender) {
-        suppressed = sender.state() == NSCell.NSOnState;
+        suppressed = sender.state().intValue() == NSCell.NSOnState;
         log.debug("Suppression state set to {}", suppressed);
     }
 
@@ -150,7 +150,7 @@ public abstract class AlertController extends SheetController implements InputVa
         return suppressed;
     }
 
-    protected void addAccessorySubview(final NSView accessoryView, final NSView view) {
+    protected void addAccessorySubview(final NSView accessoryView, final org.rococoa.cocoa.appkit.NSView view) {
         view.setFrameSize(this.getFrame(view).size);
         view.setFrameOrigin(new NSPoint(0, this.getFrame(accessoryView).size.height.doubleValue()
                 + accessoryView.subviews().count().doubleValue() * SUBVIEWS_VERTICAL_SPACE));

@@ -26,8 +26,8 @@ import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /// <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:9</i>
-public abstract class NSAttributedString extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSAttributedString", _Class.class);
+public abstract class NSAttributedString extends org.rococoa.cocoa.foundation.NSAttributedString {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSAttributedString", _Class.class);
 
     public static NSAttributedString attributedString(String str) {
         if(null == str) {
@@ -43,7 +43,7 @@ public abstract class NSAttributedString extends NSObject {
         return CLASS.alloc().initWithString_attributes(str, attrs);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSAttributedString._Class {
         /**
          * Methods to determine what types can be loaded as NSAttributedStrings.<br>
          * Original signature : <code>NSArray* textTypes()</code><br>
@@ -85,46 +85,6 @@ public abstract class NSAttributedString extends NSObject {
         NSAttributedString alloc();
     }
 
-    /**
-     * Original signature : <code>NSString* string()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:11</i>
-     */
-    public abstract String string();
-    /**
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:12</i><br>
-     * Conversion Error : /// Original signature : <code>NSDictionary* attributesAtIndex(NSUInteger, null)</code><br>
-     * - (NSDictionary*)attributesAtIndex:(NSUInteger)location effectiveRange:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * Original signature : <code>NSUInteger length()</code><br>
-     * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:18</i>
-     */
-    public abstract NSUInteger length();
-    /**
-     * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:19</i><br>
-     * Conversion Error : /// Original signature : <code>attribute(NSString*, NSUInteger, null)</code><br>
-     * - (null)attribute:(NSString*)attrName atIndex:(NSUInteger)location effectiveRange:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:20</i><br>
-     * Conversion Error : /// Original signature : <code>NSAttributedString* attributedSubstringFromRange(null)</code><br>
-     * - (NSAttributedString*)attributedSubstringFromRange:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:22</i><br>
-     * Conversion Error : /// Original signature : <code>NSDictionary* attributesAtIndex(NSUInteger, null, null)</code><br>
-     * - (NSDictionary*)attributesAtIndex:(NSUInteger)location longestEffectiveRange:(null)range inRange:(null)rangeLimit; (Argument range cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:23</i><br>
-     * Conversion Error : /// Original signature : <code>attribute(NSString*, NSUInteger, null, null)</code><br>
-     * - (null)attribute:(NSString*)attrName atIndex:(NSUInteger)location longestEffectiveRange:(null)range inRange:(null)rangeLimit; (Argument range cannot be converted)
-     */
-    /**
-     * Original signature : <code>BOOL isEqualToAttributedString(NSAttributedString*)</code><br>
-     * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:25</i>
-     */
-    public abstract byte isEqualToAttributedString(NSAttributedString other);
 
     /**
      * Original signature : <code>initWithString(NSString*)</code><br>
@@ -136,13 +96,13 @@ public abstract class NSAttributedString extends NSObject {
      * Original signature : <code>initWithString(String*, NSDictionary*)</code><br>
      * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:28</i>
      */
-    public abstract NSAttributedString initWithString_attributes(String str, NSDictionary attrs);
+    public abstract NSAttributedString initWithString_attributes(String str, org.rococoa.cocoa.foundation.NSDictionary attrs);
 
     /**
      * Original signature : <code>initWithAttributedString(NSAttributedString*)</code><br>
      * <i>from NSExtendedAttributedString native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSAttributedString.h:29</i>
      */
-    public abstract NSAttributedString initWithAttributedString(NSAttributedString attrStr);
+    public abstract NSAttributedString initWithAttributedString(org.rococoa.cocoa.foundation.NSAttributedString attrStr);
     /**
      * <i>from NSAttributedStringKitAdditions native declaration : :156</i><br>
      * Conversion Error : /**<br>

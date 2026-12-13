@@ -15,6 +15,7 @@ package ch.cyberduck.core.sparkle;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;
@@ -36,7 +37,7 @@ public class MenuItemSparkleUpdateHandler extends ProxyController implements Han
         menu.setTitle(String.format("%s. %s",
                 MessageFormat.format(LocaleFactory.localizedString("Version {0} is now available", "Updater"), item.getDisplayVersionString()),
                 String.format("%s…", LocaleFactory.localizedString("Install and Relaunch", "Updater"))));
-        menu.setRepresentedObject(item.getRevision());
+        menu.setRepresentedObject(NSString.CLASS.stringWithString(item.getRevision()).id());
         return false;
     }
 }

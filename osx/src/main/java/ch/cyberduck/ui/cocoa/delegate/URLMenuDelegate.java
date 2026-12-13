@@ -153,7 +153,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
         }
         final Selector action = item.action();
         if(action.equals(this.getDefaultAction())) {
-            return StringUtils.isNotBlank(item.representedObject());
+            return StringUtils.isNotBlank(item.representedObject().toString());
         }
         return true;
     }

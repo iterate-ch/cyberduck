@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSCell;
@@ -46,7 +47,7 @@ public class ProgressAlertController extends AlertController {
     public NSAlert loadAlert() {
         log.debug("Load alert for message {}", message);
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
         alert.addButtonWithTitle(LocaleFactory.localizedString("Cancel"));
@@ -56,12 +57,12 @@ public class ProgressAlertController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         final NSProgressIndicator progress = NSProgressIndicator.progressIndicatorWithFrame(new NSRect(0, 18));
         progress.setIndeterminate(true);
         progress.setDisplayedWhenStopped(false);
-        progress.setStyle(NSProgressIndicator.NSProgressIndicatorSpinningStyle);
-        progress.setControlSize(NSCell.NSRegularControlSize);
+        progress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        progress.setControlSize(new NSUInteger(NSCell.NSRegularControlSize));
         progress.startAnimation(this.id());
         return progress;
     }

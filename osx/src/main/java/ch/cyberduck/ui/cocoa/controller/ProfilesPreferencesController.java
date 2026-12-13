@@ -282,7 +282,7 @@ public class ProfilesPreferencesController extends BundleController {
             return true;
         }
 
-        public NSView outlineView_viewForTableColumn_item(final NSOutlineView outlineView, final NSTableColumn tableColumn, final NSObject item) {
+        public org.rococoa.cocoa.appkit.NSView outlineView_viewForTableColumn_item(final NSOutlineView outlineView, final NSTableColumn tableColumn, final NSObject item) {
             final ProfileDescription description = this.fromChecksum(item);
             if(null == description) {
                 return null;
@@ -413,7 +413,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         public void setCheckbox(final NSButton checkbox) {
             this.checkbox = checkbox;
-            this.checkbox.setState(NSCell.NSOnState);
+            this.checkbox.setState(new NSInteger(NSCell.NSOnState));
             this.checkbox.setTarget(this.id());
             this.checkbox.setAction(Foundation.selector("profileCheckboxClicked:"));
             this.checkbox.setEnabled(!description.isBundled());
@@ -421,7 +421,7 @@ public class ProfilesPreferencesController extends BundleController {
                     && host.getProtocol().getIdentifier().equals(description.getIdentifier()))) {
                 this.checkbox.setEnabled(false);
             }
-            this.checkbox.setState(description.isInstalled() && description.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState);
+            this.checkbox.setState(new NSInteger(description.isInstalled() && description.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState));
         }
 
         public void setHelpButton(final NSButton helpButton) {
@@ -433,7 +433,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         @Action
         public void profileCheckboxClicked(final NSButton sender) {
-            boolean enabled = sender.state() == NSCell.NSOnState;
+            boolean enabled = sender.state().intValue() == NSCell.NSOnState;
             if(enabled) {
                 this.background(new AbstractBackgroundAction<Void>() {
                     @Override

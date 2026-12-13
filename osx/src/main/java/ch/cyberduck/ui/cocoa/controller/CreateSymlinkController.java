@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSView;
@@ -42,7 +43,7 @@ public class CreateSymlinkController extends FileController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new symbolic link", "File"));
         final String message = MessageFormat.format(LocaleFactory.localizedString("Enter the name for the new symbolic link for {0}", "File"), selected.getName());
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -53,8 +54,8 @@ public class CreateSymlinkController extends FileController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
-        final NSView view = super.getAccessoryView(alert);
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
+        final org.rococoa.cocoa.appkit.NSView view = super.getAccessoryView(alert);
         this.updateField(inputField, FilenameUtils.getBaseName(selected.getName()));
         return view;
     }

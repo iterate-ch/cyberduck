@@ -23,10 +23,10 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 
 /// <i>native declaration : :12</i>
-public abstract class NSNotification extends NSObject implements NSCopying {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSNotification", _Class.class);
+public abstract class NSNotification extends org.rococoa.cocoa.foundation.NSNotification {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSNotification", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSNotification._Class {
         /**
          * <i>from NSNotificationCreation native declaration : :22</i><br>
          * Conversion Error : /// Original signature : <code>notificationWithName(NSString*, null)</code><br>
@@ -50,17 +50,7 @@ public abstract class NSNotification extends NSObject implements NSCopying {
         return CLASS.notificationWithName_object(notificationName, NSString.stringWithString(object).id());
     }
 
-    /**
-     * Original signature : <code>NSString* name()</code><br>
-     * <i>native declaration : :14</i>
-     */
-    public abstract String name();
 
-    /**
-     * Original signature : <code>object()</code><br>
-     * <i>native declaration : :15</i>
-     */
-    public abstract NSObject object();
 
     /**
      * Original signature : <code>NSDictionary* userInfo()</code><br>

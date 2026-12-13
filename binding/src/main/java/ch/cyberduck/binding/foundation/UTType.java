@@ -23,7 +23,7 @@ import org.rococoa.Rococoa;
  * Uniform type identifier from UniformTypeIdentifiers framework. Available in macOS 11+
  */
 public abstract class UTType extends NSObject {
-    private static final _Class CLASS = Rococoa.createClass("UTType", _Class.class);
+    public static final _Class CLASS = Rococoa.createClass("UTType", _Class.class);
 
     public static final String UTTypeData = "public.data";
     public static final String UTTypeFolder = "public.folder";

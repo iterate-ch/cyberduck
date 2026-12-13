@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ListDataSource;
@@ -145,7 +146,7 @@ public class ActivityController extends WindowController {
             final NSTableColumn c = tableColumnsFactory.create(ActivityColumn.single.name());
             c.setMinWidth(80f);
             c.setWidth(300f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
             this.table.addTableColumn(c);
         }
         this.table.setDataSource((model = new ListDataSource() {
@@ -198,7 +199,7 @@ public class ActivityController extends WindowController {
             }
 
             @Delegate
-            public NSView tableView_viewForTableColumn_row(final NSTableView view, final NSTableColumn column, final NSInteger row) {
+            public org.rococoa.cocoa.appkit.NSView tableView_viewForTableColumn_row(final NSTableView view, final NSTableColumn column, final NSInteger row) {
                 final TaskController controller = getController(row);
                 if(null == controller) {
                     return null;

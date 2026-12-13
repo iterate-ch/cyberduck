@@ -18,6 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.application.NSImage;
@@ -60,7 +61,7 @@ public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(HistoryCollection.defaultCollection().lookup(sender.representedObject()));
+                MainController.newDocument().mount(HistoryCollection.defaultCollection().lookup(sender.representedObject().toString()));
             }
         });
     }
@@ -112,7 +113,7 @@ public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
             final Host h = this.itemForIndex(row);
             item.setTarget(this.id());
             item.setAction(this.getDefaultAction());
-            item.setRepresentedObject(h.getUuid());
+            item.setRepresentedObject(NSString.CLASS.stringWithString(h.getUuid()).id());
             item.setEnabled(true);
             final NSMutableAttributedString title = NSMutableAttributedString.create(BookmarkNameProvider.toString(h));
             if(preferences.getInteger("bookmark.menu.icon.size") >= BookmarkCell.LARGE_BOOKMARK_SIZE) {

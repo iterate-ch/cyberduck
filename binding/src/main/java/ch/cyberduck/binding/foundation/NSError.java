@@ -27,7 +27,7 @@ import org.rococoa.cocoa.foundation.NSInteger;
  * The user info value provider methods <code>setUserInfoValueProviderForDomain:provider:</code> and
  * <code>userInfoValueProviderForDomain:</code> are not mapped as Rococoa has no support for blocks.
  */
-public abstract class NSError extends NSObject {
+public abstract class NSError extends org.rococoa.cocoa.foundation.NSError {
     public static final _Class CLASS = Rococoa.createClass("NSError", _Class.class);
 
     /*
@@ -191,7 +191,7 @@ public abstract class NSError extends NSObject {
      */
     public static final int NSFeatureUnsupportedError = 3328;
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSError._Class {
         NSError alloc();
 
         /**
@@ -203,7 +203,7 @@ public abstract class NSError extends NSObject {
          * @return An NSError object for domain with the specified error code and the dictionary of arbitrary data
          * userInfo
          */
-        NSError errorWithDomain_code_userInfo(String domain, NSInteger code, NSDictionary userInfo);
+        NSError errorWithDomain_code_userInfo(String domain, org.rococoa.cocoa.foundation.NSInteger code, org.rococoa.cocoa.foundation.NSDictionary dict);
     }
 
     /**
@@ -237,52 +237,24 @@ public abstract class NSError extends NSObject {
      * @return An NSError object initialized for domain with the specified error code and the dictionary of arbitrary
      * data userInfo
      */
-    public abstract NSError initWithDomain_code_userInfo(String domain, NSInteger code, NSDictionary userInfo);
+    public abstract NSError initWithDomain_code_userInfo(String domain, org.rococoa.cocoa.foundation.NSInteger code, org.rococoa.cocoa.foundation.NSDictionary dict);
 
-    /**
-     * @return The error code
-     */
-    public abstract NSInteger code();
 
-    /**
-     * @return A string containing the error domain
-     */
-    public abstract String domain();
 
     /**
      * @return The user info dictionary
      */
     public abstract NSDictionary userInfo();
 
-    /**
-     * @return A string containing the localized description of the error. Never nil
-     */
-    public abstract String localizedDescription();
 
-    /**
-     * @return A string containing the localized explanation of the reason for the error
-     */
-    public abstract String localizedFailureReason();
 
-    /**
-     * @return A string containing the localized recovery suggestion for the error
-     */
-    public abstract String localizedRecoverySuggestion();
 
     /**
      * @return An array containing the localized titles of buttons appropriate for displaying in an alert panel
      */
     public abstract NSArray localizedRecoveryOptions();
 
-    /**
-     * @return An object that conforms to the NSErrorRecoveryAttempting informal protocol
-     */
-    public abstract NSObject recoveryAttempter();
 
-    /**
-     * @return A string to display in response to an alert panel help anchor button being pressed
-     */
-    public abstract String helpAnchor();
 
     /**
      * @return A list of underlying errors, if any. Available in macOS 11.3+

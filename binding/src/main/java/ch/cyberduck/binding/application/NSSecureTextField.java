@@ -22,8 +22,8 @@ package ch.cyberduck.binding.application;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSRect;
 
-public abstract class NSSecureTextField extends NSTextField {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSSecureTextField", _Class.class);
+public abstract class NSSecureTextField extends org.rococoa.cocoa.appkit.NSSecureTextField {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSSecureTextField", _Class.class);
 
     public static NSSecureTextField textfieldWithFrame(NSRect frameRect) {
         return CLASS.alloc().initWithFrame(frameRect);
@@ -33,7 +33,7 @@ public abstract class NSSecureTextField extends NSTextField {
         return CLASS.textFieldWithString(stringValue);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSSecureTextField._Class {
         NSSecureTextField alloc();
 
         /**

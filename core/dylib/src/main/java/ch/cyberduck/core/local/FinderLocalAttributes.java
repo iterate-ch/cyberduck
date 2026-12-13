@@ -17,6 +17,7 @@ package ch.cyberduck.core.local;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.application.NSWorkspace;
 import ch.cyberduck.binding.foundation.NSDate;
 import ch.cyberduck.binding.foundation.NSDictionary;
@@ -82,7 +83,7 @@ public class FinderLocalAttributes extends LocalAttributes {
             }
             final NSDictionary dict = this.getNativeAttributes(path);
             // Returns an entry’s value given its key, or null if no value is associated with key.
-            final NSObject value = dict.objectForKey(name);
+            final NSObject value = dict.objectForKey(NSString.CLASS.stringWithString(name).id());
             if(null == value) {
                 throw new NotfoundException(name);
             }

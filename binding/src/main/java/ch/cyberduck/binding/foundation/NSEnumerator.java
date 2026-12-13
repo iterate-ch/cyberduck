@@ -22,13 +22,8 @@ package ch.cyberduck.binding.foundation;
 import org.rococoa.cocoa.foundation.NSObject;
 
 /// <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSEnumerator.h:33</i>
-public abstract class NSEnumerator extends NSObject {
+public abstract class NSEnumerator extends org.rococoa.cocoa.foundation.NSEnumerator {
 
-    /**
-     * Original signature : <code>id nextObject()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSEnumerator.h:35</i>
-     */
-    public abstract NSObject nextObject();
 
     /**
      * Original signature : <code>NSArray* allObjects()</code><br>

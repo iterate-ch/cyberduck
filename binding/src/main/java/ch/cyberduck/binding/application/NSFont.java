@@ -20,7 +20,6 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSCopying;
 import ch.cyberduck.binding.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSObject;
 
@@ -31,8 +30,8 @@ import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /// <i>native declaration : :45</i>
-public abstract class NSFont extends NSObject implements NSCopying {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSFont", _Class.class);
+public abstract class NSFont extends org.rococoa.cocoa.appkit.NSFont {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSFont", _Class.class);
 
     public static final double NSFontWeightUltraLight = -0.80d;
     public static final double NSFontWeightThin = -0.60d;
@@ -106,7 +105,7 @@ public abstract class NSFont extends NSObject implements NSCopying {
         return CLASS.labelFontSize().doubleValue();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSFont._Class {
         /**
          * Factory ********<br>
          * Original signature : <code>NSFont* fontWithName(NSString*, CGFloat)</code><br>
@@ -118,27 +117,22 @@ public abstract class NSFont extends NSObject implements NSCopying {
          * Original signature : <code>NSFont* fontWithName(NSString*, const CGFloat*)</code><br>
          * <i>native declaration : :63</i>
          */
-        NSFont fontWithName_matrix(String fontName, CGFloat[] fontMatrix);
+        NSFont fontWithName_matrix(String fontName, com.sun.jna.Pointer fontMatrix);
 
-        /**
-         * Original signature : <code>NSFont* fontWithName(NSString*, const CGFloat*)</code><br>
-         * <i>native declaration : :63</i>
-         */
-        NSFont fontWithName_matrix(String fontName, CGFloat fontMatrix);
 
         /**
          * Instantiates an NSFont object matching fontDescriptor. If fontSize is greater than 0.0, it has precedence over NSFontSizeAttribute in fontDescriptor.<br>
          * Original signature : <code>NSFont* fontWithDescriptor(NSFontDescriptor*, CGFloat)</code><br>
          * <i>native declaration : :67</i>
          */
-        NSFont fontWithDescriptor_size(com.sun.jna.Pointer fontDescriptor, CGFloat fontSize);
+        NSFont fontWithDescriptor_size(org.rococoa.cocoa.appkit.NSFontDescriptor fontDescriptor, org.rococoa.cocoa.CGFloat fontSize);
 
         /**
          * Instantiates an NSFont object matching fontDescriptor. If textTransform is non-nil, it has precedence over NSFontMatrixAttribute in fontDescriptor.<br>
          * Original signature : <code>NSFont* fontWithDescriptor(NSFontDescriptor*, NSAffineTransform*)</code><br>
          * <i>native declaration : :71</i>
          */
-        NSFont fontWithDescriptor_textTransform(com.sun.jna.Pointer fontDescriptor, com.sun.jna.Pointer textTransform);
+        NSFont fontWithDescriptor_textTransform(org.rococoa.cocoa.appkit.NSFontDescriptor fontDescriptor, org.rococoa.cocoa.foundation.NSAffineTransform textTransform);
 
         /**
          * User font settings<br>
@@ -155,19 +149,7 @@ public abstract class NSFont extends NSObject implements NSCopying {
          */
         NSFont userFixedPitchFontOfSize(CGFloat fontSize);
 
-        /**
-         * Original signature : <code>void setUserFont(NSFont*)</code><br>
-         * set preference for Application font.<br>
-         * <i>native declaration : :79</i>
-         */
-        void setUserFont(NSFont aFont);
 
-        /**
-         * Original signature : <code>void setUserFixedPitchFont(NSFont*)</code><br>
-         * set preference for fixed-pitch.<br>
-         * <i>native declaration : :80</i>
-         */
-        void setUserFixedPitchFont(NSFont aFont);
 
         /**
          * UI font settings<br>
@@ -235,27 +217,8 @@ public abstract class NSFont extends NSObject implements NSCopying {
          */
         NSFont controlContentFontOfSize(CGFloat fontSize);
 
-        /**
-         * UI font size settings<br>
-         * Original signature : <code>CGFloat systemFontSize()</code><br>
-         * size of the standard System font.<br>
-         * <i>native declaration : :100</i>
-         */
-        CGFloat systemFontSize();
 
-        /**
-         * Original signature : <code>CGFloat smallSystemFontSize()</code><br>
-         * size of standard small System font.<br>
-         * <i>native declaration : :101</i>
-         */
-        CGFloat smallSystemFontSize();
 
-        /**
-         * Original signature : <code>CGFloat labelFontSize()</code><br>
-         * size of the standard Label Font.<br>
-         * <i>native declaration : :102</i>
-         */
-        CGFloat labelFontSize();
         /**
          * <i>native declaration : :105</i><br>
          * Conversion Error : /// Original signature : <code>CGFloat systemFontSizeForControlSize(null)</code><br>
@@ -282,181 +245,30 @@ public abstract class NSFont extends NSObject implements NSCopying {
         void setPreferredFontNames(String fontNameArray);
     }
 
-    /**
-     * Core font attribute ********<br>
-     * Original signature : <code>NSString* fontName()</code><br>
-     * <i>native declaration : :109</i>
-     */
-    public abstract String fontName();
 
-    /**
-     * Original signature : <code>CGFloat pointSize()</code><br>
-     * <i>native declaration : :110</i>
-     */
-    public abstract CGFloat pointSize();
 
-    /**
-     * Original signature : <code>const CGFloat* matrix()</code><br>
-     * <i>native declaration : :111</i>
-     */
-    public abstract com.sun.jna.ptr.FloatByReference matrix();
 
-    /**
-     * Original signature : <code>NSString* familyName()</code><br>
-     * <i>native declaration : :112</i>
-     */
-    public abstract String familyName();
 
-    /**
-     * Original signature : <code>NSString* displayName()</code><br>
-     * <i>native declaration : :113</i>
-     */
-    public abstract String displayName();
 
-    /**
-     * Original signature : <code>NSFontDescriptor* fontDescriptor()</code><br>
-     * <i>native declaration : :115</i>
-     */
-    public abstract com.sun.jna.Pointer fontDescriptor();
 
-    /**
-     * Original signature : <code>NSAffineTransform* textTransform()</code><br>
-     * <i>native declaration : :118</i>
-     */
-    public abstract com.sun.jna.Pointer textTransform();
 
-    /**
-     * Glyph coverage ********<br>
-     * Original signature : <code>NSUInteger numberOfGlyphs()</code><br>
-     * <i>native declaration : :122</i>
-     */
-    public abstract NSUInteger numberOfGlyphs();
 
-    /**
-     * Original signature : <code>mostCompatibleStringEncoding()</code><br>
-     * <i>native declaration : :123</i>
-     */
-    public abstract com.sun.jna.Pointer mostCompatibleStringEncoding();
 
-    /**
-     * Original signature : <code>NSGlyph glyphWithName(NSString*)</code><br>
-     * <i>native declaration : :124</i>
-     */
-    public abstract int glyphWithName(String aName);
 
-    /**
-     * Original signature : <code>NSCharacterSet* coveredCharacterSet()</code><br>
-     * <i>native declaration : :126</i>
-     */
-    public abstract com.sun.jna.Pointer coveredCharacterSet();
 
-    /**
-     * These methods return scaled numbers.  If the font was created with a matrix, the matrix is applied automatically; otherwise the coordinates are multiplied by size.<br>
-     * Original signature : <code>boundingRectForFont()</code><br>
-     * <i>native declaration : :132</i>
-     */
-    public abstract com.sun.jna.Pointer boundingRectForFont();
 
-    /**
-     * Original signature : <code>maximumAdvancement()</code><br>
-     * <i>native declaration : :133</i>
-     */
-    public abstract com.sun.jna.Pointer maximumAdvancement();
 
-    /**
-     * Original signature : <code>CGFloat ascender()</code><br>
-     * <i>native declaration : :135</i>
-     */
-    public abstract CGFloat ascender();
 
-    /**
-     * Original signature : <code>CGFloat descender()</code><br>
-     * <i>native declaration : :136</i>
-     */
-    public abstract CGFloat descender();
 
-    /**
-     * Original signature : <code>CGFloat leading()</code><br>
-     * <i>native declaration : :138</i>
-     */
-    public abstract CGFloat leading();
 
-    /**
-     * Original signature : <code>CGFloat underlinePosition()</code><br>
-     * <i>native declaration : :141</i>
-     */
-    public abstract CGFloat underlinePosition();
 
-    /**
-     * Original signature : <code>CGFloat underlineThickness()</code><br>
-     * <i>native declaration : :142</i>
-     */
-    public abstract CGFloat underlineThickness();
 
-    /**
-     * Original signature : <code>CGFloat italicAngle()</code><br>
-     * <i>native declaration : :143</i>
-     */
-    public abstract CGFloat italicAngle();
 
-    /**
-     * Original signature : <code>CGFloat capHeight()</code><br>
-     * <i>native declaration : :144</i>
-     */
-    public abstract CGFloat capHeight();
 
-    /**
-     * Original signature : <code>CGFloat xHeight()</code><br>
-     * <i>native declaration : :145</i>
-     */
-    public abstract CGFloat xHeight();
 
-    /**
-     * Original signature : <code>BOOL isFixedPitch()</code><br>
-     * <i>native declaration : :146</i>
-     */
-    public abstract boolean isFixedPitch();
 
-    /**
-     * Glyph metrics ********<br>
-     * Original signature : <code>boundingRectForGlyph(NSGlyph)</code><br>
-     * <i>native declaration : :149</i>
-     */
-    public abstract com.sun.jna.Pointer boundingRectForGlyph(int aGlyph);
 
-    /**
-     * Original signature : <code>advancementForGlyph(NSGlyph)</code><br>
-     * <i>native declaration : :150</i>
-     */
-    public abstract com.sun.jna.Pointer advancementForGlyph(int ag);
-    /**
-     * <i>native declaration : :154</i><br>
-     * Conversion Error : /// Original signature : <code>void getBoundingRects(null, const NSGlyph*, NSUInteger)</code><br>
-     * - (void)getBoundingRects:(null)bounds forGlyphs:(const NSGlyph*)glyphs count:(NSUInteger)glyphCount; (Argument bounds cannot be converted)
-     */
-    /**
-     * <i>native declaration : :155</i><br>
-     * Conversion Error : /// Original signature : <code>void getAdvancements(null, const NSGlyph*, NSUInteger)</code><br>
-     * - (void)getAdvancements:(null)advancements forGlyphs:(const NSGlyph*)glyphs count:(NSUInteger)glyphCount; (Argument advancements cannot be converted)
-     */
-    /**
-     * <i>native declaration : :156</i><br>
-     * Conversion Error : /// Original signature : <code>void getAdvancements(null, const void*, NSUInteger)</code><br>
-     * - (void)getAdvancements:(null)advancements forPackedGlyphs:(const void*)packedGlyphs length:(NSUInteger)length; // only supports NSNativeShortGlyphPacking<br>
-     *  (Argument advancements cannot be converted)
-     */
-    /**
-     * NSGraphicsContext-related ********<br>
-     * Original signature : <code>void set()</code><br>
-     * <i>native declaration : :160</i>
-     */
-    public abstract void set();
 
-    /**
-     * Original signature : <code>void setInContext(NSGraphicsContext*)</code><br>
-     * <i>native declaration : :162</i>
-     */
-    public abstract void setInContext(com.sun.jna.Pointer graphicsContext);
 
     /**
      * Rendering mode ********<br>
@@ -476,13 +288,8 @@ public abstract class NSFont extends NSObject implements NSCopying {
      * Original signature : <code>NSFont* screenFontWithRenderingMode(NSFontRenderingMode)</code><br>
      * <i>native declaration : :169</i>
      */
-    public abstract NSFont screenFontWithRenderingMode(int renderingMode);
+    public abstract NSFont screenFontWithRenderingMode(org.rococoa.cocoa.foundation.NSUInteger renderingMode);
 
-    /**
-     * Original signature : <code>NSFontRenderingMode renderingMode()</code><br>
-     * <i>native declaration : :170</i>
-     */
-    public abstract int renderingMode();
 
     /**
      * Original signature : <code>CGFloat widthOfString(NSString*)</code><br>

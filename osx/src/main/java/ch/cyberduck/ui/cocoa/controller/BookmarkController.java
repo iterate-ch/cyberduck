@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
@@ -204,7 +205,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         if(certificatesLoaded || !options.certificate) {
             return;
         }
-        final NSWindow parent = certificatePopup.window();
+        final org.rococoa.cocoa.appkit.NSWindow parent = certificatePopup.window();
         if(null == parent || !parent.isVisible()) {
             // Not on screen yet
             return;
@@ -305,7 +306,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         for(Protocol protocol : protocols.find(new ProfileProtocolPredicate())) {
             this.addProtocol(protocol);
         }
-        this.addObserver(bookmark -> protocolPopup.selectItemAtIndex(protocolPopup.indexOfItemWithRepresentedObject(String.valueOf(bookmark.getProtocol().hashCode()))));
+        this.addObserver(bookmark -> protocolPopup.selectItemAtIndex(protocolPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(bookmark.getProtocol().hashCode())).id())));
         if(HostPreferencesFactory.get(bookmark).getBoolean("preferences.profiles.enable")) {
             this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
             this.protocolPopup.addItemWithTitle(String.format("%s%s", LocaleFactory.localizedString("More Options", "Bookmark"), "…"));
@@ -315,7 +316,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
     private void addProtocol(final Protocol protocol) {
         final String title = protocol.getDescription();
         this.protocolPopup.addItemWithTitle(title);
-        this.protocolPopup.lastItem().setRepresentedObject(String.valueOf(protocol.hashCode()));
+        this.protocolPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(protocol.hashCode())).id());
         this.protocolPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed(protocol.icon(), 16));
         if(protocol.isDeprecated()) {
             this.protocolPopup.lastItem().setEnabled(false);
@@ -330,7 +331,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
             controller.setSelectedPanel(PreferencesController.PreferencesToolbarItem.profiles.name());
         }
         else {
-            final Protocol selected = protocols.forName(sender.selectedItem().representedObject());
+            final Protocol selected = protocols.forName(sender.selectedItem().representedObject().toString());
             final String hostname = HostnameConfiguratorFactory.get(selected).getHostname(selected.getDefaultHostname());
             if(StringUtils.isNotBlank(hostname)) {
                 // Prefill with default hostname
@@ -381,10 +382,10 @@ public abstract class BookmarkController extends SheetController implements NSTa
                 f.id());
         this.addObserver(bookmark -> {
             if(bookmark.getLabels().isEmpty()) {
-                f.setObjectValue(NSArray.array());
+                f.setObjectValue(NSArray.array().id());
             }
             else {
-                f.setObjectValue(NSArray.arrayWithObjects(bookmark.getLabels().toArray(new String[bookmark.getLabels().size()])));
+                f.setObjectValue(NSArray.arrayWithObjects(bookmark.getLabels().toArray(new String[bookmark.getLabels().size()])).id());
             }
         });
     }
@@ -581,17 +582,17 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.anonymousCheckbox.setAction(Foundation.selector("anonymousCheckboxClicked:"));
         this.addObserver(bookmark -> {
             anonymousCheckbox.setEnabled(options.anonymous);
-            anonymousCheckbox.setState(bookmark.getCredentials().isAnonymousLogin() ? NSCell.NSOnState : NSCell.NSOffState);
+            anonymousCheckbox.setState(new NSInteger(bookmark.getCredentials().isAnonymousLogin() ? NSCell.NSOnState : NSCell.NSOffState));
         });
     }
 
     @Action
     public void anonymousCheckboxClicked(final NSButton sender) {
-        if(sender.state() == NSCell.NSOnState) {
+        if(sender.state().intValue() == NSCell.NSOnState) {
             bookmark.getCredentials().setUsername(HostPreferencesFactory.get(bookmark).getProperty("connection.login.anon.name"));
             bookmark.getCredentials().setPassword(HostPreferencesFactory.get(bookmark).getProperty("connection.login.anon.pass"));
         }
-        if(sender.state() == NSCell.NSOffState) {
+        if(sender.state().intValue() == NSCell.NSOffState) {
             this.resetAnonymousLogin();
         }
         this.update();
@@ -619,7 +620,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
                 NSControl.NSControlTextDidEndEditingNotification,
                 field.id());
         this.addObserver(bookmark -> {
-            passwordField.cell().setPlaceholderString(options.getPasswordPlaceholder());
+            passwordField.setPlaceholderString(options.getPasswordPlaceholder());
             passwordField.setEnabled(this.isPasswordEditable() && !bookmark.getCredentials().isAnonymousLogin());
             if(options.password && options.keychain) {
                 if(StringUtils.isBlank(bookmark.getHostname())) {
@@ -685,22 +686,22 @@ public abstract class BookmarkController extends SheetController implements NSTa
             certificatePopup.setEnabled(options.certificate);
             certificatePopup.removeAllItems();
             certificatePopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-            certificatePopup.lastItem().setRepresentedObject(StringUtils.EMPTY);
+            certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
             if(options.certificate) {
                 certificatePopup.menu().addItem(NSMenuItem.separatorItem());
                 for(String certificate : certificates) {
                     certificatePopup.addItemWithTitle(certificate);
-                    certificatePopup.lastItem().setRepresentedObject(certificate);
+                    certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(certificate).id());
                 }
                 final String saved = bookmark.getCredentials().getCertificate();
                 if(StringUtils.isNotBlank(saved) && !certificates.contains(saved)) {
                     // Saved selection not loaded yet or certificate not available
                     certificatePopup.addItemWithTitle(saved);
-                    certificatePopup.lastItem().setRepresentedObject(saved);
+                    certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(saved).id());
                 }
             }
             if(bookmark.getCredentials().isCertificateAuthentication()) {
-                certificatePopup.selectItemAtIndex(certificatePopup.indexOfItemWithRepresentedObject(bookmark.getCredentials().getCertificate()));
+                certificatePopup.selectItemAtIndex(certificatePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getCredentials().getCertificate()).id()));
             }
             else {
                 certificatePopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
@@ -710,7 +711,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
 
     @Action
     public void certificateSelectionChanged(final NSPopUpButton sender) {
-        bookmark.getCredentials().setCertificate(sender.selectedItem().representedObject());
+        bookmark.getCredentials().setCertificate(sender.selectedItem().representedObject().toString());
         this.update();
     }
 
@@ -722,13 +723,13 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.timezonePopup.removeAllItems();
         final List<String> timezones = Arrays.asList(TimeZone.getAvailableIDs());
         this.timezonePopup.addItemWithTitle(UTC.getID());
-        this.timezonePopup.lastItem().setRepresentedObject(UTC.getID());
+        this.timezonePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(UTC.getID()).id());
         this.timezonePopup.menu().addItem(NSMenuItem.separatorItem());
         timezones.sort(Comparator.comparing(o -> TimeZone.getTimeZone(o).getID()));
         for(String tz : timezones) {
             if(tz.matches(TIMEZONE_CONTINENT_PREFIXES)) {
                 this.timezonePopup.addItemWithTitle(String.format("%s", tz));
-                this.timezonePopup.lastItem().setRepresentedObject(tz);
+                this.timezonePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(tz).id());
             }
         }
         this.addObserver(bookmark -> {
@@ -750,7 +751,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
 
     @Action
     public void timezonePopupClicked(final NSPopUpButton sender) {
-        String selected = sender.selectedItem().representedObject();
+        String selected = sender.selectedItem().representedObject().toString();
         String[] ids = TimeZone.getAvailableIDs();
         for(String id : ids) {
             TimeZone tz;
@@ -773,7 +774,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.encodingPopup.menu().addItem(NSMenuItem.separatorItem());
         for(String encoding : new DefaultCharsetProvider().availableCharsets()) {
             this.encodingPopup.addItemWithTitle(encoding);
-            this.encodingPopup.lastItem().setRepresentedObject(encoding);
+            this.encodingPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(encoding).id());
         }
         this.addObserver(bookmark -> {
             encodingPopup.setEnabled(bookmark.getProtocol().isEncodingConfigurable());
@@ -785,7 +786,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
                     encodingPopup.selectItemWithTitle(DEFAULT);
                 }
                 else {
-                    encodingPopup.selectItemAtIndex(encodingPopup.indexOfItemWithRepresentedObject(bookmark.getEncoding()));
+                    encodingPopup.selectItemAtIndex(encodingPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getEncoding()).id()));
                 }
             }
         });
@@ -809,7 +810,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.ftpModePopup.removeAllItems();
         for(FTPConnectMode m : FTPConnectMode.values()) {
             this.ftpModePopup.addItemWithTitle(m.toString());
-            this.ftpModePopup.lastItem().setRepresentedObject(m.name());
+            this.ftpModePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(m.name()).id());
             if(m.equals(FTPConnectMode.unknown)) {
                 this.ftpModePopup.menu().addItem(NSMenuItem.separatorItem());
             }
@@ -818,14 +819,14 @@ public abstract class BookmarkController extends SheetController implements NSTa
             @Override
             public void change(Host bookmark) {
                 ftpModePopup.setEnabled(bookmark.getProtocol().getType() == Protocol.Type.ftp);
-                ftpModePopup.selectItemAtIndex(ftpModePopup.indexOfItemWithRepresentedObject(bookmark.getFTPConnectMode().name()));
+                ftpModePopup.selectItemAtIndex(ftpModePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getFTPConnectMode().name()).id()));
             }
         });
     }
 
     @Action
     public void ftpModePopupClicked(final NSPopUpButton sender) {
-        bookmark.setFTPConnectMode(FTPConnectMode.valueOf(sender.selectedItem().representedObject()));
+        bookmark.setFTPConnectMode(FTPConnectMode.valueOf(sender.selectedItem().representedObject().toString()));
         this.update();
     }
 
@@ -938,11 +939,11 @@ public abstract class BookmarkController extends SheetController implements NSTa
         this.privateKeyPopup.setAction(action);
         this.privateKeyPopup.removeAllItems();
         this.privateKeyPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.privateKeyPopup.lastItem().setRepresentedObject(StringUtils.EMPTY);
+        this.privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
         this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
             this.privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-            this.privateKeyPopup.lastItem().setRepresentedObject(toRepresentedObject(key));
+            this.privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(toRepresentedObject(key)).id());
         }
         // Choose another folder
         this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
@@ -970,7 +971,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
         NSInteger index = new NSInteger(-1);
         for(int i = 0; i < popup.numberOfItems().intValue(); i++) {
             final NSMenuItem item = popup.itemAtIndex(new NSInteger(i));
-            if(StringUtils.equals(key.getAbsolute(), StringUtils.substringBeforeLast(item.representedObject(), "#"))) {
+            if(StringUtils.equals(key.getAbsolute(), StringUtils.substringBeforeLast(item.representedObject().toString(), "#"))) {
                 index = new NSInteger(i);
                 break;
             }
@@ -978,11 +979,11 @@ public abstract class BookmarkController extends SheetController implements NSTa
         if(-1 == index.intValue()) {
             index = new NSInteger(0);
             popup.insertItemWithTitle_atIndex(key.getAbbreviatedPath(), index);
-            popup.itemAtIndex(index).setRepresentedObject(represented);
+            popup.itemAtIndex(index).setRepresentedObject(NSString.CLASS.stringWithString(represented).id());
         }
         else if(StringUtils.isNotBlank(key.getBookmark())) {
             // Update existing item with current bookmark
-            popup.itemAtIndex(index).setRepresentedObject(represented);
+            popup.itemAtIndex(index).setRepresentedObject(NSString.CLASS.stringWithString(represented).id());
         }
         popup.selectItemAtIndex(index);
     }
@@ -1010,7 +1011,7 @@ public abstract class BookmarkController extends SheetController implements NSTa
 
     @Action
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject();
+        final String selected = sender.selectedItem().representedObject().toString();
         if(null == selected) {
             privateKeyOpenPanel = NSOpenPanel.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);

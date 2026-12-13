@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSAlert;
@@ -74,7 +75,7 @@ public class VaultController extends FolderController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create Vault", "Cryptomator"));
         final String message = LocaleFactory.localizedString("Enter the name for the new folder", "Folder");
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -89,22 +90,22 @@ public class VaultController extends FolderController {
         strengthIndicator.setIntValue(passwordStrengthValidator.getScore(passwordField.stringValue()).getScore());
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         final NSView accessoryView = NSView.create();
         switch(metadata.type) {
             case V8:
                 confirmField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
-                confirmField.cell().setPlaceholderString(LocaleFactory.localizedString("Confirm Passphrase", "Cryptomator"));
+                confirmField.setPlaceholderString(LocaleFactory.localizedString("Confirm Passphrase", "Cryptomator"));
                 this.addAccessorySubview(accessoryView, confirmField);
 
                 strengthIndicator = NSLevelIndicator.levelIndicatorWithFrame(new NSRect(0, 18));
-                strengthIndicator.setTickMarkPosition(1);
+                strengthIndicator.setTickMarkPosition(new NSUInteger(1));
                 if(strengthIndicator.respondsToSelector(Foundation.selector("setLevelIndicatorStyle:"))) {
-                    strengthIndicator.setLevelIndicatorStyle(NSLevelIndicator.NSDiscreteCapacityLevelIndicatorStyle);
+                    strengthIndicator.setLevelIndicatorStyle(new NSUInteger(NSLevelIndicator.NSDiscreteCapacityLevelIndicatorStyle));
                 }
                 this.addAccessorySubview(accessoryView, strengthIndicator);
                 passwordField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
-                passwordField.cell().setPlaceholderString(LocaleFactory.localizedString("Passphrase", "Cryptomator"));
+                passwordField.setPlaceholderString(LocaleFactory.localizedString("Passphrase", "Cryptomator"));
                 notificationCenter.addObserver(this.id(),
                         Foundation.selector("passwordFieldTextDidChange:"),
                         NSControl.NSControlTextDidChangeNotification,

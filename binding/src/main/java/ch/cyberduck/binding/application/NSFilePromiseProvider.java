@@ -25,10 +25,10 @@ import org.rococoa.Rococoa;
 /**
  * An object that provides a promise for the pasteboard. Available in macOS 10.12+
  */
-public abstract class NSFilePromiseProvider extends NSObject {
-    private static final _Class CLASS = Rococoa.createClass("NSFilePromiseProvider", _Class.class);
+public abstract class NSFilePromiseProvider extends org.rococoa.cocoa.appkit.NSFilePromiseProvider {
+    public static final _Class CLASS = Rococoa.createClass("NSFilePromiseProvider", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSFilePromiseProvider._Class {
         NSFilePromiseProvider alloc();
     }
 
@@ -43,7 +43,6 @@ public abstract class NSFilePromiseProvider extends NSObject {
 
     public abstract NSFilePromiseProvider initWithFileType_delegate(String fileType, ID delegate);
 
-    public abstract String fileType();
 
     public interface Delegate {
         /**

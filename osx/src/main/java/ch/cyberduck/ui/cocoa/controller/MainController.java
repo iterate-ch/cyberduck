@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.BundleController;
@@ -103,6 +104,7 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.text.MessageFormat;
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -299,7 +301,7 @@ public class MainController extends BundleController implements NSApplication.De
         this.encodingMenu = encodingMenu;
         for(String charset : new DefaultCharsetProvider().availableCharsets()) {
             final NSMenuItem item = this.encodingMenu.addItemWithTitle_action_keyEquivalent(charset, Foundation.selector("encodingMenuClicked:"), StringUtils.EMPTY);
-            item.setRepresentedObject(charset);
+            item.setRepresentedObject(NSString.CLASS.stringWithString(charset).id());
         }
     }
 
@@ -321,16 +323,16 @@ public class MainController extends BundleController implements NSApplication.De
             NSMenuItem item = this.columnMenu.addItemWithTitle_action_keyEquivalent(entry.getValue(),
                 Foundation.selector("columnMenuClicked:"), StringUtils.EMPTY);
             final String identifier = entry.getKey();
-            item.setState(preferences.getBoolean(identifier) ? NSCell.NSOnState : NSCell.NSOffState);
-            item.setRepresentedObject(identifier);
+            item.setState(new NSInteger(preferences.getBoolean(identifier) ? NSCell.NSOnState : NSCell.NSOffState));
+            item.setRepresentedObject(NSString.CLASS.stringWithString(identifier).id());
         }
     }
 
     @Action
     public void columnMenuClicked(final NSMenuItem sender) {
-        final String identifier = sender.representedObject();
+        final String identifier = sender.representedObject().toString();
         final boolean enabled = !preferences.getBoolean(identifier);
-        sender.setState(enabled ? NSCell.NSOnState : NSCell.NSOffState);
+        sender.setState(new NSInteger(enabled ? NSCell.NSOnState : NSCell.NSOffState));
         preferences.setProperty(identifier, enabled);
         BrowserController.updateBrowserTableColumns();
     }
@@ -597,7 +599,7 @@ public class MainController extends BundleController implements NSApplication.De
                             null, //other
                             null
                         );
-                        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+                        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
                         if(this.alert(new SystemAlertController(alert)) == SheetCallback.DEFAULT_OPTION) {
                             for(BrowserController c : MainController.getBrowsers()) {
                                 c.removeDonateWindowTitle();
@@ -617,7 +619,7 @@ public class MainController extends BundleController implements NSApplication.De
                         LocaleFactory.localizedString("Continue", "License"), //default
                         null, //other
                         null);
-                    alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+                    alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
                     alert.setShowsHelp(true);
                     alert.setDelegate(new ProxyController() {
                         @Action
@@ -708,7 +710,7 @@ public class MainController extends BundleController implements NSApplication.De
             }
             bookmarksPopup.addItemWithTitle(title);
             bookmarksPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed(b.getProtocol().icon(), 16));
-            bookmarksPopup.lastItem().setRepresentedObject(b.getUuid());
+            bookmarksPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(b.getUuid()).id());
             if(b.equals(open)) {
                 bookmarksPopup.selectItemAtIndex(bookmarksPopup.indexOfItem(bookmarksPopup.lastItem()));
             }
@@ -746,17 +748,17 @@ public class MainController extends BundleController implements NSApplication.De
             LocaleFactory.localizedString("Cancel"),
             null
         );
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         final AlertController controller = new SystemAlertController(alert) {
             @Override
-            public NSView getAccessoryView(final NSAlert alert) {
+            public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
                 return bookmarksPopup;
             }
 
             @Override
             public void callback(int returncode) {
                 if(DEFAULT_OPTION == returncode) {
-                    final String selected = bookmarksPopup.selectedItem().representedObject();
+                    final String selected = bookmarksPopup.selectedItem().representedObject().toString();
                     final Host bookmark = bookmarks.lookup(selected);
                     if(bookmark.equals(mount)) {
                         // Use current working directory of browser for destination
@@ -777,7 +779,7 @@ public class MainController extends BundleController implements NSApplication.De
             @Override
             public boolean validate(final int option) {
                 if(option == DEFAULT_OPTION) {
-                    return StringUtils.isNotEmpty(bookmarksPopup.selectedItem().representedObject());
+                    return StringUtils.isNotEmpty(Objects.toString(bookmarksPopup.selectedItem().representedObject(), null));
                 }
                 return true;
             }
@@ -965,11 +967,11 @@ public class MainController extends BundleController implements NSApplication.De
                     null, //other
                     LocaleFactory.localizedString("Cancel", "Configuration")
                 );
-                alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+                alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
                 alert.setShowsSuppressionButton(true);
                 alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                 int choice = this.alert(new SystemAlertController(alert));
-                if(alert.suppressionButton().state() == NSCell.NSOnState) {
+                if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
                     // Never show again.
                     preferences.setProperty("defaulthandler.reminder", false);
                 }
@@ -1091,11 +1093,11 @@ public class MainController extends BundleController implements NSApplication.De
                         LocaleFactory.localizedString("Quit Anyway"), //default
                         LocaleFactory.localizedString("Cancel"), //other
                         LocaleFactory.localizedString("Review…"));
-                    alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+                    alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
                     alert.setShowsSuppressionButton(true);
                     alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                     int choice = this.alert(new SystemAlertController(alert));
-                    if(alert.suppressionButton().state() == NSCell.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
                         // Never show again.
                         preferences.setProperty("browser.disconnect.confirm", false);
                     }
@@ -1134,7 +1136,7 @@ public class MainController extends BundleController implements NSApplication.De
         final License key = LicenseFactory.find();
         if(!key.verify()) {
             final String lastversion = preferences.getProperty("donate.reminder");
-            if(NSBundle.mainBundle().infoDictionary().objectForKey("CFBundleShortVersionString").toString().equals(lastversion)) {
+            if(NSBundle.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString().equals(lastversion)) {
                 // Do not display if same version is installed
                 return NSApplication.NSTerminateNow;
             }
@@ -1376,9 +1378,9 @@ public class MainController extends BundleController implements NSApplication.De
                     LocaleFactory.localizedString("Cancel", "Configuration"));
                 alert.setShowsSuppressionButton(true);
                 alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
-                alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+                alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
                 int choice = MainController.this.alert(new SystemAlertController(alert)); //alternate
-                if(alert.suppressionButton().state() == NSCell.NSOnState) {
+                if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
                     // Never show again.
                     preferences.setProperty(t.getConfiguration(), true);
                 }

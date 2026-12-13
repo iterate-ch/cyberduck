@@ -85,7 +85,7 @@ public class PromptCertificateTrustCallback implements CertificateTrustCallback 
 
             @Override
             public NSWindow window() {
-                return panel;
+                return Rococoa.cast(panel, NSWindow.class);
             }
         }, new AlertRunner() {
             @Override

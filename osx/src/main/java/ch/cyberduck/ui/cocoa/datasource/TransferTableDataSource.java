@@ -191,7 +191,7 @@ public class TransferTableDataSource extends ListDataSource {
             }
             collection.add(row.intValue(), new DownloadTransfer(host, downloads));
             view.reloadData();
-            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), false);
+            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), false);
             view.scrollRowToVisible(row);
         }
         pasteboards.clear();

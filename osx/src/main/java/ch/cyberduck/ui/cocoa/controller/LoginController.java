@@ -15,6 +15,9 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
+import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
@@ -62,7 +65,7 @@ public class LoginController extends AlertController {
     @Outlet
     private NSTextField usernameField;
     @Outlet
-    private NSTextField passwordField;
+    private org.rococoa.cocoa.appkit.NSTextField passwordField;
     @Outlet
     private NSPopUpButton privateKeyPopup;
     @Outlet
@@ -79,7 +82,7 @@ public class LoginController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(LocaleFactory.localizedString(title, "Credentials"));
         alert.setInformativeText(new StringAppender().append(reason).toString());
@@ -91,13 +94,13 @@ public class LoginController extends AlertController {
         alert.setShowsSuppressionButton(options.keychain);
         if(options.keychain) {
             alert.suppressionButton().setTitle(LocaleFactory.localizedString("Save Password", "Keychain"));
-            alert.suppressionButton().setState(bookmark.getCredentials().isSaved() ? NSCell.NSOnState : NSCell.NSOffState);
+            alert.suppressionButton().setState(new NSInteger(bookmark.getCredentials().isSaved() ? NSCell.NSOnState : NSCell.NSOffState));
         }
         return alert;
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         final NSView accessoryView = NSView.create();
         if(options.publickey) {
             privateKeyPopup = NSPopUpButton.buttonPullsDown(false);
@@ -105,11 +108,11 @@ public class LoginController extends AlertController {
             privateKeyPopup.setAction(Foundation.selector("privateKeyPopupClicked:"));
             privateKeyPopup.removeAllItems();
             privateKeyPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-            privateKeyPopup.lastItem().setRepresentedObject(StringUtils.EMPTY);
+            privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
             privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
             for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
                 privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-                privateKeyPopup.lastItem().setRepresentedObject(BookmarkController.toRepresentedObject(key));
+                privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(BookmarkController.toRepresentedObject(key)).id());
             }
             // Choose another folder
             privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
@@ -125,7 +128,7 @@ public class LoginController extends AlertController {
         if(options.password) {
             passwordField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
             this.updateField(passwordField, bookmark.getCredentials().getPassword());
-            passwordField.cell().setPlaceholderString(options.getPasswordPlaceholder());
+            passwordField.setPlaceholderString(options.getPasswordPlaceholder());
             NSNotificationCenter.defaultCenter().addObserver(this.id(),
                     Foundation.selector("passwordFieldTextDidChange:"),
                     NSControl.NSControlTextDidChangeNotification,
@@ -184,7 +187,7 @@ public class LoginController extends AlertController {
     @Override
     public void suppressionButtonClicked(final NSButton sender) {
         super.suppressionButtonClicked(sender);
-        bookmark.getCredentials().setSaved(sender.state() == NSCell.NSOnState);
+        bookmark.getCredentials().setSaved(sender.state().intValue() == NSCell.NSOnState);
     }
 
     @Action
@@ -199,7 +202,7 @@ public class LoginController extends AlertController {
 
     @Action
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject();
+        final String selected = sender.selectedItem().representedObject().toString();
         if(null == selected) {
             privateKeyOpenPanel = NSOpenPanel.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);

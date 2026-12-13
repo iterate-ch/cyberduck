@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSAlert;
@@ -59,7 +61,7 @@ public class RegionController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().disk(), 64));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -68,11 +70,11 @@ public class RegionController extends AlertController {
         return alert;
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
             regionPopup.addItemWithTitle(region.toString());
             final NSMenuItem item = regionPopup.itemWithTitle(region.toString());
-            item.setRepresentedObject(region.getIdentifier());
+            item.setRepresentedObject(NSString.CLASS.stringWithString(region.getIdentifier()).id());
             if(!StringUtils.equals(region.getIdentifier(), region.toString())) {
                 final NSMutableAttributedString description = NSMutableAttributedString.create(item.title());
                 description.appendAttributedString(NSMutableAttributedString.create(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
@@ -92,7 +94,7 @@ public class RegionController extends AlertController {
     public void callback(final int returncode) {
         switch(returncode) {
             case DEFAULT_OPTION:
-                callback.callback(new Location.Name(regionPopup.selectedItem().representedObject()));
+                callback.callback(new Location.Name(regionPopup.selectedItem().representedObject().toString()));
                 break;
         }
     }

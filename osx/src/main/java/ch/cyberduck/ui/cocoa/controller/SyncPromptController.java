@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.binding.application.NSOutlineView;
 import ch.cyberduck.binding.application.NSTableColumn;
@@ -44,10 +46,10 @@ public class SyncPromptController extends TransferPromptController {
             c.setMinWidth(20f);
             c.setWidth(20f);
             c.setMaxWidth(20f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
             c.setEditable(false);
-            c.setDataCell(imageCellPrototype);
-            c.dataCell().setAlignment(TEXT_ALIGNMENT_CENTER);
+            c.setDataCell(imageCellPrototype.id());
+            c.dataCell().setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
             view.addTableColumn(c);
         }
         {
@@ -56,10 +58,10 @@ public class SyncPromptController extends TransferPromptController {
             c.setMinWidth(20f);
             c.setWidth(20f);
             c.setMaxWidth(20f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
             c.setEditable(false);
-            c.setDataCell(imageCellPrototype);
-            c.dataCell().setAlignment(TEXT_ALIGNMENT_CENTER);
+            c.setDataCell(imageCellPrototype.id());
+            c.dataCell().setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
             view.addTableColumn(c);
         }
         view.sizeToFit();

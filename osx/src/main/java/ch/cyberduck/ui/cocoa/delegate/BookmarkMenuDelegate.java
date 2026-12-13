@@ -18,6 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Delegate;
@@ -78,7 +79,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(BookmarkCollection.defaultCollection().lookup(sender.representedObject()));
+                MainController.newDocument().mount(BookmarkCollection.defaultCollection().lookup(sender.representedObject().toString()));
             }
         }, history, rendezvous);
     }
@@ -198,7 +199,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
         }
         item.setTarget(this.id());
         item.setAction(this.getDefaultAction());
-        item.setRepresentedObject(h.getUuid());
+        item.setRepresentedObject(NSString.CLASS.stringWithString(h.getUuid()).id());
         return item;
     }
 

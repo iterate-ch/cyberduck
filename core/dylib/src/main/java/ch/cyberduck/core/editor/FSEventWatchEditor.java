@@ -18,6 +18,7 @@ package ch.cyberduck.core.editor;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.application.NSWorkspace;
 import ch.cyberduck.binding.foundation.NSNotification;
@@ -58,12 +59,12 @@ public class FSEventWatchEditor extends DefaultWatchEditor {
     private final Proxy terminate = new Proxy() {
         public void terminated(final NSNotification notification) {
             log.debug("Received notification {} from workspace", notification.userInfo());
-            if(notification.userInfo().objectForKey("NSApplicationBundleIdentifier") == null) {
+            if(notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSApplicationBundleIdentifier").id()) == null) {
                 log.warn("Missing NSApplicationBundleIdentifier in notification dictionary");
                 return;
             }
             final Application application = new Application(notification.userInfo().objectForKey(
-                    "NSApplicationBundleIdentifier").toString());
+                    NSString.CLASS.stringWithString("NSApplicationBundleIdentifier").id()).toString());
             // Do cleanup if application matches
             for(ApplicationQuitCallback callback : registered.getOrDefault(application, Collections.emptySet())) {
                 log.info("Run quit callback {} for application {}", callback, application);

@@ -22,8 +22,8 @@ package ch.cyberduck.binding.foundation;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 
-public abstract class NSDate extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSDate", _Class.class);
+public abstract class NSDate extends org.rococoa.cocoa.foundation.NSDate {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSDate", _Class.class);
 
     public static NSDate date() {
         return CLASS.date();
@@ -50,7 +50,7 @@ public abstract class NSDate extends NSObject {
     }
 
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSDate._Class {
         /**
          * Original signature : <code>date()</code><br>
          * <i>from NSDateCreation native declaration : :41</i>
@@ -88,29 +88,9 @@ public abstract class NSDate extends NSObject {
         NSDate distantPast();
     }
 
-    /**
-     * Original signature : <code>NSTimeInterval timeIntervalSinceReferenceDate()</code><br>
-     * <i>native declaration : :16</i>
-     */
-    public abstract double timeIntervalSinceReferenceDate();
 
-    /**
-     * Original signature : <code>NSTimeInterval timeIntervalSinceDate(NSDate*)</code><br>
-     * <i>from NSExtendedDate native declaration : :22</i>
-     */
-    public abstract double timeIntervalSinceDate(NSDate anotherDate);
 
-    /**
-     * Original signature : <code>NSTimeInterval timeIntervalSinceNow()</code><br>
-     * <i>from NSExtendedDate native declaration : :23</i>
-     */
-    public abstract double timeIntervalSinceNow();
 
-    /**
-     * Original signature : <code>NSTimeInterval timeIntervalSince1970()</code><br>
-     * <i>from NSExtendedDate native declaration : :24</i>
-     */
-    public abstract double timeIntervalSince1970();
 
     /**
      * Original signature : <code>addTimeInterval(NSTimeInterval)</code><br>
@@ -122,31 +102,16 @@ public abstract class NSDate extends NSObject {
      * Original signature : <code>NSDate* earlierDate(NSDate*)</code><br>
      * <i>from NSExtendedDate native declaration : :28</i>
      */
-    public abstract NSDate earlierDate(NSDate anotherDate);
+    public abstract NSDate earlierDate(org.rococoa.cocoa.foundation.NSDate anotherDate);
 
     /**
      * Original signature : <code>NSDate* laterDate(NSDate*)</code><br>
      * <i>from NSExtendedDate native declaration : :29</i>
      */
-    public abstract NSDate laterDate(NSDate anotherDate);
+    public abstract NSDate laterDate(org.rococoa.cocoa.foundation.NSDate anotherDate);
 
-    /**
-     * Original signature : <code>compare(NSDate*)</code><br>
-     * <i>from NSExtendedDate native declaration : :30</i>
-     */
-    public abstract NSObject compare(NSDate other);
 
-    /**
-     * Original signature : <code>NSString* description()</code><br>
-     * <i>from NSExtendedDate native declaration : :32</i>
-     */
-    public abstract String description();
 
-    /**
-     * Original signature : <code>BOOL isEqualToDate(NSDate*)</code><br>
-     * <i>from NSExtendedDate native declaration : :33</i>
-     */
-    public abstract byte isEqualToDate(NSDate otherDate);
 
     /**
      * Original signature : <code>init()</code><br>
@@ -164,7 +129,7 @@ public abstract class NSDate extends NSObject {
      * Original signature : <code>initWithTimeInterval(NSTimeInterval, NSDate*)</code><br>
      * <i>from NSDateCreation native declaration : :52</i>
      */
-    public abstract NSDate initWithTimeInterval_sinceDate(double secsToBeAdded, NSDate anotherDate);
+    public abstract NSDate initWithTimeInterval_sinceDate(double secsToBeAdded, org.rococoa.cocoa.foundation.NSDate date);
 
     /**
      * Original signature : <code>initWithTimeIntervalSinceNow(NSTimeInterval)</code><br>

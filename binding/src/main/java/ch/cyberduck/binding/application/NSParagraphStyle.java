@@ -19,7 +19,6 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSCopying;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ObjCClass;
@@ -27,8 +26,8 @@ import org.rococoa.cocoa.CGFloat;
 
 
 /// <i>native declaration : :74</i>
-public abstract class NSParagraphStyle extends NSObject implements NSCopying {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSParagraphStyle", _Class.class);
+public abstract class NSParagraphStyle extends org.rococoa.cocoa.appkit.NSParagraphStyle {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSParagraphStyle", _Class.class);
 
     /// <i>native declaration : :12</i>
     public static final int NSLeftTabStopType = 0;
@@ -73,148 +72,31 @@ public abstract class NSParagraphStyle extends NSObject implements NSCopying {
         return CLASS.defaultParagraphStyle();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSParagraphStyle._Class {
         /**
          * Original signature : <code>NSParagraphStyle* defaultParagraphStyle()</code><br>
          * <i>native declaration : :100</i>
          */
         NSParagraphStyle defaultParagraphStyle();
 
-        /**
-         * Original signature : <code>defaultWritingDirectionForLanguage(NSString*)</code><br>
-         * languageName is in ISO lang region format<br>
-         * <i>native declaration : :103</i>
-         */
-        com.sun.jna.Pointer defaultWritingDirectionForLanguage(com.sun.jna.Pointer languageName);
     }
 
-    /**
-     * Original signature : <code>CGFloat lineSpacing()</code><br>
-     * "Leading": distance between the bottom of one line fragment and top of next (applied between lines in the same container). Can't be negative. This value is included in the line fragment heights in layout manager.<br>
-     * <i>native declaration : :106</i>
-     */
-    public abstract CGFloat lineSpacing();
 
-    /**
-     * Original signature : <code>CGpublic abstract float paragraphSpacing()</code><br>
-     * Distance between the bottom of this paragraph and top of next (or the beginning of its paragraphSpacingBefore, if any).<br>
-     * <i>native declaration : :107</i>
-     */
-    public abstract float paragraphSpacing();
 
-    /**
-     * Original signature : <code>alignment()</code><br>
-     * <i>native declaration : :108</i>
-     */
-    public abstract com.sun.jna.Pointer alignment();
 
-    /**
-     * Original signature : <code>CGpublic abstract float headIndent()</code><br>
-     * Distance from margin to front edge of paragraph<br>
-     * <i>native declaration : :112</i>
-     */
-    public abstract float headIndent();
 
-    /**
-     * Original signature : <code>CGpublic abstract float tailIndent()</code><br>
-     * Distance from margin to back edge of paragraph; if negative or 0, from other margin<br>
-     * <i>native declaration : :113</i>
-     */
-    public abstract float tailIndent();
 
-    /**
-     * Original signature : <code>CGpublic abstract float firstLineHeadIndent()</code><br>
-     * Distance from margin to edge appropriate for text direction<br>
-     * <i>native declaration : :114</i>
-     */
-    public abstract float firstLineHeadIndent();
 
-    /**
-     * Original signature : <code>NSArray* tabStops()</code><br>
-     * Distance from margin to tab stops<br>
-     * <i>native declaration : :115</i>
-     */
-    public abstract com.sun.jna.Pointer tabStops();
 
-    /**
-     * Original signature : <code>CGpublic abstract float minimumLineHeight()</code><br>
-     * Line height is the distance from bottom of descenders to top of ascenders; basically the line fragment height. Does not include lineSpacing (which is added after this computation).<br>
-     * <i>native declaration : :117</i>
-     */
-    public abstract float minimumLineHeight();
 
-    /**
-     * Original signature : <code>CGpublic abstract float maximumLineHeight()</code><br>
-     * 0 implies no maximum.<br>
-     * <i>native declaration : :118</i>
-     */
-    public abstract float maximumLineHeight();
 
-    /**
-     * Original signature : <code>NSLineBreakMode lineBreakMode()</code><br>
-     * <i>native declaration : :120</i>
-     */
-    public abstract int lineBreakMode();
 
-    /**
-     * Original signature : <code>baseWritingDirection()</code><br>
-     * <i>native declaration : :123</i>
-     */
-    public abstract com.sun.jna.Pointer baseWritingDirection();
 
-    /**
-     * Original signature : <code>CGpublic abstract float lineHeightMultiple()</code><br>
-     * Natural line height is multiplied by this factor (if positive) before being constrained by minimum and maximum line height.<br>
-     * <i>native declaration : :127</i>
-     */
-    public abstract float lineHeightMultiple();
 
-    /**
-     * Original signature : <code>CGpublic abstract float paragraphSpacingBefore()</code><br>
-     * Distance between the bottom of the previous paragraph (or the end of its paragraphSpacing, if any) and the top of this paragraph.<br>
-     * <i>native declaration : :128</i>
-     */
-    public abstract float paragraphSpacingBefore();
 
-    /**
-     * Original signature : <code>CGpublic abstract float defaultTabInterval()</code><br>
-     * Tabs after the last specified in tabStops are placed at integral multiples of this distance (if positive).<br>
-     * <i>native declaration : :129</i>
-     */
-    public abstract float defaultTabInterval();
 
-    /**
-     * Original signature : <code>NSArray* textBlocks()</code><br>
-     * Array to specify the text blocks containing the paragraph, nested from outermost to innermost.<br>
-     * <i>native declaration : :133</i>
-     */
-    public abstract com.sun.jna.Pointer textBlocks();
 
-    /**
-     * Original signature : <code>NSArray* textLists()</code><br>
-     * Array to specify the text lists containing the paragraph, nested from outermost to innermost.<br>
-     * <i>native declaration : :134</i>
-     */
-    public abstract com.sun.jna.Pointer textLists();
 
-    /**
-     * Specifies the threshold for hyphenation.  Valid values lie between 0.0 and 1.0 inclusive.  Hyphenation will be attempted when the ratio of the text width as broken without hyphenation to the width of the line fragment is less than the hyphenation factor.  When this takes on its default value of 0.0, the layout manager's hyphenation factor is used instead.  When both are 0.0, hyphenation is disabled.<br>
-     * Original signature : <code>public abstract float hyphenationFactor()</code><br>
-     * <i>native declaration : :138</i>
-     */
-    public abstract float hyphenationFactor();
 
-    /**
-     * Specifies the threshold for using tightening as an alternative to truncation.  When the line break mode specifies truncation, the text system will attempt to tighten inter-character spacing as an alternative to truncation, provided that the ratio of the text width to the line fragment width does not exceed 1.0 + tighteningFactorForTruncation.  Otherwise the text will be truncated at a location determined by the line break mode.  The default value is 0.05.<br>
-     * Original signature : <code>public abstract float tighteningFactorForTruncation()</code><br>
-     * <i>native declaration : :142</i>
-     */
-    public abstract float tighteningFactorForTruncation();
 
-    /**
-     * Specifies whether the paragraph is to be treated as a header for purposes of HTML generation.  Should be set to 0 (the default value) if the paragraph is not a header, or from 1 through 6 if the paragraph is to be treated as a header.<br>
-     * Original signature : <code>NSInteger headerLevel()</code><br>
-     * <i>native declaration : :145</i>
-     */
-    public abstract int headerLevel();
 }

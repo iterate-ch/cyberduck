@@ -24,17 +24,17 @@ import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /// <i>native declaration : :62</i>
-public abstract class NSMutableDictionary extends NSDictionary {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSMutableDictionary", _Class.class);
+public abstract class NSMutableDictionary extends org.rococoa.cocoa.foundation.NSMutableDictionary {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSMutableDictionary", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSMutableDictionary._Class {
         /**
          * Original signature : <code>id dictionaryWithCapacity(NSUInteger)</code><br>
          * <i>from NSMutableDictionaryCreation native declaration : :80</i>
          */
         NSMutableDictionary dictionaryWithCapacity(NSUInteger numItems);
 
-        NSMutableDictionary dictionaryWithDictionary(NSDictionary dict);
+        NSMutableDictionary dictionaryWithDictionary(org.rococoa.cocoa.foundation.NSDictionary dict);
     }
 
     public static NSMutableDictionary dictionary() {
@@ -49,11 +49,6 @@ public abstract class NSMutableDictionary extends NSDictionary {
         return CLASS.dictionaryWithDictionary(dictionary);
     }
 
-    /**
-     * Original signature : <code>void removeObjectForKey(id)</code><br>
-     * <i>native declaration : :64</i>
-     */
-    public abstract void removeObjectForKey(String aKey);
 
     /**
      * If aKey already exists in the receiver, the receiver’s previous value
@@ -68,38 +63,13 @@ public abstract class NSMutableDictionary extends NSDictionary {
     }
 
     public void setObjectForKey(NSObject anObject, String aKey) {
-        this.setObject_forKey(anObject, NSString.stringWithString(aKey));
+        this.setObject_forKey(anObject.id(), NSString.stringWithString(aKey).id());
     }
 
-    /**
-     * Original signature : <code>public abstract void setObject(id, id)</code><br>
-     * <i>native declaration : :65</i>
-     */
-    public abstract void setObject_forKey(NSObject anObject, NSObject aKey);
 
-    /**
-     * Original signature : <code>public abstract void addEntriesFromDictionary(NSDictionary*)</code><br>
-     * <i>from NSExtendedMutableDictionary native declaration : :71</i>
-     */
-    public abstract void addEntriesFromDictionary(NSDictionary otherDictionary);
 
-    /**
-     * Original signature : <code>public abstract void removeAllObjects()</code><br>
-     * <i>from NSExtendedMutableDictionary native declaration : :72</i>
-     */
-    public abstract void removeAllObjects();
 
-    /**
-     * Original signature : <code>public abstract void removeObjectsForKeys(NSArray*)</code><br>
-     * <i>from NSExtendedMutableDictionary native declaration : :73</i>
-     */
-    public abstract void removeObjectsForKeys(NSArray keyArray);
 
-    /**
-     * Original signature : <code>public abstract void setDictionary(NSDictionary*)</code><br>
-     * <i>from NSExtendedMutableDictionary native declaration : :74</i>
-     */
-    public abstract void setDictionary(NSDictionary otherDictionary);
 
     /**
      * Original signature : <code>id initWithCapacity(NSUInteger)</code><br>

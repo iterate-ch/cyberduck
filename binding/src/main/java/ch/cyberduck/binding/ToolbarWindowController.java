@@ -26,6 +26,7 @@ import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSMutableArray;
+import ch.cyberduck.binding.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -35,6 +36,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
 import org.rococoa.cocoa.foundation.NSUInteger;
@@ -133,7 +135,7 @@ public abstract class ToolbarWindowController extends WindowController implement
     }
 
     public void setSelectedPanel(final String identifier) {
-        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(identifier));
+        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(identifier).id()).intValue());
     }
 
     /**
@@ -146,17 +148,17 @@ public abstract class ToolbarWindowController extends WindowController implement
         if(-1 == tab) {
             tab = 0;
         }
-        String identifier = tabView.tabViewItemAtIndex(tab).identifier();
+        String identifier = tabView.tabViewItemAtIndex(new NSInteger(tab)).identifier().toString();
         if(!this.validateTabWithIdentifier(identifier)) {
             tab = 0;
-            identifier = tabView.tabViewItemAtIndex(tab).identifier();
+            identifier = tabView.tabViewItemAtIndex(new NSInteger(tab)).identifier().toString();
         }
-        tabView.selectTabViewItemAtIndex(tab);
+        tabView.selectTabViewItemAtIndex(new NSInteger(tab));
         NSTabViewItem page = tabView.selectedTabViewItem();
         if(page == null) {
-            page = tabView.tabViewItemAtIndex(0);
+            page = tabView.tabViewItemAtIndex(new NSInteger(0));
         }
-        toolbar.setSelectedItemIdentifier(page.identifier());
+        toolbar.setSelectedItemIdentifier(page.identifier().toString());
         this.initializePanel(identifier);
     }
 
@@ -202,14 +204,14 @@ public abstract class ToolbarWindowController extends WindowController implement
     private final Map<String, NSToolbarItem> cache = new HashMap<>();
 
     @Override
-    public NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar,
+    public org.rococoa.cocoa.appkit.NSToolbarItem toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar(final NSToolbar toolbar,
                                                                                  final String itemIdentifier,
                                                                                  final boolean flag) {
         if(!cache.containsKey(itemIdentifier)) {
             cache.put(itemIdentifier, NSToolbarItem.itemWithIdentifier(itemIdentifier));
         }
         final NSToolbarItem toolbarItem = cache.get(itemIdentifier);
-        final NSTabViewItem tab = tabView.tabViewItemAtIndex(tabView.indexOfTabViewItemWithIdentifier(itemIdentifier));
+        final NSTabViewItem tab = tabView.tabViewItemAtIndex(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(itemIdentifier).id()));
         if(null == tab) {
             log.warn("No tab for toolbar item {}", itemIdentifier);
             return null;
@@ -226,22 +228,22 @@ public abstract class ToolbarWindowController extends WindowController implement
     }
 
     @Override
-    public NSArray toolbarAllowedItemIdentifiers(final NSToolbar toolbar) {
+    public org.rococoa.cocoa.foundation.NSArray toolbarAllowedItemIdentifiers(final NSToolbar toolbar) {
         final NSMutableArray identifiers = NSMutableArray.array();
         final Map<Label, NSView> panels = this.getPanels();
         for(Label label : panels.keySet()) {
-            identifiers.addObject(label.identifier);
+            identifiers.addObject(NSString.CLASS.stringWithString(label.identifier).id());
         }
         return identifiers;
     }
 
     @Override
-    public NSArray toolbarDefaultItemIdentifiers(final NSToolbar toolbar) {
+    public org.rococoa.cocoa.foundation.NSArray toolbarDefaultItemIdentifiers(final NSToolbar toolbar) {
         return this.toolbarAllowedItemIdentifiers(toolbar);
     }
 
     @Override
-    public NSArray toolbarSelectableItemIdentifiers(final NSToolbar toolbar) {
+    public org.rococoa.cocoa.foundation.NSArray toolbarSelectableItemIdentifiers(final NSToolbar toolbar) {
         return this.toolbarAllowedItemIdentifiers(toolbar);
     }
 
@@ -259,7 +261,7 @@ public abstract class ToolbarWindowController extends WindowController implement
     }
 
     public void toolbarItemSelected(final NSToolbarItem sender) {
-        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(sender.itemIdentifier()));
+        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(sender.itemIdentifier()).id()).intValue());
     }
 
     @Delegate
@@ -273,7 +275,7 @@ public abstract class ToolbarWindowController extends WindowController implement
         if(awaked) {
             this.setWindowTitle(this.getWindowTitleForSelectedTab(item));
             this.resize();
-            preferences.setProperty(String.format("%s.selected", this.getToolbarName()), view.indexOfTabViewItem(item));
+            preferences.setProperty(String.format("%s.selected", this.getToolbarName()), view.indexOfTabViewItem(item).intValue());
         }
     }
 

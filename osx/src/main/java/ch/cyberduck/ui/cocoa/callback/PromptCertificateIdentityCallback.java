@@ -87,7 +87,7 @@ public class PromptCertificateIdentityCallback implements CertificateIdentityCal
 
             @Override
             public NSWindow window() {
-                return panel;
+                return Rococoa.cast(panel, NSWindow.class);
             }
         }, new AlertRunner() {
             @Override

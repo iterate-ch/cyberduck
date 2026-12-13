@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSAlert;
@@ -50,7 +52,7 @@ public class ShareeController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), 64));
         switch(type) {
             case download:
@@ -63,17 +65,17 @@ public class ShareeController extends AlertController {
         return alert;
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         shareePopup.addItemWithTitle(Share.Sharee.world.getDescription());
         shareePopup.menu().addItem(NSMenuItem.separatorItem());
         sharees.stream().sorted(Comparator.comparing(Share.Sharee::getDescription)).forEach(sharee -> {
             if(!sharee.equals(Share.Sharee.world)) {
                 shareePopup.addItemWithTitle(sharee.getDescription());
                 final NSMenuItem item = shareePopup.itemWithTitle(sharee.getDescription());
-                item.setRepresentedObject(sharee.getIdentifier());
+                item.setRepresentedObject(NSString.CLASS.stringWithString(sharee.getIdentifier()).id());
             }
         });
-        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(Share.Sharee.world.getIdentifier()));
+        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(Share.Sharee.world.getIdentifier()).id()));
         return shareePopup;
     }
 
@@ -81,7 +83,7 @@ public class ShareeController extends AlertController {
     public void callback(final int returncode) {
         switch(returncode) {
             case DEFAULT_OPTION:
-                callback.callback(new Share.Sharee(shareePopup.selectedItem().representedObject(), null));
+                callback.callback(new Share.Sharee(shareePopup.selectedItem().representedObject().toString(), null));
                 break;
         }
     }

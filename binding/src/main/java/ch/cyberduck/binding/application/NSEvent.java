@@ -20,14 +20,13 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSCopying;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.foundation.NSPoint;
 
-public abstract class NSEvent extends NSObject implements NSCopying {
+public abstract class NSEvent extends org.rococoa.cocoa.appkit.NSEvent {
 
     /// <i>native declaration : :12</i>
     public static final int NSLeftMouseDown = 1;
@@ -298,43 +297,15 @@ public abstract class NSEvent extends NSObject implements NSCopying {
     public static final int NSHelpKeyMask = 1 << 22;
     public static final int NSFunctionKeyMask = 1 << 23;
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSEvent._Class {
         /**
          * +eventWithEventRef: returns an autoreleased NSEvent corresponding to the EventRef.  The EventRef is retained by the NSEvent and will be released when the NSEvent is freed.  If there is no NSEvent corresponding to the EventRef, +eventWithEventRef will return nil.<br>
          * Original signature : <code>NSEvent* eventWithEventRef(const void*)</code><br>
          * EventRef<br>
          * <i>native declaration : :232</i>
          */
-        NSEvent eventWithEventRef(NSEvent eventRef);
-        /**
-         * <i>native declaration : :240</i><br>
-         * Conversion Error : /**<br>
-         *  * +eventWithCGEvent: returns an autoreleased NSEvent corresponding to the CGEventRef.  The CGEventRef is retained by the NSEvent and will be released when the NSEvent is freed.  If there is no NSEvent corresponding to the CGEventRef, +eventWithEventRef will return nil.<br>
-         *  * Original signature : <code>NSEvent* eventWithCGEvent(null)</code><br>
-         *  * /<br>
-         * + (NSEvent*)eventWithCGEvent:(null)cgEvent; (Argument cgEvent cannot be converted)
-         */
-        /**
-         * Enable or disable coalescing of mouse movement events, including mouse moved, mouse dragged, and tablet events.  Coalescing is enabled by default.<br>
-         * Original signature : <code>void setMouseCoalescingEnabled(BOOL)</code><br>
-         * <i>native declaration : :244</i>
-         */
-        void setMouseCoalescingEnabled(boolean flag);
+        NSEvent eventWithEventRef(com.sun.jna.Pointer eventRef);
 
-        /**
-         * Original signature : <code>BOOL isMouseCoalescingEnabled()</code><br>
-         * <i>native declaration : :245</i>
-         */
-        boolean isMouseCoalescingEnabled();
-        /**
-         * <i>native declaration : :296</i><br>
-         * Conversion Error : NSTimeInterval
-         */
-        /**
-         * Original signature : <code>void stopPeriodicEvents()</code><br>
-         * <i>native declaration : :297</i>
-         */
-        void stopPeriodicEvents();
         /**
          * <i>native declaration : :300</i><br>
          * Conversion Error : NSPoint
@@ -357,18 +328,7 @@ public abstract class NSEvent extends NSObject implements NSCopying {
          */
     }
 
-    /**
-     * these messages are valid for all events<br>
-     * Original signature : <code>NSEventType type()</code><br>
-     * <i>native declaration : :177</i>
-     */
-    public abstract int type();
 
-    /**
-     * Original signature : <code>NSUInteger modifierFlags()</code><br>
-     * <i>native declaration : :178</i>
-     */
-    public abstract int modifierFlags();
     /**
      * <i>native declaration : :179</i><br>
      * Conversion Error : NSTimeInterval
@@ -379,205 +339,33 @@ public abstract class NSEvent extends NSObject implements NSCopying {
      */
     public abstract NSWindow window();
 
-    /**
-     * Original signature : <code>NSInteger windowNumber()</code><br>
-     * <i>native declaration : :181</i>
-     */
-    public abstract int windowNumber();
 
-    /**
-     * Original signature : <code>NSGraphicsContext* context()</code><br>
-     * <i>native declaration : :182</i>
-     */
-    public abstract com.sun.jna.Pointer context();
 
-    /**
-     * these messages are valid for all mouse down/up/drag events<br>
-     * Original signature : <code>NSInteger clickCount()</code><br>
-     * <i>native declaration : :185</i>
-     */
-    public abstract int clickCount();
 
-    /**
-     * Original signature : <code>NSInteger buttonNumber()</code><br>
-     * for NSOtherMouse events, but will return valid constants for NSLeftMouse and NSRightMouse<br>
-     * <i>native declaration : :186</i>
-     */
-    public abstract int buttonNumber();
 
-    /**
-     * these messages are valid for all mouse down/up/drag and enter/exit events<br>
-     * Original signature : <code>NSInteger eventNumber()</code><br>
-     * <i>native declaration : :188</i>
-     */
-    public abstract int eventNumber();
 
-    /**
-     * These messages are also valid for NSTabletPoint events on 10.4 or later<br>
-     * Original signature : <code>float pressure()</code><br>
-     * <i>native declaration : :192</i>
-     */
-    public abstract float pressure();
 
-    /**
-     * <i>native declaration : :193</i><br>
-     * Conversion Error : NSPoint
-     */
-    public abstract NSPoint locationInWindow();
 
-    /**
-     * these messages are valid for scroll wheel events and mouse move/drag events<br>
-     * Original signature : <code>CGFloat deltaX()</code><br>
-     * <i>native declaration : :196</i>
-     */
-    public abstract CGFloat deltaX();
 
-    /**
-     * Original signature : <code>CGFloat deltaY()</code><br>
-     * <i>native declaration : :197</i>
-     */
-    public abstract CGFloat deltaY();
 
-    /**
-     * Original signature : <code>CGFloat deltaZ()</code><br>
-     * 0 for most scroll wheel and mouse events<br>
-     * <i>native declaration : :198</i>
-     */
-    public abstract CGFloat deltaZ();
 
-    /**
-     * these messages are valid for keyup and keydown events<br>
-     * Original signature : <code>NSString* characters()</code><br>
-     * <i>native declaration : :201</i>
-     */
-    public abstract String characters();
 
-    /**
-     * Original signature : <code>NSString* charactersIgnoringModifiers()</code><br>
-     * <i>native declaration : :202</i>
-     */
-    public abstract String charactersIgnoringModifiers();
 
-    /**
-     * the chars that would have been generated, regardless of modifier keys (except shift)<br>
-     * Original signature : <code>BOOL isARepeat()</code><br>
-     * <i>native declaration : :204</i>
-     */
-    public abstract boolean isARepeat();
 
-    /**
-     * this message is valid for keyup, keydown and flagschanged events<br>
-     * Original signature : <code>unsigned short keyCode()</code><br>
-     * device-independent key number<br>
-     * <i>native declaration : :206</i>
-     */
-    public abstract short keyCode();
 
-    /**
-     * these messages are valid for enter and exit events<br>
-     * Original signature : <code>NSInteger trackingNumber()</code><br>
-     * <i>native declaration : :209</i>
-     */
-    public abstract int trackingNumber();
 
-    /**
-     * Original signature : <code>void* userData()</code><br>
-     * <i>native declaration : :210</i>
-     */
-    public abstract NSObject userData();
 
-    /**
-     * -trackingArea returns the NSTrackingArea that generated this event.  It is possible for there to be no trackingArea associated with the event in some cases where the event corresponds to a trackingRect installed with -[NSView addTrackingRect:owner:userData:assumeInside:], in which case nil is returned.<br>
-     * Original signature : <code>NSTrackingArea* trackingArea()</code><br>
-     * <i>native declaration : :213</i>
-     */
-    public abstract com.sun.jna.Pointer trackingArea();
 
-    /**
-     * this message is also valid for mouse events on 10.4 or later<br>
-     * Original signature : <code>short subtype()</code><br>
-     * <i>native declaration : :218</i>
-     */
-    public abstract short subtype();
 
-    /**
-     * these messages are valid for kit, system, and app-defined events<br>
-     * Original signature : <code>NSInteger data1()</code><br>
-     * <i>native declaration : :221</i>
-     */
-    public abstract int data1();
 
-    /**
-     * Original signature : <code>NSInteger data2()</code><br>
-     * <i>native declaration : :222</i>
-     */
-    public abstract int data2();
 
-    /**
-     * -eventRef returns an EventRef corresponding to the NSEvent.  The EventRef is retained by the NSEvent, so will be valid as long as the NSEvent is valid, and will be released when the NSEvent is freed.  You can use RetainEvent to extend the lifetime of the EventRef, with a corresponding ReleaseEvent when you are done with it.  If there is no EventRef corresponding to the NSEvent, -eventRef will return NULL.<br>
-     * Original signature : <code>const void* eventRef()</code><br>
-     * <i>native declaration : :229</i>
-     */
-    public abstract NSEvent eventRef();
 
-    /**
-     * -CGEvent returns an autoreleased CGEventRef corresponding to the NSEvent.  If there is no CGEventRef corresponding to the NSEvent, -CGEvent will return NULL.<br>
-     * Original signature : <code>CGEvent()</code><br>
-     * <i>native declaration : :236</i>
-     */
-    public abstract com.sun.jna.Pointer CGEvent();
 
-    /**
-     * this message is valid for mouse events with subtype NSTabletPointEventSubtype or NSTabletProximityEventSubtype, and for NSTabletPoint and NSTabletProximity events<br>
-     * Original signature : <code>NSUInteger deviceID()</code><br>
-     * <i>native declaration : :251</i>
-     */
-    public abstract int deviceID();
 
-    /**
-     * absolute x coordinate in tablet space at full tablet resolution<br>
-     * Original signature : <code>NSInteger absoluteX()</code><br>
-     * <i>native declaration : :255</i>
-     */
-    public abstract int absoluteX();
 
-    /**
-     * absolute y coordinate in tablet space at full tablet resolution<br>
-     * Original signature : <code>NSInteger absoluteY()</code><br>
-     * <i>native declaration : :257</i>
-     */
-    public abstract int absoluteY();
 
-    /**
-     * absolute z coordinate in tablet space at full tablet resolution<br>
-     * Original signature : <code>NSInteger absoluteZ()</code><br>
-     * <i>native declaration : :259</i>
-     */
-    public abstract int absoluteZ();
 
-    /**
-     * mask indicating which buttons are pressed.<br>
-     * Original signature : <code>NSUInteger buttonMask()</code><br>
-     * <i>native declaration : :261</i>
-     */
-    public abstract int buttonMask();
-    /**
-     * <i>native declaration : :263</i><br>
-     * Conversion Error : NSPoint
-     */
-    /**
-     * device rotation in degrees<br>
-     * Original signature : <code>float rotation()</code><br>
-     * <i>native declaration : :265</i>
-     */
-    public abstract float rotation();
 
-    /**
-     * tangential pressure on the device; range is -1 to 1<br>
-     * Original signature : <code>float tangentialPressure()</code><br>
-     * <i>native declaration : :267</i>
-     */
-    public abstract float tangentialPressure();
 
     /**
      * NSArray of 3 vendor defined shorts<br>
@@ -586,73 +374,13 @@ public abstract class NSEvent extends NSObject implements NSCopying {
      */
     public abstract NSArray vendorDefined();
 
-    /**
-     * vendor defined, typically USB vendor ID<br>
-     * Original signature : <code>NSUInteger vendorID()</code><br>
-     * <i>native declaration : :273</i>
-     */
-    public abstract int vendorID();
 
-    /**
-     * vendor defined tablet ID<br>
-     * Original signature : <code>NSUInteger tabletID()</code><br>
-     * <i>native declaration : :275</i>
-     */
-    public abstract int tabletID();
 
-    /**
-     * index of the device on the tablet.  Usually 0, except for tablets that support multiple concurrent devices<br>
-     * Original signature : <code>NSUInteger pointingDeviceID()</code><br>
-     * <i>native declaration : :277</i>
-     */
-    public abstract int pointingDeviceID();
 
-    /**
-     * system assigned unique tablet ID<br>
-     * Original signature : <code>NSUInteger systemTabletID()</code><br>
-     * <i>native declaration : :279</i>
-     */
-    public abstract int systemTabletID();
 
-    /**
-     * vendor defined pointing device type<br>
-     * Original signature : <code>NSUInteger vendorPointingDeviceType()</code><br>
-     * <i>native declaration : :281</i>
-     */
-    public abstract int vendorPointingDeviceType();
 
-    /**
-     * vendor defined serial number of pointing device<br>
-     * Original signature : <code>NSUInteger pointingDeviceSerialNumber()</code><br>
-     * <i>native declaration : :283</i>
-     */
-    public abstract int pointingDeviceSerialNumber();
 
-    /**
-     * vendor defined unique ID<br>
-     * Original signature : <code>unsigned long long uniqueID()</code><br>
-     * <i>native declaration : :285</i>
-     */
-    public abstract long uniqueID();
 
-    /**
-     * mask representing capabilities of device<br>
-     * Original signature : <code>NSUInteger capabilityMask()</code><br>
-     * <i>native declaration : :287</i>
-     */
-    public abstract int capabilityMask();
 
-    /**
-     * mask representing capabilities of device<br>
-     * Original signature : <code>NSPointingDeviceType pointingDeviceType()</code><br>
-     * <i>native declaration : :289</i>
-     */
-    public abstract int pointingDeviceType();
 
-    /**
-     * YES - entering; NO - leaving<br>
-     * Original signature : <code>BOOL isEnteringProximity()</code><br>
-     * <i>native declaration : :291</i>
-     */
-    public abstract boolean isEnteringProximity();
 }

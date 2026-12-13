@@ -18,10 +18,10 @@ package ch.cyberduck.binding.application;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSInteger;
 
-public abstract class NSTitlebarAccessoryViewController extends NSResponder {
+public abstract class NSTitlebarAccessoryViewController extends org.rococoa.cocoa.appkit.NSTitlebarAccessoryViewController {
     private static final NSTitlebarAccessoryViewController._Class CLASS = org.rococoa.Rococoa.createClass("NSTitlebarAccessoryViewController", NSTitlebarAccessoryViewController._Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSTitlebarAccessoryViewController._Class {
         NSTitlebarAccessoryViewController alloc();
     }
 
@@ -36,11 +36,7 @@ public abstract class NSTitlebarAccessoryViewController extends NSResponder {
     @Override
     public abstract NSTitlebarAccessoryViewController init();
 
-    public abstract void removeFromParentViewController();
 
-    public abstract void setLayoutAttribute(NSInteger layout);
 
-    public abstract void setAutomaticallyAdjustsSize(boolean value);
 
-    public abstract void setView(NSView view);
 }

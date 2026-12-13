@@ -24,20 +24,15 @@ import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSSize;
 
 /// <i>native declaration : /Users/dkocher/null:10</i>
-public abstract class NSValue extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSValue", _Class.class);
+public abstract class NSValue extends org.rococoa.cocoa.foundation.NSValue {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSValue", _Class.class);
 
     public static NSValue valueWithSize(NSSize size) {
         return CLASS.valueWithSize(size);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSValue._Class {
         NSValue valueWithSize(NSSize size);
     }
 
-    /**
-     * Original signature : <code>BOOL isEqualToValue(NSValue*)</code><br>
-     * <i>from NSValueExtensionMethods native declaration : /Users/dkocher/null:33</i>
-     */
-    public abstract byte isEqualToValue(NSValue value);
 }

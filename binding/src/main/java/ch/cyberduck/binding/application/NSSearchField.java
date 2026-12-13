@@ -18,8 +18,8 @@ package ch.cyberduck.binding.application;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSRect;
 
-public abstract class NSSearchField extends NSTextField {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSSearchField", _Class.class);
+public abstract class NSSearchField extends org.rococoa.cocoa.appkit.NSSearchField {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSSearchField", _Class.class);
 
     public static NSSearchField searchField() {
         return CLASS.alloc().init();
@@ -29,7 +29,7 @@ public abstract class NSSearchField extends NSTextField {
         return CLASS.alloc().initWithFrame(frameRect);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSSearchField._Class {
         NSSearchField alloc();
     }
 
@@ -39,28 +39,7 @@ public abstract class NSSearchField extends NSTextField {
     @Override
     public abstract NSSearchField initWithFrame(NSRect frameRect);
 
-    /**
-     * When the value of this property is YES, the cell calls its action method immediately upon notification of any
-     * changes to the search field. When the value is NO, the cell pauses briefly after receiving a notification and
-     * then calls its action method. Pausing gives the user an opportunity to type more text into the search field
-     * and minimize the number of searches that are performed.
-     *
-     * @param flag A Boolean value indicating whether the cell calls its action method immediately when an
-     *             appropriate action occurs.
-     */
-    public abstract void setSendsSearchStringImmediately(boolean flag);
 
-    public abstract boolean sendsSearchStringImmediately();
 
-    /**
-     * When the value of this property is YES, the cell calls its action method when the user clicks the search button
-     * or presses Return. When the value is NO, the cell calls the action method after each keystroke.
-     * The default value of this property is NO.
-     *
-     * @param flag A Boolean value indicating whether the cell calls its search action method
-     *             when the user clicks the search button (or presses Return) or after each keystroke.
-     */
-    public abstract void setSendsWholeSearchString(final boolean flag);
 
-    public abstract boolean sendsWholeSearchString();
 }

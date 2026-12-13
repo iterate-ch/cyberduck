@@ -35,6 +35,8 @@ import ch.cyberduck.core.ssl.KeychainX509KeyManager;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.ID;
+import org.rococoa.Rococoa;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.io.ByteArrayInputStream;
@@ -47,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.sun.jna.Pointer;
 import com.sun.jna.ptr.PointerByReference;
 
 import static ch.cyberduck.core.keychain.SecurityFunctions.errSecSuccess;
@@ -142,13 +145,13 @@ public final class KeychainCertificateStore implements CertificateStore {
                     log.error("Error converting from ASN.1 DER encoded certificate {}", certificate);
                     continue;
                 }
-                certs.addObject(certificateRef);
+                certs.addObject(ID.fromLong(Pointer.nativeValue(certificateRef.getPointer())));
                 FoundationKitFunctions.library.CFRelease(certificateRef);
             }
             catch(CertificateEncodingException e) {
                 log.error("Failure {} retrieving encoded certificate", e.getMessage());
             }
         }
-        return certs;
+        return Rococoa.cast(certs, NSArray.class);
     }
 }
