@@ -15,21 +15,6 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSAutoresizingMaskOptions;
-import org.rococoa.cocoa.appkit.NSToolbarDisplayMode;
-import org.rococoa.cocoa.appkit.NSToolbarSizeMode;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSTabView;
-import org.rococoa.cocoa.appkit.NSTabViewItem;
-import org.rococoa.cocoa.appkit.NSToolbar;
-import org.rococoa.cocoa.appkit.NSToolbarItem;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSEnumerator;
-import org.rococoa.cocoa.foundation.NSMutableArray;
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;
@@ -38,9 +23,24 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSAutoresizingMaskOptions;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSTabView;
+import org.rococoa.cocoa.appkit.NSTabViewItem;
+import org.rococoa.cocoa.appkit.NSToolbar;
+import org.rococoa.cocoa.appkit.NSToolbarDisplayMode;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSToolbarSizeMode;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSEnumerator;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSMutableArray;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.HashMap;

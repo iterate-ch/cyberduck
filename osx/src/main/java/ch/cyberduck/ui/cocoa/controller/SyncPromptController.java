@@ -15,20 +15,20 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSCell;
-import org.rococoa.Rococoa;
-import org.rococoa.cocoa.CGFloat;
-import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
-import org.rococoa.cocoa.foundation.NSInteger;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.WindowController;
-import org.rococoa.cocoa.appkit.NSOutlineView;
-import org.rococoa.cocoa.appkit.NSTableColumn;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.transfer.SyncTransfer;
 import ch.cyberduck.ui.cocoa.datasource.SyncPromptDataSource;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.Rococoa;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class SyncPromptController extends TransferPromptController {
 

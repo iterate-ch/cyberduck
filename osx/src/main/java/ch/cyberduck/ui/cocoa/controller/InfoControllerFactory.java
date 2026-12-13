@@ -16,10 +16,11 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.WindowController;
-import org.rococoa.cocoa.appkit.NSApplication;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+
+import org.rococoa.cocoa.appkit.NSApplication;
 
 import java.util.HashMap;
 import java.util.List;

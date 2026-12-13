@@ -19,10 +19,10 @@ package ch.cyberduck.ui.cocoa.delegate;
  * dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.appkit.NSMenu;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.CollectionListener;
 
+import org.rococoa.cocoa.appkit.NSMenu;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 public abstract class CollectionMenuDelegate<T> extends AbstractMenuDelegate implements CollectionListener<T> {

@@ -15,13 +15,12 @@ package ch.cyberduck.core.sparkle.bindings;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSBundle;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSURL;
-
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.ObjCObjectByReference;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSURL;
 
 /**
  * The main API in Sparkle for controlling the update mechanism. This class is used to configure the update

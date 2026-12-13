@@ -17,11 +17,6 @@ package ch.cyberduck.core.local;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSIntegerByReference;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.appkit.NSWorkspace;
-import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.features.Trash;
@@ -30,6 +25,11 @@ import ch.cyberduck.core.unicode.NFDNormalizer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSIntegerByReference;
+import org.rococoa.cocoa.foundation.NSString;
 
 public class WorkspaceTrashFeature implements Trash {
     private static final Logger log = LogManager.getLogger(WorkspaceTrashFeature.class);

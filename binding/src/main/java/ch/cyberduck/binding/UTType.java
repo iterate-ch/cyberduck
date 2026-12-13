@@ -15,9 +15,9 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSObject;
 
 /**
  * Uniform type identifier from UniformTypeIdentifiers framework. Available in macOS 11+

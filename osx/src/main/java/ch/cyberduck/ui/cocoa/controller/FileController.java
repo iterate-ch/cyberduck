@@ -17,9 +17,6 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSView;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.SimplePathPredicate;
@@ -27,6 +24,9 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.ui.browser.UploadTargetFinder;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
 
 import java.util.EnumSet;
 

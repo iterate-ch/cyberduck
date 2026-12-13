@@ -15,7 +15,6 @@ package ch.cyberduck.core.quicklook;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.binding.quicklook.QLPreviewItem;
 import ch.cyberduck.binding.quicklook.QLPreviewPanel;
 import ch.cyberduck.binding.quicklook.QLPreviewPanelDataSource;
@@ -26,6 +25,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.util.ArrayList;
 import java.util.List;

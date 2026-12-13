@@ -19,12 +19,12 @@ package ch.cyberduck.core.preferences;
  */
 
 import ch.cyberduck.binding.FoundationKitFunctions;
-import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.local.FinderLocal;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class ApplicationSupportDirectoryFinder implements SupportDirectoryFinder {

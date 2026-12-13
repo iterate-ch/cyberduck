@@ -4,16 +4,12 @@
 
 package ch.cyberduck.ui.cocoa.controller;
 
+import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.FoundationFactory;
-import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.SystemAlertController;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSView;
 import ch.cyberduck.binding.SheetCallback;
-import org.rococoa.cocoa.foundation.NSAttributedString;
+import ch.cyberduck.binding.SystemAlertController;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.PasswordCallback;
@@ -22,6 +18,10 @@ import ch.cyberduck.core.features.Share;
 import ch.cyberduck.core.worker.UploadShareWorker;
 import ch.cyberduck.ui.pasteboard.PasteboardService;
 import ch.cyberduck.ui.pasteboard.PasteboardServiceFactory;
+
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
 
 import java.text.MessageFormat;
 

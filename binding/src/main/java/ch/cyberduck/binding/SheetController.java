@@ -15,8 +15,6 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.ui.InputValidator;
 
 import org.apache.logging.log4j.LogManager;
@@ -24,6 +22,8 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSWindow;
 
 import java.util.HashSet;
 import java.util.Set;

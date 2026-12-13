@@ -15,18 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSControl;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSLevelIndicator;
-import org.rococoa.cocoa.appkit.NSSecureTextField;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.foundation.NSNotification;
-import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.PasswordStrengthValidator;
@@ -39,7 +29,16 @@ import ch.cyberduck.core.vault.VaultVersion;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSLevelIndicator;
+import org.rococoa.cocoa.appkit.NSSecureTextField;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.EnumSet;
 import java.util.Set;

@@ -15,31 +15,26 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.CGFloat;
-import org.rococoa.cocoa.appkit.NSTextAlignment;
-import org.rococoa.cocoa.appkit.NSLineBreakMode;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSColor;
-import org.rococoa.cocoa.appkit.NSFont;
-import org.rococoa.cocoa.appkit.NSMutableParagraphStyle;
-import org.rococoa.cocoa.appkit.NSParagraphStyle;
-import org.rococoa.cocoa.appkit.NSText;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSTextView;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSAttributedString;
-import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
-import org.rococoa.cocoa.foundation.NSBundle;
-import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.FactoryException;
-
 import ch.cyberduck.core.LocaleFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSLineBreakMode;
+import org.rococoa.cocoa.appkit.NSMutableParagraphStyle;
+import org.rococoa.cocoa.appkit.NSTextAlignment;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 

@@ -18,8 +18,9 @@ package ch.cyberduck.core.local;
  * feedback@cyberduck.io
  */
 
-import org.rococoa.cocoa.foundation.NSFileManager;
 import ch.cyberduck.core.Local;
+
+import org.rococoa.cocoa.foundation.NSFileManager;
 
 public class FileManagerWorkingDirectoryFinder implements WorkingDirectoryFinder {
 

@@ -15,24 +15,9 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSFocusRingType;
-import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.ComboBoxDataSource;
 import ch.cyberduck.binding.FoundationFactory;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.ProxyController;
-import org.rococoa.cocoa.appkit.NSComboBox;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSMenu;
-import org.rococoa.cocoa.appkit.NSMenuItem;
-import org.rococoa.cocoa.appkit.NSMenuToolbarItem;
-import org.rococoa.cocoa.appkit.NSSearchToolbarItem;
-import org.rococoa.cocoa.appkit.NSSegmentedControl;
-import org.rococoa.cocoa.appkit.NSToolbarItem;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.DefaultCharsetProvider;
@@ -49,9 +34,23 @@ import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSComboBox;
+import org.rococoa.cocoa.appkit.NSFocusRingType;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuToolbarItem;
+import org.rococoa.cocoa.appkit.NSSearchToolbarItem;
+import org.rococoa.cocoa.appkit.NSSegmentedControl;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.HashMap;
 import java.util.Map;

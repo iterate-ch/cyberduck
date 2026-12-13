@@ -17,9 +17,10 @@ package ch.cyberduck.core.io.watchservice;
 
 import ch.cyberduck.binding.CFAllocatorRef;
 import ch.cyberduck.binding.CFArrayRef;
-import org.rococoa.cocoa.CFIndex;
 import ch.cyberduck.binding.CFRunLoopRef;
 import ch.cyberduck.binding.CFStringRef;
+
+import org.rococoa.cocoa.CFIndex;
 
 import com.sun.jna.Callback;
 import com.sun.jna.Library;

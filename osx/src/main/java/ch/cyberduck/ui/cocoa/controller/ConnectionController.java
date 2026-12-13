@@ -15,19 +15,18 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.foundation.NSInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSCell;
-import org.rococoa.cocoa.appkit.NSSecureTextField;
-import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LoginOptions;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSSecureTextField;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNotification;
 
 public class ConnectionController extends BookmarkContainerController {
 

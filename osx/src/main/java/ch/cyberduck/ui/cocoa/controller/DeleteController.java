@@ -17,9 +17,8 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.WindowController;
-import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.binding.SheetCallback;
+import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallbackFactory;
@@ -30,6 +29,8 @@ import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.threading.WorkerBackgroundAction;
 import ch.cyberduck.core.worker.DeleteWorker;
+
+import org.rococoa.cocoa.appkit.NSAlert;
 
 import java.text.MessageFormat;
 import java.util.Iterator;

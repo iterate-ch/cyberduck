@@ -15,13 +15,11 @@ package ch.cyberduck.ui.pasteboard;
  * GNU General Public License for more details.
  */
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSString;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class WorkspacePasteboardService implements PasteboardService {
     private static final Logger log = LogManager.getLogger(WorkspacePasteboardService.class.getName());

@@ -15,12 +15,6 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSPasteboard;
-import org.rococoa.cocoa.appkit.NSToolbarItem;
-import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.Archive;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Path;
@@ -48,6 +42,11 @@ import ch.cyberduck.ui.cocoa.controller.BrowserController;
 
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSPasteboard;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.foundation.NSArray;
 
 import java.util.Optional;
 

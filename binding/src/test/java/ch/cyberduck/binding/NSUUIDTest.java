@@ -15,10 +15,10 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSUUID;
 import ch.cyberduck.core.library.Native;
 
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSUUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;

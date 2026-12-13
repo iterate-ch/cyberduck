@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSSearchField;
 import org.junit.Test;
+import org.rococoa.cocoa.appkit.NSSearchField;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;

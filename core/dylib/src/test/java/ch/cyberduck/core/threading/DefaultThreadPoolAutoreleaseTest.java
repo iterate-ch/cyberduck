@@ -15,13 +15,13 @@ package ch.cyberduck.core.threading;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSFileManager;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.rococoa.ObjCObjectByReference;
+import org.rococoa.cocoa.foundation.NSFileManager;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;

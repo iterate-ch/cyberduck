@@ -18,7 +18,6 @@ package ch.cyberduck.core.importer;
  * feedback@cyberduck.io
  */
 
-import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
@@ -33,6 +32,7 @@ import ch.cyberduck.core.serializer.impl.jna.PlistDeserializer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 import java.util.List;
 

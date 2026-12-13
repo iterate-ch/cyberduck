@@ -15,8 +15,6 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.resources.IconCacheFactory;
@@ -25,6 +23,9 @@ import ch.cyberduck.core.transfer.SyncTransfer;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.ui.cocoa.controller.TransferPromptController;
+
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.foundation.NSObject;
 
 public class SyncPromptDataSource extends TransferPromptDataSource {
 

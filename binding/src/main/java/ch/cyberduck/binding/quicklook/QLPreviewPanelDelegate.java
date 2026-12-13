@@ -17,7 +17,6 @@ package ch.cyberduck.binding.quicklook;
 
 import org.rococoa.cocoa.appkit.NSEvent;
 import org.rococoa.cocoa.appkit.NSImage;
-
 import org.rococoa.cocoa.foundation.NSRect;
 
 /**

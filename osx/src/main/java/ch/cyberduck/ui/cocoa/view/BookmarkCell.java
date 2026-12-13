@@ -18,9 +18,8 @@ package ch.cyberduck.ui.cocoa.view;
  *  dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.appkit.NSCell;
-
 import org.rococoa.ObjCClass;
+import org.rococoa.cocoa.appkit.NSCell;
 
 public abstract class BookmarkCell extends NSCell {
     private static final _Class CLASS = org.rococoa.Rococoa.createClass("CDBookmarkCell", _Class.class);

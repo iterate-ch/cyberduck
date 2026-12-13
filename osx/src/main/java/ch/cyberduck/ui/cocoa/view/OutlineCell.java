@@ -18,10 +18,9 @@ package ch.cyberduck.ui.cocoa.view;
  *  dkocher@cyberduck.ch
  */
 
+import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSTextFieldCell;
-
-import org.rococoa.ObjCClass;
 
 public abstract class OutlineCell extends NSTextFieldCell {
     private static final _Class CLASS = org.rococoa.Rococoa.createClass("CDOutlineCell", _Class.class);

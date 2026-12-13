@@ -17,8 +17,6 @@ package ch.cyberduck.core.sparkle;
 
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
-import org.rococoa.cocoa.foundation.NSBundle;
-import org.rococoa.cocoa.foundation.NSError;
 import ch.cyberduck.core.Controller;
 import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.library.Native;
@@ -36,6 +34,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.ObjCObjectByReference;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSError;
 
 public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker {
     private static final Logger log = LogManager.getLogger(SparklePeriodicUpdateChecker.class);

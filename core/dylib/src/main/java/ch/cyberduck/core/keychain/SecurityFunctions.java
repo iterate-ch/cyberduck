@@ -16,11 +16,11 @@ package ch.cyberduck.core.keychain;
  */
 
 import ch.cyberduck.binding.CFAllocatorRef;
+
+import org.rococoa.ObjCObjectByReference;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSDictionary;
-
-import org.rococoa.ObjCObjectByReference;
 import org.rococoa.internal.RococoaTypeMapper;
 
 import java.util.Collections;

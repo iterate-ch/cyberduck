@@ -15,9 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSApplication;
-
 import org.apache.logging.log4j.LogManager;
+import org.rococoa.cocoa.appkit.NSApplication;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSUInteger;
 

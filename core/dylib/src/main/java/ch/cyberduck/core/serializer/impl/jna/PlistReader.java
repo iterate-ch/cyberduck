@@ -18,12 +18,13 @@ package ch.cyberduck.core.serializer.impl.jna;
  * dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Serializable;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.serializer.Reader;
+
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 public abstract class PlistReader<S extends Serializable> implements Reader<S> {
 

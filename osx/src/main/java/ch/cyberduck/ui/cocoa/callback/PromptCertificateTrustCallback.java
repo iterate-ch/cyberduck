@@ -16,13 +16,12 @@ package ch.cyberduck.ui.cocoa.callback;
  */
 
 import ch.cyberduck.binding.AlertRunner;
+import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.WindowController;
-import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.SheetCallback;
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.CertificateTrustCallback;
 import ch.cyberduck.core.KeychainCertificateStore;
 import ch.cyberduck.core.LocaleFactory;
@@ -35,6 +34,7 @@ import ch.cyberduck.core.keychain.SecurityFunctions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSWindow;
 
 import java.security.cert.X509Certificate;
 import java.util.List;

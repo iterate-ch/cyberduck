@@ -15,9 +15,8 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSToolbarItem;
-
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
 
 public interface ToolbarValidator {
 

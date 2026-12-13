@@ -1,8 +1,5 @@
 package ch.cyberduck.core;
 
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.foundation.NSAppleScript;
-import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.Application;
@@ -15,6 +12,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ObjCObjectByReference;
+import org.rococoa.cocoa.foundation.NSAppleScript;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.text.MessageFormat;
 

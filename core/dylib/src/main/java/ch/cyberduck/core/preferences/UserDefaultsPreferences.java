@@ -20,13 +20,6 @@ package ch.cyberduck.core.preferences;
 
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.FoundationKitFunctions;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSBundle;
-import org.rococoa.cocoa.foundation.NSEnumerator;
-import org.rococoa.cocoa.foundation.NSLocale;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.foundation.NSUserDefaults;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.cache.LRUCache;
@@ -37,6 +30,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSLocale;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUserDefaults;
 
 import java.util.ArrayList;
 import java.util.Collections;

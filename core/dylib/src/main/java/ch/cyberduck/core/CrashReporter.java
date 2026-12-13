@@ -1,10 +1,10 @@
 package ch.cyberduck.core;
 
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.library.Native;
 
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSObject;
 
 public abstract class CrashReporter extends NSObject {
 

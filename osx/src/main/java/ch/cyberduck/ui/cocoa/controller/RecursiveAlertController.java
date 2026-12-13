@@ -15,12 +15,13 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
-import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
+
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.text.MessageFormat;
 

@@ -18,13 +18,13 @@ package ch.cyberduck.core.io.watchservice;
  * feedback@cyberduck.io
  */
 
-import org.rococoa.cocoa.CFIndex;
 import ch.cyberduck.binding.CFRunLoopRef;
 import ch.cyberduck.binding.CFStringRef;
 import ch.cyberduck.core.threading.NamedThreadFactory;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.CFIndex;
 
 import java.io.File;
 import java.io.IOException;

@@ -15,15 +15,14 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.CGFloat;
-import ch.cyberduck.binding.FoundationFactory;
-import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.BundleController;
-import org.rococoa.cocoa.appkit.NSFont;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSAttributedString;
-import org.rococoa.cocoa.foundation.NSDictionary;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 public final class TableCellAttributes {
 

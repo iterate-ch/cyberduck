@@ -19,9 +19,8 @@ import org.rococoa.cocoa.appkit.NSDragOperation;
 import org.rococoa.cocoa.appkit.NSDraggingInfo;
 import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.appkit.NSTableView;
-import org.rococoa.cocoa.foundation.NSObject;
-
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 public abstract class ListDataSource extends ProxyController implements TableViewDataSource {

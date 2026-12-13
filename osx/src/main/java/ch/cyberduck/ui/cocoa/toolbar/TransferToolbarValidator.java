@@ -15,9 +15,6 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.FoundationConstants;
-import org.rococoa.cocoa.appkit.NSToolbarItem;
-import org.rococoa.cocoa.foundation.NSIndexSet;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.pasteboard.PathPasteboardFactory;
 import ch.cyberduck.core.transfer.Transfer;
@@ -26,6 +23,9 @@ import ch.cyberduck.ui.cocoa.controller.TransferController;
 
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import static ch.cyberduck.ui.cocoa.toolbar.TransferToolbarFactory.TransferToolbarItem.*;

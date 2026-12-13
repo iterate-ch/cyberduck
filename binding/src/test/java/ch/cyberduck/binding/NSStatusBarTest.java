@@ -17,11 +17,11 @@ package ch.cyberduck.binding;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import org.junit.Ignore;
+import org.junit.Test;
 import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.appkit.NSStatusBar;
-import org.junit.Ignore;
-import org.junit.Test;
 
 import static org.junit.Assert.assertNotNull;
 

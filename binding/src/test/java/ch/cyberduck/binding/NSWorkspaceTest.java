@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.junit.Test;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 
 import static org.junit.Assert.assertNotNull;
 

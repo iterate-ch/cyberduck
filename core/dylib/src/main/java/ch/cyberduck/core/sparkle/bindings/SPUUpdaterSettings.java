@@ -15,10 +15,9 @@ package ch.cyberduck.core.sparkle.bindings;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSObject;
-
-import org.rococoa.ObjCClass;
 
 public abstract class SPUUpdaterSettings extends NSObject {
     private static final SPUUpdaterSettings._Class CLASS = org.rococoa.Rococoa.createClass("SPUUpdaterSettings", SPUUpdaterSettings._Class.class);

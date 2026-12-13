@@ -17,12 +17,13 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
-import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.threading.MainAction;
+
+import org.rococoa.cocoa.appkit.NSAlert;
 
 import java.util.Iterator;
 import java.util.List;

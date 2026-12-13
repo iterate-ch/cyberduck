@@ -16,8 +16,9 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
-import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
+
+import org.rococoa.cocoa.appkit.NSAlert;
 
 public class RedirectAlertController extends AlertController {
     private final String method;

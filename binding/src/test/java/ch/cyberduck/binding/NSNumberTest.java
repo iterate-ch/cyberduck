@@ -16,6 +16,7 @@ package ch.cyberduck.binding;
  */
 
 import org.rococoa.cocoa.foundation.NSNumber;
+
 import junit.framework.TestCase;
 
 public class NSNumberTest extends TestCase {
