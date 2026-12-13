@@ -24,19 +24,18 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSRect;
 
-public abstract class NSTokenField extends NSTextField {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTokenField", _Class.class);
+public abstract class NSTokenField extends org.rococoa.cocoa.appkit.NSTokenField {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTokenField", _Class.class);
 
     public static NSTokenField textfieldWithFrame(NSRect frameRect) {
         return CLASS.alloc().initWithFrame(frameRect);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSTokenField._Class {
         NSTokenField alloc();
     }
 
     @Override
     public abstract NSTokenField initWithFrame(NSRect frameRect);
 
-    public abstract void setObjectValue(NSObject value);
 }

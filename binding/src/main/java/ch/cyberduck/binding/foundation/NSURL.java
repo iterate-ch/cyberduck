@@ -19,14 +19,15 @@ package ch.cyberduck.binding.foundation;
  * dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.cocoa.foundation.NSNumber;
 
 /// <i>native declaration : :15</i>
-public abstract class NSURL extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSURL", _Class.class);
+public abstract class NSURL extends org.rococoa.cocoa.foundation.NSURL {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSURL", _Class.class);
 
     public static NSURL URLWithString(String URLString) {
         return CLASS.URLWithString(URLString);
@@ -38,10 +39,10 @@ public abstract class NSURL extends NSObject {
 
     public static NSURL URLByResolvingBookmarkData(NSData bookmark, int options, ObjCObjectByReference error) {
         return CLASS.URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(bookmark,
-                options, null, false, error);
+                new NSUInteger(options), null, null, error);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSURL._Class {
         /**
          * Original signature : <code>fileURLWithPath(NSString*, BOOL)</code><br>
          * <i>native declaration : :28</i>
@@ -65,7 +66,7 @@ public abstract class NSURL extends NSObject {
          * Original signature : <code>URLWithString(String*, NSURL*)</code><br>
          * <i>native declaration : :35</i>
          */
-        NSURL URLWithString_relativeToURL(String URLString, NSURL baseURL);
+        NSURL URLWithString_relativeToURL(String URLString, org.rococoa.cocoa.foundation.NSURL baseURL);
 
         /**
          * Returns a new URL made by resolving bookmark data.
@@ -84,8 +85,7 @@ public abstract class NSURL extends NSObject {
          * @param error        The error that occurred in the case that the URL cannot be created.
          * @return A new URL made by resolving bookmarkData.
          */
-        NSURL URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(
-                NSData bookmarkData, int options, NSURL relativeURL, boolean isStale, ObjCObjectByReference error);
+        NSURL URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(org.rococoa.cocoa.foundation.NSData bookmarkData, org.rococoa.cocoa.foundation.NSUInteger options, org.rococoa.cocoa.foundation.NSURL relativeURL, com.sun.jna.ptr.ByteByReference isStale, org.rococoa.ObjCObjectByReference error);
 
     }
 
@@ -119,20 +119,9 @@ public abstract class NSURL extends NSObject {
      * Original signature : <code>initWithString(String*, NSURL*)</code><br> It is an error for URLString to be nil<br>
      * <i>native declaration : :33</i>
      */
-    public abstract NSURL initWithString_relativeToURL(String URLString, NSURL baseURL);
+    public abstract NSURL initWithString_relativeToURL(String URLString, org.rococoa.cocoa.foundation.NSURL baseURL);
 
-    /**
-     * Original signature : <code>String* absoluteString()</code><br>
-     * <i>native declaration : :37</i>
-     */
-    public abstract String absoluteString();
 
-    /**
-     * Original signature : <code>String* relativeString()</code><br> The relative portion of a URL.  If baseURL is nil,
-     * or if the receiver is itself absolute, this is the same as absoluteString<br>
-     * <i>native declaration : :38</i>
-     */
-    public abstract String relativeString();
 
     /**
      * Original signature : <code>NSURL* baseURL()</code><br> may be nil.<br>
@@ -147,27 +136,8 @@ public abstract class NSURL extends NSObject {
      */
     public abstract NSURL absoluteURL();
 
-    /**
-     * Any URL is composed of these two basic pieces.  The full URL would be the concatenation of [myURL scheme], ':',
-     * [myURL resourceSpecifier]<br> Original signature : <code>String* scheme()</code><br>
-     * <i>native declaration : :43</i>
-     */
-    public abstract String scheme();
 
-    /**
-     * Original signature : <code>String* resourceSpecifier()</code><br>
-     * <i>native declaration : :44</i>
-     */
-    public abstract String resourceSpecifier();
 
-    /**
-     * If the URL conforms to rfc 1808 (the most common form of URL), the following accessors will return the various
-     * components; otherwise they return nil.  The litmus test for conformance is as recommended in RFC 1808 - whether
-     * the first two characters of resourceSpecifier is @"//".  In all cases, they return the component's value after
-     * resolving the receiver against its base URL.<br> Original signature : <code>String* host()</code><br>
-     * <i>native declaration : :47</i>
-     */
-    public abstract String host();
 
     /**
      * Original signature : <code>NSNumber* port()</code><br>
@@ -175,54 +145,13 @@ public abstract class NSURL extends NSObject {
      */
     public abstract NSNumber port();
 
-    /**
-     * Original signature : <code>String* user()</code><br>
-     * <i>native declaration : :49</i>
-     */
-    public abstract String user();
 
-    /**
-     * Original signature : <code>String* password()</code><br>
-     * <i>native declaration : :50</i>
-     */
-    public abstract String password();
 
-    /**
-     * Original signature : <code>String* path()</code><br>
-     * <i>native declaration : :51</i>
-     */
-    public abstract String path();
 
-    /**
-     * Original signature : <code>String* fragment()</code><br>
-     * <i>native declaration : :52</i>
-     */
-    public abstract String fragment();
 
-    /**
-     * Original signature : <code>String* parameterString()</code><br>
-     * <i>native declaration : :53</i>
-     */
-    public abstract String parameterString();
 
-    /**
-     * Original signature : <code>String* query()</code><br>
-     * <i>native declaration : :54</i>
-     */
-    public abstract String query();
 
-    /**
-     * Original signature : <code>String* relativePath()</code><br> The same as path if baseURL is nil<br>
-     * <i>native declaration : :55</i>
-     */
-    public abstract String relativePath();
 
-    /**
-     * Original signature : <code>BOOL isFileURL()</code><br> Whether the scheme is file:; if [myURL isFileURL] is YES,
-     * then [myURL path] is suitable for input into NSFileManager or NSPathUtilities.<br>
-     * <i>native declaration : :57</i>
-     */
-    public abstract boolean isFileURL();
 
     /**
      * Original signature : <code>NSURL* standardizedURL()</code><br>
@@ -249,10 +178,6 @@ public abstract class NSURL extends NSObject {
      */
     public abstract NSURL fileReferenceURL();
 
-    /**
-     * @return Returns whether the URL is a file reference URL.
-     */
-    public abstract boolean isFileReferenceURL();
 
     /**
      * Original signature : <code>NSData* resourceDataUsingCache(BOOL)</code><br> Blocks to load the data if necessary.
@@ -261,37 +186,9 @@ public abstract class NSURL extends NSObject {
      * <i>from NSURLLoading native declaration : :84</i>
      */
     public abstract NSData resourceDataUsingCache(boolean shouldUseCache);
-    /**
-     * <i>from NSURLLoading native declaration : :85</i><br>
-     * Conversion Error : /// Original signature : <code>void loadResourceDataNotifyingClient(null, BOOL)</code><br>
-     * - (void)loadResourceDataNotifyingClient:(null)client usingCache:(BOOL)shouldUseCache; // Starts an asynchronous load of the data, registering delegate to receive notification.  Only one such background load can proceed at a time.<br>
-     *  (Argument client cannot be converted)
-     */
-    /**
-     * Original signature : <code>propertyForKey(String*)</code><br>
-     * <i>from NSURLLoading native declaration : :86</i>
-     */
-    public abstract NSObject propertyForKey(String propertyKey);
 
-    /**
-     * These attempt to write the given arguments for the resource specified by the URL; they return success or
-     * failure<br> Original signature : <code>BOOL setResourceData(NSData*)</code><br>
-     * <i>from NSURLLoading native declaration : :89</i>
-     */
-    public abstract boolean setResourceData(NSData data);
 
-    /**
-     * In an app that has adopted App Sandbox, makes the resource pointed to by a security-scoped URL available to the
-     * app.
-     *
-     * @return YES if the request to access the resource succeeded; otherwise, NO.
-     */
-    public abstract boolean startAccessingSecurityScopedResource();
 
-    /**
-     * In an app that adopts App Sandbox, revokes access to the resource pointed to by a security-scoped URL.
-     */
-    public abstract void stopAccessingSecurityScopedResource();
 
     /**
      * This method returns bookmark data that can later be resolved into a URL object for a file even if the user moves
@@ -306,8 +203,7 @@ public abstract class NSURL extends NSObject {
      * @param error       The error that occurred in the case that the bookmark data cannot be created.
      * @return Returns a bookmark for the URL, created with specified options and resource values
      */
-    public abstract NSData bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
-            int options, NSArray keys, NSURL relativeURL, ObjCObjectByReference error);
+    public abstract NSData bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(org.rococoa.cocoa.foundation.NSUInteger options, org.rococoa.cocoa.foundation.NSArray keys, org.rococoa.cocoa.foundation.NSURL relativeURL, org.rococoa.ObjCObjectByReference error);
 
     public interface NSURLBookmarkCreationOptions {
         /**
@@ -399,5 +295,5 @@ public abstract class NSURL extends NSObject {
      * @return If an error occurs, this method returns nil and populates the object pointer referenced by error with
      * additional information.
      */
-    public abstract NSDictionary resourceValuesForKeys_error(NSArray keys, ObjCObjectByReference error);
+    public abstract NSDictionary resourceValuesForKeys_error(org.rococoa.cocoa.foundation.NSArray keys, org.rococoa.ObjCObjectByReference error);
 }

@@ -20,65 +20,15 @@ package ch.cyberduck.binding.application;
  */
 
 /// <i>native declaration : :10</i>
-public abstract class NSStepper extends NSControl {
+public abstract class NSStepper extends org.rococoa.cocoa.appkit.NSStepper {
 
-    /**
-     * Original signature : <code>double minValue()</code><br>
-     * <i>native declaration : :18</i>
-     */
-    public abstract double minValue();
 
-    /**
-     * Original signature : <code>void setMinValue(double)</code><br>
-     * <i>native declaration : :19</i>
-     */
-    public abstract void setMinValue(double minValue);
 
-    /**
-     * Original signature : <code>double maxValue()</code><br>
-     * <i>native declaration : :21</i>
-     */
-    public abstract double maxValue();
 
-    /**
-     * Original signature : <code>void setMaxValue(double)</code><br>
-     * <i>native declaration : :22</i>
-     */
-    public abstract void setMaxValue(double maxValue);
 
-    /**
-     * Original signature : <code>double increment()</code><br>
-     * <i>native declaration : :24</i>
-     */
-    public abstract double increment();
 
-    /**
-     * Original signature : <code>void setIncrement(double)</code><br>
-     * <i>native declaration : :25</i>
-     */
-    public abstract void setIncrement(double increment);
 
-    /**
-     * Original signature : <code>BOOL valueWraps()</code><br>
-     * <i>native declaration : :27</i>
-     */
-    public abstract boolean valueWraps();
 
-    /**
-     * Original signature : <code>void setValueWraps(BOOL)</code><br>
-     * <i>native declaration : :28</i>
-     */
-    public abstract void setValueWraps(boolean valueWraps);
 
-    /**
-     * Original signature : <code>BOOL autorepeat()</code><br>
-     * <i>native declaration : :30</i>
-     */
-    public abstract boolean autorepeat();
 
-    /**
-     * Original signature : <code>void setAutorepeat(BOOL)</code><br>
-     * <i>native declaration : :31</i>
-     */
-    public abstract void setAutorepeat(boolean autorepeat);
 }

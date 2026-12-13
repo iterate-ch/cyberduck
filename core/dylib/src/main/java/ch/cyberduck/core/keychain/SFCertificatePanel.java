@@ -80,7 +80,7 @@ public abstract class SFCertificatePanel extends NSPanel {
      * @param showGroup      Specifies whether additional certificates (other than the leaf certificate) are displayed.
      */
     public abstract void beginSheetForWindow_modalDelegate_didEndSelector_contextInfo_certificates_showGroup(
-        NSWindow docWindow, ID delegate, Selector didEndSelector, PointerByReference contextInfo, NSArray certificates, boolean showGroup);
+        NSWindow docWindow, ID delegate, Selector didEndSelector, PointerByReference contextInfo, org.rococoa.cocoa.foundation.NSArray certificates, boolean showGroup);
 
     /**
      * Customizes the title of the alternate button.

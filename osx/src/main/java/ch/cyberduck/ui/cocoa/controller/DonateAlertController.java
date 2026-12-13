@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSApplication;
@@ -46,7 +48,7 @@ public class DonateAlertController extends AlertController {
         alert.addButtonWithTitle(LocaleFactory.localizedString("Donate", "Donate"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Later", "Donate"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Buy in Mac App Store", "Donate"));
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setShowsSuppressionButton(preferences.getBoolean("donate.reminder.suppress.enable"));
         alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't show again for this version", "Donate"));
         return alert;
@@ -56,7 +58,7 @@ public class DonateAlertController extends AlertController {
     public void callback(final int returncode) {
         if(this.isSuppressed()) {
             preferences.setProperty("donate.reminder",
-                    NSBundle.mainBundle().infoDictionary().objectForKey("CFBundleShortVersionString").toString());
+                    NSBundle.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
         }
         // Remember this reminder date
         preferences.setProperty("donate.reminder.date", System.currentTimeMillis());
@@ -74,7 +76,7 @@ public class DonateAlertController extends AlertController {
     private void terminate() {
         if(this.isSuppressed()) {
             preferences.setProperty("donate.reminder",
-                    NSBundle.mainBundle().infoDictionary().objectForKey("CFBundleShortVersionString").toString());
+                    NSBundle.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
         }
         // Remember this reminder date
         preferences.setProperty("donate.reminder.date", System.currentTimeMillis());

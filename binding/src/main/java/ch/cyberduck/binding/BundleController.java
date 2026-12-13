@@ -35,6 +35,8 @@ import ch.cyberduck.core.LocaleFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public abstract class BundleController extends ProxyController {
     private static final Logger log = LogManager.getLogger(BundleController.class);
@@ -47,14 +49,14 @@ public abstract class BundleController extends ProxyController {
 
     static {
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(NSText.NSTextAlignmentLeft);
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingMiddle);
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(new NSInteger(NSText.NSTextAlignmentLeft));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingMiddle));
     }
 
     static {
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(NSText.NSTextAlignmentLeft);
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingTail);
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSText.NSTextAlignmentLeft));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingTail));
     }
 
     public static final int TEXT_ALIGNMENT_RIGHT;
@@ -83,8 +85,8 @@ public abstract class BundleController extends ProxyController {
 
     static {
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(TEXT_ALIGNMENT_RIGHT);
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingTail);
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(TEXT_ALIGNMENT_RIGHT));
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSParagraphStyle.NSLineBreakByTruncatingTail));
     }
 
     public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
@@ -147,7 +149,7 @@ public abstract class BundleController extends ProxyController {
     /**
      * @return The top level view object or null if unknown
      */
-    public NSView view() {
+    public org.rococoa.cocoa.appkit.NSView view() {
         return null;
     }
 
@@ -160,7 +162,7 @@ public abstract class BundleController extends ProxyController {
         f.setString(StringUtils.isNotBlank(value) ? value : StringUtils.EMPTY);
     }
 
-    protected void updateField(final NSTextField f, final String value) {
+    protected void updateField(final org.rococoa.cocoa.appkit.NSTextField f, final String value) {
         if(null == f) {
             return;
         }

@@ -124,7 +124,7 @@ public class PromptLoginCallback extends PromptPasswordCallback implements Login
 
             @Override
             public NSWindow window() {
-                return select;
+                return Rococoa.cast(select, NSWindow.class);
             }
         };
         final int option = controller.alert(sheet, new AlertRunner() {

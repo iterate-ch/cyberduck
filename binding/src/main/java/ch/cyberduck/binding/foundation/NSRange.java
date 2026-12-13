@@ -20,10 +20,9 @@ package ch.cyberduck.binding.foundation;
  */
 
 import org.rococoa.cocoa.CFIndex;
-import org.rococoa.cocoa.CFRange;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public class NSRange extends CFRange {
+public class NSRange extends org.rococoa.cocoa.foundation.NSRange {
 
     public NSRange() {
     }

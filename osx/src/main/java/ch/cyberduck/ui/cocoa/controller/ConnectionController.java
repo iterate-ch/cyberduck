@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSButton;
@@ -66,12 +67,12 @@ public class ConnectionController extends BookmarkContainerController {
         this.keychainCheckbox.setTarget(this.id());
         this.keychainCheckbox.setAction(Foundation.selector("keychainCheckboxClicked:"));
         this.keychainCheckbox.setEnabled(options.keychain);
-        this.keychainCheckbox.setState(bookmark.getCredentials().isSaved() ? NSCell.NSOnState : NSCell.NSOffState);
+        this.keychainCheckbox.setState(new NSInteger(bookmark.getCredentials().isSaved() ? NSCell.NSOnState : NSCell.NSOffState));
     }
 
     @Action
     public void keychainCheckboxClicked(final NSButton sender) {
-        bookmark.getCredentials().setSaved(sender.state() == NSCell.NSOnState);
+        bookmark.getCredentials().setSaved(sender.state().intValue() == NSCell.NSOnState);
     }
 
     @Override

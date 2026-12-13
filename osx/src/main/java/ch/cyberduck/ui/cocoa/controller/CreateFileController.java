@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.core.Cache;
@@ -37,7 +38,7 @@ public class CreateFileController extends FileController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new file", "File"));
         final String message = LocaleFactory.localizedString("Enter the name for the new file", "File");
         alert.setInformativeText(new StringAppender().append(message).toString());

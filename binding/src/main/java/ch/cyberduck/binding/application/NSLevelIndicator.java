@@ -18,8 +18,8 @@ package ch.cyberduck.binding.application;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSRect;
 
-public abstract class NSLevelIndicator extends NSControl {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSLevelIndicator", _Class.class);
+public abstract class NSLevelIndicator extends org.rococoa.cocoa.appkit.NSLevelIndicator {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSLevelIndicator", _Class.class);
 
     public static final int NSRelevancyLevelIndicatorStyle = 0;
     public static final int NSContinuousCapacityLevelIndicatorStyle = 1;
@@ -30,37 +30,23 @@ public abstract class NSLevelIndicator extends NSControl {
         return CLASS.alloc().initWithFrame(frameRect);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSLevelIndicator._Class {
         NSLevelIndicator alloc();
     }
 
     public abstract NSLevelIndicator initWithFrame(NSRect frameRect);
 
-    public abstract int minValue();
 
-    public abstract void setMinValue(int minValue);
 
-    public abstract int maxValue();
 
-    public abstract void setMaxValue(int maxValue);
 
-    public abstract int warningValue();
 
-    public abstract void setWarningValue(int warningValue);
 
-    public abstract int criticalValue();
 
-    public abstract void setCriticalValue(int criticalValue);
 
-    public abstract int tickMarkPosition();
 
-    public abstract void setTickMarkPosition(int tickMarkPosition);
 
-    public abstract int numberOfTickMarks();
 
-    public abstract void setNumberOfTickMarks(int numberOfTickMarks);
 
-    public abstract int levelIndicatorStyle();
 
-    public abstract void setLevelIndicatorStyle(final int levelIndicatorStyle);
 }

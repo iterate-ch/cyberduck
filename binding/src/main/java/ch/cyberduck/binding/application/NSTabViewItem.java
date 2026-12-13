@@ -19,19 +19,20 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ObjCClass;
 
 /// <i>native declaration : :18</i>
-public abstract class NSTabViewItem extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTabViewItem", _Class.class);
+public abstract class NSTabViewItem extends org.rococoa.cocoa.appkit.NSTabViewItem {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTabViewItem", _Class.class);
 
     public static NSTabViewItem itemWithIdentifier(String identifier) {
-        return CLASS.alloc().initWithIdentifier(identifier);
+        return CLASS.alloc().initWithIdentifier(NSString.stringWithString(identifier).id());
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSTabViewItem._Class {
         NSTabViewItem alloc();
     }
 
@@ -39,13 +40,8 @@ public abstract class NSTabViewItem extends NSObject {
      * Original signature : <code>id initWithIdentifier(id)</code><br>
      * <i>native declaration : :52</i>
      */
-    public abstract NSTabViewItem initWithIdentifier(String identifier);
+    public abstract NSTabViewItem initWithIdentifier(org.rococoa.ID identifier);
 
-    /**
-     * Original signature : <code>id identifier()</code><br>
-     * <i>native declaration : :56</i>
-     */
-    public abstract String identifier();
 
     /**
      * Original signature : <code>id view()</code><br>
@@ -59,11 +55,6 @@ public abstract class NSTabViewItem extends NSObject {
      */
     public abstract NSView initialFirstResponder();
 
-    /**
-     * Original signature : <code>NSString* label()</code><br>
-     * <i>native declaration : :59</i>
-     */
-    public abstract String label();
 
     /**
      * Original signature : <code>NSColor* color()</code><br>
@@ -71,11 +62,6 @@ public abstract class NSTabViewItem extends NSObject {
      */
     public abstract NSColor color();
 
-    /**
-     * Original signature : <code>NSTabState tabState()</code><br>
-     * <i>native declaration : :61</i>
-     */
-    public abstract int tabState();
 
     /**
      * Original signature : <code>NSTabView* tabView()</code><br>
@@ -83,35 +69,10 @@ public abstract class NSTabViewItem extends NSObject {
      */
     public abstract NSTabView tabView();
 
-    /**
-     * Original signature : <code>void setIdentifier(id)</code><br>
-     * <i>native declaration : :66</i>
-     */
-    public abstract void setIdentifier(String identifier);
 
-    /**
-     * Original signature : <code>void setLabel(NSString*)</code><br>
-     * <i>native declaration : :67</i>
-     */
-    public abstract void setLabel(String label);
 
-    /**
-     * Original signature : <code>void setColor(NSColor*)</code><br>
-     * <i>native declaration : :68</i>
-     */
-    public abstract void setColor(NSColor color);
 
-    /**
-     * Original signature : <code>void setView(NSView*)</code><br>
-     * <i>native declaration : :69</i>
-     */
-    public abstract void setView(NSView view);
 
-    /**
-     * Original signature : <code>void setInitialFirstResponder(NSView*)</code><br>
-     * <i>native declaration : :70</i>
-     */
-    public abstract void setInitialFirstResponder(NSView view);
     /**
      * <i>native declaration : :76</i><br>
      * Conversion Error : NSRect

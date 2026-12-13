@@ -46,7 +46,7 @@ public abstract class FileController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         inputField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         inputField.cell().setWraps(false);
         inputField.cell().setPlaceholderString(alert.informativeText());

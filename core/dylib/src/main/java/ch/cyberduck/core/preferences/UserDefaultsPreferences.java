@@ -73,7 +73,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
         if(null == value) {
             final NSBundle bundle = resources.bundle();
             // Missing in default. Lookup in Info.plist
-            NSObject plist = bundle.infoDictionary().objectForKey(property);
+            NSObject plist = bundle.infoDictionary().objectForKey(NSString.CLASS.stringWithString(property).id());
             if(null == plist) {
                 log.trace("No default value for property {}", property);
                 return null;

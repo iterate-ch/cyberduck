@@ -23,6 +23,7 @@ import ch.cyberduck.binding.foundation.NSData;
 import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.binding.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSKeyedUnarchiver;
+import ch.cyberduck.binding.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
@@ -72,7 +73,7 @@ public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
         final TransmitFavoriteCollection c = Rococoa.createClass("TransmitFavoriteCollection", TransmitFavoriteCollection.class);
         final TransmitFavorite f = Rococoa.createClass("TransmitFavorite", TransmitFavorite.class);
 
-        final NSData collectionsData = Rococoa.cast(serialized.objectForKey("FavoriteCollections"), NSData.class);
+        final NSData collectionsData = Rococoa.cast(serialized.objectForKey(NSString.CLASS.stringWithString("FavoriteCollections").id()), NSData.class);
         if(null == collectionsData) {
             throw new LocalAccessDeniedException(String.format("Error unarchiving bookmark file %s", file));
         }

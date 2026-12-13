@@ -1,5 +1,6 @@
 package ch.cyberduck.core;
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.foundation.NSAppleScript;
 import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -77,7 +78,7 @@ public class ApplescriptTerminalService implements TerminalService {
         if(null == as.executeAndReturnError(error)) {
             final NSDictionary d = error.getValueAs(NSDictionary.class);
             throw new LocalAccessDeniedException(String.format("Failure running script in %s. %s",
-                application.getName(), d.objectForKey("NSAppleScriptErrorBriefMessage")));
+                application.getName(), d.objectForKey(NSString.CLASS.stringWithString("NSAppleScriptErrorBriefMessage").id())));
         }
     }
 

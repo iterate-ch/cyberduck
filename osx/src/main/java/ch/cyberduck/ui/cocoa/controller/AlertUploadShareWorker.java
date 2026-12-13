@@ -43,7 +43,7 @@ public final class AlertUploadShareWorker<Options> extends UploadShareWorker<Opt
                     DescriptiveUrl.EMPTY != url ? LocaleFactory.localizedString("Copy", "Main") : null,
                     null)) {
                 @Override
-                public NSView getAccessoryView(final NSAlert alert) {
+                public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
                     if(DescriptiveUrl.EMPTY == url) {
                         return null;
                     }

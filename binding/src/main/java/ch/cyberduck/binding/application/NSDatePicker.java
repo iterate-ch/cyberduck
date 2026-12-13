@@ -20,14 +20,13 @@ import ch.cyberduck.binding.foundation.NSDate;
 
 import org.rococoa.ObjCClass;
 
-public abstract class NSDatePicker extends NSControl {
+public abstract class NSDatePicker extends org.rococoa.cocoa.appkit.NSDatePicker {
     private static final NSButton._Class CLASS = org.rococoa.Rococoa.createClass("NSDatePicker", NSButton._Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSDatePicker._Class {
         NSDatePicker alloc();
     }
 
     public abstract NSDate dateValue();
 
-    public abstract void setDateValue(NSDate value);
 }

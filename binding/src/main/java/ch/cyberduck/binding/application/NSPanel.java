@@ -20,37 +20,12 @@ package ch.cyberduck.binding.application;
  */
 
 /// <i>native declaration : :83</i>
-public abstract class NSPanel extends NSWindow {
+public abstract class NSPanel extends org.rococoa.cocoa.appkit.NSPanel {
 
-    /**
-     * Original signature : <code>BOOL isFloatingPanel()</code><br>
-     * <i>native declaration : :88</i>
-     */
-    public abstract boolean isFloatingPanel();
 
-    /**
-     * Original signature : <code>void setFloatingPanel(BOOL)</code><br>
-     * <i>native declaration : :89</i>
-     */
-    public abstract void setFloatingPanel(boolean flag);
 
-    /**
-     * Original signature : <code>BOOL becomesKeyOnlyIfNeeded()</code><br>
-     * <i>native declaration : :90</i>
-     */
-    public abstract boolean becomesKeyOnlyIfNeeded();
 
-    /**
-     * Original signature : <code>void setBecomesKeyOnlyIfNeeded(BOOL)</code><br>
-     * <i>native declaration : :91</i>
-     */
-    public abstract void setBecomesKeyOnlyIfNeeded(boolean flag);
 
-    /**
-     * Original signature : <code>void setWorksWhenModal(BOOL)</code><br>
-     * <i>native declaration : :93</i>
-     */
-    public abstract void setWorksWhenModal(boolean flag);
 
     /// <i>native declaration : :61</i>
     public static final int NSOKButton = 1;

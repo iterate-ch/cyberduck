@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSAlert;
@@ -61,7 +62,7 @@ public class DownloadController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("New Download", "Download"));
         alert.setInformativeText(LocaleFactory.localizedString("URL", "Download"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Download", "Download"));
@@ -70,7 +71,7 @@ public class DownloadController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         urlField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         urlField.cell().setWraps(false);
         urlField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES));

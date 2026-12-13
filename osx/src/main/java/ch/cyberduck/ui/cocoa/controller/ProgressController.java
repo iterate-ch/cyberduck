@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
@@ -255,8 +256,8 @@ public class ProgressController extends BundleController implements TransferList
         this.progressBar = p;
         this.progressBar.setDisplayedWhenStopped(false);
         this.progressBar.setUsesThreadedAnimation(true);
-        this.progressBar.setControlSize(NSCell.NSSmallControlSize);
-        this.progressBar.setStyle(NSProgressIndicator.NSProgressIndicatorBarStyle);
+        this.progressBar.setControlSize(new NSUInteger(NSCell.NSSmallControlSize));
+        this.progressBar.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorBarStyle));
         this.progressBar.setMinValue(0);
     }
 

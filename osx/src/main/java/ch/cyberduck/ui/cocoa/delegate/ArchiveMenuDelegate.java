@@ -18,6 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.Archive;
@@ -41,7 +42,7 @@ public class ArchiveMenuDelegate extends AbstractMenuDelegate {
     @Override
     public boolean menuUpdateItemAtIndex(NSMenu menu, NSMenuItem item, NSInteger index, boolean cancel) {
         final Archive archive = Archive.getKnownArchives()[index.intValue()];
-        item.setRepresentedObject(archive.getIdentifier());
+        item.setRepresentedObject(NSString.CLASS.stringWithString(archive.getIdentifier()).id());
         item.setTitle(archive.getIdentifier());
         item.setAction(this.getDefaultAction());
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);

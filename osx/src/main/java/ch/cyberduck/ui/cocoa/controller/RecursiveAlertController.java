@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
@@ -34,7 +35,7 @@ public class RecursiveAlertController<T> extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Apply changes recursively"));
         alert.setInformativeText(MessageFormat.format(LocaleFactory.localizedString("Do you want to set {0} on {1} recursively for all contained files?"),
                 value, directory.getName()));

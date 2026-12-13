@@ -24,7 +24,7 @@ import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /// <i>native declaration : :10</i>
-public abstract class NSDictionary extends NSObject {
+public abstract class NSDictionary extends org.rococoa.cocoa.foundation.NSDictionary {
     public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSDictionary", _Class.class);
 
     public static NSDictionary dictionaryWithObjectsForKeys(NSArray objects, NSArray keys) {
@@ -39,7 +39,7 @@ public abstract class NSDictionary extends NSObject {
         return CLASS.dictionaryWithContentsOfFile(path);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSDictionary._Class {
         /**
          * Original signature : <code>id dictionary()</code><br>
          * <i>from NSDictionaryCreation native declaration : :40</i>
@@ -50,13 +50,13 @@ public abstract class NSDictionary extends NSObject {
          * Original signature : <code>id dictionaryWithObject(id, id)</code><br>
          * <i>from NSDictionaryCreation native declaration : :41</i>
          */
-        NSDictionary dictionaryWithObject_forKey(NSObject object, NSObject key);
+        NSDictionary dictionaryWithObject_forKey(org.rococoa.ID object, org.rococoa.ID key);
 
         /**
          * Original signature : <code>id dictionaryWithObjects(id*, id*, NSUInteger)</code><br>
          * <i>from NSDictionaryCreation native declaration : :42</i>
          */
-        NSDictionary dictionaryWithObjects_forKeys_count(NSObject objects, NSObject keys, NSUInteger cnt);
+        NSDictionary dictionaryWithObjects_forKeys_count(org.rococoa.ObjCObjectByReference objects, org.rococoa.ObjCObjectByReference keys, org.rococoa.cocoa.foundation.NSUInteger cnt);
 
         /**
          * Original signature : <code>id dictionaryWithObjectsAndKeys(id, null)</code><br>
@@ -68,13 +68,13 @@ public abstract class NSDictionary extends NSObject {
          * Original signature : <code>id dictionaryWithDictionary(NSDictionary*)</code><br>
          * <i>from NSDictionaryCreation native declaration : :44</i>
          */
-        NSDictionary dictionaryWithDictionary(NSDictionary dict);
+        NSDictionary dictionaryWithDictionary(org.rococoa.cocoa.foundation.NSDictionary dict);
 
         /**
          * Original signature : <code>id dictionaryWithObjects(NSArray*, NSArray*)</code><br>
          * <i>from NSDictionaryCreation native declaration : :45</i>
          */
-        NSDictionary dictionaryWithObjects_forKeys(NSArray objects, NSArray keys);
+        NSDictionary dictionaryWithObjects_forKeys(org.rococoa.cocoa.foundation.NSArray objects, org.rococoa.cocoa.foundation.NSArray keys);
 
         /**
          * Original signature : <code>id dictionaryWithContentsOfFile(NSString*)</code><br>
@@ -86,21 +86,10 @@ public abstract class NSDictionary extends NSObject {
          * Original signature : <code>id dictionaryWithContentsOfURL(NSURL*)</code><br>
          * <i>from NSDictionaryCreation native declaration : :54</i>
          */
-        NSDictionary dictionaryWithContentsOfURL(NSURL url);
+        NSDictionary dictionaryWithContentsOfURL(org.rococoa.cocoa.foundation.NSURL url);
     }
 
-    /**
-     * Original signature : <code>NSUInteger count()</code><br>
-     * <i>native declaration : :12</i>
-     */
-    public abstract NSUInteger count();
 
-    /**
-     * <i>native declaration : :13</i><br>
-     * Conversion Error : /// Original signature : <code>objectForKey(null)</code><br>
-     * - (null)objectForKey:(null)aKey; (Argument aKey cannot be converted)
-     */
-    public abstract NSObject objectForKey(String key);
 
 
     /**
@@ -125,74 +114,28 @@ public abstract class NSDictionary extends NSObject {
      */
     public abstract NSArray allValues();
 
-    /**
-     * Original signature : <code>NSString* descriptionInStringsFileFormat()</code><br>
-     * <i>from NSExtendedDictionary native declaration : :24</i>
-     */
-    public abstract com.sun.jna.Pointer descriptionInStringsFileFormat();
-    /**
-     * <i>from NSExtendedDictionary native declaration : :25</i><br>
-     * Conversion Error : /// Original signature : <code>NSString* descriptionWithLocale(null)</code><br>
-     * - (NSString*)descriptionWithLocale:(null)locale; (Argument locale cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedDictionary native declaration : :26</i><br>
-     * Conversion Error : /// Original signature : <code>NSString* descriptionWithLocale(null, NSUInteger)</code><br>
-     * - (NSString*)descriptionWithLocale:(null)locale indent:(NSUInteger)level; (Argument locale cannot be converted)
-     */
-    /**
-     * Original signature : <code>BOOL isEqualToDictionary(NSDictionary*)</code><br>
-     * <i>from NSExtendedDictionary native declaration : :27</i>
-     */
-    public abstract boolean isEqualToDictionary(NSDictionary otherDictionary);
 
     /**
      * Original signature : <code>NSEnumerator* objectEnumerator()</code><br>
      * <i>from NSExtendedDictionary native declaration : :28</i>
      */
     public abstract NSEnumerator objectEnumerator();
-    /**
-     * <i>from NSExtendedDictionary native declaration : :29</i><br>
-     * Conversion Error : /// Original signature : <code>NSArray* objectsForKeys(NSArray*, null)</code><br>
-     * - (NSArray*)objectsForKeys:(NSArray*)keys notFoundMarker:(null)marker; (Argument marker cannot be converted)
-     */
-    /**
-     * Original signature : <code>BOOL writeToFile(NSString*, BOOL)</code><br>
-     * <i>from NSExtendedDictionary native declaration : :30</i>
-     */
-    public abstract boolean writeToFile_atomically(String path, boolean useAuxiliaryFile);
 
     public boolean writeToFile(String path) {
         return this.writeToFile_atomically(path, true);
     }
 
-    /**
-     * Original signature : <code>BOOL writeToURL(NSURL*, BOOL)</code><br>
-     * the atomically flag is ignored if url of a type that cannot be written atomically.<br>
-     * <i>from NSExtendedDictionary native declaration : :31</i>
-     */
-    public abstract boolean writeToURL_atomically(NSURL url, boolean atomically);
 
     public boolean writeToURL(NSURL url) {
         return this.writeToURL_atomically(url, true);
     }
 
-    /**
-     * <i>from NSExtendedDictionary native declaration : :33</i><br>
-     * Conversion Error : /// Original signature : <code>NSArray* keysSortedByValueUsingSelector(null)</code><br>
-     * - (NSArray*)keysSortedByValueUsingSelector:(null)comparator; (Argument comparator cannot be converted)
-     */
-    /**
-     * Original signature : <code>void getObjects(id*, id*)</code><br>
-     * <i>from NSExtendedDictionary native declaration : :34</i>
-     */
-    public abstract void getObjects_andKeys(NSObject objects, NSObject keys);
 
     /**
      * Original signature : <code>id initWithObjects(id*, id*, NSUInteger)</code><br>
      * <i>from NSDictionaryCreation native declaration : :47</i>
      */
-    public abstract NSDictionary initWithObjects_forKeys_count(NSObject objects, NSObject keys, NSUInteger cnt);
+    public abstract NSDictionary initWithObjects_forKeys_count(org.rococoa.ObjCObjectByReference objects, org.rococoa.ObjCObjectByReference keys, org.rococoa.cocoa.foundation.NSUInteger cnt);
 
     /**
      * Original signature : <code>id initWithObjectsAndKeys(id, null)</code><br>
@@ -204,19 +147,19 @@ public abstract class NSDictionary extends NSObject {
      * Original signature : <code>id initWithDictionary(NSDictionary*)</code><br>
      * <i>from NSDictionaryCreation native declaration : :49</i>
      */
-    public abstract NSDictionary initWithDictionary(NSDictionary otherDictionary);
+    public abstract NSDictionary initWithDictionary(org.rococoa.cocoa.foundation.NSDictionary otherDictionary);
 
     /**
      * Original signature : <code>id initWithDictionary(NSDictionary*, BOOL)</code><br>
      * <i>from NSDictionaryCreation native declaration : :50</i>
      */
-    public abstract NSDictionary initWithDictionary_copyItems(NSDictionary otherDictionary, boolean flag);
+    public abstract NSDictionary initWithDictionary_copyItems(org.rococoa.cocoa.foundation.NSDictionary otherDictionary, boolean flag);
 
     /**
      * Original signature : <code>id initWithObjects(NSArray*, NSArray*)</code><br>
      * <i>from NSDictionaryCreation native declaration : :51</i>
      */
-    public abstract NSDictionary initWithObjects_forKeys(NSArray objects, NSArray keys);
+    public abstract NSDictionary initWithObjects_forKeys(org.rococoa.cocoa.foundation.NSArray objects, org.rococoa.cocoa.foundation.NSArray keys);
 
     /**
      * Original signature : <code>id initWithContentsOfFile(NSString*)</code><br>
@@ -228,5 +171,5 @@ public abstract class NSDictionary extends NSObject {
      * Original signature : <code>id initWithContentsOfURL(NSURL*)</code><br>
      * <i>from NSDictionaryCreation native declaration : :56</i>
      */
-    public abstract NSDictionary initWithContentsOfURL(NSURL url);
+    public abstract NSDictionary initWithContentsOfURL(org.rococoa.cocoa.foundation.NSURL url);
 }

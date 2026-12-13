@@ -24,24 +24,9 @@ import org.rococoa.cocoa.foundation.NSInteger;
 
 import com.sun.jna.Pointer;
 
-public abstract class NSCoder extends NSObject {
-    /**
-     * Original signature : <code>-(void)encodeValueOfObjCType:(const char*) at:(const void*)</code><br>
-     * <i>native declaration : NSCoder.h:12</i>
-     */
-    public abstract void encodeValueOfObjCType_at(String type, Pointer addr);
+public abstract class NSCoder extends org.rococoa.cocoa.foundation.NSCoder {
 
-    /**
-     * Original signature : <code>-(void)encodeDataObject:(NSData*)</code><br>
-     * <i>native declaration : NSCoder.h:13</i>
-     */
-    public abstract void encodeDataObject(NSData data);
 
-    /**
-     * Original signature : <code>-(void)decodeValueOfObjCType:(const char*) at:(void*)</code><br>
-     * <i>native declaration : NSCoder.h:14</i>
-     */
-    public abstract void decodeValueOfObjCType_at(String type, Pointer data);
 
     /**
      * Original signature : <code>-(NSData*)decodeDataObject</code><br>
@@ -49,10 +34,5 @@ public abstract class NSCoder extends NSObject {
      */
     public abstract NSData decodeDataObject();
 
-    /**
-     * Original signature : <code>-(NSInteger)versionForClassName:(NSString*)</code><br>
-     * <i>native declaration : NSCoder.h:16</i>
-     */
-    public abstract NSInteger versionForClassName(NSString className);
     /// <i>native declaration : NSCoder.h</i>
 }

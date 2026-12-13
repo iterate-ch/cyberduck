@@ -26,7 +26,7 @@ import org.rococoa.Rococoa;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /// <i>native declaration : :14</i>
-public abstract class NSArray extends NSObject {
+public abstract class NSArray extends org.rococoa.cocoa.foundation.NSArray {
     public static final _Class CLASS = Rococoa.createClass("NSArray", _Class.class);
 
     public static NSArray array() {
@@ -42,11 +42,11 @@ public abstract class NSArray extends NSObject {
     }
 
     public static NSArray arrayWithObject(NSObject anObject) {
-        return CLASS.arrayWithObject(anObject);
+        return CLASS.arrayWithObject(anObject.id());
     }
 
     public static NSArray arrayWithObject(String anObject) {
-        return CLASS.arrayWithObject(NSString.stringWithString(anObject));
+        return CLASS.arrayWithObject(NSString.stringWithString(anObject).id());
     }
 
     public static NSArray arrayWithObjects(NSObject... arrayWithObjects) {
@@ -57,7 +57,7 @@ public abstract class NSArray extends NSObject {
         return CLASS.arrayWithObjects(arrayWithObjects);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSArray._Class {
         /**
          * Original signature : <code>id array()</code><br>
          * <i>from NSArrayCreation native declaration : :60</i>
@@ -68,15 +68,14 @@ public abstract class NSArray extends NSObject {
          * Original signature : <code>id arrayWithObject(id)</code><br>
          * <i>from NSArrayCreation native declaration : :61</i>
          */
-        NSArray arrayWithObject(NSObject anObject);
+        NSArray arrayWithObject(org.rococoa.ID anObject);
 
-        NSArray arrayWithObject(String anObject);
 
         /**
          * Original signature : <code>id arrayWithObjects(const id*, NSUInteger)</code><br>
          * <i>from NSArrayCreation native declaration : :62</i>
          */
-        NSArray arrayWithObjects_count(NSObject objects, NSUInteger cnt);
+        NSArray arrayWithObjects_count(org.rococoa.ObjCObjectByReference objects, org.rococoa.cocoa.foundation.NSUInteger cnt);
 
         /**
          * Original signature : <code>id arrayWithObjects(id, null)</code><br>
@@ -90,7 +89,7 @@ public abstract class NSArray extends NSObject {
          * Original signature : <code>id arrayWithArray(NSArray*)</code><br>
          * <i>from NSArrayCreation native declaration : :64</i>
          */
-        NSArray arrayWithArray(NSArray array);
+        NSArray arrayWithArray(org.rococoa.cocoa.foundation.NSArray array);
 
         /**
          * Original signature : <code>id arrayWithContentsOfFile(NSString*)</code><br>
@@ -102,22 +101,12 @@ public abstract class NSArray extends NSObject {
          * Original signature : <code>id arrayWithContentsOfURL(NSURL*)</code><br>
          * <i>from NSArrayCreation native declaration : :72</i>
          */
-        NSArray arrayWithContentsOfURL(NSURL url);
+        NSArray arrayWithContentsOfURL(org.rococoa.cocoa.foundation.NSURL url);
     }
 
     public abstract NSArray init();
 
-    /**
-     * Original signature : <code>NSUInteger count()</code><br>
-     * <i>native declaration : :16</i>
-     */
-    public abstract NSUInteger count();
 
-    /**
-     * Original signature : <code>objectAtIndex(NSUInteger)</code><br>
-     * <i>native declaration : :17</i>
-     */
-    public abstract NSObject objectAtIndex(NSUInteger index);
 
     /**
      * <i>from NSExtendedArray native declaration : :23</i><br>
@@ -128,75 +117,10 @@ public abstract class NSArray extends NSObject {
      * Original signature : <code>NSArray* arrayByAddingObjectsFromArray(NSArray*)</code><br>
      * <i>from NSExtendedArray native declaration : :24</i>
      */
-    public abstract NSArray arrayByAddingObjectsFromArray(NSArray otherArray);
+    public abstract NSArray arrayByAddingObjectsFromArray(org.rococoa.cocoa.foundation.NSArray otherArray);
 
-    /**
-     * Original signature : <code>NSString* componentsJoinedByString(NSString*)</code><br>
-     * <i>from NSExtendedArray native declaration : :25</i>
-     */
-    public abstract String componentsJoinedByString(String separator);
-    /**
-     * <i>from NSExtendedArray native declaration : :26</i><br>
-     * Conversion Error : /// Original signature : <code>BOOL containsObject(null)</code><br>
-     * - (BOOL)containsObject:(null)anObject; (Argument anObject cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedArray native declaration : :28</i><br>
-     * Conversion Error : /// Original signature : <code>NSString* descriptionWithLocale(null)</code><br>
-     * - (NSString*)descriptionWithLocale:(null)locale; (Argument locale cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedArray native declaration : :29</i><br>
-     * Conversion Error : /// Original signature : <code>NSString* descriptionWithLocale(null, NSUInteger)</code><br>
-     * - (NSString*)descriptionWithLocale:(null)locale indent:(NSUInteger)level; (Argument locale cannot be converted)
-     */
-    /**
-     * Original signature : <code>firstObjectCommonWithArray(NSArray*)</code><br>
-     * <i>from NSExtendedArray native declaration : :30</i>
-     */
-    public abstract NSObject firstObjectCommonWithArray(NSArray otherArray);
 
-    /**
-     * Original signature : <code>void getObjects(id*)</code><br>
-     * <i>from NSExtendedArray native declaration : :31</i>
-     */
-    public abstract void getObjects(ObjCObjectByReference objects);
-    /**
-     * <i>from NSExtendedArray native declaration : :32</i><br>
-     * Conversion Error : /// Original signature : <code>void getObjects(id*, null)</code><br>
-     * - (void)getObjects:(id*)objects range:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * Original signature : <code>NSUInteger indexOfObject(id)</code><br>
-     * <i>from NSExtendedArray native declaration : :33</i>
-     */
-    public abstract NSUInteger indexOfObject(NSObject anObject);
-    /**
-     * <i>from NSExtendedArray native declaration : :34</i><br>
-     * Conversion Error : /// Original signature : <code>NSUInteger indexOfObject(id, null)</code><br>
-     * - (NSUInteger)indexOfObject:(id)anObject inRange:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * Original signature : <code>NSUInteger indexOfObjectIdenticalTo(id)</code><br>
-     * <i>from NSExtendedArray native declaration : :35</i>
-     */
-    public abstract NSUInteger indexOfObjectIdenticalTo(NSObject anObject);
-    /**
-     * <i>from NSExtendedArray native declaration : :36</i><br>
-     * Conversion Error : /// Original signature : <code>NSUInteger indexOfObjectIdenticalTo(id, null)</code><br>
-     * - (NSUInteger)indexOfObjectIdenticalTo:(id)anObject inRange:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * Original signature : <code>BOOL isEqualToArray(NSArray*)</code><br>
-     * <i>from NSExtendedArray native declaration : :37</i>
-     */
-    public abstract byte isEqualToArray(NSArray otherArray);
 
-    /**
-     * Original signature : <code>id lastObject()</code><br>
-     * <i>from NSExtendedArray native declaration : :38</i>
-     */
-    public abstract NSObject lastObject();
 
     /**
      * Original signature : <code>NSEnumerator* objectEnumerator()</code><br>
@@ -216,31 +140,11 @@ public abstract class NSArray extends NSObject {
      */
     public abstract NSData sortedArrayHint();
 
-    /**
-     * <i>from NSExtendedArray native declaration : :44</i><br>
-     * Conversion Error : /// Original signature : <code>NSArray* sortedArrayUsingSelector(null)</code><br>
-     * - (NSArray*)sortedArrayUsingSelector:(null)comparator; (Argument comparator cannot be converted)
-     */
-    /**
-     * <i>from NSExtendedArray native declaration : :45</i><br>
-     * Conversion Error : /// Original signature : <code>NSArray* subarrayWithRange(null)</code><br>
-     * - (NSArray*)subarrayWithRange:(null)range; (Argument range cannot be converted)
-     */
-    /**
-     * Original signature : <code>BOOL writeToFile(NSString*, BOOL)</code><br>
-     * <i>from NSExtendedArray native declaration : :46</i>
-     */
-    public abstract boolean writeToFile_atomically(String path, boolean useAuxiliaryFile);
 
     public boolean writeToFile(String path) {
         return this.writeToFile_atomically(path, true);
     }
 
-    /**
-     * Original signature : <code>BOOL writeToURL(NSURL*, BOOL)</code><br>
-     * <i>from NSExtendedArray native declaration : :47</i>
-     */
-    public abstract boolean writeToURL_atomically(NSURL url, boolean atomically);
 
     public boolean writeToURL(NSURL url) {
         return this.writeToURL_atomically(url, true);
@@ -260,7 +164,7 @@ public abstract class NSArray extends NSObject {
      * Original signature : <code>NSArray* objectsAtIndexes(NSIndexSet*)</code><br>
      * <i>from NSExtendedArray native declaration : :53</i>
      */
-    public abstract NSArray objectsAtIndexes(NSIndexSet indexes);
+    public abstract NSArray objectsAtIndexes(org.rococoa.cocoa.foundation.NSIndexSet indexes);
 
     /**
      * Original signature : <code>id initWithObjects(const id*, NSUInteger)</code><br>
@@ -280,13 +184,13 @@ public abstract class NSArray extends NSObject {
      * Original signature : <code>id initWithArray(NSArray*)</code><br>
      * <i>from NSArrayCreation native declaration : :68</i>
      */
-    public abstract NSArray initWithArray(NSArray array);
+    public abstract NSArray initWithArray(org.rococoa.cocoa.foundation.NSArray array);
 
     /**
      * Original signature : <code>id initWithArray(NSArray*, BOOL)</code><br>
      * <i>from NSArrayCreation native declaration : :69</i>
      */
-    public abstract NSArray initWithArray_copyItems(NSArray array, byte flag);
+    public abstract NSArray initWithArray_copyItems(org.rococoa.cocoa.foundation.NSArray array, boolean flag);
 
     /**
      * Original signature : <code>id initWithContentsOfFile(NSString*)</code><br>
@@ -298,5 +202,5 @@ public abstract class NSArray extends NSObject {
      * Original signature : <code>id initWithContentsOfURL(NSURL*)</code><br>
      * <i>from NSArrayCreation native declaration : :74</i>
      */
-    public abstract NSArray initWithContentsOfURL(NSURL url);
+    public abstract NSArray initWithContentsOfURL(org.rococoa.cocoa.foundation.NSURL url);
 }

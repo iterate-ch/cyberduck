@@ -107,7 +107,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             NSEvent event = NSApplication.sharedApplication().currentEvent();
             if(event != null) {
                 log.debug("Current application event is {}", event.type());
-                if(NSEvent.NSLeftMouseDragged == event.type()) {
+                if(NSEvent.NSLeftMouseDragged == event.type().intValue()) {
                     final int draggingColumn = view.columnAtPoint(view.convertPoint_fromView(event.locationInWindow(), null)).intValue();
                     if(draggingColumn != 0) {
                         log.debug("Returning 0 to #outlineViewNumberOfChildrenOfItem for column:{}", draggingColumn);

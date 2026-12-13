@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSView;
@@ -47,7 +48,7 @@ public class DuplicateFileController extends FileController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Duplicate File", "Duplicate"));
         final String message = LocaleFactory.localizedString("Enter the name for the new file", "Duplicate");
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -58,8 +59,8 @@ public class DuplicateFileController extends FileController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
-        final NSView accessoryView = super.getAccessoryView(alert);
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
+        final org.rococoa.cocoa.appkit.NSView accessoryView = super.getAccessoryView(alert);
         final String proposal = MessageFormat.format(PreferencesFactory.get().getProperty("browser.duplicate.format"),
                 FilenameUtils.getBaseName(selected.getName()),
                 UserDateFormatterFactory.get().getShortFormat(System.currentTimeMillis(), false)

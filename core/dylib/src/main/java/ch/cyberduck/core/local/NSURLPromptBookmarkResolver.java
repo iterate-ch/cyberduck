@@ -15,6 +15,7 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.application.NSOpenPanel;
 import ch.cyberduck.binding.application.SheetCallback;
@@ -86,7 +87,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
     private String create(final NSURL url) throws LocalAccessDeniedException {
         final ObjCObjectByReference error = new ObjCObjectByReference();
         final NSData data = url.bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
-                create, null, null, error);
+                new NSUInteger(create), null, null, error);
         if(null == data) {
             log.warn("Failure getting bookmark data for file {}", url.path());
             final NSError f = error.getValueAs(NSError.class);

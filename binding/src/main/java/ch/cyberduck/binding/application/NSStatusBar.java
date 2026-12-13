@@ -22,13 +22,13 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.CGFloat;
 
-public abstract class NSStatusBar extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSStatusBar", _Class.class);
+public abstract class NSStatusBar extends org.rococoa.cocoa.appkit.NSStatusBar {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSStatusBar", _Class.class);
 
     public static final CGFloat NSVariableStatusItemLength = new CGFloat(-1.0d);
     public static final CGFloat NSSquareStatusItemLength = new CGFloat(-2.0d);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSStatusBar._Class {
         NSStatusBar systemStatusBar();
     }
 
@@ -43,10 +43,4 @@ public abstract class NSStatusBar extends NSObject {
      */
     public abstract NSStatusItem statusItemWithLength(CGFloat length);
 
-    /**
-     * Removes the specified status item from the receiver
-     *
-     * @param item The NSStatusItem object to remove.
-     */
-    public abstract void removeStatusItem(NSStatusItem item);
 }

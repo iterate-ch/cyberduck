@@ -22,21 +22,11 @@ package ch.cyberduck.binding.application;
 import org.rococoa.ObjCClass;
 
 /// <i>native declaration : :10</i>
-public abstract class NSActionCell extends NSCell {
+public abstract class NSActionCell extends org.rococoa.cocoa.appkit.NSActionCell {
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSActionCell._Class {
         NSActionCell alloc();
     }
 
-    /**
-     * Original signature : <code>id target()</code><br>
-     * <i>native declaration : :30</i>
-     */
-    public abstract org.rococoa.ID target();
 
-    /**
-     * Original signature : <code>void setTarget(id)</code><br>
-     * <i>native declaration : :31</i>
-     */
-    public abstract void setTarget(org.rococoa.ID anObject);
 }

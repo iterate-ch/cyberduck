@@ -19,7 +19,6 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSCopying;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ID;
@@ -28,9 +27,9 @@ import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSSize;
 
 /// <i>native declaration : :10</i>
-public abstract class NSToolbarItem extends NSObject implements NSCopying, NSValidatedUserInterfaceItem {
+public abstract class NSToolbarItem extends org.rococoa.cocoa.appkit.NSToolbarItem {
 
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSToolbarItem", _Class.class);
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSToolbarItem", _Class.class);
 
     public static final String NSToolbarFlexibleItemIdentifier = "NSToolbarFlexibleSpaceItem";
 
@@ -62,7 +61,7 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
         return CLASS.alloc().initWithItemIdentifier(itemIdentifier);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSToolbarItem._Class {
         NSToolbarItem alloc();
     }
 
@@ -72,11 +71,6 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
      */
     public abstract NSToolbarItem initWithItemIdentifier(String itemIdentifier);
 
-    /**
-     * Original signature : <code>NSString* itemIdentifier()</code><br>
-     * <i>native declaration : :65</i>
-     */
-    public abstract String itemIdentifier();
 
     /**
      * Original signature : <code>NSToolbar* toolbar()</code><br>
@@ -84,47 +78,12 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
      */
     public abstract NSToolbar toolbar();
 
-    /**
-     * Original signature : <code>void setLabel(NSString*)</code><br>
-     * <i>native declaration : :71</i>
-     */
-    public abstract void setLabel(String label);
 
-    /**
-     * Original signature : <code>NSString* label()</code><br>
-     * <i>native declaration : :72</i>
-     */
-    public abstract String label();
 
-    /**
-     * Original signature : <code>void setPaletteLabel(NSString*)</code><br>
-     * <i>native declaration : :75</i>
-     */
-    public abstract void setPaletteLabel(String paletteLabel);
 
-    /**
-     * Original signature : <code>NSString* paletteLabel()</code><br>
-     * <i>native declaration : :76</i>
-     */
-    public abstract String paletteLabel();
 
-    /**
-     * Original signature : <code>void setToolTip(NSString*)</code><br>
-     * <i>native declaration : :79</i>
-     */
-    public abstract void setToolTip(String toolTip);
 
-    /**
-     * Original signature : <code>NSString* toolTip()</code><br>
-     * <i>native declaration : :80</i>
-     */
-    public abstract String toolTip();
 
-    /**
-     * Original signature : <code>void setMenuFormRepresentation(NSMenuItem*)</code><br>
-     * <i>native declaration : :83</i>
-     */
-    public abstract void setMenuFormRepresentation(NSMenuItem menuItem);
 
     /**
      * Original signature : <code>NSMenuItem* menuFormRepresentation()</code><br>
@@ -132,46 +91,12 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
      */
     public abstract NSMenuItem menuFormRepresentation();
 
-    /**
-     * Original signature : <code>void setTag(NSInteger)</code><br>
-     * <i>native declaration : :87</i>
-     */
-    public abstract void setTag(int tag);
 
-    /**
-     * Original signature : <code>void setTarget(id)</code><br>
-     * <i>native declaration : :91</i>
-     */
-    public abstract void setTarget(ID target);
 
-    /**
-     * Original signature : <code>id target()</code><br>
-     * <i>native declaration : :92</i>
-     */
-    public abstract ID target();
 
-    /**
-     * <i>native declaration : :95</i><br>
-     */
-    public abstract void setAction(Selector action);
 
-    /**
-     * Original signature : <code>void setEnabled(BOOL)</code><br>
-     * <i>native declaration : :99</i>
-     */
-    public abstract void setEnabled(boolean enabled);
 
-    /**
-     * Original signature : <code>BOOL isEnabled()</code><br>
-     * <i>native declaration : :100</i>
-     */
-    public abstract boolean isEnabled();
 
-    /**
-     * Original signature : <code>void setImage(NSImage*)</code><br>
-     * <i>native declaration : :103</i>
-     */
-    public abstract void setImage(NSImage image);
 
     /**
      * Original signature : <code>NSImage* image()</code><br>
@@ -179,32 +104,10 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
      */
     public abstract NSImage image();
 
-    /**
-     * When set on an item without a custom view, the button produced will have a bordered style. Items without a
-     * custom view are validated by sending <code>-validateToolbarItem:</code> to the toolbar delegate.
-     *
-     * @param bordered Defaults to false
-     * @since macOS 10.15
-     */
-    public abstract void setBordered(boolean bordered);
 
-    /**
-     * Title of the button produced for an item without a custom view
-     *
-     * @param title Button title
-     * @since macOS 10.15
-     */
-    public abstract void setTitle(String title);
 
-    public abstract String title();
 
-    public abstract boolean isBordered();
 
-    /**
-     * Original signature : <code>void setView(NSView*)</code><br>
-     * <i>native declaration : :107</i>
-     */
-    public abstract void setView(NSView view);
 
     /**
      * Original signature : <code>NSView* view()</code><br>
@@ -212,75 +115,15 @@ public abstract class NSToolbarItem extends NSObject implements NSCopying, NSVal
      */
     public abstract NSView view();
 
-    /**
-     * <i>native declaration : :111</i><br>
-     */
-    public abstract void setMinSize(NSSize size);
 
-    /**
-     * <i>native declaration : :112</i><br>
-     */
-    public abstract NSSize minSize();
 
-    /**
-     * <i>native declaration : :115</i><br>
-     */
-    public abstract void setMaxSize(NSSize size);
 
-    /**
-     * <i>native declaration : :116</i><br>
-     */
-    public abstract NSSize maxSize();
 
-    /**
-     * Original signature : <code>void setVisibilityPriority(NSInteger)</code><br>
-     * <i>native declaration : :123</i>
-     */
-    public abstract void setVisibilityPriority(int visibilityPriority);
 
-    /**
-     * Original signature : <code>NSInteger visibilityPriority()</code><br>
-     * <i>native declaration : :124</i>
-     */
-    public abstract int visibilityPriority();
 
-    /**
-     * Original signature : <code>void validate()</code><br>
-     * <i>native declaration : :131</i>
-     */
-    public abstract void validate();
 
-    /**
-     * Original signature : <code>void setAutovalidates(BOOL)</code><br>
-     * <i>native declaration : :136</i>
-     */
-    public abstract void setAutovalidates(boolean resistance);
 
-    /**
-     * Original signature : <code>BOOL autovalidates()</code><br>
-     * <i>native declaration : :137</i>
-     */
-    public abstract boolean autovalidates();
 
-    /**
-     * Original signature : <code>BOOL allowsDuplicatesInToolbar()</code><br>
-     * <i>native declaration : :145</i>
-     */
-    public abstract boolean allowsDuplicatesInToolbar();
 
-    /**
-     * The system can position navigation items outside of the normal list of items in the toolbar. You specify the
-     * order of the items using toolbarDefaultItemIdentifiers:.
-     *
-     * @return A Boolean value that indicates whether the item behaves as a navigation item in the toolbar.
-     */
-    public abstract boolean isNavigational();
 
-    /**
-     * The system can position navigation items outside of the normal list of items in the toolbar. You specify the
-     * order of the items using toolbarDefaultItemIdentifiers:.
-     *
-     * @param value A Boolean value that indicates whether the item behaves as a navigation item in the toolbar.
-     */
-    public abstract void setNavigational(boolean value);
 }

@@ -61,7 +61,7 @@ public class Proxy {
     }
 
     public void invoke(final Runnable runnable, final Object lock, final boolean wait) {
-        if(NSThread.isMainThread()) {
+        if(NSThread.CLASS.isMainThread()) {
             log.debug("Already on main thread. Invoke {} directly.", runnable);
             runnable.run();
             return;

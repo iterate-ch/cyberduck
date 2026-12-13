@@ -21,16 +21,11 @@ import org.rococoa.cocoa.foundation.NSObject;
 /**
  * A single item on a pasteboard. Available in macOS 10.6+
  */
-public abstract class NSPasteboardItem extends NSObject {
+public abstract class NSPasteboardItem extends org.rococoa.cocoa.appkit.NSPasteboardItem {
 
     /**
      * @return Uniform type identifiers of the data the item provides
      */
     public abstract NSArray types();
 
-    /**
-     * @param type Uniform type identifier
-     * @return String value for type or null if the item has no data for type
-     */
-    public abstract String stringForType(String type);
 }

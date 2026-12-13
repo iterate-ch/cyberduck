@@ -25,8 +25,8 @@ import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /// <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:37</i>
-public abstract class NSNumber extends NSValue {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSNumber", _Class.class);
+public abstract class NSNumber extends org.rococoa.cocoa.foundation.NSNumber {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSNumber", _Class.class);
 
     public static NSNumber numberWithInt(int value) {
         return CLASS.numberWithInt(value);
@@ -44,7 +44,7 @@ public abstract class NSNumber extends NSValue {
         return CLASS.numberWithBool(value);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSNumber._Class {
         /**
          * Original signature : <code>NSNumber* numberWithChar(char)</code><br>
          * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:87</i>
@@ -85,13 +85,13 @@ public abstract class NSNumber extends NSValue {
          * Original signature : <code>NSNumber* numberWithLong(long)</code><br>
          * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:93</i>
          */
-        NSNumber numberWithLong(com.sun.jna.NativeLong value);
+        NSNumber numberWithLong(long value);
 
         /**
          * Original signature : <code>NSNumber* numberWithUnsignedLong(unsigned long)</code><br>
          * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:94</i>
          */
-        NSNumber numberWithUnsignedLong(com.sun.jna.NativeLong value);
+        NSNumber numberWithUnsignedLong(long value);
 
         /**
          * Original signature : <code>NSNumber* numberWithLongLong(long long)</code><br>
@@ -127,7 +127,7 @@ public abstract class NSNumber extends NSValue {
          * Original signature : <code>NSNumber* numberWithInteger(NSInteger)</code><br>
          * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:101</i>
          */
-        NSNumber numberWithInteger(NSNumber value);
+        NSNumber numberWithInteger(org.rococoa.cocoa.foundation.NSInteger value);
 
         /**
          * Original signature : <code>NSNumber* numberWithUnsignedInteger(NSUInteger)</code><br>
@@ -136,101 +136,21 @@ public abstract class NSNumber extends NSValue {
         NSNumber numberWithUnsignedInteger(NSUInteger value);
     }
 
-    /**
-     * Original signature : <code>char charValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:39</i>
-     */
-    public abstract byte charValue();
 
-    /**
-     * Original signature : <code>unsigned char unsignedCharValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:40</i>
-     */
-    public abstract byte unsignedCharValue();
 
-    /**
-     * Original signature : <code>short shortValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:41</i>
-     */
-    public abstract short shortValue();
 
-    /**
-     * Original signature : <code>unsigned short unsignedShortValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:42</i>
-     */
-    public abstract short unsignedShortValue();
 
-    /**
-     * Original signature : <code>int intValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:43</i>
-     */
-    public abstract int intValue();
 
-    /**
-     * Original signature : <code>unsigned int unsignedIntValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:44</i>
-     */
-    public abstract int unsignedIntValue();
 
-    /**
-     * Original signature : <code>long longValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:45</i>
-     */
-    public abstract long longValue();
 
-    /**
-     * Original signature : <code>unsigned long unsignedLongValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:46</i>
-     */
-    public abstract long unsignedLongValue();
 
-    /**
-     * Original signature : <code>float floatValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:49</i>
-     */
-    public abstract float floatValue();
 
-    /**
-     * Original signature : <code>double doubleValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:50</i>
-     */
-    public abstract double doubleValue();
 
-    /**
-     * Original signature : <code>BOOL boolValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:51</i>
-     */
-    public abstract boolean boolValue();
 
-    /**
-     * Original signature : <code>NSInteger integerValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:53</i>
-     */
-    public abstract NSInteger integerValue();
 
-    /**
-     * Original signature : <code>NSUInteger unsignedIntegerValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:54</i>
-     */
-    public abstract int unsignedIntegerValue();
 
-    /**
-     * Original signature : <code>NSString* stringValue()</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:57</i>
-     */
-    public abstract String stringValue();
 
-    /**
-     * Original signature : <code>compare(NSNumber*)</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:59</i>
-     */
-    public abstract NSObject compare(NSNumber otherNumber);
 
-    /**
-     * Original signature : <code>BOOL isEqualToNumber(NSNumber*)</code><br>
-     * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:61</i>
-     */
-    public abstract byte isEqualToNumber(NSNumber number);
     /**
      * <i>native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:63</i><br>
      * Conversion Error : /// Original signature : <code>NSString* descriptionWithLocale(null)</code><br>
@@ -276,13 +196,13 @@ public abstract class NSNumber extends NSValue {
      * Original signature : <code>initWithLong(long)</code><br>
      * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:75</i>
      */
-    public abstract NSNumber initWithLong(com.sun.jna.NativeLong value);
+    public abstract NSNumber initWithLong(long value);
 
     /**
      * Original signature : <code>initWithUnsignedLong(unsigned long)</code><br>
      * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:76</i>
      */
-    public abstract NSNumber initWithUnsignedLong(com.sun.jna.NativeLong value);
+    public abstract NSNumber initWithUnsignedLong(long value);
 
     /**
      * Original signature : <code>initWithLongLong(long long)</code><br>
@@ -324,7 +244,7 @@ public abstract class NSNumber extends NSValue {
      * Original signature : <code>initWithUnsignedInteger(NSUInteger)</code><br>
      * <i>from NSNumberCreation native declaration : /System/Library/Frameworks/Foundation.framework/Headers/NSValue.h:84</i>
      */
-    public abstract NSNumber initWithUnsignedInteger(int value);
+    public abstract NSNumber initWithUnsignedInteger(org.rococoa.cocoa.foundation.NSUInteger value);
 
     /**
      * Original signature : <code>decimalValue()</code><br>

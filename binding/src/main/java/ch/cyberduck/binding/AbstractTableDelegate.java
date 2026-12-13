@@ -21,6 +21,7 @@ import ch.cyberduck.binding.application.NSOutlineView;
 import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
 import ch.cyberduck.binding.foundation.NSNotification;
+import ch.cyberduck.binding.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.NullComparator;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -131,13 +132,13 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
 
     @Delegate
     public void tableViewColumnDidResize(final NSNotification notification) {
-        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey("NSTableColumn"), NSTableColumn.class);
+        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSTableColumn").id()), NSTableColumn.class);
         this.columnDidResize(column.identifier(), column.width().floatValue());
     }
 
     @Delegate
     public void outlineViewColumnDidResize(final NSNotification notification) {
-        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey("NSTableColumn"), NSTableColumn.class);
+        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSTableColumn").id()), NSTableColumn.class);
         this.columnDidResize(column.identifier(), column.width().floatValue());
     }
 

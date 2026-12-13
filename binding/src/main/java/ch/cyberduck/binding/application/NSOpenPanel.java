@@ -28,14 +28,14 @@ import org.rococoa.Selector;
 
 /// <i>native declaration : :14</i>
 
-public abstract class NSOpenPanel extends NSSavePanel {
-    static final _Class CLASS = org.rococoa.Rococoa.createClass("NSOpenPanel", _Class.class);
+public abstract class NSOpenPanel extends org.rococoa.cocoa.appkit.NSOpenPanel {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSOpenPanel", _Class.class);
 
     public static NSOpenPanel openPanel() {
         return CLASS.openPanel();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSOpenPanel._Class {
         /**
          * Original signature : <code>NSOpenPanel* openPanel()</code><br>
          * <i>native declaration : :19</i>
@@ -56,85 +56,22 @@ public abstract class NSOpenPanel extends NSSavePanel {
     @Deprecated
     public abstract NSArray filenames();
 
-    /**
-     * Original signature : <code>BOOL resolvesAliases()</code><br>
-     * <i>native declaration : :24</i>
-     */
-    public abstract boolean resolvesAliases();
+    public org.rococoa.cocoa.foundation.NSInteger runModal(String directory, String file) {
+        return this.runModalForDirectory_file(directory, file);
+    }
 
-    /**
-     * Original signature : <code>void setResolvesAliases(BOOL)</code><br>
-     * <i>native declaration : :25</i>
-     */
-    public abstract void setResolvesAliases(boolean flag);
+    public void beginSheetForDirectory(String path, String name, org.rococoa.cocoa.appkit.NSWindow docWindow, org.rococoa.ID delegate, org.rococoa.Selector didEndSelector, org.rococoa.ID contextInfo) {
+        this.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(path, name, docWindow, delegate, didEndSelector, contextInfo == null ? null : new com.sun.jna.Pointer(contextInfo.longValue()));
+    }
 
-    /**
-     * Original signature : <code>BOOL canChooseDirectories()</code><br>
-     * <i>native declaration : :27</i>
-     */
-    public abstract boolean canChooseDirectories();
 
-    /**
-     * Original signature : <code>void setCanChooseDirectories(BOOL)</code><br>
-     * <i>native declaration : :28</i>
-     */
-    public abstract void setCanChooseDirectories(boolean flag);
 
-    /**
-     * Original signature : <code>BOOL allowsMultipleSelection()</code><br>
-     * <i>native declaration : :30</i>
-     */
-    public abstract boolean allowsMultipleSelection();
 
-    /**
-     * Original signature : <code>void setAllowsMultipleSelection(BOOL)</code><br>
-     * <i>native declaration : :31</i>
-     */
-    public abstract void setAllowsMultipleSelection(boolean flag);
 
-    /**
-     * Original signature : <code>BOOL canChooseFiles()</code><br>
-     * <i>native declaration : :33</i>
-     */
-    public abstract boolean canChooseFiles();
 
-    /**
-     * Original signature : <code>void setCanChooseFiles(BOOL)</code><br>
-     * <i>native declaration : :34</i>
-     */
-    public abstract void setCanChooseFiles(boolean flag);
 
-    /**
-     * Private
-     *
-     * @param show
-     */
-    public abstract void setShowsHiddenFiles(boolean show);
 
-    /**
-     * <i>from NSOpenPanelRuntime native declaration : :40</i><br>
-     * Conversion Error : /// Original signature : <code>void beginSheetForDirectory(NSString*, NSString*, NSArray*, NSWindow*, null, null, void*)</code><br>
-     * - (void)beginSheetForDirectory:(NSString*)path file:(NSString*)name types:(NSArray*)fileTypes
-     * modalForWindow:(NSWindow*)docWindow modalDelegate:(null)delegate
-     * didEndSelector:(null)didEndSelector contextInfo:(void*)contextInfo; (Argument delegate cannot be converted)
-     */
-    public abstract void beginSheetForDirectory_file_types_modalForWindow_modalDelegate_didEndSelector_contextInfo(
-            String path, String name, NSArray fileTypes, NSWindow docWindow, NSObject delegate, Selector didEndSelector, ID contextInfo
-    );
-    /**
-     * <i>from NSOpenPanelRuntime native declaration : :43</i><br>
-     * Conversion Error : /// Original signature : <code>void beginForDirectory(NSString*, NSString*, NSArray*, null, null, void*)</code><br>
-     * - (void)beginForDirectory:(NSString*)path file:(NSString*)name types:(NSArray*)fileTypes modelessDelegate:(null)delegate didEndSelector:(null)didEndSelector contextInfo:(void*)contextInfo; (Argument delegate cannot be converted)
-     */
-    /**
-     * Original signature : <code>NSInteger runModalForDirectory(NSString*, NSString*, NSArray*)</code><br>
-     * <i>from NSOpenPanelRuntime native declaration : :46</i>
-     */
-    public abstract int runModalForDirectory_file_types(String path, String name, NSArray fileTypes);
 
-    /**
-     * Original signature : <code>NSInteger runModalForTypes(NSArray*)</code><br>
-     * <i>from NSOpenPanelRuntime native declaration : :47</i>
-     */
-    public abstract int runModalForTypes(NSArray fileTypes);
+
+
 }

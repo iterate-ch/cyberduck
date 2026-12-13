@@ -21,7 +21,7 @@ import org.rococoa.ObjCClass;
 /**
  * A universally unique value that can be used to identify types, interfaces, and other items.
  */
-public abstract class NSUUID extends NSObject {
+public abstract class NSUUID extends org.rococoa.cocoa.foundation.NSUUID {
     private static final NSUUID._Class CLASS = org.rococoa.Rococoa.createClass("NSUUID", NSUUID._Class.class);
 
     public static NSUUID UUID() {
@@ -32,7 +32,7 @@ public abstract class NSUUID extends NSObject {
         return CLASS.alloc().initWithUUIDString(string);
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSUUID._Class {
         NSUUID UUID();
 
         NSUUID alloc();
@@ -43,5 +43,4 @@ public abstract class NSUUID extends NSObject {
      */
     public abstract NSUUID initWithUUIDString(String string);
 
-    public abstract String UUIDString();
 }

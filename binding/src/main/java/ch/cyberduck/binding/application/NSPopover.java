@@ -25,10 +25,10 @@ import org.rococoa.cocoa.foundation.NSSize;
 /**
  * A means to display additional content related to existing content on the screen.
  */
-public abstract class NSPopover extends NSResponder {
+public abstract class NSPopover extends org.rococoa.cocoa.appkit.NSPopover {
     private static final NSPopover._Class CLASS = org.rococoa.Rococoa.createClass("NSPopover", NSPopover._Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSPopover._Class {
         NSPopover alloc();
     }
 
@@ -62,47 +62,10 @@ public abstract class NSPopover extends NSResponder {
      */
     public static final int NSPopoverBehaviorSemitransient = 2;
 
-    /**
-     * Specifies the behavior of the popover.
-     *
-     * @param behavior The default value is NSPopoverBehaviorApplicationDefined. See NSPopoverBehavior for possible value.
-     */
-    public abstract void setBehavior(int behavior);
 
-    /**
-     * Specifies if the popover is to be animated.
-     * <p>
-     * A popover may be animated when it shows, closes, moves, or appears to transition to a detachable window.
-     * This property also controls whether the popover animates when the content view or content size changes.
-     *
-     * @param animates The default value is true.
-     */
-    public abstract void setAnimates(boolean animates);
 
-    /**
-     * A Boolean value that indicates whether the window created by a popover’s detachment is automatically created.
-     *
-     * @return When detached is true, the detached window is automatically created. This property does not apply when
-     * detaching a popover results in a window returned by detachableWindowForPopover:.
-     * @since macOS 10.10+
-     */
-    public abstract boolean isDetached();
 
-    /**
-     * The display state of the popover.
-     *
-     * @return The value is true if the popover is being shown, false otherwise.
-     * @since macOS 10.7+
-     */
-    public abstract boolean isShown();
 
-    /**
-     * You must set the content view controller of the popover before the popover is shown. Changes to the
-     * popover's content view controller while the popover is shown will cause the popover to animate if the animates property is YES.
-     *
-     * @param controller The view controller that manages the content of the popover.
-     */
-    public abstract void setContentViewController(NSViewController controller);
 
     /**
      * You must set the content view controller of the popover before the popover is shown. Changes to the popover’s content
@@ -112,73 +75,12 @@ public abstract class NSPopover extends NSResponder {
      */
     public abstract NSViewController contentViewController();
 
-    /**
-     * Shows the popover anchored to the specified view.
-     * <p>
-     * This method raises NSInternalInconsistencyException if contentViewController or the view controller’s view is nil.
-     * If the popover is already being shown, this method updates the anchored view, rectangle, and preferred edge. If the
-     * positioning view is not visible, this method does nothing.
-     *
-     * @param positioningRect The rectangle within positioningView relative to which the popover should be positioned. Normally
-     *                        set to the bounds of positioningView. May be an empty rectangle, which will default to the bounds of positioningView.
-     * @param positioningView The view relative to which the popover should be positioned. Causes the method to raise NSInvalidArgumentException if nil.
-     * @param preferredEdge   The edge of positioningView the popover should prefer to be anchored to.
-     */
-    public abstract void showRelativeToRect_ofView_preferredEdge(NSRect positioningRect, NSView positioningView, int preferredEdge);
 
-    /**
-     * Shows the popover anchored to the specified toolbar item.
-     * <p>
-     * Use this method to display a popover relative to a toolbar item. When the item is in the overflow menu,
-     * the popover presents itself from another appropriate affordance in the window. ¨
-     * See showRelativeToRect:ofView:preferredEdge: for popover behavior.
-     * <p>
-     * This method raises an NSInvalidArgumentException if it can’t locate the toolbar item. This could
-     * occur if the item isn’t in a toolbar, or because the toolbar isn’t in the window.
-     * <p>
-     *
-     * @param toolbarItem The toolbar item anchoring the popover.
-     * @since macOS 14.0+
-     */
-    public abstract void showRelativeToToolbarItem(NSToolbarItem toolbarItem);
 
-    /**
-     * Attempts to close the popover.
-     * <p>
-     * The popover will not be closed if it has a delegate and the delegate implements the returns popoverShouldClose: method
-     * returning NO, or if a subclass of the NSPopover class implements popoverShouldClose: and returns NO).
-     * <p>
-     * The operation will fail if the popover is displaying a nested popover or if it has a child window. A window will
-     * attempt to close its popovers when it receives a performClose: message.
-     * <p>
-     * The popover animates out when closed unless the animates property is set to NO.
-     *
-     * @param sender The sender of the action message.
-     */
-    public abstract void performClose(ID sender);
 
-    /**
-     * Forces the popover to close without consulting its delegate.
-     * <p>
-     * Any popovers nested within the popovers will also receive a close message. When a window is closed in
-     * response to the close message being sent, all of its popovers are closed. The popover animates out
-     * when closed unless the animates property is set to false.
-     */
-    public abstract void close();
 
-    /**
-     * @param delegate The delegate of the popover.
-     */
-    public abstract void setDelegate(ID delegate);
 
-    public abstract NSSize contentSize();
 
-    /**
-     * Changes to the content size of the popover will cause the popover to animate while it is shown if the animates property is true.
-     *
-     * @param size The content size of the popover.
-     */
-    public abstract void setContentSize(NSSize size);
 
     /**
      * A set of optional methods that a popover delegate can implement to provide additional or custom functionality.

@@ -15,5 +15,5 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-public abstract class NSTableRowView extends NSView {
+public abstract class NSTableRowView extends org.rococoa.cocoa.appkit.NSTableRowView {
 }

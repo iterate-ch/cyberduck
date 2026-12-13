@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
@@ -150,7 +151,7 @@ public abstract class TransferPromptController extends SheetController implement
         this.detailsView = detailsView;
         this.detailsPopover = NSPopover.create();
         this.detailsPopover.setAnimates(true);
-        this.detailsPopover.setBehavior(NSPopover.NSPopoverBehaviorSemitransient);
+        this.detailsPopover.setBehavior(new NSInteger(NSPopover.NSPopoverBehaviorSemitransient));
         final NSViewController viewController = NSViewController.create();
         viewController.setView(detailsView);
         this.detailsPopover.setContentViewController(viewController);
@@ -212,9 +213,9 @@ public abstract class TransferPromptController extends SheetController implement
             c.setMinWidth(100f);
             c.setWidth(220f);
             c.setMaxWidth(800f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask));
             c.setEditable(false);
-            c.setDataCell(outlineCellPrototype);
+            c.setDataCell(outlineCellPrototype.id());
             this.browserView.addTableColumn(c);
             this.browserView.setOutlineTableColumn(c);
         }
@@ -224,9 +225,9 @@ public abstract class TransferPromptController extends SheetController implement
             c.setMinWidth(50f);
             c.setWidth(80f);
             c.setMaxWidth(100f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask));
             c.setEditable(false);
-            c.setDataCell(textCellPrototype);
+            c.setDataCell(textCellPrototype.id());
             this.browserView.addTableColumn(c);
         }
         {
@@ -235,10 +236,10 @@ public abstract class TransferPromptController extends SheetController implement
             c.setMinWidth(20f);
             c.setWidth(20f);
             c.setMaxWidth(20f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
             c.setEditable(false);
-            c.setDataCell(imageCellPrototype);
-            c.dataCell().setAlignment(TEXT_ALIGNMENT_CENTER);
+            c.setDataCell(imageCellPrototype.id());
+            c.dataCell().setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
             this.browserView.addTableColumn(c);
         }
         {
@@ -247,16 +248,16 @@ public abstract class TransferPromptController extends SheetController implement
             c.setMinWidth(20f);
             c.setWidth(20f);
             c.setMaxWidth(20f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             final NSButtonCell cell = buttonCellPrototype;
             cell.setTitle(StringUtils.EMPTY);
-            cell.setControlSize(NSCell.NSSmallControlSize);
-            cell.setButtonType(NSButtonCell.NSSwitchButton);
+            cell.setControlSize(new NSUInteger(NSCell.NSSmallControlSize));
+            cell.setButtonType(new NSUInteger(NSButtonCell.NSSwitchButton));
             cell.setAllowsMixedState(false);
             cell.setTarget(this.id());
-            cell.setAlignment(TEXT_ALIGNMENT_CENTER);
-            c.setDataCell(cell);
+            cell.setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            c.setDataCell(cell.id());
             this.browserView.addTableColumn(c);
         }
         this.browserView.setDataSource(this.browserModel.id());
@@ -339,7 +340,7 @@ public abstract class TransferPromptController extends SheetController implement
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                     }
                     final NSRect selectedRect = browserView.rectOfRow(browserView.selectedRow());
-                    detailsPopover.showRelativeToRect_ofView_preferredEdge(selectedRect, browserView, FoundationKitFunctions.NSRectEdge.NSMaxXEdge);
+                    detailsPopover.showRelativeToRect_ofView_preferredEdge(selectedRect, browserView, new NSUInteger(FoundationKitFunctions.NSRectEdge.NSMaxXEdge));
                 }
             }
 
@@ -451,7 +452,7 @@ public abstract class TransferPromptController extends SheetController implement
             title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
                     String.format("\n%s", action.getDescription()), MENU_HELP_FONT_ATTRIBUTES));
             this.actionPopup.lastItem().setAttributedTitle(title);
-            this.actionPopup.lastItem().setRepresentedObject(action.name());
+            this.actionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());
             if(action.equals(defaultAction)) {
                 this.actionPopup.selectItem(actionPopup.lastItem());
             }
@@ -462,7 +463,7 @@ public abstract class TransferPromptController extends SheetController implement
 
     @Action
     public void actionPopupClicked(NSPopUpButton sender) {
-        final TransferAction selected = TransferAction.forName(sender.selectedItem().representedObject());
+        final TransferAction selected = TransferAction.forName(sender.selectedItem().representedObject().toString());
         if(action.equals(selected)) {
             return;
         }

@@ -89,7 +89,7 @@ public class NotificationCenter extends ProxyController implements NotificationS
             }
             if(!Scheme.isURL(identifier)) {
                 if(StringUtils.isNotBlank(Path.getExtension(identifier))) {
-                    notification.setContentImage(IconCacheFactory.<NSImage>get().documentIcon(Path.getExtension(identifier), 32));
+                    notification.setContentImage(IconCacheFactory.<NSImage>get().documentIcon(Path.getExtension(identifier), 32).id());
                 }
             }
         }

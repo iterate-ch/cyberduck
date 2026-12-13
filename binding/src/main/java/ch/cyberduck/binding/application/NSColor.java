@@ -20,7 +20,6 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSCopying;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.Foundation;
@@ -29,8 +28,8 @@ import org.rococoa.Rococoa;
 import org.rococoa.cocoa.CGFloat;
 
 /// <i>native declaration : :35</i>
-public abstract class NSColor extends NSObject implements NSCopying {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSColor", _Class.class);
+public abstract class NSColor extends org.rococoa.cocoa.appkit.NSColor {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSColor", _Class.class);
 
     public static NSColor labelColor() {
         if(Rococoa.cast(CLASS, NSColor.class).respondsToSelector(Foundation.selector("labelColor"))) {
@@ -348,7 +347,7 @@ public abstract class NSColor extends NSObject implements NSCopying {
         return CLASS.alternateSelectedControlTextColor();
     }
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSColor._Class {
         /**
          * Create NSCalibratedWhiteColorSpace colors.<br> Original signature : <code>NSColor*
          * colorWithCalibratedWhite(CGFloat, CGFloat)</code><br>
@@ -402,7 +401,7 @@ public abstract class NSColor extends NSObject implements NSCopying {
          * colorWithCatalogName(NSString*, NSString*)</code><br>
          * <i>native declaration : :58</i>
          */
-        NSColor colorWithCatalogName_colorName(com.sun.jna.Pointer listName, com.sun.jna.Pointer colorName);
+        NSColor colorWithCatalogName_colorName(String listName, String colorName);
 
         /**
          * Create colors with arbitrary colorspace. The number of components in the provided array should match the
@@ -411,16 +410,8 @@ public abstract class NSColor extends NSObject implements NSCopying {
          * Original signature : <code>NSColor* colorWithColorSpace(NSColorSpace*, const CGFloat*, NSInteger)</code><br>
          * <i>native declaration : :64</i>
          */
-        NSColor colorWithColorSpace_components_count(com.sun.jna.Pointer space, CGFloat[] components, int numberOfComponents);
+        NSColor colorWithColorSpace_components_count(org.rococoa.cocoa.appkit.NSColorSpace space, com.sun.jna.Pointer components, org.rococoa.cocoa.foundation.NSInteger numberOfComponents);
 
-        /**
-         * Create colors with arbitrary colorspace. The number of components in the provided array should match the
-         * number dictated by the specified colorspace, plus one for alpha (supply 1.0 for opaque colors); otherwise an
-         * exception will be raised.  If the colorspace is one which cannot be used with NSColors, nil is returned.<br>
-         * Original signature : <code>NSColor* colorWithColorSpace(NSColorSpace*, const CGFloat*, NSInteger)</code><br>
-         * <i>native declaration : :64</i>
-         */
-        NSColor colorWithColorSpace_components_count(com.sun.jna.Pointer space, java.nio.FloatBuffer components, int numberOfComponents);
 
         /**
          * Some convenience methods to create colors in the calibrated color spaces...<br> Original signature :
@@ -718,23 +709,12 @@ public abstract class NSColor extends NSObject implements NSCopying {
          * <i>native declaration : :127</i>
          */
         NSArray controlAlternatingRowBackgroundColors();
-        /**
-         * <i>native declaration : :133</i><br>
-         * Conversion Error : /// Original signature : <code>NSColor* colorForControlTint(null)</code><br>
-         * + (NSColor*)colorForControlTint:(null)controlTint; // pass in valid tint to get rough color matching. returns default if invalid tint<br>
-         *  (Argument controlTint cannot be converted)
-         */
-        /**
-         * Original signature : <code>currentControlTint()</code><br> returns current system control tint<br>
-         * <i>native declaration : :136</i>
-         */
-        com.sun.jna.Pointer currentControlTint();
 
         /**
          * Pasteboard methods<br> Original signature : <code>NSColor* colorFromPasteboard(NSPasteboard*)</code><br>
          * <i>native declaration : :243</i>
          */
-        NSColor colorFromPasteboard(NSPasteboard pasteBoard);
+        NSColor colorFromPasteboard(org.rococoa.cocoa.appkit.NSPasteboard pasteBoard);
 
         /**
          * Pattern methods. Note that colorWithPatternImage: mistakenly returns a non-autoreleased color in 10.1.x and
@@ -742,26 +722,9 @@ public abstract class NSColor extends NSObject implements NSCopying {
          * apps linked post-10.1.x.<br> Original signature : <code>NSColor* colorWithPatternImage(NSImage*)</code><br>
          * <i>native declaration : :248</i>
          */
-        NSColor colorWithPatternImage(NSImage image);
+        NSColor colorWithPatternImage(org.rococoa.cocoa.appkit.NSImage image);
 
-        /**
-         * Global flag for determining whether an application supports alpha.  This flag is consulted when an
-         * application imports alpha (through color dragging, for instance). The value of this flag also determines
-         * whether the color panel has an opacity slider. This value is YES by default, indicating that the opacity
-         * components of imported colors will be set to 1.0. If an application wants alpha, it can either set the
-         * "NSIgnoreAlpha" default to NO or call the set method below.<br> This method provides a global approach to
-         * removing alpha which might not always be appropriate. Applications which need to import alpha sometimes
-         * should set this flag to NO and explicitly make colors opaque in cases where it matters to them.<br> Original
-         * signature : <code>void setIgnoresAlpha(BOOL)</code><br>
-         * <i>native declaration : :260</i>
-         */
-        void setIgnoresAlpha(boolean flag);
 
-        /**
-         * Original signature : <code>BOOL ignoresAlpha()</code><br>
-         * <i>native declaration : :261</i>
-         */
-        boolean ignoresAlpha();
 
         /**
          * Original signature : <code>NSColor* colorWithCIColor(CIColor*)</code><br>
@@ -812,33 +775,9 @@ public abstract class NSColor extends NSObject implements NSCopying {
      */
     public abstract NSColor shadowWithLevel(CGFloat val);
 
-    /**
-     * Set the color: Sets the fill and stroke colors in the current drawing context. If the color doesn't know about
-     * alpha, it's set to 1.0. Should be implemented by subclassers.<br> Original signature : <code>void
-     * set()</code><br>
-     * <i>native declaration : :142</i>
-     */
-    public abstract void set();
 
-    /**
-     * Set the fill or stroke colors individually. These should be implemented by subclassers.<br> Original signature :
-     * <code>void setFill()</code><br>
-     * <i>native declaration : :147</i>
-     */
-    public abstract void setFill();
 
-    /**
-     * Original signature : <code>void setStroke()</code><br>
-     * <i>native declaration : :148</i>
-     */
-    public abstract void setStroke();
 
-    /**
-     * Get the color space of the color. Should be implemented by subclassers.<br> Original signature : <code>NSString*
-     * colorSpaceName()</code><br>
-     * <i>native declaration : :153</i>
-     */
-    public abstract com.sun.jna.Pointer colorSpaceName();
 
     /**
      * Convert the color to another colorspace, using a colorspace name. This may return nil if the specified conversion
@@ -852,13 +791,13 @@ public abstract class NSColor extends NSObject implements NSCopying {
      * appropriate color space is used.<br> Original signature : <code>NSColor* colorUsingColorSpaceName(NSString*)</code><br>
      * <i>native declaration : :164</i>
      */
-    public abstract NSColor colorUsingColorSpaceName(com.sun.jna.Pointer colorSpace);
+    public abstract NSColor colorUsingColorSpaceName(String name);
 
     /**
      * Original signature : <code>NSColor* colorUsingColorSpaceName(NSString*, NSDictionary*)</code><br>
      * <i>native declaration : :165</i>
      */
-    public abstract NSColor colorUsingColorSpaceName_device(com.sun.jna.Pointer colorSpace, com.sun.jna.Pointer deviceDescription);
+    public abstract NSColor colorUsingColorSpaceName_device(String name, org.rococoa.cocoa.foundation.NSDictionary deviceDescription);
 
     /**
      * colorUsingColorSpace: will convert existing color to a new colorspace and create a new color, which will likely
@@ -867,7 +806,7 @@ public abstract class NSColor extends NSObject implements NSCopying {
      * <code>NSColor* colorUsingColorSpace(NSColorSpace*)</code><br>
      * <i>native declaration : :171</i>
      */
-    public abstract NSColor colorUsingColorSpace(com.sun.jna.Pointer space);
+    public abstract NSColor colorUsingColorSpace(org.rococoa.cocoa.appkit.NSColorSpace space);
 
     /**
      * Blend using the NSCalibratedRGB color space. Both colors are converted into the calibrated RGB color space, and
@@ -876,7 +815,7 @@ public abstract class NSColor extends NSObject implements NSCopying {
      * is returned.<br> Original signature : <code>NSColor* blendedColorWithFraction(CGFloat, NSColor*)</code><br>
      * <i>native declaration : :177</i>
      */
-    public abstract NSColor blendedColorWithFraction_ofColor(CGFloat fraction, NSColor color);
+    public abstract NSColor blendedColorWithFraction_ofColor(org.rococoa.cocoa.CGFloat fraction, org.rococoa.cocoa.appkit.NSColor color);
 
     /**
      * Returns a color in the same color space as the receiver with the specified alpha component. The abstract
@@ -887,160 +826,29 @@ public abstract class NSColor extends NSObject implements NSCopying {
      */
     public abstract NSColor colorWithAlphaComponent(CGFloat alpha);
 
-    /**
-     * Get the catalog and color name of standard colors from catalogs. These colors are special colors which are
-     * usually looked up on each device by their name.<br> Original signature : <code>NSString*
-     * catalogNameComponent()</code><br>
-     * <i>native declaration : :189</i>
-     */
-    public abstract String catalogNameComponent();
 
-    /**
-     * Original signature : <code>NSString* colorNameComponent()</code><br>
-     * <i>native declaration : :190</i>
-     */
-    public abstract String colorNameComponent();
 
-    /**
-     * Return localized versions of the above.<br> Original signature : <code>NSString*
-     * localizedCatalogNameComponent()</code><br>
-     * <i>native declaration : :194</i>
-     */
-    public abstract String localizedCatalogNameComponent();
 
-    /**
-     * Original signature : <code>NSString* localizedColorNameComponent()</code><br>
-     * <i>native declaration : :195</i>
-     */
-    public abstract String localizedColorNameComponent();
 
-    /**
-     * Get the red, green, or blue components of NSCalibratedRGB or NSDeviceRGB colors.<br> Original signature :
-     * <code>CGFloat redComponent()</code><br>
-     * <i>native declaration : :199</i>
-     */
-    public abstract CGFloat redComponent();
 
-    /**
-     * Original signature : <code>CGFloat greenComponent()</code><br>
-     * <i>native declaration : :200</i>
-     */
-    public abstract CGFloat greenComponent();
 
-    /**
-     * Original signature : <code>CGFloat blueComponent()</code><br>
-     * <i>native declaration : :201</i>
-     */
-    public abstract CGFloat blueComponent();
 
-    /**
-     * Original signature : <code>void getRed(CGFloat*, CGFloat*, CGFloat*, CGFloat*)</code><br>
-     * <i>native declaration : :202</i>
-     */
-    public abstract void getRed_green_blue_alpha(CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha);
 
-    /**
-     * Get the components of NSCalibratedRGB or NSDeviceRGB colors as hue, saturation, or brightness.<br> Original
-     * signature : <code>CGFloat hueComponent()</code><br>
-     * <i>native declaration : :206</i>
-     */
-    public abstract CGFloat hueComponent();
 
-    /**
-     * Original signature : <code>CGFloat saturationComponent()</code><br>
-     * <i>native declaration : :207</i>
-     */
-    public abstract CGFloat saturationComponent();
 
-    /**
-     * Original signature : <code>CGFloat brightnessComponent()</code><br>
-     * <i>native declaration : :208</i>
-     */
-    public abstract CGFloat brightnessComponent();
 
-    /**
-     * Original signature : <code>void getHue(CGFloat*, CGFloat*, CGFloat*, CGFloat*)</code><br>
-     * <i>native declaration : :209</i>
-     */
-    public abstract void getHue_saturation_brightness_alpha(java.nio.FloatBuffer hue, java.nio.FloatBuffer saturation, java.nio.FloatBuffer brightness, java.nio.FloatBuffer alpha);
 
-    /**
-     * Get the white component of NSCalibratedWhite or NSDeviceWhite colors.<br> Original signature : <code>CGFloat
-     * whiteComponent()</code><br>
-     * <i>native declaration : :214</i>
-     */
-    public abstract CGFloat whiteComponent();
 
-    /**
-     * Original signature : <code>void getWhite(CGFloat*, CGFloat*)</code><br>
-     * <i>native declaration : :215</i>
-     */
-    public abstract void getWhite_alpha(java.nio.FloatBuffer white, java.nio.FloatBuffer alpha);
 
-    /**
-     * Get the CMYK components of NSDeviceCMYK colors.<br> Original signature : <code>CGFloat
-     * cyanComponent()</code><br>
-     * <i>native declaration : :220</i>
-     */
-    public abstract CGFloat cyanComponent();
 
-    /**
-     * Original signature : <code>CGFloat magentaComponent()</code><br>
-     * <i>native declaration : :221</i>
-     */
-    public abstract CGFloat magentaComponent();
 
-    /**
-     * Original signature : <code>CGFloat yellowComponent()</code><br>
-     * <i>native declaration : :222</i>
-     */
-    public abstract CGFloat yellowComponent();
 
-    /**
-     * Original signature : <code>CGFloat blackComponent()</code><br>
-     * <i>native declaration : :223</i>
-     */
-    public abstract CGFloat blackComponent();
 
-    /**
-     * Original signature : <code>void getCyan(CGFloat*, CGFloat*, CGFloat*, CGFloat*, CGFloat*)</code><br>
-     * <i>native declaration : :224</i>
-     */
-    public abstract void getCyan_magenta_yellow_black_alpha(java.nio.FloatBuffer cyan, java.nio.FloatBuffer magenta, java.nio.FloatBuffer yellow, java.nio.FloatBuffer black, java.nio.FloatBuffer alpha);
 
-    /**
-     * For colors with custom colorspace; get the colorspace and individual floating point components, including alpha.
-     * Note that all these methods will work for other NSColors which have floating point components. They will raise
-     * exceptions otherwise, like other existing colorspace-specific methods.<br> Original signature :
-     * <code>NSColorSpace* colorSpace()</code><br>
-     * <i>native declaration : :230</i>
-     */
-    public abstract com.sun.jna.Pointer colorSpace();
 
-    /**
-     * Original signature : <code>NSInteger numberOfComponents()</code><br>
-     * <i>native declaration : :231</i>
-     */
-    public abstract int numberOfComponents();
 
-    /**
-     * Original signature : <code>void getComponents(CGFloat*)</code><br>
-     * <i>native declaration : :232</i>
-     */
-    public abstract void getComponents(java.nio.FloatBuffer components);
 
-    /**
-     * Get the alpha component. For colors which do not have alpha components, this will return 1.0 (opaque).<br>
-     * Original signature : <code>CGFloat alphaComponent()</code><br>
-     * <i>native declaration : :238</i>
-     */
-    public abstract CGFloat alphaComponent();
 
-    /**
-     * Original signature : <code>void writeToPasteboard(NSPasteboard*)</code><br>
-     * <i>native declaration : :244</i>
-     */
-    public abstract void writeToPasteboard(NSPasteboard pasteBoard);
 
     /**
      * Original signature : <code>NSImage* patternImage()</code><br>

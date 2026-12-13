@@ -32,7 +32,7 @@ public final class AlertSheetReturnCodeMapper {
      * @see SheetCallback#CANCEL_OPTION
      */
     public int getOption(final NSButton sender) {
-        return this.getOption(sender.tag());
+        return this.getOption(sender.tag().intValue());
     }
 
     public int getOption(final int option) {

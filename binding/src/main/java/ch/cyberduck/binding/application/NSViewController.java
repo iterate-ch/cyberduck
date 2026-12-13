@@ -19,10 +19,10 @@ import ch.cyberduck.binding.foundation.NSBundle;
 
 import org.rococoa.ObjCClass;
 
-public abstract class NSViewController extends NSResponder {
+public abstract class NSViewController extends org.rococoa.cocoa.appkit.NSViewController {
     private static final NSViewController._Class CLASS = org.rococoa.Rococoa.createClass("NSViewController", NSViewController._Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSViewController._Class {
         NSViewController alloc();
     }
 
@@ -48,16 +48,8 @@ public abstract class NSViewController extends NSResponder {
      * @param bundle The bundle in which to search for the nib file. If you specify nil, this method looks for the nib file in the main bundle.
      * @return Returns a view controller object initialized to the nib file in the specified bundle.
      */
-    public abstract NSViewController initWithNibName_bundle(String nib, NSBundle bundle);
+    public abstract NSViewController initWithNibName_bundle(String nibNameOrNil, org.rococoa.cocoa.foundation.NSBundle nibBundleOrNil);
 
-    /**
-     * If this property’s value is not already set when you access it, the view controller invokes the loadView method. That method, in turn, sets the view from the nib file identified by the view controller’s nibName and nibBundle properties.
-     * <p>
-     * If you want to set a view controller’s view directly, set this property’s value immediately after creating the view controller.
-     *
-     * @param view The view controller’s primary view.
-     */
-    public abstract void setView(NSView view);
 
     public abstract NSView view();
 }

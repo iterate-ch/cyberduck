@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
@@ -58,7 +59,7 @@ public class GotoController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Go to folder", "Goto"));
         alert.setInformativeText(LocaleFactory.localizedString("Enter the pathname to list:", "Goto"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Go", "Goto"));
@@ -68,7 +69,7 @@ public class GotoController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         this.folderCombobox = NSComboBox.textfieldWithFrame(new NSRect(0, 26));
         this.folderCombobox.setCompletes(true);
         this.folderCombobox.setUsesDataSource(true);

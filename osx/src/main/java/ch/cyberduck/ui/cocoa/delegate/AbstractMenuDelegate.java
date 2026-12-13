@@ -18,6 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSEvent;
@@ -107,7 +108,7 @@ public abstract class AbstractMenuDelegate extends ProxyController implements NS
         if(StringUtils.isBlank(this.getKeyEquivalent())) {
             return false;
         }
-        if((event.modifierFlags() & this.getModifierMask()) == this.getModifierMask()) {
+        if((event.modifierFlags().longValue() & this.getModifierMask()) == this.getModifierMask()) {
             return event.charactersIgnoringModifiers().equalsIgnoreCase(this.getKeyEquivalent());
         }
         return false;
@@ -172,6 +173,6 @@ public abstract class AbstractMenuDelegate extends ProxyController implements NS
                 log.error("Failed to attach key equivalent to menu item {}", key);
             }
         }
-        item.setKeyEquivalentModifierMask(modifier);
+        item.setKeyEquivalentModifierMask(new NSUInteger(modifier));
     }
 }

@@ -245,7 +245,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                 return false;
             }
             source.add(row.intValue(), h);
-            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), false);
+            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), false);
             view.scrollRowToVisible(row);
             return true;
         }
@@ -264,7 +264,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                     // Adding a previously exported bookmark file from the Finder
                     try {
                         source.add(row.intValue(), HostReaderFactory.get().read(f));
-                        view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), true);
+                        view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), true);
                         view.scrollRowToVisible(row);
                     }
                     catch(AccessDeniedException e) {
@@ -311,7 +311,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                     continue;
                 }
                 source.add(row.intValue(), h);
-                view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), true);
+                view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), true);
                 view.scrollRowToVisible(row);
             }
             return true;
@@ -328,7 +328,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                 }
                 for(Host bookmark : duplicates) {
                     int index = source.indexOf(bookmark);
-                    view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSInteger(index)), true);
+                    view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(new NSInteger(index))), true);
                     view.scrollRowToVisible(new NSInteger(index));
                 }
             }
@@ -345,7 +345,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                 }
                 for(Host bookmark : pasteboard) {
                     int index = source.indexOf(bookmark);
-                    view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSInteger(index)), true);
+                    view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(new NSInteger(index))), true);
                     view.scrollRowToVisible(new NSInteger(index));
                 }
             }

@@ -33,10 +33,10 @@ import org.rococoa.cocoa.foundation.NSRect;
  * For help, please visit <a href="http://nativelibs4java.googlecode.com/">NativeLibs4Java</a>, <a href="http://rococoa.dev.java.net/">Rococoa</a>, or <a href="http://jna.dev.java.net/">JNA</a>.
 
  */
-public abstract class NSScreen extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSScreen", _Class.class);
+public abstract class NSScreen extends org.rococoa.cocoa.appkit.NSScreen {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSScreen", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSScreen._Class {
         /**
          * Original signature : <code>+(NSArray*)screens</code><br>
          * All screens; first one is "zero" screen<br>
@@ -84,23 +84,8 @@ public abstract class NSScreen extends NSObject {
         return CLASS.deepestScreen();
     }
 
-    /**
-     * Original signature : <code>-(NSWindowDepth)depth</code><br>
-     * <i>native declaration : /System/Library/Frameworks/AppKit.framework/Headers/NSGraphics.h:239</i>
-     */
-    public abstract int depth();
 
-    /**
-     * Original signature : <code>-(NSRect)frame</code><br>
-     * <i>native declaration : /System/Library/Frameworks/AppKit.framework/Headers/NSGraphics.h:240</i>
-     */
-    public abstract NSRect frame();
 
-    /**
-     * Original signature : <code>-(NSRect)visibleFrame</code><br>
-     * <i>native declaration : /System/Library/Frameworks/AppKit.framework/Headers/NSGraphics.h:241</i>
-     */
-    public abstract NSRect visibleFrame();
 
     /**
      * Original signature : <code>-(NSDictionary*)deviceDescription</code><br>
@@ -108,10 +93,4 @@ public abstract class NSScreen extends NSObject {
      */
     public abstract NSDictionary deviceDescription();
 
-    /**
-     * Returns scale factor applied by default to windows created on this screen<br>
-     * Original signature : <code>-(CGFloat)userSpaceScaleFactor</code><br>
-     * <i>native declaration : /System/Library/Frameworks/AppKit.framework/Headers/NSGraphics.h:249</i>
-     */
-    public abstract CGFloat userSpaceScaleFactor();
 }

@@ -22,8 +22,8 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 import com.sun.jna.Pointer;
 
-public abstract class NSPropertyListSerialization extends NSObject {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSPropertyListSerialization", _Class.class);
+public abstract class NSPropertyListSerialization extends org.rococoa.cocoa.foundation.NSPropertyListSerialization {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSPropertyListSerialization", _Class.class);
 
     /**
      * NSPropertyListFormat
@@ -49,7 +49,7 @@ public abstract class NSPropertyListSerialization extends NSObject {
      * @return Serialized property list or null on failure
      */
     public static NSData dataWithPropertyList(final NSObject plist, final int format, final int options, final ObjCObjectByReference error) {
-        return CLASS.dataWithPropertyList_format_options_error(plist, new NSUInteger(format), new NSUInteger(options), error);
+        return CLASS.dataWithPropertyList_format_options_error(plist.id(), new NSUInteger(format), new NSUInteger(options), error);
     }
 
     /**
@@ -65,9 +65,8 @@ public abstract class NSPropertyListSerialization extends NSObject {
         return CLASS.propertyListWithData_options_format_error(data, new NSUInteger(options), format, error);
     }
 
-    public interface _Class extends ObjCClass {
-        NSData dataWithPropertyList_format_options_error(NSObject plist, NSUInteger format, NSUInteger options, ObjCObjectByReference error);
+    public interface _Class extends org.rococoa.cocoa.foundation.NSPropertyListSerialization._Class {
+        NSData dataWithPropertyList_format_options_error(org.rococoa.ID plist, org.rococoa.cocoa.foundation.NSUInteger format, org.rococoa.cocoa.foundation.NSUInteger opt, org.rococoa.ObjCObjectByReference error);
 
-        NSObject propertyListWithData_options_format_error(NSData data, NSUInteger options, Pointer format, ObjCObjectByReference error);
     }
 }

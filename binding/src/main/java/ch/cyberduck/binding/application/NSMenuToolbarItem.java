@@ -18,14 +18,14 @@ package ch.cyberduck.binding.application;
 /**
  * A toolbar item that displays a menu when clicked. Available in macOS 10.15 and later.
  */
-public abstract class NSMenuToolbarItem extends NSToolbarItem {
-    private static final _Class CLASS = org.rococoa.Rococoa.createClass("NSMenuToolbarItem", _Class.class);
+public abstract class NSMenuToolbarItem extends org.rococoa.cocoa.appkit.NSMenuToolbarItem {
+    public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSMenuToolbarItem", _Class.class);
 
     public static NSMenuToolbarItem itemWithIdentifier(String itemIdentifier) {
         return CLASS.alloc().initWithItemIdentifier(itemIdentifier);
     }
 
-    public interface _Class extends org.rococoa.ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSMenuToolbarItem._Class {
         NSMenuToolbarItem alloc();
     }
 
@@ -39,12 +39,6 @@ public abstract class NSMenuToolbarItem extends NSToolbarItem {
      */
     public abstract NSMenu menu();
 
-    public abstract void setMenu(NSMenu menu);
 
-    /**
-     * @return Whether an indicator is shown that the item has a menu. Defaults to true.
-     */
-    public abstract boolean showsIndicator();
 
-    public abstract void setShowsIndicator(boolean showsIndicator);
 }

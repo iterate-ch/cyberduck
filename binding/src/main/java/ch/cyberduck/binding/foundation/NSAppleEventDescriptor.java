@@ -29,10 +29,10 @@ import org.rococoa.cocoa.foundation.NSInteger;
  * a tool written by <a href="http://ochafik.free.fr/">Olivier Chafik</a> that <a href="http://code.google.com/p/jnaerator/wiki/CreditsAndLicense">uses a few opensource projects.</a>.<br>
  * For help, please visit <a href="http://nativelibs4java.googlecode.com/">NativeLibs4Java</a>, <a href="http://rococoa.dev.java.net/">Rococoa</a>, or <a href="http://jna.dev.java.net/">JNA</a>.
  */
-public abstract class NSAppleEventDescriptor extends NSObject {
-    private static final _Class CLASS = Rococoa.createClass("NSAppleEventDescriptor", _Class.class);
+public abstract class NSAppleEventDescriptor extends org.rococoa.cocoa.foundation.NSAppleEventDescriptor {
+    public static final _Class CLASS = Rococoa.createClass("NSAppleEventDescriptor", _Class.class);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.foundation.NSAppleEventDescriptor._Class {
         /**
          * Create an autoreleased NSAppleEventDescriptor whose AEDesc type is typeNull.<br>
          * Original signature : <code>+(NSAppleEventDescriptor*)nullDescriptor</code><br>
@@ -53,7 +53,7 @@ public abstract class NSAppleEventDescriptor extends NSObject {
          * Original signature : <code>+(NSAppleEventDescriptor*)descriptorWithBoolean:(Boolean)</code><br>
          * <i>native declaration : line 28</i>
          */
-        NSAppleEventDescriptor descriptorWithBoolean(boolean boolean_);
+        NSAppleEventDescriptor descriptorWithBoolean(byte boolean_);
         /**
          * <i>native declaration : line 29</i><br>
          * Conversion Error : /// Original signature : <code>+(NSAppleEventDescriptor*)descriptorWithEnumCode:()</code><br>
@@ -111,7 +111,7 @@ public abstract class NSAppleEventDescriptor extends NSObject {
      * <i>native declaration : line 28</i>
      */
     public static NSAppleEventDescriptor descriptorWithBoolean(boolean boolean_) {
-        return CLASS.descriptorWithBoolean(boolean_);
+        return CLASS.descriptorWithBoolean((byte) (boolean_ ? 1 : 0));
     }
 
     /**
@@ -208,79 +208,17 @@ public abstract class NSAppleEventDescriptor extends NSObject {
         return CLASS.alloc().initRecordDescriptor();
     }
 
-    /**
-     * Original signature : <code>-(const AEDesc*)aeDesc</code><br>
-     * <i>native declaration : line 58</i>
-     */
-    public abstract com.sun.jna.Pointer aeDesc();
 
-    /**
-     * Get the four-character type code or the data from a fully-initialized descriptor.<br>
-     * Original signature : <code>-(id)descriptorType</code><br>
-     * <i>native declaration : line 62</i>
-     */
-    public abstract NSObject descriptorType();
 
-    /**
-     * Original signature : <code>-(NSData*)data</code><br>
-     * <i>native declaration : line 63</i>
-     */
-    public abstract com.sun.jna.Pointer data();
 
-    /**
-     * Original signature : <code>-(Boolean)booleanValue</code><br>
-     * <i>native declaration : line 67</i>
-     */
-    public abstract boolean booleanValue();
 
-    /**
-     * Original signature : <code>-(id)enumCodeValue</code><br>
-     * <i>native declaration : line 68</i>
-     */
-    public abstract NSObject enumCodeValue();
 
-    /**
-     * Original signature : <code>-(SInt32)int32Value</code><br>
-     * <i>native declaration : line 69</i>
-     */
-    public abstract int int32Value();
 
-    /**
-     * Original signature : <code>-(id)typeCodeValue</code><br>
-     * <i>native declaration : line 70</i>
-     */
-    public abstract NSObject typeCodeValue();
 
-    /**
-     * Original signature : <code>-(NSString*)stringValue</code><br>
-     * <i>native declaration : line 75</i>
-     */
-    public abstract String stringValue();
 
-    /**
-     * Accessors for an event descriptor.<br>
-     * Original signature : <code>-(id)eventClass</code><br>
-     * <i>native declaration : line 79</i>
-     */
-    public abstract NSObject eventClass();
 
-    /**
-     * Original signature : <code>-(id)eventID</code><br>
-     * <i>native declaration : line 80</i>
-     */
-    public abstract NSObject eventID();
 
-    /**
-     * Original signature : <code>-(id)returnID</code><br>
-     * <i>native declaration : line 81</i>
-     */
-    public abstract NSObject returnID();
 
-    /**
-     * Original signature : <code>-(id)transactionID</code><br>
-     * <i>native declaration : line 82</i>
-     */
-    public abstract NSObject transactionID();
     /**
      * <i>native declaration : line 85</i><br>
      * Conversion Error : /**<br>
@@ -295,37 +233,7 @@ public abstract class NSAppleEventDescriptor extends NSObject {
      * - (NSAppleEventDescriptor*)paramDescriptorForKeyword:(null)keyword; (Argument keyword cannot be converted)
      */
     public abstract NSAppleEventDescriptor paramDescriptorForKeyword(int keyword);
-    /**
-     * <i>native declaration : line 87</i><br>
-     * Conversion Error : /// Original signature : <code>-(void)removeParamDescriptorWithKeyword:()</code><br>
-     * - (void)removeParamDescriptorWithKeyword:(null)keyword; (Argument keyword cannot be converted)
-     */
-    /**
-     * <i>native declaration : line 90</i><br>
-     * Conversion Error : /**<br>
-     *  * Set or retrieve attribute descriptors inside an event descriptor.<br>
-     *  * Original signature : <code>-(void)setAttributeDescriptor:(NSAppleEventDescriptor*) forKeyword:()</code><br>
-     *  * /<br>
-     * - (void)setAttributeDescriptor:(NSAppleEventDescriptor*)descriptor forKeyword:(null)keyword; (Argument keyword cannot be converted)
-     */
-    /**
-     * <i>native declaration : line 91</i><br>
-     * Conversion Error : /// Original signature : <code>-(NSAppleEventDescriptor*)attributeDescriptorForKeyword:()</code><br>
-     * - (NSAppleEventDescriptor*)attributeDescriptorForKeyword:(null)keyword; (Argument keyword cannot be converted)
-     */
-    /**
-     * Return the number of items inside a list or record descriptor.<br>
-     * Original signature : <code>-(NSInteger)numberOfItems</code><br>
-     * <i>native declaration : line 94</i>
-     */
-    public abstract NSInteger numberOfItems();
 
-    /**
-     * Set, retrieve, or remove indexed descriptors inside a list or record descriptor.<br>
-     * Original signature : <code>-(void)insertDescriptor:(NSAppleEventDescriptor*) atIndex:(NSInteger)</code><br>
-     * <i>native declaration : line 97</i>
-     */
-    public abstract void insertDescriptor_atIndex(NSAppleEventDescriptor descriptor, NSInteger index);
 
     /**
      * Original signature : <code>-(NSAppleEventDescriptor*)descriptorAtIndex:(NSInteger)</code><br>
@@ -333,33 +241,4 @@ public abstract class NSAppleEventDescriptor extends NSObject {
      */
     public abstract NSAppleEventDescriptor descriptorAtIndex(NSInteger index);
 
-    /**
-     * Original signature : <code>-(void)removeDescriptorAtIndex:(NSInteger)</code><br>
-     * <i>native declaration : line 100</i>
-     */
-    public abstract void removeDescriptorAtIndex(NSInteger index);
-    /**
-     * <i>native declaration : line 106</i><br>
-     * Conversion Error : /**<br>
-     *  * Set, retrieve, or remove keyed descriptors inside a record descriptor.<br>
-     *  * Original signature : <code>-(void)setDescriptor:(NSAppleEventDescriptor*) forKeyword:()</code><br>
-     *  * /<br>
-     * - (void)setDescriptor:(NSAppleEventDescriptor*)descriptor forKeyword:(null)keyword; (Argument keyword cannot be converted)
-     */
-    /**
-     * <i>native declaration : line 107</i><br>
-     * Conversion Error : /// Original signature : <code>-(NSAppleEventDescriptor*)descriptorForKeyword:()</code><br>
-     * - (NSAppleEventDescriptor*)descriptorForKeyword:(null)keyword; (Argument keyword cannot be converted)
-     */
-    /**
-     * <i>native declaration : line 108</i><br>
-     * Conversion Error : /// Original signature : <code>-(void)removeDescriptorWithKeyword:()</code><br>
-     * - (void)removeDescriptorWithKeyword:(null)keyword; (Argument keyword cannot be converted)
-     */
-    /**
-     * Return the keyword associated with an indexed descriptor inside a record descriptor.<br>
-     * Original signature : <code>-(id)keywordForDescriptorAtIndex:(NSInteger)</code><br>
-     * <i>native declaration : line 111</i>
-     */
-    public abstract NSObject keywordForDescriptorAtIndex(NSInteger index);
 }

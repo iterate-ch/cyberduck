@@ -25,7 +25,7 @@ import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 /// <i>native declaration : :26</i>
-public abstract class NSSegmentedControl extends NSControl {
+public abstract class NSSegmentedControl extends org.rococoa.cocoa.appkit.NSSegmentedControl {
     private static final NSSegmentedControl._Class CLASS = Rococoa.createClass("NSSegmentedControl", NSSegmentedControl._Class.class);
 
     public static final NSInteger NSSegmentStyleAutomatic = new NSInteger(0);
@@ -37,7 +37,7 @@ public abstract class NSSegmentedControl extends NSControl {
     public static final NSInteger NSSegmentStyleSmallSquare = new NSInteger(6);
     public static final NSInteger NSSegmentStyleSeparated = new NSInteger(8);
 
-    public interface _Class extends ObjCClass {
+    public interface _Class extends org.rococoa.cocoa.appkit.NSSegmentedControl._Class {
         NSSegmentedControl alloc();
     }
 
@@ -48,127 +48,32 @@ public abstract class NSSegmentedControl extends NSControl {
     @Override
     public abstract NSSegmentedControl init();
 
-    /**
-     * Original signature : <code>void setSegmentCount(NSInteger)</code><br>
-     * <i>native declaration : :34</i>
-     */
-    public abstract void setSegmentCount(int count);
 
-    /**
-     * Original signature : <code>NSInteger segmentCount()</code><br>
-     * <i>native declaration : :35</i>
-     */
-    public abstract int segmentCount();
 
-    /**
-     * Original signature : <code>public abstract void setSelectedSegment(NSInteger)</code><br>
-     * <i>native declaration : :37</i>
-     */
-    public abstract void setSelectedSegment(int selectedSegment);
 
-    /**
-     * Original signature : <code>NSInteger selectedSegment()</code><br>
-     * <i>native declaration : :38</i>
-     */
-    public abstract int selectedSegment();
 
-    /**
-     * Original signature : <code>BOOL selectSegmentWithTag(NSInteger)</code><br>
-     * <i>native declaration : :41</i>
-     */
-    public abstract boolean selectSegmentWithTag(NSInteger tag);
 
-    /**
-     * Original signature : <code>public abstract void setWidth(CGFloat, NSInteger)</code><br>
-     * <i>native declaration : :44</i>
-     */
-    public abstract void setWidth_forSegment(CGFloat width, int segment);
 
-    /**
-     * Original signature : <code>CGFloat widthForSegment(NSInteger)</code><br>
-     * <i>native declaration : :45</i>
-     */
-    public abstract CGFloat widthForSegment(int segment);
 
-    /**
-     * Original signature : <code>public abstract void setImage(NSImage*, NSInteger)</code><br>
-     * <i>native declaration : :47</i>
-     */
-    public abstract void setImage_forSegment(NSImage image, int segment);
 
     /**
      * Original signature : <code>NSImage* imageForSegment(NSInteger)</code><br>
      * <i>native declaration : :48</i>
      */
-    public abstract NSImage imageForSegment(int segment);
-    /**
-     * <i>native declaration : :52</i><br>
-     * Conversion Error : /// Original signature : <code>public abstract void setImageScaling(null, NSInteger)</code><br>
-     * - (public abstract void)setImageScaling:(null)scaling forSegment:(NSInteger)segment; (Argument scaling cannot be converted)
-     */
-    /**
-     * Original signature : <code>imageScalingForSegment(NSInteger)</code><br>
-     * <i>native declaration : :53</i>
-     */
-    public abstract com.sun.jna.Pointer imageScalingForSegment(int segment);
+    public abstract NSImage imageForSegment(org.rococoa.cocoa.foundation.NSInteger segment);
 
-    /**
-     * Original signature : <code>public abstract void setLabel(NSString*, NSInteger)</code><br>
-     * <i>native declaration : :57</i>
-     */
-    public abstract void setLabel_forSegment(String label, int segment);
 
-    /**
-     * Original signature : <code>NSString* labelForSegment(NSInteger)</code><br>
-     * <i>native declaration : :58</i>
-     */
-    public abstract String labelForSegment(int segment);
 
-    /**
-     * Original signature : <code>public abstract void setMenu(NSMenu*, NSInteger)</code><br>
-     * <i>native declaration : :60</i>
-     */
-    public abstract void setMenu_forSegment(NSMenu menu, int segment);
 
     /**
      * Original signature : <code>NSMenu* menuForSegment(NSInteger)</code><br>
      * <i>native declaration : :61</i>
      */
-    public abstract NSMenu menuForSegment(int segment);
+    public abstract NSMenu menuForSegment(org.rococoa.cocoa.foundation.NSInteger segment);
 
-    /**
-     * Original signature : <code>public abstract void setSelected(BOOL, NSInteger)</code><br>
-     * <i>native declaration : :63</i>
-     */
-    public abstract void setSelected_forSegment(boolean selected, int segment);
 
-    /**
-     * Original signature : <code>BOOL isSelectedForSegment(NSInteger)</code><br>
-     * <i>native declaration : :64</i>
-     */
-    public abstract boolean isSelectedForSegment(int segment);
 
-    /**
-     * Original signature : <code>public abstract void setEnabled(BOOL, NSInteger)</code><br>
-     * <i>native declaration : :66</i>
-     */
-    public abstract void setEnabled_forSegment(boolean enabled, int segment);
 
-    /**
-     * Original signature : <code>BOOL isEnabledForSegment(NSInteger)</code><br>
-     * <i>native declaration : :67</i>
-     */
-    public abstract boolean isEnabledForSegment(int segment);
 
-    /**
-     * Original signature : <code>public abstract void setSegmentStyle(NSSegmentStyle)</code><br>
-     * <i>native declaration : :70</i>
-     */
-    public abstract void setSegmentStyle(NSInteger segmentStyle);
 
-    /**
-     * Original signature : <code>NSSegmentStyle segmentStyle()</code><br>
-     * <i>native declaration : :71</i>
-     */
-    public abstract NSInteger segmentStyle();
 }

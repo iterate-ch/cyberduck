@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
@@ -58,14 +59,14 @@ public class TransferToolbarFactory implements ToolbarFactory {
     /**
      * Keep reference to weak toolbar items
      */
-    private final Map<String, NSToolbarItem> toolbarItems
+    private final Map<String, org.rococoa.cocoa.appkit.NSToolbarItem> toolbarItems
         = new HashMap<>();
 
     /**
      * Keep reference to items returned for the customization palette until the next request for the same identifier.
      * The toolbar does not retain the item before it is returned from the delegate.
      */
-    private final Map<String, NSToolbarItem> paletteItems = new HashMap<>();
+    private final Map<String, org.rococoa.cocoa.appkit.NSToolbarItem> paletteItems = new HashMap<>();
 
     public enum TransferToolbarItem {
         resume {
@@ -221,8 +222,8 @@ public class TransferToolbarFactory implements ToolbarFactory {
     }
 
     @Override
-    public NSToolbarItem create(final String identifier, final boolean inserted) {
-        final NSToolbarItem item;
+    public org.rococoa.cocoa.appkit.NSToolbarItem create(final String identifier, final boolean inserted) {
+        final org.rococoa.cocoa.appkit.NSToolbarItem item;
         try {
             if(inserted) {
                 if(!toolbarItems.containsKey(identifier)) {
@@ -259,7 +260,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     final NSMenuItem unlimited = bandwidthMenu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("Unlimited Bandwidth", "Transfer"),
                         bandwidth.action(), StringUtils.EMPTY);
                     unlimited.setImage(bandwidth.image());
-                    unlimited.setRepresentedObject(String.valueOf(BandwidthThrottle.UNLIMITED));
+                    unlimited.setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(BandwidthThrottle.UNLIMITED)).id());
                     bandwidthMenu.addItem(NSMenuItem.separatorItem());
                     final StringTokenizer options = new StringTokenizer(preferences.getProperty("queue.bandwidth.options"), ",");
                     while(options.hasMoreTokens()) {
@@ -270,7 +271,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                         final NSImage image = IconCacheFactory.<NSImage>get().iconNamed("turtle.tiff", 16);
                         image.setTemplate(true);
                         m.setImage(image);
-                        m.setRepresentedObject(bytes);
+                        m.setRepresentedObject(NSString.CLASS.stringWithString(bytes).id());
                     }
                     toolbarMenu.setSubmenu(bandwidthMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
@@ -302,7 +303,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                                 TransferToolbarItem.connections.action(), StringUtils.EMPTY);
                         }
                         menu.setImage(TransferToolbarItem.connections.image());
-                        menu.setRepresentedObject(String.valueOf(connections));
+                        menu.setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(connections)).id());
                     }
                     toolbarMenu.setSubmenu(connectionsMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
@@ -329,7 +330,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
         }
     }
 
-    private NSToolbarItem alloc(final String identifier) {
+    private org.rococoa.cocoa.appkit.NSToolbarItem alloc(final String identifier) {
         switch(TransferToolbarItem.valueOf(identifier)) {
             case search:
                 return NSSearchToolbarItem.itemWithIdentifier(identifier);

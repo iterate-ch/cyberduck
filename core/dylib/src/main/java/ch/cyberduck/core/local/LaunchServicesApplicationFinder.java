@@ -18,6 +18,7 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.binding.application.NSWorkspace;
 import ch.cyberduck.binding.foundation.NSBundle;
 import ch.cyberduck.binding.foundation.NSDictionary;
@@ -190,7 +191,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                         return null;
                     }
                     else {
-                        final NSObject bundlename = dict.objectForKey("CFBundleName");
+                        final NSObject bundlename = dict.objectForKey(NSString.CLASS.stringWithString("CFBundleName").id());
                         if(null == bundlename) {
                             log.warn("No CFBundleName in bundle {}", path);
                             name = FilenameUtils.removeExtension(new FinderLocal(path).getDisplayName());
@@ -198,7 +199,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                         else {
                             name = bundlename.toString();
                         }
-                        final NSObject bundleIdentifier = dict.objectForKey("CFBundleIdentifier");
+                        final NSObject bundleIdentifier = dict.objectForKey(NSString.CLASS.stringWithString("CFBundleIdentifier").id());
                         if(null == bundleIdentifier) {
                             log.warn("No CFBundleName in bundle {}", path);
                             identifier = search;
