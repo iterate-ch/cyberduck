@@ -12,7 +12,7 @@ import ch.cyberduck.binding.SystemAlertController;
 import org.rococoa.cocoa.appkit.NSAlert;
 import org.rococoa.cocoa.appkit.NSTextField;
 import org.rococoa.cocoa.appkit.NSView;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.LocaleFactory;

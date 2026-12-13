@@ -49,7 +49,7 @@ import ch.cyberduck.binding.HyperlinkAttributedStringFactory;
 import ch.cyberduck.binding.ListDataSource;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ToolbarWindowController;
-import ch.cyberduck.binding.application.*;
+import ch.cyberduck.binding.AppKitFunctionsLibrary;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSNotification;

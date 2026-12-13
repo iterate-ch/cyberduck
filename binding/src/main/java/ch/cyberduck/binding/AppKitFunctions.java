@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.application;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2009 David Kocher. All rights reserved.
@@ -19,14 +19,15 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-public final class AppKitFunctionsLibrary {
+import com.sun.jna.Library;
+import com.sun.jna.Native;
 
-    private AppKitFunctionsLibrary() {
-        //
-    }
+public interface AppKitFunctions extends Library {
+    AppKitFunctions instance = Native.load("AppKit", AppKitFunctions.class);
 
-    public static void beep() {
-        AppKitFunctions.instance.NSBeep();
-    }
+    /**
+     * Original signature : <code>void NSBeep()</code><br>
+     * <i>native declaration : /System/Library/Frameworks/AppKit.framework/Headers/AppKitDefines.h:194</i>
+     */
+    void NSBeep();
 }
-

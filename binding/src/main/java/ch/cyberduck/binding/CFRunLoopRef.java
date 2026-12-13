@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2015 David Kocher. All rights reserved.

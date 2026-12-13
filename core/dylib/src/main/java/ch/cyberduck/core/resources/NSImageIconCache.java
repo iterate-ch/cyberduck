@@ -20,7 +20,7 @@ package ch.cyberduck.core.resources;
 import org.rococoa.Rococoa;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.CGFloat;
-import ch.cyberduck.binding.application.NSGraphics;
+import ch.cyberduck.binding.NSGraphics;
 import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSData;

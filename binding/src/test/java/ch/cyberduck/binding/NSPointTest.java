@@ -1,7 +1,7 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
- * Copyright (c) 2002-2022 iterate GmbH. All rights reserved.
+ * Copyright (c) 2002-2025 iterate GmbH. All rights reserved.
  * https://cyberduck.io/
  *
  * This program is free software; you can redistribute it and/or modify
@@ -15,14 +15,21 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AlphanumericRandomStringService;
-
+import org.junit.Assert;
+import org.junit.Ignore;
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSPoint;
 
-public class CFStringRefTest {
+public class NSPointTest {
 
     @Test
-    public void toCFString() {
-        FoundationKitFunctions.library.CFRelease(CFStringRef.toCFString(new AlphanumericRandomStringService().random()));
+    @Ignore
+    public void testEquals() {
+        Assert.assertEquals(new NSPoint(0, 0), new NSPoint(0, 0));
+    }
+
+    @Test
+    public void testNotEquals() {
+        Assert.assertNotEquals(new NSPoint(1, 1), new NSPoint(0, 0));
     }
 }

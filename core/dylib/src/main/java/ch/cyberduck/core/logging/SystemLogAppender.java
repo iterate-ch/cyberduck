@@ -18,7 +18,7 @@ package ch.cyberduck.core.logging;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
+import ch.cyberduck.binding.FoundationKitFunctions;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.core.Appender;

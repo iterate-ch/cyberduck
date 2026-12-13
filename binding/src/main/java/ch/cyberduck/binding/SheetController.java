@@ -15,11 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.AlertSheetReturnCodeMapper;
-import ch.cyberduck.binding.application.AppKitFunctionsLibrary;
 import org.rococoa.cocoa.appkit.NSButton;
 import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.ui.InputValidator;
 
 import org.apache.logging.log4j.LogManager;

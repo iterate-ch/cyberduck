@@ -18,7 +18,7 @@ package ch.cyberduck.ui.cocoa.controller;
 import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
 import org.rococoa.cocoa.appkit.NSAlert;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;

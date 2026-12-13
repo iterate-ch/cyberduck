@@ -26,8 +26,6 @@ import org.rococoa.cocoa.appkit.NSPrintOperation;
 import org.rococoa.cocoa.appkit.NSPrintPanel;
 import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.application.WindowListener;
 import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.ProviderHelpServiceFactory;

@@ -21,8 +21,8 @@ package ch.cyberduck.core.notification;
 import ch.cyberduck.binding.UserNotificationCenterDelegate;
 import ch.cyberduck.binding.ProxyController;
 import org.rococoa.cocoa.appkit.NSImage;
-import ch.cyberduck.binding.foundation.NSUserNotification;
-import ch.cyberduck.binding.foundation.NSUserNotificationCenter;
+import org.rococoa.cocoa.foundation.NSUserNotification;
+import org.rococoa.cocoa.foundation.NSUserNotificationCenter;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Scheme;
@@ -45,7 +45,7 @@ public class NotificationCenter extends ProxyController implements NotificationS
      * performance.
      */
     private final NSUserNotificationCenter center
-            = NSUserNotificationCenter.defaultUserNotificationCenter();
+            = NSUserNotificationCenter.CLASS.defaultUserNotificationCenter();
 
     private final Set<NotificationService.Listener> listeners =
             Collections.synchronizedSet(new HashSet<NotificationService.Listener>());
@@ -83,7 +83,7 @@ public class NotificationCenter extends ProxyController implements NotificationS
             log.warn("Suppressing notification for {}, {}, {}, {}", group, identifier, title, description);
             return;
         }
-        final NSUserNotification notification = NSUserNotification.notification();
+        final NSUserNotification notification = NSUserNotification.CLASS.alloc().init();
         if(StringUtils.isNotBlank(identifier)) {
             if(notification.respondsToSelector(Foundation.selector("setIdentifier:"))) {
                 notification.setIdentifier(identifier);

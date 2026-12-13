@@ -1,7 +1,7 @@
-package ch.cyberduck.binding.application;
+package ch.cyberduck.binding;
 
 /*
- * Copyright (c) 2002-2021 iterate GmbH. All rights reserved.
+ * Copyright (c) 2002-2022 iterate GmbH. All rights reserved.
  * https://cyberduck.io/
  *
  * This program is free software; you can redistribute it and/or modify
@@ -15,16 +15,14 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSWorkspace;
+import ch.cyberduck.core.AlphanumericRandomStringService;
+
 import org.junit.Test;
 
-import static org.junit.Assert.assertNotNull;
-
-public class NSWorkspaceTest {
+public class CFStringRefTest {
 
     @Test
-    public void sharedWorkspace() throws Exception {
-        final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
-        assertNotNull(workspace);
+    public void toCFString() {
+        FoundationKitFunctions.library.CFRelease(CFStringRef.toCFString(new AlphanumericRandomStringService().random()));
     }
 }

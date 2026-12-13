@@ -18,7 +18,7 @@ package ch.cyberduck.core.local;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Proxy;
 import org.rococoa.cocoa.appkit.NSOpenPanel;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSEnumerator;

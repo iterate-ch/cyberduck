@@ -47,7 +47,7 @@ import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.HyperlinkAttributedStringFactory;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.*;
+import ch.cyberduck.binding.SheetCallback;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSNotification;

@@ -25,7 +25,6 @@ import org.rococoa.cocoa.appkit.NSToolbar;
 import org.rococoa.cocoa.appkit.NSToolbarItem;
 import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSEnumerator;
 import org.rococoa.cocoa.foundation.NSMutableArray;

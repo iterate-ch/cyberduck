@@ -18,9 +18,9 @@ package ch.cyberduck.core.io.watchservice;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.CFIndex;
-import ch.cyberduck.binding.foundation.CFRunLoopRef;
-import ch.cyberduck.binding.foundation.CFStringRef;
+import org.rococoa.cocoa.CFIndex;
+import ch.cyberduck.binding.CFRunLoopRef;
+import ch.cyberduck.binding.CFStringRef;
 import ch.cyberduck.core.threading.NamedThreadFactory;
 
 import org.apache.logging.log4j.LogManager;
@@ -94,9 +94,11 @@ public class FSEventWatchService extends AbstractWatchService {
 
         final Map<File, Long> timestamps = createLastModifiedMap(new File(folder.toString()));
         final FSEvents.FSEventStreamCallback callback = new Callback(key, timestamps);
+        final CFIndex count = new CFIndex();
+        count.setValue(values.length);
         final FSEventStreamRef stream = library.FSEventStreamCreate(
             Pointer.NULL, callback, Pointer.NULL,
-            library.CFArrayCreate(null, values, CFIndex.valueOf(1), null),
+            library.CFArrayCreate(null, values, count, null),
             -1, latency,
             kFSEventStreamCreateFlagNoDefer);
         final CountDownLatch lock = new CountDownLatch(1);

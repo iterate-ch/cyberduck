@@ -1,4 +1,4 @@
-package ch.cyberduck.binding.application;
+package ch.cyberduck.binding;
 
 /*
  * Copyright (c) 2002-2015 David Kocher. All rights reserved.
@@ -17,20 +17,8 @@ package ch.cyberduck.binding.application;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import org.rococoa.cocoa.CGFloat;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSStatusBar;
-import org.junit.Ignore;
-import org.junit.Test;
+import com.sun.jna.ptr.PointerByReference;
 
-import static org.junit.Assert.assertNotNull;
+public class CFAllocatorRef extends PointerByReference {
 
-@Ignore
-public class NSStatusBarTest {
-
-    @Test
-    public void testSystemStatusBar() {
-        assertNotNull(NSStatusBar.CLASS.systemStatusBar());
-        assertNotNull(NSStatusBar.CLASS.systemStatusBar().statusItemWithLength(new CGFloat(AppKitConstants.NSSquareStatusItemLength)));
-    }
 }

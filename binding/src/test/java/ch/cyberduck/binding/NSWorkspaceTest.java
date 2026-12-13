@@ -1,7 +1,7 @@
-package ch.cyberduck.binding.foundation;
+package ch.cyberduck.binding;
 
 /*
- * Copyright (c) 2002-2025 iterate GmbH. All rights reserved.
+ * Copyright (c) 2002-2021 iterate GmbH. All rights reserved.
  * https://cyberduck.io/
  *
  * This program is free software; you can redistribute it and/or modify
@@ -15,14 +15,16 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSFileManager;
-import org.junit.Assert;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.junit.Test;
 
-public class NSFileManagerTest {
+import static org.junit.Assert.assertNotNull;
+
+public class NSWorkspaceTest {
 
     @Test
-    public void testContainerURLForSecurityApplicationGroupIdentifier() {
-        Assert.assertNotNull(NSFileManager.CLASS.defaultManager().containerURLForSecurityApplicationGroupIdentifier("G69SCX94XU.duck"));
+    public void sharedWorkspace() throws Exception {
+        final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+        assertNotNull(workspace);
     }
 }
