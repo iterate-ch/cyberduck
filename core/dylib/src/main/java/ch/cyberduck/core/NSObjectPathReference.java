@@ -19,7 +19,7 @@ package ch.cyberduck.core;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.cache.LRUCache;
 import ch.cyberduck.core.preferences.PreferencesFactory;

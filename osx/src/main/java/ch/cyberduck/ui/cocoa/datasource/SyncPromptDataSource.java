@@ -16,7 +16,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  */
 
 import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.resources.IconCacheFactory;

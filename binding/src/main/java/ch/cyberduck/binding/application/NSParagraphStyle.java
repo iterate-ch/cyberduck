@@ -20,7 +20,7 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSCopying;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ObjCClass;
 import org.rococoa.cocoa.CGFloat;

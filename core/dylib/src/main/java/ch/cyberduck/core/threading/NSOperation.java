@@ -15,7 +15,7 @@ package ch.cyberduck.core.threading;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;

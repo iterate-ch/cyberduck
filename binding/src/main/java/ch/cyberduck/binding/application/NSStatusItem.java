@@ -17,7 +17,7 @@ package ch.cyberduck.binding.application;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.cocoa.CGFloat;
 

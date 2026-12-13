@@ -16,7 +16,7 @@ package ch.cyberduck.core.urlhandler;
  */
 
 import ch.cyberduck.binding.foundation.NSError;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.library.Native;
 

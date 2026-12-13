@@ -16,7 +16,7 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSURL;
 
 public abstract class NSPathControlItem extends NSObject {

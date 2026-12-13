@@ -16,7 +16,7 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 
 /**
  * A single item on a pasteboard. Available in macOS 10.6+

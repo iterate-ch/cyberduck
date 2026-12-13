@@ -15,7 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSOperationQueue;
 import ch.cyberduck.binding.foundation.NSURL;
 
