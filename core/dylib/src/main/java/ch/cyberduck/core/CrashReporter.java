@@ -1,6 +1,6 @@
 package ch.cyberduck.core;
 
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.library.Native;
 
 import org.rococoa.ObjCClass;

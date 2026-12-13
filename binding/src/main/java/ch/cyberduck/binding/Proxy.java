@@ -1,7 +1,7 @@
 package ch.cyberduck.binding;
 
 import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSThread;
 
 import org.apache.logging.log4j.LogManager;

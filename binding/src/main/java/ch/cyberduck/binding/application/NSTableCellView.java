@@ -15,7 +15,7 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 
 public abstract class NSTableCellView extends NSView {
 

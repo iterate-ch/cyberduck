@@ -16,7 +16,7 @@ package ch.cyberduck.core.sparkle.bindings;
  */
 
 import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;

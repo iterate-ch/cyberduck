@@ -15,6 +15,7 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 

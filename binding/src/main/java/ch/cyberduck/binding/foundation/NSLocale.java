@@ -19,6 +19,7 @@ package ch.cyberduck.binding.foundation;
  * dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ObjCClass;
 
 public abstract class NSLocale extends NSObject {

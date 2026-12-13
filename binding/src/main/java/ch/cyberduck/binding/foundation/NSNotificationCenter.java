@@ -19,6 +19,7 @@ package ch.cyberduck.binding.foundation;
  * dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.Selector;
