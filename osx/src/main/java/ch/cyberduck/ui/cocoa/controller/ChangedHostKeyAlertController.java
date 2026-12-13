@@ -15,9 +15,10 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.application.NSAlert;
+import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.ProviderHelpServiceFactory;
 import ch.cyberduck.core.Scheme;
@@ -40,8 +41,8 @@ public class ChangedHostKeyAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
         alert.setMessageText(MessageFormat.format(LocaleFactory.localizedString("Changed fingerprint", "Sftp"), hostname));
         alert.setInformativeText(MessageFormat.format(LocaleFactory.localizedString("The fingerprint for the {1} key sent by the server is {0}.", "Sftp"),
                 fingerprint, KeyType.fromKey(key).toString()));

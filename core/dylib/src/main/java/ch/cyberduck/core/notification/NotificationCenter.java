@@ -20,7 +20,7 @@ package ch.cyberduck.core.notification;
 
 import ch.cyberduck.binding.UserNotificationCenterDelegate;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSImage;
+import org.rococoa.cocoa.appkit.NSImage;
 import ch.cyberduck.binding.foundation.NSUserNotification;
 import ch.cyberduck.binding.foundation.NSUserNotificationCenter;
 import ch.cyberduck.core.LocaleFactory;

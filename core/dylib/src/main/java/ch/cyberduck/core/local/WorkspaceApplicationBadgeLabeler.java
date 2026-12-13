@@ -18,8 +18,8 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -28,14 +28,14 @@ public class WorkspaceApplicationBadgeLabeler implements ApplicationBadgeLabeler
     @Override
     public void badge(final String label) {
         synchronized(NSWorkspace.class) {
-            NSApplication.sharedApplication().dockTile().setBadgeLabel(label);
+            NSApplication.CLASS.sharedApplication().dockTile().setBadgeLabel(label);
         }
     }
 
     @Override
     public void clear() {
         synchronized(NSWorkspace.class) {
-            NSApplication.sharedApplication().dockTile().setBadgeLabel(StringUtils.EMPTY);
+            NSApplication.CLASS.sharedApplication().dockTile().setBadgeLabel(StringUtils.EMPTY);
         }
     }
 }

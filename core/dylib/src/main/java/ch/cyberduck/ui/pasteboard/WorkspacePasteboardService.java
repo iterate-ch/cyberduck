@@ -15,7 +15,8 @@ package ch.cyberduck.ui.pasteboard;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSPasteboard;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSString;
 
@@ -30,10 +31,10 @@ public class WorkspacePasteboardService implements PasteboardService {
         switch(type) {
             case url:
             case string:
-                final NSPasteboard pboard = NSPasteboard.generalPasteboard();
-                pboard.declareTypes(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id()), null);
-                if(!pboard.setStringForType(content, NSPasteboard.NSPasteboardTypeString)) {
-                    log.error("Error writing content to {}", NSPasteboard.NSPasteboardTypeString);
+                final NSPasteboard pboard = NSPasteboard.CLASS.generalPasteboard();
+                pboard.declareTypes_owner(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
+                if(!pboard.setString_forType(content, AppKitConstants.NSPasteboardTypeString().toString())) {
+                    log.error("Error writing content to {}", AppKitConstants.NSPasteboardTypeString().toString());
                 }
                 return true;
             default:

@@ -17,7 +17,7 @@ package ch.cyberduck.core.local;
 
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.application.NSOpenPanel;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
 import ch.cyberduck.binding.application.SheetCallback;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSData;
@@ -130,14 +130,14 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
         final DefaultMainAction action = new DefaultMainAction() {
             @Override
             public void run() {
-                final NSOpenPanel panel = NSOpenPanel.openPanel();
+                final NSOpenPanel panel = NSOpenPanel.CLASS.openPanel();
                 panel.setCanChooseDirectories(file.isDirectory());
                 panel.setCanChooseFiles(file.isFile());
                 panel.setAllowsMultipleSelection(false);
                 panel.setMessage(MessageFormat.format(LocaleFactory.localizedString("Select {0}", "Credentials"),
                         file.getAbbreviatedPath()));
                 panel.setPrompt(LocaleFactory.localizedString("Choose"));
-                final NSInteger modal = panel.runModal(file.getParent().getAbsolute(), file.getName());
+                final NSInteger modal = panel.runModalForDirectory_file(file.getParent().getAbsolute(), file.getName());
                 if(modal.intValue() == SheetCallback.DEFAULT_OPTION) {
                     final NSArray filenames = panel.URLs();
                     final NSEnumerator enumerator = filenames.objectEnumerator();

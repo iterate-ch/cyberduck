@@ -15,6 +15,9 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.PasteboardSupport;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSArray;
@@ -36,7 +39,7 @@ public class NSPasteboardTest {
 
     @Before
     public void create() {
-        pboard = NSPasteboard.pasteboardWithName(UUID.randomUUID().toString());
+        pboard = NSPasteboard.CLASS.pasteboardWithName(UUID.randomUUID().toString());
         pboard.clearContents();
     }
 
@@ -49,8 +52,8 @@ public class NSPasteboardTest {
     public void testFilenames() {
         assertTrue(pboard.writeObjects(FoundationFactory.array(
                 NSURL.CLASS.fileURLWithPath("/tmp/a.duck"), NSURL.CLASS.fileURLWithPath("/tmp/b c"))));
-        assertNotNull(pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())));
-        assertEquals(Arrays.asList("/tmp/a.duck", "/tmp/b c"), pboard.filenames());
+        assertNotNull(pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())));
+        assertEquals(Arrays.asList("/tmp/a.duck", "/tmp/b c"), PasteboardSupport.filenames(pboard));
     }
 
     @Test
@@ -58,21 +61,21 @@ public class NSPasteboardTest {
         assertTrue(pboard.writeObjects(FoundationFactory.array(
                 NSURL.CLASS.URLWithString("sftp://user@example.net/path"), NSURL.CLASS.URLWithString("ftp://example.net"))));
         assertEquals(Arrays.asList("sftp://user@example.net/path", "ftp://example.net"),
-                pboard.stringsForType(NSPasteboard.NSPasteboardTypeURL));
-        assertEquals(Collections.emptyList(), pboard.filenames());
+                PasteboardSupport.stringsForType(pboard, AppKitConstants.NSPasteboardTypeURL().toString()));
+        assertEquals(Collections.emptyList(), PasteboardSupport.filenames(pboard));
     }
 
     @Test
     public void testString() {
-        assertTrue(pboard.setStringForType("sftp://example.net", NSPasteboard.NSPasteboardTypeString));
-        assertEquals("sftp://example.net", pboard.stringForType(NSPasteboard.NSPasteboardTypeString));
+        assertTrue(pboard.setString_forType("sftp://example.net", AppKitConstants.NSPasteboardTypeString().toString()));
+        assertEquals("sftp://example.net", pboard.stringForType(AppKitConstants.NSPasteboardTypeString().toString()));
         // Legacy type names are translated
-        assertEquals("sftp://example.net", pboard.stringForType(NSPasteboard.StringPboardType));
+        assertEquals("sftp://example.net", pboard.stringForType(AppKitConstants.NSStringPboardType().toString()));
     }
 
     @Test
     public void testEmpty() {
-        assertEquals(Collections.emptyList(), pboard.filenames());
-        assertEquals(Collections.emptyList(), pboard.stringsForType(NSPasteboard.NSPasteboardTypeURL));
+        assertEquals(Collections.emptyList(), PasteboardSupport.filenames(pboard));
+        assertEquals(Collections.emptyList(), PasteboardSupport.stringsForType(pboard, AppKitConstants.NSPasteboardTypeURL().toString()));
     }
 }

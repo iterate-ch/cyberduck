@@ -17,9 +17,12 @@ package ch.cyberduck.core.resources;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.CGFloat;
 import ch.cyberduck.binding.application.NSGraphics;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSData;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Local;
@@ -42,7 +45,7 @@ public class NSImageIconCache implements IconCache<NSImage> {
 
     private final static NSRect NSZeroRect = new NSRect(0, 0);
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     private static NSImage cache(final String name, final NSImage image, final Integer size) {
         if(null == image) {
@@ -63,10 +66,10 @@ public class NSImageIconCache implements IconCache<NSImage> {
     }
 
     private NSImage load(final String name, final Integer size) {
-        NSImage cached = NSImage.imageNamed(toName(name, size));
+        NSImage cached = NSImage.CLASS.imageNamed(toName(name, size));
         if(null == cached) {
             if(!Factory.Platform.osversion.matches("(10)\\..*")) {
-                cached = NSImage.imageWithSymbol(name);
+                cached = NSImage.CLASS.imageWithSystemSymbolName_accessibilityDescription(name, null);
             }
             if(null == cached) {
                 log.debug("No cached image for {}", name);
@@ -135,12 +138,10 @@ public class NSImageIconCache implements IconCache<NSImage> {
      * @return Cached icon
      */
     private static NSImage badge(final NSImage badge, final NSImage icon) {
-        NSImage f = NSImage.imageWithSize(icon.size());
+        NSImage f = NSImage.CLASS.alloc().initWithSize(icon.size());
         f.lockFocus();
-        icon.drawInRect(new NSRect(new NSPoint(0, 0), icon.size()),
-                NSZeroRect, NSGraphics.NSCompositeSourceOver, 1.0f);
-        badge.drawInRect(new NSRect(new NSPoint(0, 0), badge.size()),
-                NSZeroRect, NSGraphics.NSCompositeSourceOver, 1.0f);
+        icon.drawInRect_fromRect_operation_fraction(new NSRect(new NSPoint(0, 0), icon.size()), NSZeroRect, new NSUInteger(NSGraphics.NSCompositeSourceOver), new CGFloat(1.0f));
+        badge.drawInRect_fromRect_operation_fraction(new NSRect(new NSPoint(0, 0), badge.size()), NSZeroRect, new NSUInteger(NSGraphics.NSCompositeSourceOver), new CGFloat(1.0f));
         f.unlockFocus();
         return f;
     }
@@ -152,7 +153,7 @@ public class NSImageIconCache implements IconCache<NSImage> {
      * @param height Requested size
      * @return Cached icon
      * @see NSImage#imageNamed(String)
-     * @see #convert(String, ch.cyberduck.binding.application.NSImage, Integer, Integer)
+     * @see #convert(String, org.rococoa.cocoa.appkit.NSImage, Integer, Integer)
      */
     @Override
     public NSImage iconNamed(final String name, final Integer width, final Integer height) {
@@ -163,7 +164,7 @@ public class NSImageIconCache implements IconCache<NSImage> {
         if(Base64.isBase64(name)) {
             final NSData data = org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(name), NSData.class);
             if(null != data) {
-                image = convert(name, NSImage.imageWithData(data), width, height);
+                image = convert(name, NSImage.CLASS.alloc().initWithData(data), width, height);
             }
         }
         if(null == image) {
@@ -174,10 +175,10 @@ public class NSImageIconCache implements IconCache<NSImage> {
         if(null == image) {
             if(name.contains(PreferencesFactory.get().getProperty("local.delimiter"))) {
                 return cache(FilenameUtils.getName(name),
-                        convert(FilenameUtils.getName(name), NSImage.imageWithContentsOfFile(name), width, height), width);
+                        convert(FilenameUtils.getName(name), NSImage.CLASS.alloc().initWithContentsOfFile(name), width, height), width);
             }
             else {
-                return cache(name, convert(name, NSImage.imageNamed(name), width, height), width);
+                return cache(name, convert(name, NSImage.CLASS.imageNamed(name), width, height), width);
             }
         }
         return image;
@@ -303,7 +304,7 @@ public class NSImageIconCache implements IconCache<NSImage> {
             return image;
         }
         // Make a copy of original image. Otherwise might resize other references already displayed
-        final NSImage copy = image.copy();
+        final NSImage copy = Rococoa.cast(image.copy(), NSImage.class);
         copy.setSize(new NSSize(width, height));
         return copy;
     }

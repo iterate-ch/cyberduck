@@ -18,9 +18,10 @@ package ch.cyberduck.core.editor;
  * dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
@@ -49,7 +50,7 @@ import java.util.Set;
 public class FSEventWatchEditor extends DefaultWatchEditor {
     private static final Logger log = LogManager.getLogger(FSEventWatchEditor.class);
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     /**
      * Registered callbacks
@@ -77,7 +78,7 @@ public class FSEventWatchEditor extends DefaultWatchEditor {
         super(host, file, listener, new FileWatcher(new FSEventWatchService()));
         workspace.notificationCenter().addObserver_selector_name_object(terminate.id(),
                 Foundation.selector("terminated:"),
-                NSWorkspace.WorkspaceDidTerminateApplicationNotification,
+                AppKitConstants.NSWorkspaceDidTerminateApplicationNotification().toString(),
                 null);
     }
 

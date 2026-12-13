@@ -17,7 +17,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 
 public interface MenuCallback {
 

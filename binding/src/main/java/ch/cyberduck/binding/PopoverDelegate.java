@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSPopover;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSPopover;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSNotification;
 
 /**

@@ -15,6 +15,19 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSSearchField;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSControl;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSButton;
 import ch.cyberduck.binding.OutlineViewDelegate;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
@@ -120,7 +133,7 @@ public class ProfilesPreferencesController extends BundleController {
         this.searchField.setAction(Foundation.selector("searchFieldTextDidChange:"));
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("searchFieldTextDidEndEditing:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 this.searchField.id());
     }
 
@@ -357,8 +370,8 @@ public class ProfilesPreferencesController extends BundleController {
 
     private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
             FoundationFactory.array(
-                    NSFont.boldSystemFontOfSize(NSFont.systemFontSize()),
-                    NSColor.controlTextColor(),
+                    NSFont.CLASS.boldSystemFontOfSize(new CGFloat(NSFont.CLASS.systemFontSize().doubleValue())),
+                    NSColor.CLASS.controlTextColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
             FoundationFactory.array(
                     AppKitConstants.NSFontAttributeName().toString(),
@@ -368,8 +381,8 @@ public class ProfilesPreferencesController extends BundleController {
 
     private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
             FoundationFactory.array(
-                    NSFont.systemFontOfSize(NSFont.systemFontSize()),
-                    NSColor.secondaryLabelColor(),
+                    NSFont.CLASS.systemFontOfSize(new CGFloat(NSFont.CLASS.systemFontSize().doubleValue())),
+                    NSColor.CLASS.secondaryLabelColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
             FoundationFactory.array(
                     AppKitConstants.NSFontAttributeName().toString(),
@@ -418,7 +431,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         public void setCheckbox(final NSButton checkbox) {
             this.checkbox = checkbox;
-            this.checkbox.setState(new NSInteger(NSCell.NSOnState));
+            this.checkbox.setState(new NSInteger(AppKitConstants.NSOnState));
             this.checkbox.setTarget(this.id());
             this.checkbox.setAction(Foundation.selector("profileCheckboxClicked:"));
             this.checkbox.setEnabled(!description.isBundled());
@@ -426,7 +439,7 @@ public class ProfilesPreferencesController extends BundleController {
                     && host.getProtocol().getIdentifier().equals(description.getIdentifier()))) {
                 this.checkbox.setEnabled(false);
             }
-            this.checkbox.setState(new NSInteger(description.isInstalled() && description.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState));
+            this.checkbox.setState(new NSInteger(description.isInstalled() && description.isEnabled() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         }
 
         public void setHelpButton(final NSButton helpButton) {
@@ -438,7 +451,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         @Action
         public void profileCheckboxClicked(final NSButton sender) {
-            boolean enabled = sender.state().intValue() == NSCell.NSOnState;
+            boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
             if(enabled) {
                 this.background(new AbstractBackgroundAction<Void>() {
                     @Override

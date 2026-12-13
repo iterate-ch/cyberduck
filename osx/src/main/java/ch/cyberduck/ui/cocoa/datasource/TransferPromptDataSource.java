@@ -15,12 +15,13 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.OutlineDataSource;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSNumber;
 import org.rococoa.cocoa.foundation.NSObject;
@@ -203,7 +204,7 @@ public abstract class TransferPromptDataSource extends OutlineDataSource {
         if(identifier.equals(Column.include.name())) {
             final TransferItem file = cache.lookup(new NSObjectTransferItemReference(item));
             final int state = Rococoa.cast(value, NSNumber.class).intValue();
-            this.setSelected(file, state == NSCell.NSOnState);
+            this.setSelected(file, state == AppKitConstants.NSOnState);
         }
     }
 

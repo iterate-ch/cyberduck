@@ -18,7 +18,7 @@ package ch.cyberduck.core.resources;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSImage;
+import org.rococoa.cocoa.appkit.NSImage;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Local;
@@ -121,7 +121,7 @@ public class NSImageIconCacheTest {
         assertFalse(icon.isTemplate());
         assertEquals(64, icon.size().width.intValue());
         assertEquals(64, icon.size().height.intValue());
-        assertNotNull(NSImage.imageNamed("txt (64px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("txt (64px)"));
     }
 
     @Test
@@ -182,9 +182,9 @@ public class NSImageIconCacheTest {
         assertNotNull(icon64);
         assertEquals(64, icon64.size().width.intValue());
         assertEquals(64, icon64.size().height.intValue());
-        assertNotNull(NSImage.imageNamed("NSComputer (16px)"));
-        assertNotNull(NSImage.imageNamed("NSComputer (32px)"));
-        assertNotNull(NSImage.imageNamed("NSComputer (64px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("NSComputer (16px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("NSComputer (32px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("NSComputer (64px)"));
     }
 
     @Test
@@ -205,9 +205,9 @@ public class NSImageIconCacheTest {
         assertNotSame(icon32, icon64);
         assertEquals(64, icon64.size().width.intValue());
         assertEquals(64, icon64.size().height.intValue());
-        assertNotNull(NSImage.imageNamed("ftp.tiff (16px)"));
-        assertNotNull(NSImage.imageNamed("ftp.tiff (32px)"));
-        assertNotNull(NSImage.imageNamed("ftp.tiff (64px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("ftp.tiff (16px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("ftp.tiff (32px)"));
+        assertNotNull(NSImage.CLASS.imageNamed("ftp.tiff (64px)"));
     }
 
     @Test

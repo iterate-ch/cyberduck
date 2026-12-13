@@ -19,7 +19,8 @@ package ch.cyberduck.ui.cocoa.delegate;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSEvent;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSEvent;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.UrlProvider;
@@ -44,7 +45,7 @@ public abstract class CopyURLMenuDelegate extends URLMenuDelegate {
 
     @Override
     protected int getModifierMask() {
-        return NSEvent.NSCommandKeyMask | NSEvent.NSShiftKeyMask;
+        return (int) (AppKitConstants.NSCommandKeyMask | AppKitConstants.NSShiftKeyMask);
     }
 
     @Override

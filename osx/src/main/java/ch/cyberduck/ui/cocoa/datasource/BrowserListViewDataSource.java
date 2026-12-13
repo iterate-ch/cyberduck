@@ -17,9 +17,9 @@ package ch.cyberduck.ui.cocoa.datasource;
 
 import ch.cyberduck.binding.TableViewDataSource;
 import org.rococoa.cocoa.foundation.FoundationConstants;
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AttributedList;

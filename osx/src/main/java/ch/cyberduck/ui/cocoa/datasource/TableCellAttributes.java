@@ -15,10 +15,11 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.CGFloat;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.BundleController;
-import ch.cyberduck.binding.application.NSFont;
+import org.rococoa.cocoa.appkit.NSFont;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSDictionary;
@@ -31,7 +32,7 @@ public final class TableCellAttributes {
     }
 
     public static final NSDictionary BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-            FoundationFactory.array(NSFont.systemFontOfSize(PreferencesFactory.get().getFloat("browser.font.size")), BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
+            FoundationFactory.array(NSFont.CLASS.systemFontOfSize(new CGFloat(PreferencesFactory.get().getFloat("browser.font.size"))), BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
             FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(), AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
@@ -40,7 +41,7 @@ public final class TableCellAttributes {
     }
 
     public static final NSDictionary BROWSER_FONT_ATTRIBUTES_RIGHT_ALIGNMENT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-            FoundationFactory.array(NSFont.systemFontOfSize(PreferencesFactory.get().getFloat("browser.font.size")), BundleController.PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
+            FoundationFactory.array(NSFont.CLASS.systemFontOfSize(new CGFloat(PreferencesFactory.get().getFloat("browser.font.size"))), BundleController.PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
             FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(), AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 

@@ -18,7 +18,7 @@ package ch.cyberduck.core.preferences;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.ApplicationFinder;
@@ -29,7 +29,7 @@ import ch.cyberduck.core.local.SidebarService;
 
 public class SharedFileListApplicationLoginRegistry implements ApplicationLoginRegistry {
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
     private final FinderSidebarService service = new FinderSidebarService(SidebarService.List.login);
     private final ApplicationFinder finder;
 

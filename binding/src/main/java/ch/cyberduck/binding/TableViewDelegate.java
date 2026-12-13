@@ -15,9 +15,9 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 public interface TableViewDelegate {

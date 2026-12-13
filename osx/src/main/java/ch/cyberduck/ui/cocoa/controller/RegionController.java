@@ -15,16 +15,18 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
@@ -40,7 +42,7 @@ import java.util.Set;
 public class RegionController extends AlertController {
 
     @Outlet
-    private final NSPopUpButton regionPopup = NSPopUpButton.buttonPullsDown(false);
+    private final NSPopUpButton regionPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     private final Host bookmark;
     private final String title;
@@ -61,8 +63,8 @@ public class RegionController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().disk(), 64));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());

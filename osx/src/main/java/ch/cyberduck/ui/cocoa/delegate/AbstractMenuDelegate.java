@@ -18,14 +18,15 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.MenuValidation;
 import ch.cyberduck.binding.MenuDelegate;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSEvent;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -98,7 +99,7 @@ public abstract class AbstractMenuDelegate extends ProxyController implements Me
      * @return Modifier mask of the shortcut
      */
     protected int getModifierMask() {
-        return NSEvent.NSCommandKeyMask;
+        return (int) AppKitConstants.NSCommandKeyMask;
     }
 
     /**
@@ -147,7 +148,7 @@ public abstract class AbstractMenuDelegate extends ProxyController implements Me
      * @return Separator menu item
      */
     protected NSMenuItem seperator() {
-        return NSMenuItem.separatorItem();
+        return NSMenuItem.CLASS.separatorItem();
     }
 
     /**

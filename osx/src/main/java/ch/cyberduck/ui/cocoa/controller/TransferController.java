@@ -15,6 +15,27 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.AppKitFactory;
+import ch.cyberduck.binding.PasteboardSupport;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSToolbarDisplayMode;
+import org.rococoa.cocoa.appkit.NSToolbar;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTableViewGridLineStyle;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSPasteboard;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSControl;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.binding.MenuValidation;
 import ch.cyberduck.binding.ToolbarDelegate;
 import ch.cyberduck.binding.FoundationFactory;
@@ -183,11 +204,11 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public void awakeFromNib() {
-        this.toolbar = NSToolbar.toolbarWithIdentifier("Transfer Toolbar");
+        this.toolbar = NSToolbar.CLASS.alloc().initWithIdentifier("Transfer Toolbar");
         this.toolbar.setDelegate(this.id());
         this.toolbar.setAllowsUserCustomization(true);
         this.toolbar.setAutosavesConfiguration(true);
-        this.toolbar.setDisplayMode(NSToolbar.NSToolbarDisplayModeIconOnly);
+        this.toolbar.setDisplayMode(new NSUInteger(NSToolbarDisplayMode.NSToolbarDisplayModeIconOnly));
         this.window.setToolbar(toolbar);
 
         if(!collection.isLoaded()) {
@@ -199,7 +220,7 @@ public class TransferController extends WindowController implements TransferList
                         @Override
                         public void run() {
                             transferSpinner.stopAnimation(null);
-                            transferTable.setGridStyleMask(NSTableView.NSTableViewSolidHorizontalGridLineMask);
+                            transferTable.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidHorizontalGridLineMask));
                         }
                     });
                     collection.removeListener(this);
@@ -208,7 +229,7 @@ public class TransferController extends WindowController implements TransferList
         }
         else {
             transferSpinner.stopAnimation(null);
-            transferTable.setGridStyleMask(NSTableView.NSTableViewSolidHorizontalGridLineMask);
+            transferTable.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidHorizontalGridLineMask));
         }
         super.awakeFromNib();
     }
@@ -280,7 +301,7 @@ public class TransferController extends WindowController implements TransferList
         this.filterField = t;
         notificationCenter.addObserver_selector_name_object(this.id(),
             Foundation.selector("filterFieldTextDidChange:"),
-            NSControl.NSControlTextDidChangeNotification,
+            AppKitConstants.NSControlTextDidChangeNotification().toString(),
             t.id());
     }
 
@@ -349,9 +370,9 @@ public class TransferController extends WindowController implements TransferList
         this.transferTable.setRowHeight(new CGFloat(92));
         {
             NSTableColumn c = tableColumnsFactory.create(TransferColumn.progress.name());
-            c.setMinWidth(80f);
-            c.setWidth(300f);
-            c.setResizingMask(new NSUInteger(NSTableColumn.NSTableColumnAutoresizingMask));
+            c.setMinWidth(new CGFloat(80f));
+            c.setWidth(new CGFloat(300f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             this.transferTable.addTableColumn(c);
         }
         this.transferTable.setDataSource((transferTableModel = new TransferTableDataSource()).id());
@@ -412,11 +433,11 @@ public class TransferController extends WindowController implements TransferList
         // in fact we are not interested in file promises, but because the browser only writes file promises
         // to the dragging pasteboard, we listen for those events and then use the private pasteboard instead.
         this.transferTable.registerForDraggedTypes(FoundationFactory.array(
-            NSPasteboard.NSPasteboardTypeString,
+            AppKitConstants.NSPasteboardTypeString().toString(),
             // Accept file promises made myself
-            NSPasteboard.kPasteboardTypeFilePromiseContent));
+            PasteboardSupport.kPasteboardTypeFilePromiseContent));
         // No grid lines until list is loaded
-        this.transferTable.setGridStyleMask(NSTableView.NSTableViewGridNone);
+        this.transferTable.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewGridNone));
         // Set sselection properties
         this.transferTable.setAllowsMultipleSelection(true);
         this.transferTable.setAllowsEmptySelection(true);
@@ -500,7 +521,7 @@ public class TransferController extends WindowController implements TransferList
      */
     public void add(final Transfer transfer, final TransferBackgroundAction action) {
         if(collection.size() > preferences.getInteger("queue.size.warn")) {
-            final NSAlert alert = NSAlert.alert(
+            final NSAlert alert = AppKitFactory.alert(
                 TransferToolbarFactory.TransferToolbarItem.cleanup.label(), //title
                 LocaleFactory.localizedString("Remove completed transfers from list."), // message
                 TransferToolbarFactory.TransferToolbarItem.cleanup.label(), // defaultbutton
@@ -512,7 +533,7 @@ public class TransferController extends WindowController implements TransferList
             this.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(int returncode) {
-                    if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
                         // Never show again.
                         preferences.setProperty("queue.size.warn", Integer.MAX_VALUE);
                     }
@@ -534,7 +555,7 @@ public class TransferController extends WindowController implements TransferList
         collection.add(transfer);
         final int row = collection.size() - 1;
         final NSInteger index = new NSInteger(row);
-        transferTable.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
+        transferTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
         transferTable.scrollRowToVisible(index);
     }
 
@@ -845,7 +866,7 @@ public class TransferController extends WindowController implements TransferList
         }
         else if(action.equals(TransferToolbarFactory.TransferToolbarItem.connections.action())) {
             item.setState(new NSInteger(StringUtils.equals(Objects.toString(item.representedObject(), null), preferences.getProperty("queue.connections.limit")) ?
-                NSCell.NSOnState : NSCell.NSOffState));
+                AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         }
         return toolbarValidator.validate(action);
     }
@@ -883,21 +904,21 @@ public class TransferController extends WindowController implements TransferList
                     final Transfer transfer = collection.get(index.intValue());
                     if(BandwidthThrottle.UNLIMITED == transfer.getBandwidth().getRate()) {
                         if(BandwidthThrottle.UNLIMITED == bytes) {
-                            item.setState(new NSInteger(selected > 1 ? NSCell.NSMixedState : NSCell.NSOnState));
+                            item.setState(new NSInteger(selected > 1 ? AppKitConstants.NSMixedState : AppKitConstants.NSOnState));
                             break;
                         }
                         else {
-                            item.setState(new NSInteger(NSCell.NSOffState));
+                            item.setState(new NSInteger(AppKitConstants.NSOffState));
                         }
                     }
                     else {
                         final int bandwidth = (int) transfer.getBandwidth().getRate();
                         if(bytes == bandwidth) {
-                            item.setState(new NSInteger(selected > 1 ? NSCell.NSMixedState : NSCell.NSOnState));
+                            item.setState(new NSInteger(selected > 1 ? AppKitConstants.NSMixedState : AppKitConstants.NSOnState));
                             break;
                         }
                         else {
-                            item.setState(new NSInteger(NSCell.NSOffState));
+                            item.setState(new NSInteger(AppKitConstants.NSOffState));
                         }
                     }
                 }

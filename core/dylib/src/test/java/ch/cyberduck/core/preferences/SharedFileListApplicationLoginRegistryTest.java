@@ -1,6 +1,6 @@
 package ch.cyberduck.core.preferences;
 
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.DisabledApplicationFinder;
 import ch.cyberduck.core.local.FinderLocal;
@@ -22,7 +22,7 @@ public class SharedFileListApplicationLoginRegistryTest {
         final SharedFileListApplicationLoginRegistry registry = new SharedFileListApplicationLoginRegistry(new LaunchServicesApplicationFinder());
         final Application application = new Application("ch.sudo.cyberduck");
         assertTrue(registry.register(application));
-        assertTrue(new FinderSidebarService(SidebarService.List.login).contains(new FinderLocal(NSWorkspace.sharedWorkspace().absolutePathForAppBundleWithIdentifier(application.getIdentifier()))));
+        assertTrue(new FinderSidebarService(SidebarService.List.login).contains(new FinderLocal(NSWorkspace.CLASS.sharedWorkspace().absolutePathForAppBundleWithIdentifier(application.getIdentifier()))));
         assertTrue(registry.unregister(application));
     }
 

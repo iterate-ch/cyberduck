@@ -15,16 +15,17 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.ComboBoxDataSource;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSComboBox;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSView;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSComboBox;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.Cache;
@@ -59,8 +60,8 @@ public class GotoController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Go to folder", "Goto"));
         alert.setInformativeText(LocaleFactory.localizedString("Enter the pathname to list:", "Goto"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Go", "Goto"));
@@ -71,7 +72,7 @@ public class GotoController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        this.folderCombobox = NSComboBox.textfieldWithFrame(new NSRect(0, 26));
+        this.folderCombobox = NSComboBox.CLASS.alloc().initWithFrame(new NSRect(0, 26));
         this.folderCombobox.setCompletes(true);
         this.folderCombobox.setUsesDataSource(true);
         this.folderComboboxModel = new FolderComboboxModel(parent.workdir());

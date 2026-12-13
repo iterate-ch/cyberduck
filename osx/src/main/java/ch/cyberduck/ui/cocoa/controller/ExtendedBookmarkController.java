@@ -18,11 +18,11 @@ package ch.cyberduck.ui.cocoa.controller;
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSOpenPanel;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSURL;
@@ -105,7 +105,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
         this.transferPopup.addItemWithTitle(unknown.toString());
         this.transferPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(unknown.name()).id());
         this.transferPopup.lastItem().setToolTip(Host.TransferType.valueOf(PreferencesFactory.get().getProperty("queue.transfer.type")).toString());
-        this.transferPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.transferPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         for(String name : HostPreferencesFactory.get(bookmark).getList("queue.transfer.type.enabled")) {
             final Host.TransferType t = Host.TransferType.valueOf(name);
             this.transferPopup.addItemWithTitle(t.toString());
@@ -129,7 +129,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
 
         // Default download folder
         this.addDownloadPath(new DownloadDirectoryFinder().find(bookmark));
-        this.downloadPathPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.downloadPathPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         this.addDownloadPath(LocalFactory.get(HostPreferencesFactory.get(bookmark).getProperty("queue.download.folder")));
         // Shortcut to the Desktop
         this.addDownloadPath(LocalFactory.get("~/Desktop"));
@@ -140,7 +140,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
         // Choose another folder
 
         // Choose another folder
-        this.downloadPathPopup.menu().addItem(NSMenuItem.separatorItem());
+        this.downloadPathPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
         this.downloadPathPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
     }
 
@@ -158,13 +158,12 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
     @Action
     public void downloadPathPopupClicked(final NSPopUpButton sender) {
         if(null == sender.selectedItem().representedObject()) {
-            downloadFolderOpenPanel = NSOpenPanel.openPanel();
+            downloadFolderOpenPanel = NSOpenPanel.CLASS.openPanel();
             downloadFolderOpenPanel.setCanChooseFiles(false);
             downloadFolderOpenPanel.setCanChooseDirectories(true);
             downloadFolderOpenPanel.setAllowsMultipleSelection(false);
             downloadFolderOpenPanel.setCanCreateDirectories(true);
-            downloadFolderOpenPanel.beginSheetForDirectory(null, null, window, this.id(),
-                    Foundation.selector("downloadPathPanelDidEnd:returnCode:contextInfo:"), null);
+            downloadFolderOpenPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(null, null, window, this.id(), Foundation.selector("downloadPathPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else {
             final Local folder = LocalFactory.get(sender.selectedItem().representedObject().toString());

@@ -17,7 +17,7 @@ package ch.cyberduck.core.sparkle;
 
 import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.updater.UpdateChecker;
 import ch.cyberduck.core.updater.UpdateChecker.Handler;

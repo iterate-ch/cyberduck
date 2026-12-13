@@ -15,8 +15,8 @@ package ch.cyberduck.binding.quicklook;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSPanel;
-import ch.cyberduck.binding.application.NSScreen;
+import org.rococoa.cocoa.appkit.NSPanel;
+import org.rococoa.cocoa.appkit.NSScreen;
 import org.rococoa.cocoa.foundation.NSDictionary;
 
 import org.rococoa.ID;

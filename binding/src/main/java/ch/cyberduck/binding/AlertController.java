@@ -15,11 +15,12 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSEnumerator;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.ProviderHelpServiceFactory;
@@ -142,7 +143,7 @@ public abstract class AlertController extends SheetController implements InputVa
 
     @Action
     public void suppressionButtonClicked(final NSButton sender) {
-        suppressed = sender.state().intValue() == NSCell.NSOnState;
+        suppressed = sender.state().intValue() == AppKitConstants.NSOnState;
         log.debug("Suppression state set to {}", suppressed);
     }
 

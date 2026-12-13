@@ -15,9 +15,10 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSDragOperation;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.cocoa.foundation.NSInteger;
@@ -33,7 +34,7 @@ public abstract class OutlineDataSource extends ProxyController implements Outli
 
     @Override
     public NSUInteger outlineView_validateDrop_proposedItem_proposedChildIndex(final NSOutlineView outlineView, final NSDraggingInfo info, NSObject destination, NSInteger row) {
-        return NSDraggingInfo.NSDragOperationNone;
+        return new NSUInteger(NSDragOperation.NSDragOperationNone);
     }
 
     @Override

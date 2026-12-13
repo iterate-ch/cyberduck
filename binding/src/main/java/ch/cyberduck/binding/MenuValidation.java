@@ -15,7 +15,7 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 
 public interface MenuValidation {
     boolean validateMenuItem(NSMenuItem item);

@@ -21,7 +21,7 @@ package ch.cyberduck.binding.foundation;
 
 import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.application.NSImage;
+import org.rococoa.cocoa.appkit.NSImage;
 
 import org.rococoa.ObjCClass;
 

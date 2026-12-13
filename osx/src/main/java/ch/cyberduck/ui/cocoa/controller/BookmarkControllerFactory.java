@@ -15,7 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplication;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.preferences.Preferences;
@@ -37,7 +37,7 @@ public final class BookmarkControllerFactory {
     }
 
     public static BookmarkContainerController create(final AbstractHostCollection collection, final Host host) {
-        synchronized(NSApplication.sharedApplication()) {
+        synchronized(NSApplication.CLASS.sharedApplication()) {
             if(!open.containsKey(host) || preferences.getBoolean("bookmark.window.popover")) {
                 final BookmarkContainerController c = new ExtendedBookmarkController(host, collection) {
                     @Override

@@ -15,6 +15,30 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSWindowToolbarStyle;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSToolbarSizeMode;
+import org.rococoa.cocoa.appkit.NSToolbar;
+import org.rococoa.cocoa.appkit.NSTextFieldCell;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTableViewColumnAutoresizingStyle;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTabViewItem;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSControl;
+import org.rococoa.cocoa.appkit.NSComboBoxCell;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSButton;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.FoundationConstants;
 import org.rococoa.cocoa.appkit.NSImageView;
@@ -115,7 +139,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     private final Controller controller;
     private final SessionPool session;
-    private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.comboBoxCell();
+    private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.CLASS.alloc().init();
     private final NSNotificationCenter notificationCenter
             = NSNotificationCenter.CLASS.defaultCenter();
     private final QuickLook quicklook
@@ -356,7 +380,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         window.setContentMinSize(window.frame().size);
         window.setContentMaxSize(new NSSize(600, window.frame().size.height.doubleValue()));
         if(window.respondsToSelector(Foundation.selector("setToolbarStyle:"))) {
-            window.setToolbarStyle(new NSInteger(NSWindow.NSWindowToolbarStyle.NSWindowToolbarStyleExpanded));
+            window.setToolbarStyle(new NSInteger(NSWindowToolbarStyle.NSWindowToolbarStyleExpanded));
         }
         super.setWindow(window);
     }
@@ -415,7 +439,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     @Override
     protected NSUInteger getToolbarSize() {
-        return NSToolbar.NSToolbarSizeModeSmall;
+        return new NSUInteger(NSToolbarSizeMode.NSToolbarSizeModeSmall);
     }
 
     @Override
@@ -572,7 +596,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         this.octalField = t;
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("octalPermissionsInputDidEndEditing:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 t.id());
     }
 
@@ -613,43 +637,43 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void setSizeProgress(final NSProgressIndicator p) {
         this.sizeProgress = p;
         this.sizeProgress.setDisplayedWhenStopped(false);
-        this.sizeProgress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.sizeProgress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setPermissionProgress(final NSProgressIndicator p) {
         this.permissionProgress = p;
         this.permissionProgress.setDisplayedWhenStopped(false);
-        this.permissionProgress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.permissionProgress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setS3Progress(final NSProgressIndicator p) {
         this.s3Progress = p;
         this.s3Progress.setDisplayedWhenStopped(false);
-        this.s3Progress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.s3Progress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setAclProgress(final NSProgressIndicator p) {
         this.aclProgress = p;
         this.aclProgress.setDisplayedWhenStopped(false);
-        this.aclProgress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.aclProgress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setMetadataProgress(final NSProgressIndicator p) {
         this.metadataProgress = p;
         this.metadataProgress.setDisplayedWhenStopped(false);
-        this.metadataProgress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.metadataProgress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setVersionsProgress(NSProgressIndicator versionsProgress) {
         this.versionsProgress = versionsProgress;
         this.versionsProgress.setDisplayedWhenStopped(false);
-        this.versionsProgress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.versionsProgress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setDistributionProgress(final NSProgressIndicator p) {
         this.distributionProgress = p;
         this.distributionProgress.setDisplayedWhenStopped(false);
-        this.distributionProgress.setStyle(new NSUInteger(NSProgressIndicator.NSProgressIndicatorSpinningStyle));
+        this.distributionProgress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
     }
 
     public void setDistributionEnableButton(NSButton b) {
@@ -754,7 +778,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void bucketLoggingButtonClicked(final org.rococoa.cocoa.appkit.NSButton sender) {
         if(this.toggleS3Settings(false)) {
             final LoggingConfiguration configuration = new LoggingConfiguration(
-                    bucketLoggingButton.state().intValue() == NSCell.NSOnState,
+                    bucketLoggingButton.state().intValue() == AppKitConstants.NSOnState,
                     null == bucketLoggingPopup.selectedItem() ? null : bucketLoggingPopup.selectedItem().representedObject().toString()
             );
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteLoggingWorker(files, configuration) {
@@ -775,7 +799,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     @Action
     public void bucketLoggingPopupClicked(final NSPopUpButton sender) {
-        if(bucketLoggingButton.state().intValue() == NSCell.NSOnState) {
+        if(bucketLoggingButton.state().intValue() == AppKitConstants.NSOnState) {
             // Only write change if logging is already enabled
             this.bucketLoggingButtonClicked(sender);
         }
@@ -790,8 +814,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void bucketVersioningButtonClicked(final NSButton sender) {
         if(this.toggleS3Settings(false)) {
             final VersioningConfiguration configuration = new VersioningConfiguration(
-                    bucketVersioningButton.state().intValue() == NSCell.NSOnState,
-                    bucketMfaButton.state().intValue() == NSCell.NSOnState);
+                    bucketVersioningButton.state().intValue() == AppKitConstants.NSOnState,
+                    bucketMfaButton.state().intValue() == AppKitConstants.NSOnState);
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteVersioningWorker(files, prompt, configuration) {
                 @Override
                 public void cleanup(final Boolean result) {
@@ -821,7 +845,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void bucketTransferAccelerationButtonClicked(final NSButton sender) {
         if(this.toggleS3Settings(false)) {
             this.background(new WorkerBackgroundAction<>(controller, session,
-                            new WriteTransferAccelerationWorker(files, bucketTransferAccelerationButton.state().intValue() == NSCell.NSOnState) {
+                            new WriteTransferAccelerationWorker(files, bucketTransferAccelerationButton.state().intValue() == AppKitConstants.NSOnState) {
                                 @Override
                                 public void cleanup(final Boolean done) {
                                     super.cleanup(done);
@@ -869,8 +893,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void lifecyclePopupClicked(final NSButton sender) {
         if(this.toggleS3Settings(false)) {
             final LifecycleConfiguration configuration = new LifecycleConfiguration(
-                    lifecycleTransitionCheckbox.state().intValue() == NSCell.NSOnState ? Integer.valueOf(lifecycleTransitionPopup.selectedItem().representedObject().toString()) : null,
-                    lifecycleDeleteCheckbox.state().intValue() == NSCell.NSOnState ? Integer.valueOf(lifecycleDeletePopup.selectedItem().representedObject().toString()) : null);
+                    lifecycleTransitionCheckbox.state().intValue() == AppKitConstants.NSOnState ? Integer.valueOf(lifecycleTransitionPopup.selectedItem().representedObject().toString()) : null,
+                    lifecycleDeleteCheckbox.state().intValue() == AppKitConstants.NSOnState ? Integer.valueOf(lifecycleDeletePopup.selectedItem().representedObject().toString()) : null);
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteLifecycleWorker(files, configuration) {
                 @Override
                 public void cleanup(final Boolean result) {
@@ -885,7 +909,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         this.distributionCnameField = t;
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("distributionApplyButtonClicked:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 t.id());
     }
 
@@ -925,12 +949,12 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void setAclTable(final NSTableView t) {
         this.aclTable = t;
         this.aclTable.setAllowsMultipleSelection(true);
-        this.aclPermissionCellPrototype.setFont(NSFont.systemFontOfSize(NSFont.smallSystemFontSize()));
-        this.aclPermissionCellPrototype.setControlSize(new NSUInteger(NSCell.NSSmallControlSize));
+        this.aclPermissionCellPrototype.setFont(NSFont.CLASS.systemFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())));
+        this.aclPermissionCellPrototype.setControlSize(new NSUInteger(AppKitConstants.NSSmallControlSize));
         this.aclPermissionCellPrototype.setCompletes(false);
         this.aclPermissionCellPrototype.setBordered(false);
         this.aclPermissionCellPrototype.setButtonBordered(false);
-        this.aclTable.setColumnAutoresizingStyle(NSTableView.NSTableViewUniformColumnAutoresizingStyle);
+        this.aclTable.setColumnAutoresizingStyle(new NSUInteger(NSTableViewColumnAutoresizingStyle.NSTableViewUniformColumnAutoresizingStyle));
         this.aclTable.tableColumnWithIdentifier(AclColumn.PERMISSION.name()).setDataCell(aclPermissionCellPrototype.id());
         this.aclTable.setDataSource((aclTableModel = new ListDataSource() {
             @Override
@@ -1002,7 +1026,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
             @Override
             public void enterKeyPressed(final ID sender) {
-                aclTable.editRow(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), aclTable.selectedRow(), true);
+                aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), aclTable.selectedRow(), NSApplication.CLASS.sharedApplication().currentEvent(), true);
             }
 
             @Override
@@ -1038,11 +1062,11 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     final NSTextFieldCell textFieldCell = Rococoa.cast(cell, NSTextFieldCell.class);
                     textFieldCell.setPlaceholderString(grant.getUser().getPlaceholder());
                     if(grant.getUser().isEditable()) {
-                        textFieldCell.setTextColor(NSColor.controlTextColor());
+                        textFieldCell.setTextColor(NSColor.CLASS.controlTextColor());
                     }
                     else {
                         // Group Grantee identifier is not editable
-                        textFieldCell.setTextColor(NSColor.disabledControlTextColor());
+                        textFieldCell.setTextColor(NSColor.CLASS.disabledControlTextColor());
                     }
                 }
                 if(c.identifier().equals(AclColumn.PERMISSION.name())) {
@@ -1087,12 +1111,12 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         final int index = updated.size();
         updated.add(index, update);
         this.setAcl(updated);
-        aclTable.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
+        aclTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
         if(update.getUser().isEditable()) {
-            aclTable.editRow(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), new NSInteger(index), true);
+            aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), new NSInteger(index), NSApplication.CLASS.sharedApplication().currentEvent(), true);
         }
         else {
-            aclTable.editRow(aclTable.columnWithIdentifier(AclColumn.PERMISSION.name()), new NSInteger(index), true);
+            aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.PERMISSION.name()), new NSInteger(index), NSApplication.CLASS.sharedApplication().currentEvent(), true);
         }
     }
 
@@ -1139,7 +1163,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void setVersionsTable(NSTableView t) {
         this.versionsTable = t;
         this.versionsTable.setAllowsMultipleSelection(false);
-        this.versionsTable.setColumnAutoresizingStyle(NSTableView.NSTableViewUniformColumnAutoresizingStyle);
+        this.versionsTable.setColumnAutoresizingStyle(new NSUInteger(NSTableViewColumnAutoresizingStyle.NSTableViewUniformColumnAutoresizingStyle));
         this.versionsTable.setDataSource((versionsTableModel = new ListDataSource() {
             @Override
             public NSInteger numberOfRowsInTableView(NSTableView view) {
@@ -1296,7 +1320,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void setMetadataTable(final NSTableView t) {
         this.metadataTable = t;
         this.metadataTable.setAllowsMultipleSelection(true);
-        this.metadataTable.setColumnAutoresizingStyle(NSTableView.NSTableViewUniformColumnAutoresizingStyle);
+        this.metadataTable.setColumnAutoresizingStyle(new NSUInteger(NSTableViewColumnAutoresizingStyle.NSTableViewUniformColumnAutoresizingStyle));
         this.metadataTable.setDataSource((metadataTableModel = new ListDataSource() {
             @Override
             public NSInteger numberOfRowsInTableView(NSTableView view) {
@@ -1352,9 +1376,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
             @Override
             public void enterKeyPressed(final ID sender) {
-                metadataTable.editRow(
-                        metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()),
-                        metadataTable.selectedRow(), true);
+                metadataTable.editColumn_row_withEvent_select(metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()), metadataTable.selectedRow(), NSApplication.CLASS.sharedApplication().currentEvent(), true);
             }
 
             @Override
@@ -1402,7 +1424,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         this.metadataAddButton.addItemWithTitle(LocaleFactory.localizedString("Custom Header", "S3"));
         this.metadataAddButton.lastItem().setAction(Foundation.selector("metadataAddCustomClicked:"));
         this.metadataAddButton.lastItem().setTarget(this.id());
-        this.metadataAddButton.menu().addItem(NSMenuItem.separatorItem());
+        this.metadataAddButton.menu().addItem(NSMenuItem.CLASS.separatorItem());
         this.metadataAddButton.addItemWithTitle("Content-Disposition");
         this.metadataAddButton.lastItem().setAction(Foundation.selector("metadataAddContentDispositionClicked:"));
         this.metadataAddButton.lastItem().setTarget(this.id());
@@ -1496,10 +1518,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         List<Header> updated = new ArrayList<>(metadata);
         updated.add(row, new Header(name, value));
         this.setMetadata(updated);
-        metadataTable.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
-        metadataTable.editRow(
-                selectValue ? metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()) : metadataTable.columnWithIdentifier(MetadataColumn.NAME.name()),
-                new NSInteger(row), true);
+        metadataTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
+        metadataTable.editColumn_row_withEvent_select(selectValue ? metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()) : metadataTable.columnWithIdentifier(MetadataColumn.NAME.name()), new NSInteger(row), NSApplication.CLASS.sharedApplication().currentEvent(), true);
     }
 
     public void setMetadataRemoveButton(NSButton b) {
@@ -1777,9 +1797,9 @@ public class InfoController extends ToolbarWindowController implements QLPreview
      * @param enabled  Set the checkbox to on state
      */
     private void updateCheckbox(NSButton checkbox, Boolean enabled) {
-        // Sets the cell's state to value, which can be NSCell.NSOnState, NSCell.NSOffState, or NSCell.MixedState.
+        // Sets the cell's state to value, which can be AppKitConstants.NSOnState, AppKitConstants.NSOffState, or NSCell.MixedState.
         // If necessary, this method also redraws the receiver.
-        checkbox.setState(new NSInteger(enabled != null ? enabled ? NSCell.NSOnState : NSCell.NSOffState : NSCell.NSMixedState));
+        checkbox.setState(new NSInteger(enabled != null ? enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState : AppKitConstants.NSMixedState));
         checkbox.setEnabled(true);
     }
 
@@ -1788,7 +1808,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
      */
     protected void initDistribution() {
         distributionStatusField.setStringValue(LocaleFactory.localizedString("Unknown"));
-        distributionCnameField.cell().setPlaceholderString(LocaleFactory.localizedString("None"));
+        distributionCnameField.setPlaceholderString(LocaleFactory.localizedString("None"));
         distributionOriginField.setStringValue(LocaleFactory.localizedString("Unknown"));
         distributionUrlField.setStringValue(LocaleFactory.localizedString("Unknown"));
         distributionInvalidationStatusField.setStringValue(LocaleFactory.localizedString("None"));
@@ -1800,7 +1820,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         distributionDeliveryPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
         distributionDefaultRootPopup.removeAllItems();
         distributionDefaultRootPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        distributionDefaultRootPopup.menu().addItem(NSMenuItem.separatorItem());
+        distributionDefaultRootPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
 
         final Path file = this.getSelected();
 
@@ -1906,7 +1926,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         encryptionPopup.setEnabled(stop && enable && encryption);
         bucketVersioningButton.setEnabled(stop && enable && versioning);
         bucketMfaButton.setEnabled(stop && enable && session.getHost().getProtocol().getType() == Protocol.Type.s3
-                && versioning && bucketVersioningButton.state().intValue() == NSCell.NSOnState);
+                && versioning && bucketVersioningButton.state().intValue() == AppKitConstants.NSOnState);
         bucketTransferAccelerationButton.setEnabled(stop && enable && acceleration);
         bucketLoggingButton.setEnabled(stop && enable && logging);
         bucketLoggingPopup.setEnabled(stop && enable && logging);
@@ -2008,7 +2028,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                 public void cleanup() {
                     super.cleanup();
                     if(logging != null) {
-                        bucketLoggingButton.setState(new NSInteger(logging.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState));
+                        bucketLoggingButton.setState(new NSInteger(logging.isEnabled() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                         if(!logging.getContainers().isEmpty()) {
                             bucketLoggingPopup.removeAllItems();
                         }
@@ -2030,8 +2050,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                         bucketLocationField.setStringValue(location.toString());
                     }
                     if(versioning != null) {
-                        bucketVersioningButton.setState(new NSInteger(versioning.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState));
-                        bucketMfaButton.setState(new NSInteger(versioning.isMultifactor() ? NSCell.NSOnState : NSCell.NSOffState));
+                        bucketVersioningButton.setState(new NSInteger(versioning.isEnabled() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+                        bucketMfaButton.setState(new NSInteger(versioning.isMultifactor() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                     }
                     for(Encryption.Algorithm algorithm : managedEncryptionKeys) {
                         encryptionPopup.addItemWithTitle(LocaleFactory.localizedString(algorithm.getDescription(), "S3"));
@@ -2049,7 +2069,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     }
                     for(Encryption.Algorithm algorithm : selectedEncryptionKeys) {
                         encryptionPopup.itemAtIndex(encryptionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(algorithm.toString()).id()))
-                                .setState(new NSInteger(selectedEncryptionKeys.size() == 1 ? NSCell.NSOnState : NSCell.NSMixedState));
+                                .setState(new NSInteger(selectedEncryptionKeys.size() == 1 ? AppKitConstants.NSOnState : AppKitConstants.NSMixedState));
                     }
                     if(!selectedStorageClasses.isEmpty()) {
                         storageClassPopup.selectItemAtIndex(new NSInteger(-1));
@@ -2060,12 +2080,12 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     for(String storageClass : selectedStorageClasses) {
                         if(-1 != storageClassPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(storageClass).id()).intValue()) {
                             final NSInteger index = storageClassPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(storageClass).id());
-                            storageClassPopup.itemAtIndex(index).setState(new NSInteger(selectedStorageClasses.size() == 1 ? NSCell.NSOnState : NSCell.NSMixedState));
+                            storageClassPopup.itemAtIndex(index).setState(new NSInteger(selectedStorageClasses.size() == 1 ? AppKitConstants.NSOnState : AppKitConstants.NSMixedState));
                             storageClassPopup.selectItemAtIndex(index);
                         }
                     }
                     if(lifecycle != null) {
-                        lifecycleDeleteCheckbox.setState(new NSInteger(lifecycle.getExpiration() != null ? NSCell.NSOnState : NSCell.NSOffState));
+                        lifecycleDeleteCheckbox.setState(new NSInteger(lifecycle.getExpiration() != null ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                         if(lifecycle.getExpiration() != null) {
                             final NSInteger index = lifecycleDeletePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getExpiration())).id());
                             if(-1 == index.intValue()) {
@@ -2076,7 +2096,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                             }
                             lifecycleDeletePopup.selectItemAtIndex(lifecycleDeletePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getExpiration())).id()));
                         }
-                        lifecycleTransitionCheckbox.setState(new NSInteger(lifecycle.getTransition() != null ? NSCell.NSOnState : NSCell.NSOffState));
+                        lifecycleTransitionCheckbox.setState(new NSInteger(lifecycle.getTransition() != null ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                         if(lifecycle.getTransition() != null) {
                             final NSInteger index = lifecycleTransitionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getTransition())).id());
                             if(-1 == index.intValue()) {
@@ -2089,7 +2109,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                         }
                     }
                     if(transferAcceleration != null) {
-                        bucketTransferAccelerationButton.setState(new NSInteger(transferAcceleration ? NSCell.NSOnState : NSCell.NSOffState));
+                        bucketTransferAccelerationButton.setState(new NSInteger(transferAcceleration ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                     }
                     toggleS3Settings(true);
                 }
@@ -2352,13 +2372,13 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     @Action
     public void permissionSelectionChanged(final NSButton sender) {
-        if(sender.state().intValue() == NSCell.NSMixedState) {
-            sender.setState(new NSInteger(NSCell.NSOnState));
+        if(sender.state().intValue() == AppKitConstants.NSMixedState) {
+            sender.setState(new NSInteger(AppKitConstants.NSOnState));
         }
         final PermissionOverwrite permission = new PermissionOverwrite(
-                new PermissionOverwrite.Action(ownerr.state().intValue() == NSCell.NSOnState, ownerw.state().intValue() == NSCell.NSOnState, ownerx.state().intValue() == NSCell.NSOnState),
-                new PermissionOverwrite.Action(groupr.state().intValue() == NSCell.NSOnState, groupw.state().intValue() == NSCell.NSOnState, groupx.state().intValue() == NSCell.NSOnState),
-                new PermissionOverwrite.Action(otherr.state().intValue() == NSCell.NSOnState, otherw.state().intValue() == NSCell.NSOnState, otherx.state().intValue() == NSCell.NSOnState));
+                new PermissionOverwrite.Action(ownerr.state().intValue() == AppKitConstants.NSOnState, ownerw.state().intValue() == AppKitConstants.NSOnState, ownerx.state().intValue() == AppKitConstants.NSOnState),
+                new PermissionOverwrite.Action(groupr.state().intValue() == AppKitConstants.NSOnState, groupw.state().intValue() == AppKitConstants.NSOnState, groupx.state().intValue() == AppKitConstants.NSOnState),
+                new PermissionOverwrite.Action(otherr.state().intValue() == AppKitConstants.NSOnState, otherw.state().intValue() == AppKitConstants.NSOnState, otherx.state().intValue() == AppKitConstants.NSOnState));
         if(this.togglePermissionSettings(false)) {
             this.background(new WorkerBackgroundAction<>(controller, session,
                             new WritePermissionWorker(files, permission, new BooleanRecursiveCallback<>(false), controller) {
@@ -2466,7 +2486,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     @Action
     public void distributionLoggingPopupClicked(final ID sender) {
-        if(distributionLoggingButton.state().intValue() == NSCell.NSOnState) {
+        if(distributionLoggingButton.state().intValue() == AppKitConstants.NSOnState) {
             // Only write change if logging is already enabled
             this.distributionApplyButtonClicked(sender);
         }
@@ -2476,9 +2496,9 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void distributionApplyButtonClicked(final ID sender) {
         if(this.toggleDistributionSettings(false)) {
             final Distribution.Method method = Distribution.Method.forName(distributionDeliveryPopup.selectedItem().representedObject().toString());
-            final Distribution configuration = new Distribution(method, distributionEnableButton.state().intValue() == NSCell.NSOnState);
+            final Distribution configuration = new Distribution(method, distributionEnableButton.state().intValue() == AppKitConstants.NSOnState);
             configuration.setIndexDocument(distributionDefaultRootPopup.selectedItem().representedObject().toString());
-            configuration.setLogging(distributionLoggingButton.state().intValue() == NSCell.NSOnState);
+            configuration.setLogging(distributionLoggingButton.state().intValue() == AppKitConstants.NSOnState);
             configuration.setLoggingContainer(distributionLoggingPopup.selectedItem().representedObject().toString());
             configuration.setCNAMEs(StringUtils.split(distributionCnameField.stringValue()));
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteDistributionWorker(files, prompt, configuration) {
@@ -2504,10 +2524,10 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
                     distributionEnableButton.setTitle(MessageFormat.format(LocaleFactory.localizedString("Enable {0} Distribution", "Status"),
                             distribution.getName()));
-                    distributionEnableButton.setState(new NSInteger(distribution.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState));
+                    distributionEnableButton.setState(new NSInteger(distribution.isEnabled() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                     distributionStatusField.setAttributedStringValue(FoundationFactory.attributedString(distribution.getStatus(), TRUNCATE_MIDDLE_ATTRIBUTES));
 
-                    distributionLoggingButton.setState(new NSInteger(distribution.isLogging() ? NSCell.NSOnState : NSCell.NSOffState));
+                    distributionLoggingButton.setState(new NSInteger(distribution.isLogging() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                     final List<Path> containers = distribution.getContainers();
                     if(!containers.isEmpty()) {
                         distributionLoggingPopup.removeAllItems();

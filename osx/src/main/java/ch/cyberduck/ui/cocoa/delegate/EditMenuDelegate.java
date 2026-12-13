@@ -18,11 +18,12 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSEvent;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.editor.EditorFactory;
@@ -130,7 +131,7 @@ public abstract class EditMenuDelegate extends AbstractMenuDelegate {
 
     @Override
     protected int getModifierMask() {
-        return NSEvent.NSCommandKeyMask;
+        return (int) AppKitConstants.NSCommandKeyMask;
     }
 
     @Override

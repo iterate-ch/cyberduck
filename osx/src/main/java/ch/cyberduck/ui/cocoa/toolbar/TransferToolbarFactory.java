@@ -15,15 +15,16 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSMenuToolbarItem;
-import ch.cyberduck.binding.application.NSSearchField;
-import ch.cyberduck.binding.application.NSSearchToolbarItem;
-import ch.cyberduck.binding.application.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuToolbarItem;
+import org.rococoa.cocoa.appkit.NSSearchField;
+import org.rococoa.cocoa.appkit.NSSearchToolbarItem;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
 import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.formatter.SizeFormatterFactory;
@@ -254,15 +255,15 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     item.setPaletteLabel(bandwidth.label());
                     item.setToolTip(bandwidth.tooltip());
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(bandwidth.label(), bandwidth.action(), StringUtils.EMPTY);
-                    NSMenu bandwidthMenu = NSMenu.menu();
+                    NSMenuItem toolbarMenu = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(bandwidth.label(), bandwidth.action(), StringUtils.EMPTY);
+                    NSMenu bandwidthMenu = NSMenu.CLASS.alloc().init();
                     bandwidthMenu.setAutoenablesItems(true);
                     bandwidthMenu.setDelegate(controller.getBandwidthMenuDelegate().id());
                     final NSMenuItem unlimited = bandwidthMenu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("Unlimited Bandwidth", "Transfer"),
                         bandwidth.action(), StringUtils.EMPTY);
                     unlimited.setImage(bandwidth.image());
                     unlimited.setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(BandwidthThrottle.UNLIMITED)).id());
-                    bandwidthMenu.addItem(NSMenuItem.separatorItem());
+                    bandwidthMenu.addItem(NSMenuItem.CLASS.separatorItem());
                     final StringTokenizer options = new StringTokenizer(preferences.getProperty("queue.bandwidth.options"), ",");
                     while(options.hasMoreTokens()) {
                         final String bytes = options.nextToken();
@@ -286,8 +287,8 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     item.setPaletteLabel(connections.label());
                     item.setToolTip(connections.tooltip());
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(connections.label(), connections.action(), StringUtils.EMPTY);
-                    NSMenu connectionsMenu = NSMenu.menu();
+                    NSMenuItem toolbarMenu = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(connections.label(), connections.action(), StringUtils.EMPTY);
+                    NSMenu connectionsMenu = NSMenu.CLASS.alloc().init();
                     connectionsMenu.setAutoenablesItems(true);
                     final StringTokenizer options = new StringTokenizer(preferences.getProperty("queue.connections.options"), ",");
                     while(options.hasMoreTokens()) {
@@ -334,12 +335,12 @@ public class TransferToolbarFactory implements ToolbarFactory {
     private org.rococoa.cocoa.appkit.NSToolbarItem alloc(final String identifier) {
         switch(TransferToolbarItem.valueOf(identifier)) {
             case search:
-                return NSSearchToolbarItem.itemWithIdentifier(identifier);
+                return NSSearchToolbarItem.CLASS.alloc().initWithItemIdentifier(identifier);
             case bandwidth:
             case connections:
-                return NSMenuToolbarItem.itemWithIdentifier(identifier);
+                return NSMenuToolbarItem.CLASS.alloc().initWithItemIdentifier(identifier);
             default:
-                return NSToolbarItem.itemWithIdentifier(identifier);
+                return NSToolbarItem.CLASS.alloc().initWithItemIdentifier(identifier);
         }
     }
 
@@ -351,7 +352,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
             TransferToolbarItem.reload.name(),
             TransferToolbarItem.remove.name(),
             TransferToolbarItem.reveal.name(),
-            NSToolbarItem.NSToolbarFlexibleItemIdentifier,
+            AppKitConstants.NSToolbarFlexibleSpaceItemIdentifier().toString(),
             TransferToolbarItem.bandwidth.name(),
             TransferToolbarItem.connections.name(),
             TransferToolbarItem.search.name()
@@ -372,10 +373,10 @@ public class TransferToolbarFactory implements ToolbarFactory {
             TransferToolbarItem.search.name(),
             TransferToolbarItem.bandwidth.name(),
             TransferToolbarItem.connections.name(),
-            NSToolbarItem.NSToolbarCustomizeToolbarItemIdentifier,
-            NSToolbarItem.NSToolbarSpaceItemIdentifier,
-            NSToolbarItem.NSToolbarSeparatorItemIdentifier,
-            NSToolbarItem.NSToolbarFlexibleSpaceItemIdentifier
+            AppKitConstants.NSToolbarCustomizeToolbarItemIdentifier().toString(),
+            AppKitConstants.NSToolbarSpaceItemIdentifier().toString(),
+            AppKitConstants.NSToolbarSeparatorItemIdentifier().toString(),
+            AppKitConstants.NSToolbarFlexibleSpaceItemIdentifier().toString()
         );
     }
 }

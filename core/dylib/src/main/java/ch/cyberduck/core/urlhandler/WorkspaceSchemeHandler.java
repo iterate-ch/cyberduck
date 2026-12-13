@@ -17,7 +17,7 @@ package ch.cyberduck.core.urlhandler;
 
 
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSEnumerator;
@@ -41,7 +41,7 @@ import com.google.common.util.concurrent.Uninterruptibles;
 public class WorkspaceSchemeHandler extends AbstractSchemeHandler {
     private static final Logger log = LogManager.getLogger(WorkspaceSchemeHandler.class);
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
     private final ApplicationFinder finder;
 
     public WorkspaceSchemeHandler() {

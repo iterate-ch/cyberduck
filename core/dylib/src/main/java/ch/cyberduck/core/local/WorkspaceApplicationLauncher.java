@@ -19,7 +19,7 @@ package ch.cyberduck.core.local;
  */
 
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSDistributedNotificationCenter;
 import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.Local;
@@ -31,7 +31,7 @@ import org.apache.logging.log4j.Logger;
 public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceApplicationLauncher.class);
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     @Override
     public boolean open(final Local file) {
@@ -49,7 +49,7 @@ public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
         synchronized(NSWorkspace.class) {
             final String path = workspace.absolutePathForAppBundleWithIdentifier(application.getIdentifier());
             if(StringUtils.isNotBlank(path)) {
-                if(workspace.openFile(file.getAbsolute(), path)) {
+                if(workspace.openFile_withApplication(file.getAbsolute(), path)) {
                     return true;
                 }
             }

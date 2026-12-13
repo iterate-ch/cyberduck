@@ -17,6 +17,9 @@ package ch.cyberduck.binding.application;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSStatusBar;
 import org.junit.Ignore;
 import org.junit.Test;
 
@@ -27,7 +30,7 @@ public class NSStatusBarTest {
 
     @Test
     public void testSystemStatusBar() {
-        assertNotNull(NSStatusBar.systemStatusBar());
-        assertNotNull(NSStatusBar.systemStatusBar().statusItemWithLength(NSStatusBar.NSSquareStatusItemLength));
+        assertNotNull(NSStatusBar.CLASS.systemStatusBar());
+        assertNotNull(NSStatusBar.CLASS.systemStatusBar().statusItemWithLength(new CGFloat(AppKitConstants.NSSquareStatusItemLength)));
     }
 }

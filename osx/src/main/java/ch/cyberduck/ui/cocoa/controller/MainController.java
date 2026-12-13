@@ -15,6 +15,11 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.AppKitFactory;
+import ch.cyberduck.binding.PasteboardSupport;
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.appkit.NSApplicationTerminateReply;
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import ch.cyberduck.binding.MenuValidation;
 import ch.cyberduck.binding.ApplicationDelegate;
 import ch.cyberduck.binding.FoundationFactory;
@@ -26,17 +31,17 @@ import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.SystemAlertController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPasteboard;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.binding.application.WindowListener;
 import org.rococoa.cocoa.foundation.NSAppleEventDescriptor;
@@ -162,7 +167,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     private static final List<BrowserController> browsers
         = new ArrayList<BrowserController>();
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     /**
      * Display donation reminder dialog
@@ -326,7 +331,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             NSMenuItem item = this.columnMenu.addItemWithTitle_action_keyEquivalent(entry.getValue(),
                 Foundation.selector("columnMenuClicked:"), StringUtils.EMPTY);
             final String identifier = entry.getKey();
-            item.setState(new NSInteger(preferences.getBoolean(identifier) ? NSCell.NSOnState : NSCell.NSOffState));
+            item.setState(new NSInteger(preferences.getBoolean(identifier) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
             item.setRepresentedObject(NSString.CLASS.stringWithString(identifier).id());
         }
     }
@@ -335,7 +340,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     public void columnMenuClicked(final NSMenuItem sender) {
         final String identifier = sender.representedObject().toString();
         final boolean enabled = !preferences.getBoolean(identifier);
-        sender.setState(new NSInteger(enabled ? NSCell.NSOnState : NSCell.NSOffState));
+        sender.setState(new NSInteger(enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         preferences.setProperty(identifier, enabled);
         BrowserController.updateBrowserTableColumns();
     }
@@ -499,7 +504,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                         "Version",
                         "Copyright")
         );
-        NSApplication.sharedApplication().orderFrontStandardAboutPanelWithOptions(dict);
+        NSApplication.CLASS.sharedApplication().orderFrontStandardAboutPanelWithOptions(dict);
     }
 
     @Action
@@ -593,7 +598,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                 if(l.verify()) {
                     try {
                         f.copy(LocalFactory.get(SupportDirectoryFinderFactory.get().find(), f.getName()));
-                        final NSAlert alert = NSAlert.alert(
+                        final NSAlert alert = AppKitFactory.alert(
                                 l.getEntitlement(),
                             LocaleFactory.localizedString("Thanks for your support! Your contribution helps to further advance development to make Cyberduck even better.", "License")
                                 + "\n\n"
@@ -602,7 +607,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                             null, //other
                             null
                         );
-                        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+                        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
                         if(this.alert(new SystemAlertController(alert)) == SheetCallback.DEFAULT_OPTION) {
                             for(BrowserController c : MainController.getBrowsers()) {
                                 c.removeDonateWindowTitle();
@@ -616,13 +621,13 @@ public class MainController extends BundleController implements ApplicationDeleg
                     }
                 }
                 else {
-                    final NSAlert alert = NSAlert.alert(
+                    final NSAlert alert = AppKitFactory.alert(
                         LocaleFactory.localizedString("Not a valid registration key", "License"),
                         LocaleFactory.localizedString("This donation key does not appear to be valid.", "License"),
                         LocaleFactory.localizedString("Continue", "License"), //default
                         null, //other
                         null);
-                    alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
+                    alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
                     alert.setShowsHelp(true);
                     alert.setDelegate(new ProxyController() {
                         @Action
@@ -702,7 +707,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             log.warn("No bookmark for upload");
             return false;
         }
-        final NSPopUpButton bookmarksPopup = NSPopUpButton.buttonPullsDown(false);
+        final NSPopUpButton bookmarksPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
         bookmarksPopup.setToolTip(LocaleFactory.localizedString("Bookmarks", "Browser"));
         for(Host b : bookmarks) {
             String title = BookmarkNameProvider.toString(b);
@@ -742,7 +747,7 @@ public class MainController extends BundleController implements ApplicationDeleg
         }
         final Host mount = open;
         final Path destination = workdir;
-        final NSAlert alert = NSAlert.alert("Select Bookmark",
+        final NSAlert alert = AppKitFactory.alert("Select Bookmark",
             MessageFormat.format("Upload {0} to the selected bookmark.",
                 files.size() == 1 ? files.iterator().next().getName()
                     : MessageFormat.format(LocaleFactory.localizedString("{0} Items"), String.valueOf(files.size()))
@@ -751,7 +756,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             LocaleFactory.localizedString("Cancel"),
             null
         );
-        alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         final AlertController controller = new SystemAlertController(alert) {
             @Override
             public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
@@ -888,7 +893,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     @Override
     public void applicationWillFinishLaunching(NSNotification notification) {
         // Opt-in of automatic window tabbing
-        NSWindow.setAllowsAutomaticWindowTabbing(true);
+        NSWindow.CLASS.setAllowsAutomaticWindowTabbing(true);
         // Load main menu
         this.loadBundle();
         final AbstractHostCollection bookmarks = BookmarkCollection.defaultCollection();
@@ -926,10 +931,10 @@ public class MainController extends BundleController implements ApplicationDeleg
                 }
                 sessions.clear();
                 // Set delegate for NSService
-                NSApplication.sharedApplication().setServicesProvider(MainController.this.id());
+                NSApplication.CLASS.sharedApplication().setServicesProvider(MainController.this.id());
                 // Accept files returned from services to upload to the working directory of the browser
-                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.CLASS.array(),
-                        NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id()));
+                NSApplication.CLASS.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.CLASS.array(),
+                        NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id()));
             }
         });
         this.background(new AbstractBackgroundAction<Void>() {
@@ -962,7 +967,7 @@ public class MainController extends BundleController implements ApplicationDeleg
         if(preferences.getBoolean("defaulthandler.reminder") && preferences.getInteger("uses") > 0) {
             if(!schemeHandler.isDefaultHandler(Arrays.asList(Scheme.ftp.name(), Scheme.ftps.name(), Scheme.sftp.name()),
                 new Application(preferences.getProperty("application.identifier")))) {
-                final NSAlert alert = NSAlert.alert(
+                final NSAlert alert = AppKitFactory.alert(
                     LocaleFactory.localizedString("Set Cyberduck as default application for FTP and SFTP locations?", "Configuration"),
                     LocaleFactory.localizedString("As the default application, Cyberduck will open when you click on FTP or SFTP links " +
                         "in other applications, such as your web browser. You can change this setting in the Preferences later.", "Configuration"),
@@ -970,11 +975,11 @@ public class MainController extends BundleController implements ApplicationDeleg
                     null, //other
                     LocaleFactory.localizedString("Cancel", "Configuration")
                 );
-                alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+                alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
                 alert.setShowsSuppressionButton(true);
                 alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                 int choice = this.alert(new SystemAlertController(alert));
-                if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
+                if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
                     // Never show again.
                     preferences.setProperty("defaulthandler.reminder", false);
                 }
@@ -1003,15 +1008,15 @@ public class MainController extends BundleController implements ApplicationDeleg
         // your application must register an observer with the NSWorkspace notification center.
         workspace.notificationCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("workspaceWillPowerOff:"),
-            NSWorkspace.WorkspaceWillPowerOffNotification,
+            AppKitConstants.NSWorkspaceWillPowerOffNotification().toString(),
             null);
         workspace.notificationCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("workspaceWillLogout:"),
-            NSWorkspace.WorkspaceSessionDidResignActiveNotification,
+            AppKitConstants.NSWorkspaceSessionDidResignActiveNotification().toString(),
             null);
         workspace.notificationCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("workspaceWillSleep:"),
-            NSWorkspace.WorkspaceWillSleepNotification,
+            AppKitConstants.NSWorkspaceWillSleepNotification().toString(),
             null);
         NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("applicationWillRestartAfterUpdate:"),
@@ -1053,7 +1058,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     public void serviceUploadFileUrl_(final NSPasteboard pboard, final String userData) {
         log.debug("serviceUploadFileUrl_: with user data {}", userData);
         final List<Local> files = new ArrayList<Local>();
-        for(String filename : pboard.filenames()) {
+        for(String filename : PasteboardSupport.filenames(pboard)) {
             files.add(LocalFactory.get(filename));
         }
         if(!files.isEmpty()) {
@@ -1074,7 +1079,7 @@ public class MainController extends BundleController implements ApplicationDeleg
         log.debug("Application should quit with notification");
         // Determine if there are any running transfers
         final NSUInteger result = TransferControllerFactory.applicationShouldTerminate(app);
-        if(!result.equals(NSApplication.NSTerminateNow)) {
+        if(!result.equals(new NSUInteger(NSApplicationTerminateReply.NSTerminateNow))) {
             return result;
         }
         final SessionsCollection sessions = SessionsCollection.defaultCollection();
@@ -1091,31 +1096,31 @@ public class MainController extends BundleController implements ApplicationDeleg
             }
             if(browser.isConnected()) {
                 if(preferences.getBoolean("browser.disconnect.confirm")) {
-                    final NSAlert alert = NSAlert.alert(LocaleFactory.localizedString("Quit"),
+                    final NSAlert alert = AppKitFactory.alert(LocaleFactory.localizedString("Quit"),
                         LocaleFactory.localizedString("You are connected to at least one remote site. Do you want to review open browsers?"),
                         LocaleFactory.localizedString("Quit Anyway"), //default
                         LocaleFactory.localizedString("Cancel"), //other
                         LocaleFactory.localizedString("Review…"));
-                    alert.setAlertStyle(new NSUInteger(NSAlert.NSWarningAlertStyle));
+                    alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
                     alert.setShowsSuppressionButton(true);
                     alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                     int choice = this.alert(new SystemAlertController(alert));
-                    if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
                         // Never show again.
                         preferences.setProperty("browser.disconnect.confirm", false);
                     }
                     if(choice == SheetCallback.ALTERNATE_OPTION) {
                         // Cancel. Quit has been interrupted. Delete any saved sessions so far.
                         sessions.clear();
-                        return NSApplication.NSTerminateCancel;
+                        return new NSUInteger(NSApplicationTerminateReply.NSTerminateCancel);
                     }
                     if(choice == SheetCallback.CANCEL_OPTION) {
                         // Review if at least one window requested to terminate later, we shall wait.
                         // This will iterate over all mounted browsers.
-                        if(NSApplication.NSTerminateNow.equals(BrowserController.applicationShouldTerminate(app))) {
+                        if(new NSUInteger(NSApplicationTerminateReply.NSTerminateNow).equals(BrowserController.applicationShouldTerminate(app))) {
                             return this.applicationShouldTerminateAfterDonationPrompt(app);
                         }
-                        return NSApplication.NSTerminateLater;
+                        return new NSUInteger(NSApplicationTerminateReply.NSTerminateLater);
                     }
                     if(choice == SheetCallback.DEFAULT_OPTION) {
                         // Quit immediatly
@@ -1134,14 +1139,14 @@ public class MainController extends BundleController implements ApplicationDeleg
         log.debug("applicationShouldTerminateAfterDonationPrompt");
         if(!displayDonationPrompt) {
             // Already displayed
-            return NSApplication.NSTerminateNow;
+            return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
         }
         final License key = LicenseFactory.find();
         if(!key.verify()) {
             final String lastversion = preferences.getProperty("donate.reminder");
             if(NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString().equals(lastversion)) {
                 // Do not display if same version is installed
-                return NSApplication.NSTerminateNow;
+                return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
             }
             // Display after upgrade
             final Calendar nextreminder = Calendar.getInstance();
@@ -1151,15 +1156,15 @@ public class MainController extends BundleController implements ApplicationDeleg
             log.debug("Next reminder {}", nextreminder.getTime().toString());
             if(nextreminder.getTime().after(new Date(System.currentTimeMillis()))) {
                 // Do not display if shown in the reminder interval
-                return NSApplication.NSTerminateNow;
+                return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
             }
             // Make sure prompt is not loaded twice upon next quit event
             displayDonationPrompt = false;
             this.alert(new DonateAlertController(app));
             // Delay application termination. Dismissing the donation dialog will reply to quit.
-            return NSApplication.NSTerminateLater;
+            return new NSUInteger(NSApplicationTerminateReply.NSTerminateLater);
         }
-        return NSApplication.NSTerminateNow;
+        return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
     }
 
     /**
@@ -1373,7 +1378,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                     preferences.setProperty(t.getConfiguration(), true);
                     continue;
                 }
-                final NSAlert alert = NSAlert.alert(
+                final NSAlert alert = AppKitFactory.alert(
                     MessageFormat.format(LocaleFactory.localizedString("Import {0} Bookmarks", "Configuration"), t.getName()),
                     MessageFormat.format(LocaleFactory.localizedString("{0} bookmarks found. Do you want to add these to your bookmarks?", "Configuration"), t.size()),
                     LocaleFactory.localizedString("Import", "Configuration"), //default
@@ -1381,9 +1386,9 @@ public class MainController extends BundleController implements ApplicationDeleg
                     LocaleFactory.localizedString("Cancel", "Configuration"));
                 alert.setShowsSuppressionButton(true);
                 alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
-                alert.setAlertStyle(new NSUInteger(NSAlert.NSInformationalAlertStyle));
+                alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
                 int choice = MainController.this.alert(new SystemAlertController(alert)); //alternate
-                if(alert.suppressionButton().state().intValue() == NSCell.NSOnState) {
+                if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
                     // Never show again.
                     preferences.setProperty(t.getConfiguration(), true);
                 }

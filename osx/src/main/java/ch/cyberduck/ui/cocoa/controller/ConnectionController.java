@@ -15,12 +15,13 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.foundation.NSInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSSecureTextField;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSSecureTextField;
 import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LoginOptions;
@@ -67,12 +68,12 @@ public class ConnectionController extends BookmarkContainerController {
         this.keychainCheckbox.setTarget(this.id());
         this.keychainCheckbox.setAction(Foundation.selector("keychainCheckboxClicked:"));
         this.keychainCheckbox.setEnabled(options.keychain);
-        this.keychainCheckbox.setState(new NSInteger(bookmark.getCredentials().isSaved() ? NSCell.NSOnState : NSCell.NSOffState));
+        this.keychainCheckbox.setState(new NSInteger(bookmark.getCredentials().isSaved() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void keychainCheckboxClicked(final NSButton sender) {
-        bookmark.getCredentials().setSaved(sender.state().intValue() == NSCell.NSOnState);
+        bookmark.getCredentials().setSaved(sender.state().intValue() == AppKitConstants.NSOnState);
     }
 
     @Override

@@ -18,7 +18,7 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import org.rococoa.cocoa.foundation.NSURL;
 
 import org.apache.commons.lang3.StringUtils;
@@ -28,7 +28,7 @@ import org.apache.logging.log4j.Logger;
 public class WorkspaceBrowserLauncher implements BrowserLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceBrowserLauncher.class);
 
-    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     @Override
     public boolean open(final String url) {

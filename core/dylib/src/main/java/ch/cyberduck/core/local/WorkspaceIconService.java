@@ -15,8 +15,8 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSWorkspace;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;
@@ -31,7 +31,7 @@ import java.math.RoundingMode;
 
 public final class WorkspaceIconService implements IconService {
 
-    private static final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
+    private static final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
 
     @Override
     public Icon get(final Transfer.Type type, final Local file) {

@@ -19,8 +19,8 @@ package ch.cyberduck.ui.cocoa.delegate;
  */
 
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import ch.cyberduck.core.Archive;
 
 import org.rococoa.Foundation;

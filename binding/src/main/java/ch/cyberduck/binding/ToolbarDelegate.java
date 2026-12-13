@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSToolbar;
-import ch.cyberduck.binding.application.NSToolbarItem;
+import org.rococoa.cocoa.appkit.NSToolbar;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
 import org.rococoa.cocoa.foundation.NSArray;
 
 public interface ToolbarDelegate {

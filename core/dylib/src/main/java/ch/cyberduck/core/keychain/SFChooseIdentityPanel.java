@@ -15,8 +15,8 @@ package ch.cyberduck.core.keychain;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSPanel;
-import ch.cyberduck.binding.application.NSWindow;
+import org.rococoa.cocoa.appkit.NSPanel;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSArray;
 
 import org.rococoa.ID;

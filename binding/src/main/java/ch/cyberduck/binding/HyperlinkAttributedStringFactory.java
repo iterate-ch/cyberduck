@@ -15,10 +15,11 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.CGFloat;
 import org.rococoa.cocoa.appkit.NSUnderlineStyle;
 import org.rococoa.cocoa.appkit.AppKitConstants;
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import org.rococoa.cocoa.foundation.NSNumber;
@@ -86,10 +87,10 @@ public final class HyperlinkAttributedStringFactory {
                 NSString.CLASS.stringWithString(hyperlink).id(), range);
         // make the text appear in blue
         value.addAttribute_value_range(AppKitConstants.NSForegroundColorAttributeName().toString(),
-                NSColor.blueColor().id(), range);
+                NSColor.CLASS.blueColor().id(), range);
         // system font
         value.addAttribute_value_range(AppKitConstants.NSFontAttributeName().toString(),
-                NSFont.systemFontOfSize(NSFont.smallSystemFontSize()).id(), range);
+                NSFont.CLASS.systemFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())).id(), range);
         // next make the text appear with an underline
         value.addAttribute_value_range(AppKitConstants.NSUnderlineStyleAttributeName().toString(),
                 NSNumber.CLASS.numberWithInteger(new NSInteger(NSUnderlineStyle.NSUnderlineStyleSingle)).id(), range);

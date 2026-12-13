@@ -15,15 +15,17 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSDragOperation;
 import ch.cyberduck.binding.OutlineViewDataSource;
 import org.rococoa.cocoa.foundation.NSString;
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSEvent;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSPasteboard;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AttributedList;
@@ -65,7 +67,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
                         break;
                     }
                     else {
-                        outline.reloadItem_reloadChildren(NSObjectPathReference.get(folder), true);
+                        outline.reloadItem_reloadChildren(NSObjectPathReference.get(folder).id(), true);
                     }
                 }
             }
@@ -77,7 +79,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
 
     @Override
     public int indexOf(final NSTableView view, final Path file) {
-        return ((NSOutlineView) view).rowForItem(NSObjectPathReference.get(file)).intValue();
+        return ((NSOutlineView) view).rowForItem(NSObjectPathReference.get(file).id()).intValue();
     }
 
     /**
@@ -106,10 +108,10 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             if(null == item) {
                 return new NSInteger(this.get(controller.workdir()).size());
             }
-            NSEvent event = NSApplication.sharedApplication().currentEvent();
+            NSEvent event = NSApplication.CLASS.sharedApplication().currentEvent();
             if(event != null) {
                 log.debug("Current application event is {}", event.type());
-                if(NSEvent.NSLeftMouseDragged == event.type().intValue()) {
+                if(AppKitConstants.NSLeftMouseDragged == event.type().intValue()) {
                     final int draggingColumn = view.columnAtPoint(view.convertPoint_fromView(event.locationInWindow(), null)).intValue();
                     if(draggingColumn != 0) {
                         log.debug("Returning 0 to #outlineViewNumberOfChildrenOfItem for column:{}", draggingColumn);
@@ -184,7 +186,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             }
             if(null == destination) {
                 // Dragging over empty rows
-                view.setDropItem(null, NSOutlineView.NSOutlineViewDropOnItemIndex);
+                view.setDropItem_dropChildIndex(null, new NSInteger(AppKitConstants.NSOutlineViewDropOnItemIndex));
                 return super.validateDrop(view, controller.workdir(), row, draggingInfo);
             }
             else {
@@ -193,23 +195,23 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
                 if(-1 == draggingColumn || 0 == draggingColumn) {
                     if(destination.isDirectory()) {
                         // Drop target is directory
-                        view.setDropItem(item, NSOutlineView.NSOutlineViewDropOnItemIndex);
+                        view.setDropItem_dropChildIndex(item.id(), new NSInteger(AppKitConstants.NSOutlineViewDropOnItemIndex));
                         return super.validateDrop(view, destination, row, draggingInfo);
                     }
                 }
                 for(Path next : controller.getPasteboard()) {
                     if(destination.equals(next)) {
                         // Do not allow dragging onto myself. Fix #4320
-                        return NSDraggingInfo.NSDragOperationNone;
+                        return new NSUInteger(NSDragOperation.NSDragOperationNone);
                     }
                 }
-                view.setDropItem(null, NSOutlineView.NSOutlineViewDropOnItemIndex);
+                view.setDropItem_dropChildIndex(null, new NSInteger(AppKitConstants.NSOutlineViewDropOnItemIndex));
                 return super.validateDrop(view, controller.workdir(), row, draggingInfo);
             }
         }
         // Passing to super to look for URLs to mount
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeURL).id())) != null) {
-            view.setDropItem(null, NSOutlineView.NSOutlineViewDropOnItemIndex);
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
+            view.setDropItem_dropChildIndex(null, new NSInteger(AppKitConstants.NSOutlineViewDropOnItemIndex));
         }
         return super.validateDrop(view, null, row, draggingInfo);
     }

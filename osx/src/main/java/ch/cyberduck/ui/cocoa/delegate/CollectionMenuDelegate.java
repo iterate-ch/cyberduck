@@ -19,7 +19,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenu;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.CollectionListener;
 
