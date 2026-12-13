@@ -87,6 +87,7 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.text.MessageFormat;
 import java.util.EnumSet;
+import java.util.Objects;
 
 public abstract class TransferPromptController extends SheetController implements TransferPrompt, ProgressListener, TranscriptListener {
     private static final Logger log = LogManager.getLogger(TransferPromptController.class);
@@ -485,7 +486,7 @@ public abstract class TransferPromptController extends SheetController implement
 
     @Action
     public void actionPopupClicked(NSPopUpButton sender) {
-        final TransferAction selected = TransferAction.forName(sender.selectedItem().representedObject().toString());
+        final TransferAction selected = TransferAction.forName(Objects.toString(sender.selectedItem().representedObject(), null));
         if(action.equals(selected)) {
             return;
         }

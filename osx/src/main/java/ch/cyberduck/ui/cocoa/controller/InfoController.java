@@ -126,6 +126,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TimeZone;
@@ -728,7 +729,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     @Action
     public void storageClassPopupClicked(final NSPopUpButton sender) {
         if(this.toggleS3Settings(false)) {
-            final String redundancy = sender.selectedItem().representedObject().toString();
+            final String redundancy = Objects.toString(sender.selectedItem().representedObject(), null);
             this.background(new WorkerBackgroundAction<>(controller, session,
                             new WriteRedundancyWorker(files, redundancy, new PromptRecursiveCallback<>(this), controller) {
                                 @Override
@@ -751,7 +752,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     @Action
     public void encryptionPopupClicked(final NSPopUpButton sender) {
-        final String algorithm = sender.selectedItem().representedObject().toString();
+        final String algorithm = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null != algorithm && this.toggleS3Settings(false)) {
             final Encryption.Algorithm encryption = Encryption.Algorithm.fromString(algorithm);
             this.background(new WorkerBackgroundAction<>(controller, session,
@@ -777,7 +778,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         if(this.toggleS3Settings(false)) {
             final LoggingConfiguration configuration = new LoggingConfiguration(
                     bucketLoggingButton.state().intValue() == AppKitConstants.NSOnState,
-                    null == bucketLoggingPopup.selectedItem() ? null : bucketLoggingPopup.selectedItem().representedObject().toString()
+                    null == bucketLoggingPopup.selectedItem() ? null : Objects.toString(bucketLoggingPopup.selectedItem().representedObject(), null)
             );
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteLoggingWorker(files, configuration) {
                 @Override
@@ -891,8 +892,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void lifecyclePopupClicked(final NSButton sender) {
         if(this.toggleS3Settings(false)) {
             final LifecycleConfiguration configuration = new LifecycleConfiguration(
-                    lifecycleTransitionCheckbox.state().intValue() == AppKitConstants.NSOnState ? Integer.valueOf(lifecycleTransitionPopup.selectedItem().representedObject().toString()) : null,
-                    lifecycleDeleteCheckbox.state().intValue() == AppKitConstants.NSOnState ? Integer.valueOf(lifecycleDeletePopup.selectedItem().representedObject().toString()) : null);
+                    lifecycleTransitionCheckbox.state().intValue() == AppKitConstants.NSOnState ? Integer.valueOf(Objects.toString(lifecycleTransitionPopup.selectedItem().representedObject(), null)) : null,
+                    lifecycleDeleteCheckbox.state().intValue() == AppKitConstants.NSOnState ? Integer.valueOf(Objects.toString(lifecycleDeletePopup.selectedItem().representedObject(), null)) : null);
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteLifecycleWorker(files, configuration) {
                 @Override
                 public void cleanup(final Boolean result) {
@@ -2451,7 +2452,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                 break;
             }
         }
-        Distribution.Method method = Distribution.Method.forName(distributionDeliveryPopup.selectedItem().representedObject().toString());
+        Distribution.Method method = Distribution.Method.forName(Objects.toString(distributionDeliveryPopup.selectedItem().representedObject(), null));
         distributionEnableButton.setEnabled(stop && enable);
         distributionDeliveryPopup.setEnabled(stop && enable);
         distributionLoggingButton.setEnabled(stop && enable && cdn.getFeature(DistributionLogging.class, method) != null);
@@ -2471,7 +2472,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     @Action
     public void distributionInvalidateObjectsButtonClicked(final ID sender) {
         if(this.toggleDistributionSettings(false)) {
-            final Distribution.Method method = Distribution.Method.forName(distributionDeliveryPopup.selectedItem().representedObject().toString());
+            final Distribution.Method method = Distribution.Method.forName(Objects.toString(distributionDeliveryPopup.selectedItem().representedObject(), null));
             this.background(new WorkerBackgroundAction<>(controller, session, new DistributionPurgeWorker(files, prompt, method) {
                 @Override
                 public void cleanup(final Boolean result) {
@@ -2493,11 +2494,11 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     @Action
     public void distributionApplyButtonClicked(final ID sender) {
         if(this.toggleDistributionSettings(false)) {
-            final Distribution.Method method = Distribution.Method.forName(distributionDeliveryPopup.selectedItem().representedObject().toString());
+            final Distribution.Method method = Distribution.Method.forName(Objects.toString(distributionDeliveryPopup.selectedItem().representedObject(), null));
             final Distribution configuration = new Distribution(method, distributionEnableButton.state().intValue() == AppKitConstants.NSOnState);
-            configuration.setIndexDocument(distributionDefaultRootPopup.selectedItem().representedObject().toString());
+            configuration.setIndexDocument(Objects.toString(distributionDefaultRootPopup.selectedItem().representedObject(), null));
             configuration.setLogging(distributionLoggingButton.state().intValue() == AppKitConstants.NSOnState);
-            configuration.setLoggingContainer(distributionLoggingPopup.selectedItem().representedObject().toString());
+            configuration.setLoggingContainer(Objects.toString(distributionLoggingPopup.selectedItem().representedObject(), null));
             configuration.setCNAMEs(StringUtils.split(distributionCnameField.stringValue()));
             this.background(new WorkerBackgroundAction<>(controller, session, new WriteDistributionWorker(files, prompt, configuration) {
                 @Override
@@ -2514,7 +2515,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         if(this.toggleDistributionSettings(false)) {
             final Path file = this.getSelected();
             final Distribution.Method method
-                    = Distribution.Method.forName(distributionDeliveryPopup.selectedItem().representedObject().toString());
+                    = Distribution.Method.forName(Objects.toString(distributionDeliveryPopup.selectedItem().representedObject(), null));
             this.background(new WorkerBackgroundAction<>(controller, session, new ReadDistributionWorker(files, prompt, method) {
                 @Override
                 public void cleanup(final Distribution distribution) {

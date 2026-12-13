@@ -35,6 +35,7 @@ import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class TransferMenuDelegate extends AbstractMenuDelegate {
 
@@ -79,7 +80,7 @@ public class TransferMenuDelegate extends AbstractMenuDelegate {
 
     @Action
     public void menuItemClicked(final NSMenuItem sender) {
-        RevealServiceFactory.get().reveal(LocalFactory.get(sender.representedObject().toString()));
+        RevealServiceFactory.get().reveal(LocalFactory.get(Objects.toString(sender.representedObject(), null)));
     }
 
     @Override

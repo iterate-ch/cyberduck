@@ -42,6 +42,7 @@ import org.rococoa.cocoa.foundation.NSInteger;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public abstract class URLMenuDelegate extends AbstractMenuDelegate {
@@ -153,7 +154,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
         }
         final Selector action = item.action();
         if(action.equals(this.getDefaultAction())) {
-            return StringUtils.isNotBlank(item.representedObject().toString());
+            return StringUtils.isNotBlank(Objects.toString(item.representedObject(), null));
         }
         return true;
     }
