@@ -93,6 +93,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.concurrent.Callable;
@@ -418,7 +419,7 @@ public class PreferencesController extends ToolbarWindowController {
             editorPathPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo("/Applications", null, this.window, this.id(), Foundation.selector("editorPathPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else {
-            preferences.setProperty("editor.bundleIdentifier", sender.selectedItem().representedObject().toString());
+            preferences.setProperty("editor.bundleIdentifier", Objects.toString(sender.selectedItem().representedObject(), null));
             for(BrowserController controller : MainController.getBrowsers()) {
                 controller.validateToolbar();
             }
@@ -582,7 +583,7 @@ public class PreferencesController extends ToolbarWindowController {
             invoke(new WindowMainAction(PreferencesController.this) {
                 @Override
                 public void run() {
-                    String selected = defaultBookmarkCombobox.selectedItem().representedObject().toString();
+                    String selected = Objects.toString(defaultBookmarkCombobox.selectedItem().representedObject(), null);
                     if(StringUtils.isNotEmpty(selected)) {
                         if(selected.equals(bookmark.getUuid())) {
                             preferences.deleteProperty("browser.open.bookmark.default");
@@ -622,7 +623,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultBookmarkComboboxClicked(NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject().toString();
+        final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == selected) {
             preferences.deleteProperty("browser.open.bookmark.default");
         }
@@ -1468,7 +1469,7 @@ public class PreferencesController extends ToolbarWindowController {
             downloadPathPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(null, null, window, this.id(), Foundation.selector("downloadPathPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else {
-            final Local folder = LocalFactory.get(sender.selectedItem().representedObject().toString());
+            final Local folder = LocalFactory.get(Objects.toString(sender.selectedItem().representedObject(), null));
             preferences.setProperty("queue.download.folder", folder.getAbbreviatedPath());
             preferences.setProperty("queue.download.folder.bookmark", FilesystemBookmarkResolverFactory.get().create(folder));
         }
@@ -1513,7 +1514,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void transferPopupClicked(final NSPopUpButton sender) {
-        preferences.setProperty("queue.transfer.type", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("queue.transfer.type", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -1892,7 +1893,7 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void duplicateDownloadComboboxClicked(NSPopUpButton sender) {
         preferences.setProperty("queue.download.action",
-                TransferAction.forName(sender.selectedItem().representedObject().toString()).name());
+                TransferAction.forName(Objects.toString(sender.selectedItem().representedObject(), null)).name());
         this.duplicateDownloadOverwriteButtonClicked(duplicateDownloadOverwriteButton);
     }
 
@@ -1951,7 +1952,7 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void duplicateUploadComboboxClicked(NSPopUpButton sender) {
         preferences.setProperty("queue.upload.action",
-                TransferAction.forName(sender.selectedItem().representedObject().toString()).name());
+                TransferAction.forName(Objects.toString(sender.selectedItem().representedObject(), null)).name());
         this.duplicateUploadOverwriteButtonClicked(duplicateUploadOverwriteButton);
     }
 
@@ -2040,7 +2041,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void protocolComboboxClicked(NSPopUpButton sender) {
-        final Protocol selected = ProtocolFactory.get().forName(sender.selectedItem().representedObject().toString());
+        final Protocol selected = ProtocolFactory.get().forName(Objects.toString(sender.selectedItem().representedObject(), null));
         preferences.setProperty("connection.protocol.default", String.format("%s:%s", selected.getIdentifier(), selected.getProvider()));
         preferences.setProperty("connection.port.default", selected.getDefaultPort());
     }
@@ -2093,7 +2094,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultFTPHandlerComboboxClicked(NSPopUpButton sender) {
-        String bundle = sender.selectedItem().representedObject().toString();
+        String bundle = Objects.toString(sender.selectedItem().representedObject(), null);
         SchemeHandlerFactory.get().setDefaultHandler(
                 new Application(bundle), Arrays.asList(Scheme.ftp.name(), Scheme.ftps.name())
         );
@@ -2111,7 +2112,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultSFTPHandlerComboboxClicked(NSPopUpButton sender) {
-        String bundle = sender.selectedItem().representedObject().toString();
+        String bundle = Objects.toString(sender.selectedItem().representedObject(), null);
         SchemeHandlerFactory.get().setDefaultHandler(
                 new Application(bundle), Collections.singletonList(Scheme.sftp.name())
         );
@@ -2142,7 +2143,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultDownloadThrottleComboboxClicked(NSPopUpButton sender) {
-        String bytes = sender.selectedItem().representedObject().toString();
+        String bytes = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == bytes) {
             preferences.setProperty("queue.download.bandwidth.bytes", -1);
         }
@@ -2175,7 +2176,7 @@ public class PreferencesController extends ToolbarWindowController {
     }
 
     public void defaultUploadThrottleComboboxClicked(NSPopUpButton sender) {
-        String bytes = sender.selectedItem().representedObject().toString();
+        String bytes = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == bytes) {
             preferences.setProperty("queue.upload.bandwidth.bytes", -1);
         }
@@ -2255,7 +2256,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void updateFeedPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("update.feed", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("update.feed", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2280,7 +2281,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultBucketLocationClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.location", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("s3.location", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2305,7 +2306,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultStorageClassPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.storage.class", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("s3.storage.class", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2334,7 +2335,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultEncryptionPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.encryption.algorithm", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("s3.encryption.algorithm", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2359,7 +2360,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void cannedAclPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.acl.default", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("s3.acl.default", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2399,7 +2400,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultBucketLocationGoogleStorageClicked(NSPopUpButton sender) {
-        preferences.setProperty("googlestorage.location", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("googlestorage.location", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2421,7 +2422,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultStorageClassPopupGoogleStorageClicked(NSPopUpButton sender) {
-        preferences.setProperty("googlestorage.storage.class", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("googlestorage.storage.class", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2445,7 +2446,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void cannedAclPopupGoogleStorageClicked(NSPopUpButton sender) {
-        preferences.setProperty("googlestorage.acl.default", sender.selectedItem().representedObject().toString());
+        preferences.setProperty("googlestorage.acl.default", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2479,7 +2480,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void languagePopupClicked(NSPopUpButton sender) {
-        LocaleFactory.get().setDefault(sender.selectedItem().representedObject().toString());
+        LocaleFactory.get().setDefault(Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet

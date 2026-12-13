@@ -39,6 +39,7 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 public class FolderController extends FileController {
@@ -103,7 +104,7 @@ public class FolderController extends FileController {
     }
 
     protected String getLocation() {
-        return this.hasLocation() ? regionPopup.selectedItem().representedObject().toString() : null;
+        return this.hasLocation() ? Objects.toString(regionPopup.selectedItem().representedObject(), null) : null;
     }
 
     @Override

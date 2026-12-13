@@ -206,6 +206,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -2392,7 +2393,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void pathPopupSelectionChanged(final NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject().toString();
+        final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(selected != null) {
             final Path workdir = this.workdir();
             Path p = workdir;
@@ -2411,7 +2412,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void encodingMenuClicked(final NSMenuItem sender) {
-        final String encoding = sender.representedObject().toString();
+        final String encoding = Objects.toString(sender.representedObject(), null);
         if(null == encoding) {
             return;
         }
@@ -2762,7 +2763,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
     @Action
     public void editMenuClicked(final NSMenuItem sender) {
         for(Path selected : this.getSelectedPaths()) {
-            this.edit(new Application(sender.representedObject().toString()), selected);
+            this.edit(new Application(Objects.toString(sender.representedObject(), null)), selected);
         }
     }
 
@@ -3409,7 +3410,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void archiveMenuClicked(final NSMenuItem sender) {
-        final Archive archive = Archive.forName(sender.representedObject().toString());
+        final Archive archive = Archive.forName(Objects.toString(sender.representedObject(), null));
         this.archiveClicked(archive);
     }
 
@@ -3707,7 +3708,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             }
         }
         else if(action.equals(Foundation.selector("archiveMenuClicked:"))) {
-            final Archive archive = Archive.forName(item.representedObject().toString());
+            final Archive archive = Archive.forName(Objects.toString(item.representedObject(), null));
             item.setTitle(archive.getTitle(this.getSelectedPaths()));
         }
         else if(action.equals(BrowserToolbarFactory.BrowserToolbarItem.quicklook.action())) {

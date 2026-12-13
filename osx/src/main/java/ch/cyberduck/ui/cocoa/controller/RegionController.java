@@ -37,6 +37,7 @@ import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 
 public class RegionController extends AlertController {
@@ -97,7 +98,7 @@ public class RegionController extends AlertController {
     public void callback(final int returncode) {
         switch(returncode) {
             case DEFAULT_OPTION:
-                callback.callback(new Location.Name(regionPopup.selectedItem().representedObject().toString()));
+                callback.callback(new Location.Name(Objects.toString(regionPopup.selectedItem().representedObject(), null)));
                 break;
         }
     }

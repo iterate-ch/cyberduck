@@ -55,6 +55,8 @@ import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSURL;
 
+import java.util.Objects;
+
 public class LoginController extends AlertController {
 
     private final Host bookmark;
@@ -202,7 +204,7 @@ public class LoginController extends AlertController {
 
     @Action
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject().toString();
+        final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == selected) {
             privateKeyOpenPanel = NSOpenPanel.CLASS.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);

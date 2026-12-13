@@ -49,6 +49,7 @@ import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import org.rococoa.cocoa.foundation.NSString;
 
 import java.text.MessageFormat;
+import java.util.Objects;
 
 public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
     private static final Logger log = LogManager.getLogger(BookmarkMenuDelegate.class);
@@ -79,7 +80,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(BookmarkCollection.defaultCollection().lookup(sender.representedObject().toString()));
+                MainController.newDocument().mount(BookmarkCollection.defaultCollection().lookup(Objects.toString(sender.representedObject(), null)));
             }
         }, history, rendezvous);
     }

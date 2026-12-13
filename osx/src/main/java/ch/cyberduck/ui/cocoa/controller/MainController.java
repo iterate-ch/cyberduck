@@ -341,7 +341,7 @@ public class MainController extends BundleController implements ApplicationDeleg
 
     @Action
     public void columnMenuClicked(final NSMenuItem sender) {
-        final String identifier = sender.representedObject().toString();
+        final String identifier = Objects.toString(sender.representedObject(), null);
         final boolean enabled = !preferences.getBoolean(identifier);
         sender.setState(new NSInteger(enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         preferences.setProperty(identifier, enabled);
@@ -765,7 +765,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             @Override
             public void callback(int returncode) {
                 if(DEFAULT_OPTION == returncode) {
-                    final String selected = bookmarksPopup.selectedItem().representedObject().toString();
+                    final String selected = Objects.toString(bookmarksPopup.selectedItem().representedObject(), null);
                     final Host bookmark = bookmarks.lookup(selected);
                     if(bookmark.equals(mount)) {
                         // Use current working directory of browser for destination

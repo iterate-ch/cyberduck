@@ -37,6 +37,8 @@ import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSString;
 
+import java.util.Objects;
+
 public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
     private static final Logger log = LogManager.getLogger(RendezvousMenuDelegate.class);
 
@@ -48,7 +50,7 @@ public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(RendezvousCollection.defaultCollection().lookup(sender.representedObject().toString()));
+                MainController.newDocument().mount(RendezvousCollection.defaultCollection().lookup(Objects.toString(sender.representedObject(), null)));
             }
         });
     }

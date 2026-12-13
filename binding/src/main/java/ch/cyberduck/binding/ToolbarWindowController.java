@@ -150,17 +150,17 @@ public abstract class ToolbarWindowController extends WindowController implement
         if(-1 == tab) {
             tab = 0;
         }
-        String identifier = tabView.tabViewItemAtIndex(new NSInteger(tab)).identifier().toString();
+        String identifier = Objects.toString(tabView.tabViewItemAtIndex(new NSInteger(tab)).identifier(), null);
         if(!this.validateTabWithIdentifier(identifier)) {
             tab = 0;
-            identifier = tabView.tabViewItemAtIndex(new NSInteger(tab)).identifier().toString();
+            identifier = Objects.toString(tabView.tabViewItemAtIndex(new NSInteger(tab)).identifier(), null);
         }
         tabView.selectTabViewItemAtIndex(new NSInteger(tab));
         NSTabViewItem page = tabView.selectedTabViewItem();
         if(page == null) {
             page = tabView.tabViewItemAtIndex(new NSInteger(0));
         }
-        toolbar.setSelectedItemIdentifier(page.identifier().toString());
+        toolbar.setSelectedItemIdentifier(Objects.toString(page.identifier(), null));
         this.initializePanel(identifier);
     }
 

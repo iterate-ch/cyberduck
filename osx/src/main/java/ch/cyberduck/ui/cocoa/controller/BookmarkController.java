@@ -349,7 +349,7 @@ public abstract class BookmarkController extends SheetController implements TabV
             controller.setSelectedPanel(PreferencesController.PreferencesToolbarItem.profiles.name());
         }
         else {
-            final Protocol selected = protocols.forName(sender.selectedItem().representedObject().toString());
+            final Protocol selected = protocols.forName(Objects.toString(sender.selectedItem().representedObject(), null));
             final String hostname = HostnameConfiguratorFactory.get(selected).getHostname(selected.getDefaultHostname());
             if(StringUtils.isNotBlank(hostname)) {
                 // Prefill with default hostname
@@ -729,7 +729,7 @@ public abstract class BookmarkController extends SheetController implements TabV
 
     @Action
     public void certificateSelectionChanged(final NSPopUpButton sender) {
-        bookmark.getCredentials().setCertificate(sender.selectedItem().representedObject().toString());
+        bookmark.getCredentials().setCertificate(Objects.toString(sender.selectedItem().representedObject(), null));
         this.update();
     }
 
@@ -769,7 +769,7 @@ public abstract class BookmarkController extends SheetController implements TabV
 
     @Action
     public void timezonePopupClicked(final NSPopUpButton sender) {
-        String selected = sender.selectedItem().representedObject().toString();
+        String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         String[] ids = TimeZone.getAvailableIDs();
         for(String id : ids) {
             TimeZone tz;
@@ -844,7 +844,7 @@ public abstract class BookmarkController extends SheetController implements TabV
 
     @Action
     public void ftpModePopupClicked(final NSPopUpButton sender) {
-        bookmark.setFTPConnectMode(FTPConnectMode.valueOf(sender.selectedItem().representedObject().toString()));
+        bookmark.setFTPConnectMode(FTPConnectMode.valueOf(Objects.toString(sender.selectedItem().representedObject(), null)));
         this.update();
     }
 
@@ -989,7 +989,7 @@ public abstract class BookmarkController extends SheetController implements TabV
         NSInteger index = new NSInteger(-1);
         for(int i = 0; i < popup.numberOfItems().intValue(); i++) {
             final NSMenuItem item = popup.itemAtIndex(new NSInteger(i));
-            if(StringUtils.equals(key.getAbsolute(), StringUtils.substringBeforeLast(item.representedObject().toString(), "#"))) {
+            if(StringUtils.equals(key.getAbsolute(), StringUtils.substringBeforeLast(Objects.toString(item.representedObject(), null), "#"))) {
                 index = new NSInteger(i);
                 break;
             }
@@ -1029,7 +1029,7 @@ public abstract class BookmarkController extends SheetController implements TabV
 
     @Action
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject().toString();
+        final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == selected) {
             privateKeyOpenPanel = NSOpenPanel.CLASS.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);

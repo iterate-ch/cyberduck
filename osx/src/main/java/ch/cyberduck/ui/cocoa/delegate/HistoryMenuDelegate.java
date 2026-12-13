@@ -45,6 +45,7 @@ import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.Date;
+import java.util.Objects;
 
 public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
     private static final Logger log = LogManager.getLogger(HistoryMenuDelegate.class);
@@ -61,7 +62,7 @@ public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(HistoryCollection.defaultCollection().lookup(sender.representedObject().toString()));
+                MainController.newDocument().mount(HistoryCollection.defaultCollection().lookup(Objects.toString(sender.representedObject(), null)));
             }
         });
     }

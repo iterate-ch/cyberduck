@@ -33,6 +33,7 @@ import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 
 public class ShareeController extends AlertController {
@@ -86,7 +87,7 @@ public class ShareeController extends AlertController {
     public void callback(final int returncode) {
         switch(returncode) {
             case DEFAULT_OPTION:
-                callback.callback(new Share.Sharee(shareePopup.selectedItem().representedObject().toString(), null));
+                callback.callback(new Share.Sharee(Objects.toString(shareePopup.selectedItem().representedObject(), null), null));
                 break;
         }
     }

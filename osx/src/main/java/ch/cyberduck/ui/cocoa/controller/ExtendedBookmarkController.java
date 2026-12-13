@@ -44,6 +44,8 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSURL;
 
+import java.util.Objects;
+
 public class ExtendedBookmarkController extends BookmarkContainerController implements CollectionListener<Host> {
 
     private final Host bookmark;
@@ -116,7 +118,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
 
     @Action
     public void transferPopupClicked(final NSPopUpButton sender) {
-        bookmark.setTransferType(Host.TransferType.valueOf(sender.selectedItem().representedObject().toString()));
+        bookmark.setTransferType(Host.TransferType.valueOf(Objects.toString(sender.selectedItem().representedObject(), null)));
         this.update();
     }
 
@@ -166,7 +168,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
             downloadFolderOpenPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(null, null, window, this.id(), Foundation.selector("downloadPathPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else {
-            final Local folder = LocalFactory.get(sender.selectedItem().representedObject().toString());
+            final Local folder = LocalFactory.get(Objects.toString(sender.selectedItem().representedObject(), null));
             bookmark.setDownloadFolder(folder);
             this.update();
         }

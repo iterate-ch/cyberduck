@@ -282,7 +282,7 @@ public class TransferController extends WindowController implements TransferList
         if(null == sender.representedObject()) {
             return;
         }
-        final int connections = Integer.parseInt(sender.representedObject().toString());
+        final int connections = Integer.parseInt(Objects.toString(sender.representedObject(), null));
         preferences.setProperty("queue.connections.limit", connections);
         final TransferQueue queue = TransferQueueFactory.get();
         queue.resize(connections);
@@ -328,7 +328,7 @@ public class TransferController extends WindowController implements TransferList
             return;
         }
         final NSIndexSet selected = transferTable.selectedRowIndexes();
-        final float bandwidth = Float.parseFloat(sender.representedObject().toString());
+        final float bandwidth = Float.parseFloat(Objects.toString(sender.representedObject(), null));
         for(NSUInteger index = selected.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = selected.indexGreaterThanIndex(index)) {
             final Transfer transfer = collection.get(index.intValue());
             transfer.setBandwidth(bandwidth);
@@ -896,7 +896,7 @@ public class TransferController extends WindowController implements TransferList
         public boolean menuUpdateItemAtIndex(final NSMenu menu, final NSMenuItem item, final NSInteger i, final boolean cancel) {
             if(item.representedObject() != null) {
                 final int selected = transferTable.numberOfSelectedRows().intValue();
-                final int bytes = Integer.parseInt(item.representedObject().toString());
+                final int bytes = Integer.parseInt(Objects.toString(item.representedObject(), null));
                 final NSIndexSet iterator = transferTable.selectedRowIndexes();
                 for(NSUInteger index = iterator.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = iterator.indexGreaterThanIndex(index)) {
                     final Transfer transfer = collection.get(index.intValue());
