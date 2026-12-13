@@ -15,16 +15,8 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Proxy;
-import org.rococoa.cocoa.appkit.NSOpenPanel;
 import ch.cyberduck.binding.SheetCallback;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSData;
-import org.rococoa.cocoa.foundation.NSEnumerator;
-import org.rococoa.cocoa.foundation.NSError;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -35,7 +27,15 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.text.MessageFormat;
 import java.util.concurrent.atomic.AtomicReference;

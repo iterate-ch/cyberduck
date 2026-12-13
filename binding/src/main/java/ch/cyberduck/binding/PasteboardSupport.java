@@ -21,8 +21,8 @@ import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.appkit.NSPasteboardItem;
 import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSURL;
 import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.util.ArrayList;
 import java.util.List;

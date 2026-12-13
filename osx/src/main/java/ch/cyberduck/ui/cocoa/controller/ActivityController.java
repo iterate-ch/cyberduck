@@ -15,19 +15,11 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ListDataSource;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.WindowController;
-import org.rococoa.cocoa.appkit.NSTableColumn;
-import org.rococoa.cocoa.appkit.NSTableView;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import org.rococoa.cocoa.foundation.NSNotification;
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AbstractCollectionListener;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.threading.BackgroundAction;
@@ -39,7 +31,15 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
 import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;

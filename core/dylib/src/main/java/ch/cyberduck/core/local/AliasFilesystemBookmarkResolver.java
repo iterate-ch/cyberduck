@@ -15,6 +15,7 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
+
 import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationSuitableForBookmarkFile;
 import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithoutImplicitSecurityScope;
 import static org.rococoa.cocoa.foundation.NSURLBookmarkResolutionOptions.NSURLBookmarkResolutionWithoutMounting;

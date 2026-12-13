@@ -18,17 +18,16 @@ package ch.cyberduck.ui.cocoa.controller;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
-import org.rococoa.cocoa.appkit.NSPopUpButton;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LoginOptions;
 import ch.cyberduck.core.ProviderHelpServiceFactory;
 import ch.cyberduck.core.local.BrowserLauncherFactory;
-
 import ch.cyberduck.ui.LoginInputValidator;
 
 import org.rococoa.ID;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSSize;
 
 public abstract class BookmarkContainerController extends DefaultBookmarkController {

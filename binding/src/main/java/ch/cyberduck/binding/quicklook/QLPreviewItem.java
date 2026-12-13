@@ -16,6 +16,7 @@ package ch.cyberduck.binding.quicklook;
  */
 
 import ch.cyberduck.binding.ProxyController;
+
 import org.rococoa.cocoa.foundation.NSURL;
 
 public abstract class QLPreviewItem extends ProxyController {

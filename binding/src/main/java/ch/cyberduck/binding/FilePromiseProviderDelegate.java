@@ -15,8 +15,8 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
 import org.rococoa.ID;
+import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
 import org.rococoa.cocoa.foundation.NSURL;
 
 public interface FilePromiseProviderDelegate {

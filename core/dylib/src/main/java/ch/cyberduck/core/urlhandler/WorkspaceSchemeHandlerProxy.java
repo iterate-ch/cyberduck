@@ -15,13 +15,13 @@ package ch.cyberduck.core.urlhandler;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSError;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.library.Native;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSURL;
 
 public abstract class WorkspaceSchemeHandlerProxy extends NSObject {
 

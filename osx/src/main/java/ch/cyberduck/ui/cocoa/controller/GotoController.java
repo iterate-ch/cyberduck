@@ -15,19 +15,11 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import ch.cyberduck.binding.ComboBoxDataSource;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
+import ch.cyberduck.binding.ComboBoxDataSource;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSComboBox;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.LocaleFactory;
@@ -38,8 +30,16 @@ import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSComboBox;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
 

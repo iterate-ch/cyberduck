@@ -15,24 +15,9 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.foundation.NSInteger;
-import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSCell;
-import org.rococoa.cocoa.appkit.NSControl;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSSecureTextField;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import ch.cyberduck.binding.SheetCallback;
-import org.rococoa.cocoa.foundation.NSNotification;
-import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
@@ -44,6 +29,18 @@ import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSSecureTextField;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class PasswordController extends AlertController {
 

@@ -16,12 +16,6 @@ package ch.cyberduck.ui.cocoa.datasource;
  */
 
 import ch.cyberduck.binding.TableViewDataSource;
-import org.rococoa.cocoa.foundation.FoundationConstants;
-import org.rococoa.cocoa.appkit.NSDraggingInfo;
-import org.rococoa.cocoa.appkit.NSTableColumn;
-import org.rococoa.cocoa.appkit.NSTableView;
-import org.rococoa.cocoa.foundation.NSIndexSet;
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Path;
@@ -29,7 +23,13 @@ import ch.cyberduck.ui.cocoa.controller.BrowserController;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSUInteger;
 

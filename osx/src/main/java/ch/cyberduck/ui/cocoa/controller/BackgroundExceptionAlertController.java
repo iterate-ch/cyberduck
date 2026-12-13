@@ -16,7 +16,6 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
-import org.rococoa.cocoa.appkit.NSAlert;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
@@ -25,6 +24,8 @@ import ch.cyberduck.core.diagnostics.ReachabilityDiagnosticsFactory;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.threading.DefaultFailureDiagnostics;
 import ch.cyberduck.core.threading.FailureDiagnostics;
+
+import org.rococoa.cocoa.appkit.NSAlert;
 
 public class BackgroundExceptionAlertController extends AlertController {
 

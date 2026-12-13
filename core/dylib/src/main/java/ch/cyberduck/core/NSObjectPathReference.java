@@ -19,10 +19,11 @@ package ch.cyberduck.core;
  * dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.cache.LRUCache;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
 
 /**
  * Mapper between path references returned from the outline view model and its internal

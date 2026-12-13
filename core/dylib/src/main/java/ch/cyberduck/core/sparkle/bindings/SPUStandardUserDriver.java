@@ -15,11 +15,10 @@ package ch.cyberduck.core.sparkle.bindings;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSBundle;
-import org.rococoa.cocoa.foundation.NSObject;
-
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSObject;
 
 /**
  * Sparkle’s standard built-in user driver for updater interactions

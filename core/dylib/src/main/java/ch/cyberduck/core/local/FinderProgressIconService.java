@@ -15,13 +15,14 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.FoundationConstants;
-import org.rococoa.cocoa.foundation.NSProgress;
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferProgress;
 import ch.cyberduck.core.transfer.TransferStatus;
+
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSProgress;
+import org.rococoa.cocoa.foundation.NSURL;
 
 public class FinderProgressIconService implements IconService {
 

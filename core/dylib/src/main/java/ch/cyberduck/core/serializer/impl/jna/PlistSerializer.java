@@ -18,13 +18,14 @@ package ch.cyberduck.core.serializer.impl.jna;
  *  dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSString;
+import ch.cyberduck.core.Serializable;
+import ch.cyberduck.core.serializer.Serializer;
+
 import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSMutableArray;
 import org.rococoa.cocoa.foundation.NSMutableDictionary;
 import org.rococoa.cocoa.foundation.NSNumber;
-import ch.cyberduck.core.Serializable;
-import ch.cyberduck.core.serializer.Serializer;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.Collection;
 import java.util.Map;

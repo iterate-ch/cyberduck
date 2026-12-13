@@ -18,9 +18,9 @@ package ch.cyberduck.binding;
  * feedback@cyberduck.ch
  */
 
-import org.rococoa.cocoa.appkit.NSTextField;
 import org.junit.Ignore;
 import org.junit.Test;
+import org.rococoa.cocoa.appkit.NSTextField;
 import org.rococoa.cocoa.foundation.NSRect;
 
 import static org.junit.Assert.assertEquals;

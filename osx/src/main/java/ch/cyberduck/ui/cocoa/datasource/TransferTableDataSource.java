@@ -15,18 +15,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSDragOperation;
-import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.ListDataSource;
-import org.rococoa.cocoa.appkit.NSDraggingInfo;
-import org.rococoa.cocoa.appkit.NSPasteboard;
-import org.rococoa.cocoa.appkit.NSTableColumn;
-import org.rococoa.cocoa.appkit.NSTableView;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSIndexSet;
-import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AbstractCollectionListener;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.Host;
@@ -48,7 +37,16 @@ import ch.cyberduck.ui.cocoa.controller.TransferControllerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSDragOperation;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.ArrayList;

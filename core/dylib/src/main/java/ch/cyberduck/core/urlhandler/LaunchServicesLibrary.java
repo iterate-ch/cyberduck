@@ -15,10 +15,9 @@ package ch.cyberduck.core.urlhandler;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.ObjCObjectByReference;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSURL;
-
-import org.rococoa.ObjCObjectByReference;
 import org.rococoa.internal.RococoaTypeMapper;
 
 import java.util.Collections;

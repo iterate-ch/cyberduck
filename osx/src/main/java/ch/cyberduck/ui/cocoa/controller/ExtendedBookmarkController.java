@@ -15,17 +15,9 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSMenuItem;
-import org.rococoa.cocoa.appkit.NSOpenPanel;
-import org.rococoa.cocoa.appkit.NSPopUpButton;
-import org.rococoa.cocoa.appkit.NSWindow;
 import ch.cyberduck.binding.SheetCallback;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.CollectionListener;
@@ -42,7 +34,15 @@ import ch.cyberduck.ui.browser.DownloadDirectoryFinder;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSURL;
 
 public class ExtendedBookmarkController extends BookmarkContainerController implements CollectionListener<Host> {
 

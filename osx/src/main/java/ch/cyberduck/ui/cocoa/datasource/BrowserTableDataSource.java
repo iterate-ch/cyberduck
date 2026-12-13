@@ -15,25 +15,11 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.PasteboardSupport;
-import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSDragOperation;
-import org.rococoa.cocoa.foundation.NSString;
+import ch.cyberduck.binding.ErrorCompletionHandler;
 import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.PasteboardSupport;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.ProxyController;
-import org.rococoa.cocoa.appkit.NSDraggingInfo;
-import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSPasteboard;
-import org.rococoa.cocoa.appkit.NSTableView;
-import ch.cyberduck.binding.ErrorCompletionHandler;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSAttributedString;
-import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSOperationQueue;
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.binding.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.Acl;
@@ -88,8 +74,19 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSDragOperation;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;

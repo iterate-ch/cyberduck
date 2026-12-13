@@ -18,15 +18,15 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.appkit.NSWorkspace;
-import org.rococoa.cocoa.foundation.NSDistributedNotificationCenter;
-import org.rococoa.cocoa.foundation.NSNotification;
 import ch.cyberduck.core.Local;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSDistributedNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSString;
 
 public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceApplicationLauncher.class);

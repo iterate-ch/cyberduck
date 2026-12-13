@@ -15,28 +15,11 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.CGFloat;
-import ch.cyberduck.binding.LayoutManagerDelegate;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Action;
+import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.LayoutManagerDelegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSColor;
-import org.rococoa.cocoa.appkit.NSFont;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSImageView;
-import org.rococoa.cocoa.appkit.NSLayoutManager;
-import org.rococoa.cocoa.appkit.NSProgressIndicator;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSTextView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSAttributedString;
-import org.rococoa.cocoa.foundation.NSDictionary;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSRange;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.TranscriptListener;
@@ -49,6 +32,20 @@ import ch.cyberduck.core.threading.RegistryBackgroundAction;
 import ch.cyberduck.core.threading.WindowMainAction;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSImageView;
+import org.rococoa.cocoa.appkit.NSLayoutManager;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class CommandController extends SheetController implements TranscriptListener, LayoutManagerDelegate {

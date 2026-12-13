@@ -18,11 +18,11 @@ package ch.cyberduck.core.local;
  * feedback@cyberduck.ch
  */
 
-import org.rococoa.cocoa.appkit.NSWorkspace;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.unicode.NFDNormalizer;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 
 public class WorkspaceRevealService implements RevealService {
 

@@ -15,12 +15,12 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.FoundationConstants;
-import org.rococoa.cocoa.foundation.NSError;
 import org.junit.Test;
 import org.rococoa.ID;
 import org.rococoa.ObjCBlock;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSError;
 
 import java.util.ArrayList;
 import java.util.List;

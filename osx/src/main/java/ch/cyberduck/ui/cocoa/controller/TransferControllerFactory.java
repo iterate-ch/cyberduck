@@ -16,9 +16,6 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AppKitFactory;
-import org.rococoa.cocoa.appkit.NSApplicationTerminateReply;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSApplication;
 import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.TransferCollection;
@@ -26,6 +23,9 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.threading.BackgroundAction;
 import ch.cyberduck.core.threading.BackgroundActionRegistry;
 
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplicationTerminateReply;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 public final class TransferControllerFactory {

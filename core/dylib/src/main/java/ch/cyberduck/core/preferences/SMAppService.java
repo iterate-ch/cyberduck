@@ -15,11 +15,10 @@ package ch.cyberduck.core.preferences;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSObject;
-
 import org.rococoa.ObjCClass;
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 /**

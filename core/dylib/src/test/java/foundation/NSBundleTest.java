@@ -15,9 +15,8 @@ package foundation;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSBundle;
-
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSBundle;
 
 import static org.junit.Assert.assertNull;
 

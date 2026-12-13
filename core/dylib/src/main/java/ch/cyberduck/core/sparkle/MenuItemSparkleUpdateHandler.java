@@ -15,12 +15,13 @@ package ch.cyberduck.core.sparkle;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.ProxyController;
-import org.rococoa.cocoa.appkit.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.updater.UpdateChecker;
 import ch.cyberduck.core.updater.UpdateChecker.Handler;
+
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.text.MessageFormat;
 

@@ -15,13 +15,13 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.FoundationConstants;
-import org.rococoa.cocoa.foundation.NSError;
-import org.rococoa.cocoa.foundation.NSInteger;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.ObjCBlock;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 

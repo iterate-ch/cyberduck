@@ -18,10 +18,9 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.rococoa.cocoa.appkit.NSApplication;
 import org.rococoa.cocoa.appkit.NSWorkspace;
-
-import org.apache.commons.lang3.StringUtils;
 
 public class WorkspaceApplicationBadgeLabeler implements ApplicationBadgeLabeler {
 

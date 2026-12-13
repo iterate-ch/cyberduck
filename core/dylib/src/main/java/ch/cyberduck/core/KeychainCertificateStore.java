@@ -19,9 +19,6 @@ package ch.cyberduck.core;
  */
 
 import ch.cyberduck.binding.FoundationKitFunctions;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSData;
-import org.rococoa.cocoa.foundation.NSMutableArray;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.keychain.SecCertificateRef;
 import ch.cyberduck.core.keychain.SecIdentityRef;
@@ -37,6 +34,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSMutableArray;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.io.ByteArrayInputStream;

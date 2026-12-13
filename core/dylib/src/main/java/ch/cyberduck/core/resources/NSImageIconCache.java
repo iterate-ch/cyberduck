@@ -17,13 +17,7 @@ package ch.cyberduck.core.resources;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import org.rococoa.Rococoa;
-import org.rococoa.cocoa.foundation.NSUInteger;
-import org.rococoa.cocoa.CGFloat;
 import ch.cyberduck.binding.NSGraphics;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSWorkspace;
-import org.rococoa.cocoa.foundation.NSData;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Path;
@@ -36,9 +30,15 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.Rococoa;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class NSImageIconCache implements IconCache<NSImage> {
     private static final Logger log = LogManager.getLogger(NSImageIconCache.class);

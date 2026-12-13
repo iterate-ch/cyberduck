@@ -1,8 +1,7 @@
 package ch.cyberduck.core;
 
-import org.rococoa.cocoa.foundation.NSString;
-
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.EnumSet;
 

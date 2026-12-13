@@ -18,8 +18,6 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSFileManager;
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.Local;
@@ -33,6 +31,8 @@ import org.apache.commons.io.input.ProxyInputStream;
 import org.apache.commons.io.output.ProxyOutputStream;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.io.IOException;
 import java.io.InputStream;

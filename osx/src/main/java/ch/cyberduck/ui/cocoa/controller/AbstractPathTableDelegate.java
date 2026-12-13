@@ -16,7 +16,6 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AbstractTableDelegate;
-import org.rococoa.cocoa.appkit.NSTableColumn;
 import ch.cyberduck.core.NullComparator;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.ui.browser.BrowserColumn;
@@ -37,6 +36,7 @@ import ch.cyberduck.ui.comparator.VersionComparator;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 
 import java.util.Comparator;
 

@@ -19,13 +19,9 @@ package ch.cyberduck.ui.cocoa.delegate;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSMenu;
-import org.rococoa.cocoa.appkit.NSMenuItem;
-import org.rococoa.cocoa.foundation.NSAttributedString;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.DescriptiveUrlBag;
 import ch.cyberduck.core.LocaleFactory;
@@ -38,6 +34,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.ArrayList;

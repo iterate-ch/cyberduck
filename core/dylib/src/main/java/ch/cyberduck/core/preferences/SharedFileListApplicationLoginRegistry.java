@@ -18,7 +18,6 @@ package ch.cyberduck.core.preferences;
  * feedback@cyberduck.io
  */
 
-import org.rococoa.cocoa.appkit.NSWorkspace;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.ApplicationFinder;
@@ -26,6 +25,8 @@ import ch.cyberduck.core.local.ApplicationFinderFactory;
 import ch.cyberduck.core.local.FinderLocal;
 import ch.cyberduck.core.local.FinderSidebarService;
 import ch.cyberduck.core.local.SidebarService;
+
+import org.rococoa.cocoa.appkit.NSWorkspace;
 
 public class SharedFileListApplicationLoginRegistry implements ApplicationLoginRegistry {
 

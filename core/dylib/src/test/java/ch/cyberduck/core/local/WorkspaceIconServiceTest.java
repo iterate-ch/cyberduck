@@ -14,11 +14,11 @@
 
 package ch.cyberduck.core.local;
 
-import org.rococoa.cocoa.appkit.NSImage;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.junit.Test;
+import org.rococoa.cocoa.appkit.NSImage;
 
 import java.util.UUID;
 

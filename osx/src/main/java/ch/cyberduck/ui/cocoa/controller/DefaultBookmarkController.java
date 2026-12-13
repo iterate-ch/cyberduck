@@ -15,17 +15,18 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.LoginOptions;
+import ch.cyberduck.core.Protocol;
+import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.ui.LoginInputValidator;
+
 import org.rococoa.cocoa.appkit.NSButton;
 import org.rococoa.cocoa.appkit.NSPopUpButton;
 import org.rococoa.cocoa.appkit.NSSecureTextField;
 import org.rococoa.cocoa.appkit.NSTextField;
 import org.rococoa.cocoa.appkit.NSTextView;
 import org.rococoa.cocoa.appkit.NSTokenField;
-import ch.cyberduck.core.Host;
-import ch.cyberduck.core.LoginOptions;
-import ch.cyberduck.core.Protocol;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
-import ch.cyberduck.ui.LoginInputValidator;
 
 public abstract class DefaultBookmarkController extends BookmarkController {
 

@@ -18,15 +18,16 @@ package ch.cyberduck.ui.cocoa;
  *  dkocher@cyberduck.ch
  */
 
-import org.rococoa.cocoa.foundation.NSUInteger;
-import org.rococoa.cocoa.foundation.NSDateFormatterStyle;
-import org.rococoa.cocoa.foundation.NSDate;
-import org.rococoa.cocoa.foundation.NSDateFormatter;
-import org.rococoa.cocoa.foundation.NSLocale;
-import org.rococoa.cocoa.foundation.NSTimeZone;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.date.AbstractUserDateFormatter;
 import ch.cyberduck.core.date.UserDateFormatter;
+
+import org.rococoa.cocoa.foundation.NSDate;
+import org.rococoa.cocoa.foundation.NSDateFormatter;
+import org.rococoa.cocoa.foundation.NSDateFormatterStyle;
+import org.rococoa.cocoa.foundation.NSLocale;
+import org.rococoa.cocoa.foundation.NSTimeZone;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class UserDefaultsDateFormatter extends AbstractUserDateFormatter implements UserDateFormatter {
 

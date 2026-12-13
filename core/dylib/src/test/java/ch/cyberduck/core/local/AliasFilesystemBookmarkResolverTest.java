@@ -15,12 +15,12 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.AccessDeniedException;
 
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.util.UUID;
 
