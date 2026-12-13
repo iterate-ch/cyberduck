@@ -75,21 +75,6 @@ public abstract class NSTableView extends org.rococoa.cocoa.appkit.NSTableView {
      */
     public static final NSInteger NSTableViewSelectionHighlightStyleSourceList = new NSInteger(1);
 
-    public interface DataSource {
-        NSInteger numberOfRowsInTableView(NSTableView view);
-
-        NSObject tableView_objectValueForTableColumn_row(NSTableView view, NSTableColumn tableColumn, NSInteger row);
-
-        void tableView_setObjectValue_forTableColumn_row(NSTableView view, NSObject value, NSTableColumn tableColumn, NSInteger row);
-
-        NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(NSTableView view, NSDraggingInfo info, NSInteger row, NSUInteger operation);
-
-        boolean tableView_acceptDrop_row_dropOperation(NSTableView view, NSDraggingInfo draggingInfo, NSInteger row, NSUInteger operation);
-    }
-
-    public interface Delegate {
-        void tableView_willDisplayCell_forTableColumn_row(NSTableView view, NSCell cell, NSTableColumn tableColumn, NSInteger row);
-    }
 
 
 

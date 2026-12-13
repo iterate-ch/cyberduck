@@ -47,7 +47,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-public abstract class WindowController extends BundleController implements NSWindow.Delegate {
+public abstract class WindowController extends BundleController implements WindowDelegate {
     private static final Logger log = LogManager.getLogger(WindowController.class);
 
     protected final Set<WindowListener> listeners
@@ -217,7 +217,7 @@ public abstract class WindowController extends BundleController implements NSWin
     }
 
     /**
-     * @see ch.cyberduck.binding.application.NSWindow.Delegate
+     * @see ch.cyberduck.binding.WindowDelegate
      */
     @Override
     @Delegate

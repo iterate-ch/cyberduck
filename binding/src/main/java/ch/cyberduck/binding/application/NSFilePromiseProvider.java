@@ -43,23 +43,4 @@ public abstract class NSFilePromiseProvider extends org.rococoa.cocoa.appkit.NSF
 
     public abstract NSFilePromiseProvider initWithFileType_delegate(String fileType, ID delegate);
 
-
-    public interface Delegate {
-        /**
-         * @param provider File promise provider
-         * @param fileType UTI of the promised file
-         * @return Name of the file to write without path
-         */
-        String filePromiseProvider_fileNameForType(NSFilePromiseProvider provider, String fileType);
-
-        /**
-         * Write the contents of the promise to the specified URL. Called on the main queue.
-         *
-         * @param provider          File promise provider
-         * @param url               Destination of the promised file
-         * @param completionHandler Block of type void (^)(NSError *errorOrNil) to invoke once the file has been written
-         *                          or writing failed. The receiver waits for the completion handler before reading the file.
-         */
-        void filePromiseProvider_writePromiseToURL_completionHandler(NSFilePromiseProvider provider, NSURL url, ID completionHandler);
-    }
 }

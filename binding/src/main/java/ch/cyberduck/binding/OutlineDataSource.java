@@ -23,7 +23,7 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public abstract class OutlineDataSource extends ProxyController implements NSOutlineView.DataSource {
+public abstract class OutlineDataSource extends ProxyController implements OutlineViewDataSource {
 
     @Override
     public void outlineView_setObjectValue_forTableColumn_byItem(final NSOutlineView outlineView, NSObject value,

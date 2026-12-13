@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.MenuValidation;
+import ch.cyberduck.binding.ToolbarDelegate;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.FoundationConstants;
 import org.rococoa.cocoa.appkit.NSImageView;
@@ -95,7 +97,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
 
-public class TransferController extends WindowController implements TransferListener, CollectionListener<Transfer>, NSToolbar.Delegate, NSMenu.Validation {
+public class TransferController extends WindowController implements TransferListener, CollectionListener<Transfer>, ToolbarDelegate, MenuValidation {
     private static final Logger log = LogManager.getLogger(TransferController.class);
 
     private final TransferToolbarValidator toolbarValidator = new TransferToolbarValidator(this);
@@ -793,7 +795,7 @@ public class TransferController extends WindowController implements TransferList
     }
 
     /**
-     * NSToolbar.Delegate
+     * ToolbarDelegate
      *
      * @param toolbar Window toolbar
      */
@@ -803,7 +805,7 @@ public class TransferController extends WindowController implements TransferList
     }
 
     /**
-     * NSToolbar.Delegate
+     * ToolbarDelegate
      *
      * @param toolbar Window toolbar
      */

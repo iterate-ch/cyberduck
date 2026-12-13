@@ -49,11 +49,4 @@ public abstract class NSUserNotificationCenter extends org.rococoa.cocoa.foundat
     // Cancels a notification. If the deliveryDate occurs before the cancellation finishes, the notification
     // may still be delivered. If the notification is not in the scheduled list, nothing happens.
 
-
-
-    public interface Delegate {
-        void userNotificationCenter_didActivateNotification(NSUserNotificationCenter center, NSUserNotification notification);
-
-        boolean userNotificationCenter_shouldPresentNotification(NSUserNotificationCenter center, NSUserNotification notification);
-    }
 }

@@ -18,6 +18,8 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.MenuValidation;
+import ch.cyberduck.binding.MenuDelegate;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
@@ -34,7 +36,7 @@ import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public abstract class AbstractMenuDelegate extends ProxyController implements NSMenu.Delegate, NSMenu.Validation {
+public abstract class AbstractMenuDelegate extends ProxyController implements MenuDelegate, MenuValidation {
     private static final Logger log = LogManager.getLogger(AbstractMenuDelegate.class);
 
     /**

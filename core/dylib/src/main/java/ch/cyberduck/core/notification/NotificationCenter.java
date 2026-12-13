@@ -18,6 +18,7 @@ package ch.cyberduck.core.notification;
  * feedback@cyberduck.io
  */
 
+import ch.cyberduck.binding.UserNotificationCenterDelegate;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.foundation.NSUserNotification;
@@ -36,7 +37,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-public class NotificationCenter extends ProxyController implements NotificationService, NSUserNotificationCenter.Delegate {
+public class NotificationCenter extends ProxyController implements NotificationService, UserNotificationCenterDelegate {
     private static final Logger log = LogManager.getLogger(NotificationCenter.class);
 
     /**

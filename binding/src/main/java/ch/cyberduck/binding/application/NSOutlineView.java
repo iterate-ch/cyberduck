@@ -31,38 +31,6 @@ public abstract class NSOutlineView extends NSTableView {
 
     public static final NSInteger NSOutlineViewDropOnItemIndex = new NSInteger(-1);
 
-    public interface DataSource {
-        NSInteger outlineView_numberOfChildrenOfItem(NSOutlineView view, NSObject item);
-
-        NSObject outlineView_child_ofItem(NSOutlineView outlineView, NSInteger index, NSObject item);
-
-        void outlineView_setObjectValue_forTableColumn_byItem(NSOutlineView outlineView, NSObject value,
-                                                              NSTableColumn tableColumn, NSObject item);
-
-        NSObject outlineView_objectValueForTableColumn_byItem(NSOutlineView outlineView, NSTableColumn tableColumn, NSObject item);
-
-        boolean outlineView_isItemExpandable(NSOutlineView view, NSObject item);
-
-        NSUInteger outlineView_validateDrop_proposedItem_proposedChildIndex(NSOutlineView outlineView, NSDraggingInfo info, NSObject item, NSInteger row);
-
-        boolean outlineView_acceptDrop_item_childIndex(NSOutlineView outlineView, NSDraggingInfo info, NSObject item, NSInteger row);
-    }
-
-    public interface Delegate {
-        void outlineView_willDisplayCell_forTableColumn_item(NSOutlineView view, NSCell cell, NSTableColumn tableColumn, NSObject item);
-
-        boolean outlineView_shouldExpandItem(NSOutlineView view, NSObject item);
-
-        void outlineViewItemWillExpand(NSNotification notification);
-
-        void outlineViewItemDidExpand(NSNotification notification);
-
-        void outlineViewItemWillCollapse(NSNotification notification);
-
-        void outlineViewItemDidCollapse(NSNotification notification);
-
-        boolean outlineView_isGroupItem(NSOutlineView view, NSObject item);
-    }
 
     /**
      * The 'outlineTableColumn' is the column that displays data in a hierarchical fashion, indented one identationlevel

@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.TableViewDataSource;
 import org.rococoa.cocoa.foundation.FoundationConstants;
 import ch.cyberduck.binding.application.NSDraggingInfo;
 import ch.cyberduck.binding.application.NSTableColumn;
@@ -35,7 +36,7 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BrowserListViewDataSource extends BrowserTableDataSource implements NSTableView.DataSource {
+public class BrowserListViewDataSource extends BrowserTableDataSource implements TableViewDataSource {
     private static final Logger log = LogManager.getLogger(BrowserListViewDataSource.class);
 
     public BrowserListViewDataSource(final BrowserController controller, final Cache<Path> cache) {

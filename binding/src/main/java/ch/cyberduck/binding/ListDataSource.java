@@ -23,7 +23,7 @@ import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public abstract class ListDataSource extends ProxyController implements NSTableView.DataSource {
+public abstract class ListDataSource extends ProxyController implements TableViewDataSource {
 
     @Override
     public void tableView_setObjectValue_forTableColumn_row(NSTableView view, NSObject value, NSTableColumn tableColumn, NSInteger row) {

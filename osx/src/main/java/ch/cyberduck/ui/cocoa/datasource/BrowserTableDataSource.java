@@ -703,7 +703,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     /**
      * Delegate for a single file promise forwarding write requests to the drag session
      */
-    private final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+    private final class FilePromiseProviderDelegate extends Proxy implements ch.cyberduck.binding.FilePromiseProviderDelegate {
         private final FilePromiseSession session;
         private final Path file;
         private final NSFilePromiseProvider provider;

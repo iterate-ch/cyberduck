@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.TabViewDelegate;
 import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
 import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.NSImageView;
@@ -72,7 +73,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TimeZone;
 
-public abstract class BookmarkController extends SheetController implements NSTabView.Delegate {
+public abstract class BookmarkController extends SheetController implements TabViewDelegate {
     private static final Logger log = LogManager.getLogger(BookmarkController.class);
 
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
