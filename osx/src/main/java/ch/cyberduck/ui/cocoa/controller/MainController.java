@@ -15,7 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.BundleController;
@@ -36,14 +37,14 @@ import ch.cyberduck.binding.application.NSWindow;
 import ch.cyberduck.binding.application.NSWorkspace;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.binding.application.WindowListener;
-import ch.cyberduck.binding.foundation.NSAppleEventDescriptor;
-import ch.cyberduck.binding.foundation.NSAppleEventManager;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSAppleEventDescriptor;
+import org.rococoa.cocoa.foundation.NSAppleEventManager;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.aquaticprime.DonationKey;
 import ch.cyberduck.core.aquaticprime.License;
@@ -281,7 +282,7 @@ public class MainController extends BundleController implements NSApplication.De
         }
         else {
             this.applicationMenu.itemAtIndex(new NSInteger(5)).setAttributedTitle(
-                    NSAttributedString.attributedStringWithAttributes(key.getEntitlement(), MENU_HELP_FONT_ATTRIBUTES)
+                    FoundationFactory.attributedString(key.getEntitlement(), MENU_HELP_FONT_ATTRIBUTES)
             );
         }
     }
@@ -485,13 +486,13 @@ public class MainController extends BundleController implements NSApplication.De
 
     @Action
     public void aboutMenuClicked(final ID sender) {
-        final NSDictionary dict = NSDictionary.dictionaryWithObjectsForKeys(
-                NSArray.arrayWithObjects(
+        final NSDictionary dict = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+                FoundationFactory.array(
                         preferences.getProperty("application.name"),
                         preferences.getProperty("application.version"),
                         preferences.getProperty("application.revision"),
                         preferences.getProperty("application.copyright")),
-                NSArray.arrayWithObjects(
+                FoundationFactory.array(
                         "ApplicationName",
                         "ApplicationVersion",
                         "Version",
@@ -926,8 +927,8 @@ public class MainController extends BundleController implements NSApplication.De
                 // Set delegate for NSService
                 NSApplication.sharedApplication().setServicesProvider(MainController.this.id());
                 // Accept files returned from services to upload to the working directory of the browser
-                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.array(),
-                        NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL));
+                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.CLASS.array(),
+                        NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id()));
             }
         });
         this.background(new AbstractBackgroundAction<Void>() {
@@ -1001,19 +1002,19 @@ public class MainController extends BundleController implements NSApplication.De
         // the NSWorkspace object, instead of going through the application’s default
         // notification center as most notifications do. To receive NSWorkspace notifications,
         // your application must register an observer with the NSWorkspace notification center.
-        workspace.notificationCenter().addObserver(this.id(),
+        workspace.notificationCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("workspaceWillPowerOff:"),
             NSWorkspace.WorkspaceWillPowerOffNotification,
             null);
-        workspace.notificationCenter().addObserver(this.id(),
+        workspace.notificationCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("workspaceWillLogout:"),
             NSWorkspace.WorkspaceSessionDidResignActiveNotification,
             null);
-        workspace.notificationCenter().addObserver(this.id(),
+        workspace.notificationCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("workspaceWillSleep:"),
             NSWorkspace.WorkspaceWillSleepNotification,
             null);
-        NSNotificationCenter.defaultCenter().addObserver(this.id(),
+        NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("applicationWillRestartAfterUpdate:"),
             "SUUpdaterWillRestartNotificationName",
             null);
@@ -1039,7 +1040,7 @@ public class MainController extends BundleController implements NSApplication.De
             // Synchronize and register timer
             profiles.register();
         }
-        NSAppleEventManager.sharedAppleEventManager().setEventHandler_andSelector_forEventClass_andEventID(
+        NSAppleEventManager.CLASS.sharedAppleEventManager().setEventHandler_andSelector_forEventClass_andEventID(
                 this.id(), Foundation.selector("handleGetURLEvent:withReplyEvent:"), kInternetEventClass, kAEGetURL);
     }
 
@@ -1136,7 +1137,7 @@ public class MainController extends BundleController implements NSApplication.De
         final License key = LicenseFactory.find();
         if(!key.verify()) {
             final String lastversion = preferences.getProperty("donate.reminder");
-            if(NSBundle.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString().equals(lastversion)) {
+            if(NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString().equals(lastversion)) {
                 // Do not display if same version is installed
                 return NSApplication.NSTerminateNow;
             }

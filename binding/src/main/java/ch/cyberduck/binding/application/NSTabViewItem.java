@@ -19,7 +19,7 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ObjCClass;
@@ -29,7 +29,7 @@ public abstract class NSTabViewItem extends org.rococoa.cocoa.appkit.NSTabViewIt
     public static final _Class CLASS = org.rococoa.Rococoa.createClass("NSTabViewItem", _Class.class);
 
     public static NSTabViewItem itemWithIdentifier(String identifier) {
-        return CLASS.alloc().initWithIdentifier(NSString.stringWithString(identifier).id());
+        return CLASS.alloc().initWithIdentifier(NSString.CLASS.stringWithString(identifier).id());
     }
 
     public interface _Class extends org.rococoa.cocoa.appkit.NSTabViewItem._Class {

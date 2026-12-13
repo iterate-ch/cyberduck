@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.FoundationConstants;
 import ch.cyberduck.binding.ListDataSource;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.application.NSDraggingInfo;
@@ -23,11 +25,11 @@ import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
 import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSIndexSet;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSOperationQueue;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -168,7 +170,7 @@ public class BookmarkTableDataSource extends ListDataSource {
             // Do not allow drags for non writable collections
             return NSDraggingInfo.NSDragOperationNone;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id())) != null) {
             String o = draggingPasteboard.stringForType(NSPasteboard.NSPasteboardTypeString);
             if(o != null) {
                 if(Scheme.isURL(o)) {
@@ -178,7 +180,7 @@ public class BookmarkTableDataSource extends ListDataSource {
             }
             return NSDraggingInfo.NSDragOperationNone;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())) != null) {
             final List<String> filenames = draggingPasteboard.filenames();
             if(filenames.isEmpty()) {
                 return NSDraggingInfo.NSDragOperationNone;
@@ -197,7 +199,7 @@ public class BookmarkTableDataSource extends ListDataSource {
             view.setDropRow(row, NSTableView.NSTableViewDropOn);
             return NSDraggingInfo.NSDragOperationCopy;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeURL).id())) != null) {
             for(String url : draggingPasteboard.stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
                 if(Scheme.isURL(url)) {
                     view.setDropRow(row, NSTableView.NSTableViewDropAbove);
@@ -232,7 +234,7 @@ public class BookmarkTableDataSource extends ListDataSource {
         log.debug("Accept drop at row {}", row);
         view.deselectAll(null);
         final AbstractHostCollection source = this.getSource();
-        if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+        if(draggingPasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id())) != null) {
             String o = draggingPasteboard.stringForType(NSPasteboard.NSPasteboardTypeString);
             if(null == o) {
                 return false;
@@ -245,11 +247,11 @@ public class BookmarkTableDataSource extends ListDataSource {
                 return false;
             }
             source.add(row.intValue(), h);
-            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), false);
+            view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
             view.scrollRowToVisible(row);
             return true;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())) != null) {
             // We get a drag from another application e.g. Finder.app proposing some files
             final List<String> filenames = draggingPasteboard.filenames();
             if(filenames.isEmpty()) {
@@ -264,7 +266,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                     // Adding a previously exported bookmark file from the Finder
                     try {
                         source.add(row.intValue(), HostReaderFactory.get().read(f));
-                        view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), true);
+                        view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), true);
                         view.scrollRowToVisible(row);
                     }
                     catch(AccessDeniedException e) {
@@ -296,7 +298,7 @@ public class BookmarkTableDataSource extends ListDataSource {
             }
             return true;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeURL).id())) != null) {
             final List<String> urls = draggingPasteboard.stringsForType(NSPasteboard.NSPasteboardTypeURL);
             if(urls.isEmpty()) {
                 return false;
@@ -311,7 +313,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                     continue;
                 }
                 source.add(row.intValue(), h);
-                view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), true);
+                view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), true);
                 view.scrollRowToVisible(row);
             }
             return true;
@@ -328,7 +330,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                 }
                 for(Host bookmark : duplicates) {
                     int index = source.indexOf(bookmark);
-                    view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(new NSInteger(index))), true);
+                    view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), true);
                     view.scrollRowToVisible(new NSInteger(index));
                 }
             }
@@ -345,7 +347,7 @@ public class BookmarkTableDataSource extends ListDataSource {
                 }
                 for(Host bookmark : pasteboard) {
                     int index = source.indexOf(bookmark);
-                    view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(new NSInteger(index))), true);
+                    view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), true);
                     view.scrollRowToVisible(new NSInteger(index));
                 }
             }
@@ -389,7 +391,7 @@ public class BookmarkTableDataSource extends ListDataSource {
         // Drag to trash only to delete from collection allowing removal of items
         view.setDraggingSourceOperationMask_forLocal(source.allowsDelete() ? DRAG_OPERATION_MASK_EXTERNAL : NSDraggingInfo.NSDragOperationCopy, false);
         // Writing data for private use when the bookmark is dragged within the bookmark table or to the browser window
-        for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = rowIndexes.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = rowIndexes.indexGreaterThanIndex(index)) {
             pasteboard.add(this.getSource().get(index.intValue()));
         }
     }

@@ -18,7 +18,7 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;

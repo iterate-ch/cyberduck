@@ -19,9 +19,9 @@ package ch.cyberduck.core;
  */
 
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSMutableArray;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSMutableArray;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.keychain.SecCertificateRef;
 import ch.cyberduck.core.keychain.SecIdentityRef;
@@ -136,11 +136,11 @@ public final class KeychainCertificateStore implements CertificateStore {
     }
 
     public static NSArray toDEREncodedCertificates(final List<X509Certificate> certificates) {
-        final NSMutableArray certs = NSMutableArray.arrayWithCapacity(new NSUInteger(certificates.size()));
+        final NSMutableArray certs = NSMutableArray.CLASS.arrayWithCapacity(new NSUInteger(certificates.size()));
         for(X509Certificate certificate : certificates) {
             try {
                 final SecCertificateRef certificateRef = SecurityFunctions.library.SecCertificateCreateWithData(null,
-                        NSData.dataWithBase64EncodedString(Base64.encodeBase64String(certificate.getEncoded())));
+                        org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(Base64.encodeBase64String(certificate.getEncoded())), NSData.class));
                 if(null == certificateRef) {
                     log.error("Error converting from ASN.1 DER encoded certificate {}", certificate);
                     continue;

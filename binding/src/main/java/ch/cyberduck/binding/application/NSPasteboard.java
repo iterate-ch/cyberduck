@@ -20,10 +20,10 @@ package ch.cyberduck.binding.application;
  */
 
 import org.rococoa.cocoa.appkit.NSPasteboardItem;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.ObjCClass;
@@ -162,7 +162,7 @@ public abstract class NSPasteboard extends org.rococoa.cocoa.appkit.NSPasteboard
     public List<String> filenames() {
         final List<String> filenames = new ArrayList<>();
         for(String value : this.stringsForType(NSPasteboardTypeFileURL)) {
-            final NSURL url = NSURL.URLWithString(value);
+            final NSURL url = NSURL.CLASS.URLWithString(value);
             if(null == url) {
                 continue;
             }

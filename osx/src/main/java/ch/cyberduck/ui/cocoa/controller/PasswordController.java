@@ -30,8 +30,8 @@ import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.binding.application.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
@@ -110,7 +110,7 @@ public class PasswordController extends AlertController {
         }
         final NSView accessoryView = NSView.create();
         inputField.setPlaceholderString(options.getPasswordPlaceholder());
-        NSNotificationCenter.defaultCenter().addObserver(this.id(),
+        NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
                 Foundation.selector("passwordFieldTextDidChange:"),
                 NSControl.NSControlTextDidChangeNotification,
                 inputField.id());

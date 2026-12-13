@@ -15,8 +15,9 @@ package ch.cyberduck.core.local;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSProgress;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSProgress;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferProgress;
@@ -33,19 +34,19 @@ public class FinderProgressIconService implements IconService {
         private final NSProgress progress;
 
         public FinderProgressIcon(final Transfer.Type type, final Local file) {
-            progress = NSProgress.discreteProgressWithTotalUnitCount(0L);
-            progress.setKind(NSProgress.NSProgressKindFile);
+            progress = NSProgress.CLASS.discreteProgressWithTotalUnitCount(0L);
+            progress.setKind(FoundationConstants.NSProgressKindFile().toString());
             progress.setCancellable(false);
             progress.setPausable(false);
             switch(type) {
                 case download:
-                    progress.setFileOperationKind(NSProgress.NSProgressFileOperationKindDownloading);
+                    progress.setFileOperationKind(FoundationConstants.NSProgressFileOperationKindDownloading().toString());
                     break;
                 case upload:
-                    progress.setFileOperationKind(NSProgress.NSProgressFileOperationKindUploading);
+                    progress.setFileOperationKind(FoundationConstants.NSProgressFileOperationKindUploading().toString());
                     break;
             }
-            progress.setFileURL(NSURL.fileURLWithPath(file.getAbsolute()));
+            progress.setFileURL(NSURL.CLASS.fileURLWithPath(file.getAbsolute()));
             progress.publish();
         }
 

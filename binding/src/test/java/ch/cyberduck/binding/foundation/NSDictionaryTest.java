@@ -15,6 +15,11 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.binding.application.NSColor;
 import ch.cyberduck.binding.application.NSFont;
 
@@ -27,13 +32,13 @@ public class NSDictionaryTest {
 
     @Test
     public void dictionaryWithObjectsForKeys() {
-        final NSDictionary dict = NSDictionary.dictionaryWithObjectsForKeys(
-                NSArray.arrayWithObjects(NSFont.menuFontOfSize(NSFont.smallSystemFontSize()),
+        final NSDictionary dict = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+                FoundationFactory.array(NSFont.menuFontOfSize(NSFont.smallSystemFontSize()),
                         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE,
                         NSColor.secondaryLabelColor()),
-                NSArray.arrayWithObjects(NSAttributedString.FontAttributeName,
-                        NSAttributedString.ParagraphStyleAttributeName,
-                        NSAttributedString.ForegroundColorAttributeName)
+                FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(),
+                        AppKitConstants.NSParagraphStyleAttributeName().toString(),
+                        AppKitConstants.NSForegroundColorAttributeName().toString())
         );
         Assert.assertEquals(3, dict.allKeys().count().intValue());
         Assert.assertEquals(3, dict.allValues().count().intValue());

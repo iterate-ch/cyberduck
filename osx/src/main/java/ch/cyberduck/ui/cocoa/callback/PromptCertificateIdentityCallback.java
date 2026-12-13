@@ -23,7 +23,7 @@ import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.binding.application.NSWindow;
 import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.CertificateIdentityCallback;
 import ch.cyberduck.core.KeychainCertificateStore;
 import ch.cyberduck.core.LocaleFactory;

@@ -15,6 +15,7 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSComboBox;
@@ -26,9 +27,9 @@ import ch.cyberduck.binding.application.NSSearchToolbarItem;
 import ch.cyberduck.binding.application.NSSegmentedControl;
 import ch.cyberduck.binding.application.NSToolbarItem;
 import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.DefaultCharsetProvider;
@@ -68,7 +69,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
 
         @Override
         public NSObject comboBox_objectValueForItemAtIndex(final NSComboBox sender, final NSInteger row) {
-            return NSString.stringWithString(
+            return NSString.CLASS.stringWithString(
                 BookmarkNameProvider.toString(bookmarks.get(row.intValue()))
             );
         }
@@ -699,7 +700,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
 
     @Override
     public NSArray getDefault() {
-        return NSArray.arrayWithObjects(
+        return FoundationFactory.array(
             connect.name(),
             tabswitch.name(),
             tools.name(),
@@ -713,7 +714,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
 
     @Override
     public NSArray getAllowed() {
-        return NSArray.arrayWithObjects(
+        return FoundationFactory.array(
             tabswitch.name(),
             connect.name(),
             browserview.name(),

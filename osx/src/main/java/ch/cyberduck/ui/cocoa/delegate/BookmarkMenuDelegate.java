@@ -18,15 +18,16 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSString;
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
@@ -143,8 +144,8 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
                 final NSMenu submenu;
                 if(StringUtils.isNotBlank(label)) {
                     final NSMenuItem group = NSMenuItem.itemWithTitle(label, null, StringUtils.EMPTY);
-                    final NSMutableAttributedString title = NSMutableAttributedString.create(label);
-                    title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+                    final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(label);
+                    title.appendAttributedString(FoundationFactory.attributedString(
                         String.format("\n%s", MessageFormat.format(LocaleFactory.localizedString("{0} Bookmarks", "Localizable"),
                             bookmarks.size())), BundleController.MENU_HELP_FONT_ATTRIBUTES));
                     group.setAttributedTitle(title);
@@ -175,13 +176,13 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
 
     private NSMenuItem build(final Host h) {
         final NSMenuItem item = NSMenuItem.itemWithTitle(BookmarkNameProvider.toString(h), this.getDefaultAction(), StringUtils.EMPTY);
-        final NSMutableAttributedString title = NSMutableAttributedString.create(BookmarkNameProvider.toString(h));
+        final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(BookmarkNameProvider.toString(h));
         if(preferences.getInteger("bookmark.menu.icon.size") >= BookmarkCell.MEDIUM_BOOKMARK_SIZE) {
-            title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+            title.appendAttributedString(FoundationFactory.attributedString(
                 String.format("\n%s", h.getHostname()), BundleController.MENU_HELP_FONT_ATTRIBUTES));
         }
         if(preferences.getInteger("bookmark.menu.icon.size") >= BookmarkCell.LARGE_BOOKMARK_SIZE) {
-            title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+            title.appendAttributedString(FoundationFactory.attributedString(
                 String.format("\n%s", StringUtils.isNotBlank(h.getCredentials().getUsername()) ? h.getCredentials().getUsername() : StringUtils.EMPTY), BundleController.MENU_HELP_FONT_ATTRIBUTES));
         }
         item.setAttributedTitle(title);

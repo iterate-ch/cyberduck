@@ -15,13 +15,14 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import ch.cyberduck.core.DefaultPathKindDetector;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.HostParser;
@@ -74,7 +75,7 @@ public class DownloadController extends AlertController {
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         urlField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         urlField.cell().setWraps(false);
-        urlField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES));
+        urlField.setAttributedStringValue(FoundationFactory.attributedString(StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES));
         return urlField;
     }
 

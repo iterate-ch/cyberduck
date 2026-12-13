@@ -17,11 +17,11 @@ package ch.cyberduck.core.urlhandler;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSEnumerator;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.library.Native;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.ApplicationFinder;
@@ -74,10 +74,10 @@ public final class LaunchServicesSchemeHandler extends AbstractSchemeHandler {
     @Override
     public Application getDefaultHandler(final String scheme) {
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        final NSURL url = LaunchServicesLibrary.library.LSCopyDefaultApplicationURLForURL(NSURL.URLWithString(String.format("%s:/", scheme)),
+        final NSURL url = LaunchServicesLibrary.library.LSCopyDefaultApplicationURLForURL(NSURL.CLASS.URLWithString(String.format("%s:/", scheme)),
             LaunchServicesLibrary.kLSRolesAll, error);
         if(url != null) {
-            final NSBundle bundle = NSBundle.bundleWithPath(url.path());
+            final NSBundle bundle = NSBundle.CLASS.bundleWithPath(url.path());
             if(null == bundle) {
                 log.warn("Failure loading bundle for path {}", url.path());
                 return Application.notfound;
@@ -93,12 +93,12 @@ public final class LaunchServicesSchemeHandler extends AbstractSchemeHandler {
     @Override
     public List<Application> getAllHandlers(final String scheme) {
         final List<Application> handlers = new ArrayList<Application>();
-        final NSArray applications = LaunchServicesLibrary.library.LSCopyApplicationURLsForURL(NSURL.URLWithString(String.format("%s:/", scheme)), LaunchServicesLibrary.kLSRolesAll);
+        final NSArray applications = LaunchServicesLibrary.library.LSCopyApplicationURLsForURL(NSURL.CLASS.URLWithString(String.format("%s:/", scheme)), LaunchServicesLibrary.kLSRolesAll);
         NSEnumerator ordered = applications.objectEnumerator();
         NSObject next;
         while(((next = ordered.nextObject()) != null)) {
             final NSURL url = Rococoa.cast(next, NSURL.class);
-            final NSBundle bundle = NSBundle.bundleWithPath(url.path());
+            final NSBundle bundle = NSBundle.CLASS.bundleWithPath(url.path());
             if(null == bundle) {
                 log.warn("Failure loading bundle for path {}", url.path());
                 continue;

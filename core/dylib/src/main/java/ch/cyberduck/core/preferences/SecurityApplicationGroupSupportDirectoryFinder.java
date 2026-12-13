@@ -18,8 +18,8 @@ package ch.cyberduck.core.preferences;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.NSFileManager;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.local.FinderLocal;
 
@@ -43,7 +43,7 @@ public class SecurityApplicationGroupSupportDirectoryFinder implements SupportDi
 
     @Override
     public Local find() {
-        final NSURL group = NSFileManager.defaultManager().containerURLForSecurityApplicationGroupIdentifier(identifier);
+        final NSURL group = NSFileManager.CLASS.defaultManager().containerURLForSecurityApplicationGroupIdentifier(identifier);
         if(null == group) {
             log.warn("Missing com.apple.security.application-groups in sandbox entitlements");
         }

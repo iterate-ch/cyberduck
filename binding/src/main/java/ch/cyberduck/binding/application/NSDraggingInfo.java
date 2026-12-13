@@ -19,9 +19,9 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSUInteger;

@@ -19,7 +19,7 @@ package ch.cyberduck.core.local;
  */
 
 import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -34,7 +34,7 @@ public class WorkspaceBrowserLauncher implements BrowserLauncher {
     public boolean open(final String url) {
         synchronized(NSWorkspace.class) {
             if(StringUtils.isNotBlank(url)) {
-                if(workspace.openURL(NSURL.URLWithString(url))) {
+                if(workspace.openURL(NSURL.CLASS.URLWithString(url))) {
                     return true;
                 }
                 log.warn("Failure opening URL {} with browser", url);

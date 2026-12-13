@@ -15,23 +15,25 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import ch.cyberduck.binding.FoundationFactory;
 import org.rococoa.cocoa.appkit.NSTextStorage;
 import org.rococoa.cocoa.appkit.NSStepper;
 import org.rococoa.cocoa.appkit.NSSlider;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.ToolbarWindowController;
 import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSRange;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSRange;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.editor.EditorFactory;
 import ch.cyberduck.core.features.Location;
@@ -90,7 +92,7 @@ public class PreferencesController extends ToolbarWindowController {
     private static final Logger log = LogManager.getLogger(PreferencesController.class);
 
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.defaultCenter();
+            = NSNotificationCenter.CLASS.defaultCenter();
 
     private final Preferences preferences
             = PreferencesFactory.get();
@@ -624,7 +626,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.encodingCombobox.setTarget(this.id());
         this.encodingCombobox.setAction(Foundation.selector("encodingComboboxClicked:"));
         this.encodingCombobox.removeAllItems();
-        this.encodingCombobox.addItemsWithTitles(NSArray.arrayWithObjects(new DefaultCharsetProvider().availableCharsets()));
+        this.encodingCombobox.addItemsWithTitles(FoundationFactory.array(new DefaultCharsetProvider().availableCharsets()));
         this.encodingCombobox.selectItemWithTitle(preferences.getProperty("browser.charset.encoding"));
     }
 
@@ -1545,7 +1547,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.downloadSkipRegexField = t;
         this.downloadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(9.0f));
         this.downloadSkipRegexField.setString(preferences.getProperty("queue.download.skip.regex"));
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("downloadSkipRegexFieldDidChange:"),
                 NSText.TextDidChangeNotification,
                 this.downloadSkipRegexField.id());
@@ -1609,7 +1611,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.uploadSkipRegexField = b;
         this.uploadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(9.0f));
         this.uploadSkipRegexField.setString(preferences.getProperty("queue.upload.skip.regex"));
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("uploadSkipRegexFieldDidChange:"),
                 NSText.TextDidChangeNotification,
                 this.uploadSkipRegexField.id());
@@ -1632,9 +1634,9 @@ public class PreferencesController extends ToolbarWindowController {
         }
     }
 
-    protected static final NSDictionary RED_FONT = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(NSColor.redColor()),
-            NSArray.arrayWithObjects(NSAttributedString.ForegroundColorAttributeName)
+    protected static final NSDictionary RED_FONT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSColor.redColor()),
+            FoundationFactory.array(AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     private void mark(NSTextView field, PatternSyntaxException e) {
@@ -1646,11 +1648,11 @@ public class PreferencesController extends ToolbarWindowController {
         NSRange range = null;
         final NSTextStorage text = field.textStorage();
         if(-1 == index) {
-            range = NSRange.NSMakeRange(new NSUInteger(0), text.length());
+            range = FoundationFactory.range(new NSUInteger(0), text.length());
         }
         if(index < text.length().intValue()) {
             //Initializes the NSRange with the range elements of location and length;
-            range = NSRange.NSMakeRange(new NSUInteger(index), new NSUInteger(1));
+            range = FoundationFactory.range(new NSUInteger(index), new NSUInteger(1));
         }
         text.addAttributes_range(RED_FONT, range);
     }
@@ -1869,7 +1871,7 @@ public class PreferencesController extends ToolbarWindowController {
             this.duplicateDownloadCombobox.addItemWithTitle(action.getTitle());
             this.duplicateDownloadCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());
             this.duplicateDownloadCombobox.addItemWithTitle(action.getDescription());
-            this.duplicateDownloadCombobox.lastItem().setAttributedTitle(NSAttributedString.attributedStringWithAttributes(action.getDescription(),
+            this.duplicateDownloadCombobox.lastItem().setAttributedTitle(FoundationFactory.attributedString(action.getDescription(),
                     MENU_HELP_FONT_ATTRIBUTES));
             this.duplicateDownloadCombobox.lastItem().setEnabled(false);
         }
@@ -1928,7 +1930,7 @@ public class PreferencesController extends ToolbarWindowController {
             this.duplicateUploadCombobox.addItemWithTitle(action.getTitle());
             this.duplicateUploadCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());
             this.duplicateUploadCombobox.addItemWithTitle(action.getDescription());
-            this.duplicateUploadCombobox.lastItem().setAttributedTitle(NSAttributedString.attributedStringWithAttributes(action.getDescription(),
+            this.duplicateUploadCombobox.lastItem().setAttributedTitle(FoundationFactory.attributedString(action.getDescription(),
                     MENU_HELP_FONT_ATTRIBUTES));
             this.duplicateUploadCombobox.lastItem().setEnabled(false);
         }

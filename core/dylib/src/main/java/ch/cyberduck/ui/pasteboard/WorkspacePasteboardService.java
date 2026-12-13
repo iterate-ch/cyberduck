@@ -16,8 +16,8 @@ package ch.cyberduck.ui.pasteboard;
  */
 
 import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSString;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -31,7 +31,7 @@ public class WorkspacePasteboardService implements PasteboardService {
             case url:
             case string:
                 final NSPasteboard pboard = NSPasteboard.generalPasteboard();
-                pboard.declareTypes(NSArray.arrayWithObject(NSString.stringWithString(NSPasteboard.NSPasteboardTypeString)), null);
+                pboard.declareTypes(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id()), null);
                 if(!pboard.setStringForType(content, NSPasteboard.NSPasteboardTypeString)) {
                     log.error("Error writing content to {}", NSPasteboard.NSPasteboardTypeString);
                 }

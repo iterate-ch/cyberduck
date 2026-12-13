@@ -1,8 +1,8 @@
 package ch.cyberduck.core;
 
-import ch.cyberduck.binding.foundation.NSString;
-import ch.cyberduck.binding.foundation.NSAppleScript;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSAppleScript;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.Application;
@@ -73,7 +73,7 @@ public class ApplescriptTerminalService implements TerminalService {
             + "\n"
             + "end tell";
         log.info("Execute AppleScript {}", command);
-        final NSAppleScript as = NSAppleScript.createWithSource(command);
+        final NSAppleScript as = NSAppleScript.CLASS.alloc().initWithSource(command);
         final ObjCObjectByReference error = new ObjCObjectByReference();
         if(null == as.executeAndReturnError(error)) {
             final NSDictionary d = error.getValueAs(NSDictionary.class);

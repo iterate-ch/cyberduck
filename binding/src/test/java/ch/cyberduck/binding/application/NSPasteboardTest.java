@@ -15,8 +15,10 @@ package ch.cyberduck.binding.application;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSString;
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import org.junit.After;
 import org.junit.Before;
@@ -45,16 +47,16 @@ public class NSPasteboardTest {
 
     @Test
     public void testFilenames() {
-        assertTrue(pboard.writeObjects(NSArray.arrayWithObjects(
-                NSURL.fileURLWithPath("/tmp/a.duck"), NSURL.fileURLWithPath("/tmp/b c"))));
-        assertNotNull(pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)));
+        assertTrue(pboard.writeObjects(FoundationFactory.array(
+                NSURL.CLASS.fileURLWithPath("/tmp/a.duck"), NSURL.CLASS.fileURLWithPath("/tmp/b c"))));
+        assertNotNull(pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeFileURL).id())));
         assertEquals(Arrays.asList("/tmp/a.duck", "/tmp/b c"), pboard.filenames());
     }
 
     @Test
     public void testURLs() {
-        assertTrue(pboard.writeObjects(NSArray.arrayWithObjects(
-                NSURL.URLWithString("sftp://user@example.net/path"), NSURL.URLWithString("ftp://example.net"))));
+        assertTrue(pboard.writeObjects(FoundationFactory.array(
+                NSURL.CLASS.URLWithString("sftp://user@example.net/path"), NSURL.CLASS.URLWithString("ftp://example.net"))));
         assertEquals(Arrays.asList("sftp://user@example.net/path", "ftp://example.net"),
                 pboard.stringsForType(NSPasteboard.NSPasteboardTypeURL));
         assertEquals(Collections.emptyList(), pboard.filenames());

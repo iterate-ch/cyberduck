@@ -1,6 +1,6 @@
 package ch.cyberduck.binding;
 
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSThread;
 
@@ -56,7 +56,7 @@ public class Proxy {
 
     public void invalidate() {
         if(id != null) {
-            NSNotificationCenter.defaultCenter().removeObserver(id);
+            NSNotificationCenter.CLASS.defaultCenter().removeObserver(id);
         }
     }
 

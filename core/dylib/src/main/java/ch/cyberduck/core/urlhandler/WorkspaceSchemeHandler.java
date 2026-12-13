@@ -18,12 +18,12 @@ package ch.cyberduck.core.urlhandler;
 
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.ApplicationFinder;
 import ch.cyberduck.core.local.ApplicationFinderFactory;
@@ -68,7 +68,7 @@ public class WorkspaceSchemeHandler extends AbstractSchemeHandler {
                         lock.countDown();
                     }
                 });
-                proxy.setDefaultHandler(NSURL.fileURLWithPath(path), scheme, callback.id());
+                proxy.setDefaultHandler(NSURL.CLASS.fileURLWithPath(path), scheme, callback.id());
                 log.info("Await result from {}", proxy);
                 Uninterruptibles.awaitUninterruptibly(lock);
             }
@@ -77,9 +77,9 @@ public class WorkspaceSchemeHandler extends AbstractSchemeHandler {
 
     @Override
     public Application getDefaultHandler(final String scheme) {
-        final NSURL url = workspace.URLForApplicationToOpenURL(NSURL.URLWithString(String.format("%s:/", scheme)));
+        final NSURL url = workspace.URLForApplicationToOpenURL(NSURL.CLASS.URLWithString(String.format("%s:/", scheme)));
         if(url != null) {
-            final NSBundle bundle = NSBundle.bundleWithPath(url.path());
+            final NSBundle bundle = NSBundle.CLASS.bundleWithPath(url.path());
             if(null == bundle) {
                 log.warn("Failure loading bundle from path {}", url.path());
                 return Application.notfound;
@@ -99,12 +99,12 @@ public class WorkspaceSchemeHandler extends AbstractSchemeHandler {
     @Override
     public List<Application> getAllHandlers(final String scheme) {
         final List<Application> applications = new ArrayList<>();
-        final NSArray urls = workspace.URLsForApplicationsToOpenURL(NSURL.URLWithString(String.format("%s:/", scheme)));
+        final NSArray urls = workspace.URLsForApplicationsToOpenURL(NSURL.CLASS.URLWithString(String.format("%s:/", scheme)));
         NSEnumerator enumerator = urls.objectEnumerator();
         NSObject next;
         while((next = enumerator.nextObject()) != null) {
             final NSURL url = Rococoa.cast(next, NSURL.class);
-            final NSBundle bundle = NSBundle.bundleWithPath(url.path());
+            final NSBundle bundle = NSBundle.CLASS.bundleWithPath(url.path());
             if(null == bundle) {
                 log.warn("Failure loading bundle for path {}", url.path());
                 continue;

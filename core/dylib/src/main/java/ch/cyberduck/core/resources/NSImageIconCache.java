@@ -20,7 +20,7 @@ package ch.cyberduck.core.resources;
 import ch.cyberduck.binding.application.NSGraphics;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSData;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Path;
@@ -161,7 +161,7 @@ public class NSImageIconCache implements IconCache<NSImage> {
         }
         NSImage image = null;
         if(Base64.isBase64(name)) {
-            final NSData data = NSData.dataWithBase64EncodedString(name);
+            final NSData data = org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(name), NSData.class);
             if(null != data) {
                 image = convert(name, NSImage.imageWithData(data), width, height);
             }

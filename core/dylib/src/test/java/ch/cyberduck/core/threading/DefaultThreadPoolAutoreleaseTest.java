@@ -15,7 +15,7 @@ package ch.cyberduck.core.threading;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSFileManager;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.junit.After;
@@ -135,7 +135,7 @@ public class DefaultThreadPoolAutoreleaseTest {
 
         @Override
         public Boolean call() {
-            return null == NSFileManager.defaultManager().attributesOfItemAtPath_error(missing, new ObjCObjectByReference());
+            return null == NSFileManager.CLASS.defaultManager().attributesOfItemAtPath_error(missing, new ObjCObjectByReference());
         }
     }
 

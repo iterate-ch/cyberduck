@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
+import org.rococoa.cocoa.foundation.FoundationConstants;
 import org.rococoa.cocoa.appkit.NSImageView;
 import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Action;
@@ -24,12 +26,12 @@ import ch.cyberduck.binding.ListDataSource;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ToolbarWindowController;
 import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSIndexSet;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSIndexSet;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.quicklook.QLPreviewPanel;
 import ch.cyberduck.binding.quicklook.QLPreviewPanelController;
 import ch.cyberduck.core.*;
@@ -115,7 +117,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     private final SessionPool session;
     private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.comboBoxCell();
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.defaultCenter();
+            = NSNotificationCenter.CLASS.defaultCenter();
     private final QuickLook quicklook
             = QuickLookFactory.get();
     private final TemporaryFileService temporary
@@ -568,7 +570,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     public void setOctalField(NSTextField t) {
         this.octalField = t;
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("octalPermissionsInputDidEndEditing:"),
                 NSControl.NSControlTextDidEndEditingNotification,
                 t.id());
@@ -881,7 +883,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     public void setDistributionCnameField(NSTextField t) {
         this.distributionCnameField = t;
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("distributionApplyButtonClicked:"),
                 NSControl.NSControlTextDidEndEditingNotification,
                 t.id());
@@ -942,10 +944,10 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     final String identifier = tableColumn.identifier();
                     final Acl.UserAndRole grant = acl.get(row.intValue());
                     if(identifier.equals(AclColumn.GRANTEE.name())) {
-                        return NSString.stringWithString(grant.getUser().getDisplayName());
+                        return NSString.CLASS.stringWithString(grant.getUser().getDisplayName());
                     }
                     if(identifier.equals(AclColumn.PERMISSION.name())) {
-                        return NSString.stringWithString(grant.getRole().getName());
+                        return NSString.CLASS.stringWithString(grant.getRole().getName());
                     }
                 }
                 return null;
@@ -1085,7 +1087,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         final int index = updated.size();
         updated.add(index, update);
         this.setAcl(updated);
-        aclTable.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(new NSInteger(index))), false);
+        aclTable.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
         if(update.getUser().isEditable()) {
             aclTable.editRow(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), new NSInteger(index), true);
         }
@@ -1105,7 +1107,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         List<Acl.UserAndRole> updated = new ArrayList<>(acl);
         NSIndexSet iterator = aclTable.selectedRowIndexes();
         List<Acl.UserAndRole> remove = new ArrayList<>();
-        for(NSUInteger index = iterator.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = iterator.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = iterator.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = iterator.indexGreaterThanIndex(index)) {
             remove.add(updated.get(index.intValue()));
         }
         updated.removeAll(remove);
@@ -1149,19 +1151,19 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     final String identifier = tableColumn.identifier();
                     if(identifier.equals(VersionsColumn.TIMESTAMP.name())) {
                         final String timestamp = UserDateFormatterFactory.get().getMediumFormat(versions.get(row.intValue()).attributes().getModificationDate());
-                        return NSAttributedString.attributedStringWithAttributes(StringUtils.isNotEmpty(timestamp) ? timestamp : StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES);
+                        return FoundationFactory.attributedString(StringUtils.isNotEmpty(timestamp) ? timestamp : StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES);
                     }
                     if(identifier.equals(VersionsColumn.CHECKSUM.name())) {
                         final Checksum checksum = versions.get(row.intValue()).attributes().getChecksum();
-                        return NSAttributedString.attributedStringWithAttributes(!Checksum.NONE.equals(checksum) ? checksum.hash : LocaleFactory.localizedString("None"), TRUNCATE_MIDDLE_ATTRIBUTES);
+                        return FoundationFactory.attributedString(!Checksum.NONE.equals(checksum) ? checksum.hash : LocaleFactory.localizedString("None"), TRUNCATE_MIDDLE_ATTRIBUTES);
                     }
                     if(identifier.equals(VersionsColumn.SIZE.name())) {
                         final long size = versions.get(row.intValue()).attributes().getSize();
-                        return NSAttributedString.attributedStringWithAttributes(SizeFormatterFactory.get().format(size), TRUNCATE_MIDDLE_ATTRIBUTES);
+                        return FoundationFactory.attributedString(SizeFormatterFactory.get().format(size), TRUNCATE_MIDDLE_ATTRIBUTES);
                     }
                     if(identifier.equals(VersionsColumn.OWNER.name())) {
                         final String owner = versions.get(row.intValue()).attributes().getOwner();
-                        return NSAttributedString.attributedStringWithAttributes(StringUtils.isBlank(owner) ? LocaleFactory.localizedString("Unknown") : owner, TRUNCATE_MIDDLE_ATTRIBUTES);
+                        return FoundationFactory.attributedString(StringUtils.isBlank(owner) ? LocaleFactory.localizedString("Unknown") : owner, TRUNCATE_MIDDLE_ATTRIBUTES);
                     }
                 }
                 return null;
@@ -1265,7 +1267,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void versionsQuicklookButtonClicked(ID sender) {
         NSIndexSet iterator = versionsTable.selectedRowIndexes();
         final List<TransferItem> items = new ArrayList<>();
-        for(NSUInteger index = iterator.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = iterator.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = iterator.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = iterator.indexGreaterThanIndex(index)) {
             final Path f = versions.get(index.intValue());
             items.add(new TransferItem(f, temporary.create(session.getHost().getUuid(), f)));
         }
@@ -1307,11 +1309,11 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     final String identifier = tableColumn.identifier();
                     if(identifier.equals(MetadataColumn.NAME.name())) {
                         final String name = metadata.get(row.intValue()).getName();
-                        return NSAttributedString.attributedString(StringUtils.isNotEmpty(name) ? name : StringUtils.EMPTY);
+                        return FoundationFactory.attributedString(StringUtils.isNotEmpty(name) ? name : StringUtils.EMPTY);
                     }
                     if(identifier.equals(MetadataColumn.VALUE.name())) {
                         final String value = metadata.get(row.intValue()).getValue();
-                        return NSAttributedString.attributedString(value != null ? value : LocaleFactory.localizedString("Multiple files"));
+                        return FoundationFactory.attributedString(value != null ? value : LocaleFactory.localizedString("Multiple files"));
                     }
                 }
                 return null;
@@ -1494,7 +1496,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         List<Header> updated = new ArrayList<>(metadata);
         updated.add(row, new Header(name, value));
         this.setMetadata(updated);
-        metadataTable.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(new NSInteger(row))), false);
+        metadataTable.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
         metadataTable.editRow(
                 selectValue ? metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()) : metadataTable.columnWithIdentifier(MetadataColumn.NAME.name()),
                 new NSInteger(row), true);
@@ -1511,7 +1513,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         List<Header> updated = new ArrayList<>(metadata);
         NSIndexSet iterator = metadataTable.selectedRowIndexes();
         List<Header> remove = new ArrayList<>();
-        for(NSUInteger index = iterator.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = iterator.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = iterator.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = iterator.indexGreaterThanIndex(index)) {
             remove.add(updated.get(index.intValue()));
         }
         updated.removeAll(remove);
@@ -1844,7 +1846,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     }
 
     private void setSize(final Long size) {
-        sizeField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+        sizeField.setAttributedStringValue(FoundationFactory.attributedString(
                 SizeFormatterFactory.get().format(size, true),
                 TRUNCATE_MIDDLE_ATTRIBUTES));
     }
@@ -2260,7 +2262,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
             }
             aclPermissionCellPrototype.removeAllItems();
             for(Acl.Role permission : feature.getAvailableAclRoles(files)) {
-                aclPermissionCellPrototype.addItemWithObjectValue(NSString.stringWithString(permission.getName()).id());
+                aclPermissionCellPrototype.addItemWithObjectValue(NSString.CLASS.stringWithString(permission.getName()).id());
             }
             this.background(new WorkerBackgroundAction<>(controller, session,
                     new ReadAclWorker(files) {
@@ -2503,7 +2505,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     distributionEnableButton.setTitle(MessageFormat.format(LocaleFactory.localizedString("Enable {0} Distribution", "Status"),
                             distribution.getName()));
                     distributionEnableButton.setState(new NSInteger(distribution.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState));
-                    distributionStatusField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(distribution.getStatus(), TRUNCATE_MIDDLE_ATTRIBUTES));
+                    distributionStatusField.setAttributedStringValue(FoundationFactory.attributedString(distribution.getStatus(), TRUNCATE_MIDDLE_ATTRIBUTES));
 
                     distributionLoggingButton.setState(new NSInteger(distribution.isLogging() ? NSCell.NSOnState : NSCell.NSOffState));
                     final List<Path> containers = distribution.getContainers();

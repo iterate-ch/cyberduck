@@ -20,10 +20,10 @@ package ch.cyberduck.binding.application;
  */
 
 import org.rococoa.cocoa.appkit.NSTableCellView;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSIndexSet;
-import ch.cyberduck.binding.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSIndexSet;
+import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
 
 import org.rococoa.ID;

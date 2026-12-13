@@ -18,7 +18,7 @@ package ch.cyberduck.core.i18n;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSBundle;
 import ch.cyberduck.core.cache.LRUCache;
 import ch.cyberduck.core.preferences.BundleApplicationResourcesFinder;
 import ch.cyberduck.core.preferences.Preferences;
@@ -45,7 +45,7 @@ public class BundleLocale implements Locale {
     public String localize(final String key, final String table) {
         final String identifier = String.format("%s.%s", table, key);
         if(!cache.contains(identifier)) {
-            cache.put(identifier, bundle.localizedString(key, table));
+            cache.put(identifier, bundle.localizedStringForKey_value_table(key, key, table));
         }
         return cache.get(identifier);
     }

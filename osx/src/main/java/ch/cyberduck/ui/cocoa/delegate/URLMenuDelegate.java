@@ -19,12 +19,13 @@ package ch.cyberduck.ui.cocoa.delegate;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSMenu;
 import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.DescriptiveUrlBag;
 import ch.cyberduck.core.LocaleFactory;
@@ -105,7 +106,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
                 if(selected.size() > limit) {
                     target.add("\u2026");
                 }
-                item.setAttributedTitle(NSAttributedString.attributedStringWithAttributes(
+                item.setAttributedTitle(FoundationFactory.attributedString(
                         StringUtils.join(target, '\n'), BundleController.MENU_HELP_FONT_ATTRIBUTES));
             }
         }

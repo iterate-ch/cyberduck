@@ -17,7 +17,7 @@ package ch.cyberduck.core.keychain;
 
 import ch.cyberduck.binding.application.NSPanel;
 import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;

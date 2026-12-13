@@ -20,7 +20,7 @@ package ch.cyberduck.binding.application;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSRange;
+import org.rococoa.cocoa.foundation.NSRange;
 
 import org.rococoa.ID;
 import org.rococoa.cocoa.foundation.NSSize;

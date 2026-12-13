@@ -18,12 +18,12 @@ package ch.cyberduck.core.importer;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSKeyedUnarchiver;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSKeyedUnarchiver;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
@@ -64,7 +64,7 @@ public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
 
     @Override
     protected void parse(final ProtocolFactory protocols, final Local file) throws AccessDeniedException {
-        final NSDictionary serialized = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
+        final NSDictionary serialized = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == serialized) {
             throw new LocalAccessDeniedException(String.format("Invalid bookmark file %s", file));
         }
@@ -77,7 +77,7 @@ public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
         if(null == collectionsData) {
             throw new LocalAccessDeniedException(String.format("Error unarchiving bookmark file %s", file));
         }
-        final NSKeyedUnarchiver reader = NSKeyedUnarchiver.createForReadingWithData(collectionsData);
+        final NSKeyedUnarchiver reader = NSKeyedUnarchiver.CLASS.alloc().initForReadingWithData(collectionsData);
         reader.setClass_forClassName(c, "FavoriteCollection");
         reader.setClass_forClassName(c, "HistoryCollection");
         reader.setClass_forClassName(f, "Favorite");

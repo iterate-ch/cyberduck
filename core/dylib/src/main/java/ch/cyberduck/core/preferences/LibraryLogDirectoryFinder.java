@@ -16,7 +16,7 @@ package ch.cyberduck.core.preferences;
  */
 
 import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.local.FinderLocal;
 

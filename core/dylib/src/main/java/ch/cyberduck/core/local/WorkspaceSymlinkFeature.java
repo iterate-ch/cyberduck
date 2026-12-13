@@ -17,8 +17,8 @@ package ch.cyberduck.core.local;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSError;
-import ch.cyberduck.binding.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSFileManager;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -37,7 +37,7 @@ public class WorkspaceSymlinkFeature implements Symlink {
     @Override
     public void symlink(final Local link, final String target) throws AccessDeniedException {
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        final boolean success = NSFileManager.defaultManager().createSymbolicLinkAtPath_withDestinationPath_error(
+        final boolean success = NSFileManager.CLASS.defaultManager().createSymbolicLinkAtPath_withDestinationPath_error(
                 link.getAbsolute(), target, error);
         if(!success) {
             final NSError f = error.getValueAs(NSError.class);

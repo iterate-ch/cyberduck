@@ -19,12 +19,12 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.application.NSOpenPanel;
 import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
 import org.rococoa.cocoa.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -46,17 +46,17 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
     /**
      * NSURLBookmarkCreationOptions
      */
-    private final int create;
+    private final long create;
     /**
      * NSURLBookmarkResolutionOptions
      */
-    private final int resolve;
+    private final long resolve;
 
     /**
      * @param create  Create options from NSURLBookmarkCreationOptions
      * @param resolve Resolve options from NSURLBookmarkResolutionOptions
      */
-    public NSURLPromptBookmarkResolver(final int create, final int resolve) {
+    public NSURLPromptBookmarkResolver(final long create, final long resolve) {
         this.create = create;
         this.resolve = resolve;
     }
@@ -64,7 +64,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
     @Override
     public String create(final Local file, final boolean prompt) {
         // Create new security scoped bookmark
-        final NSURL url = NSURL.fileURLWithPath(file.getAbsolute());
+        final NSURL url = NSURL.CLASS.fileURLWithPath(file.getAbsolute());
         log.trace("Resolved file {} to url {}", file, url);
         try {
             return this.create(url);
@@ -107,7 +107,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
             return null;
         }
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        final NSURL resolved = NSURL.URLByResolvingBookmarkData(NSData.dataWithBase64EncodedString(bookmark), resolve, error);
+        final NSURL resolved = NSURL.CLASS.URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(bookmark), NSData.class), new NSUInteger(resolve), null, null, error);
         if(null == resolved) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {

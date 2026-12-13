@@ -16,11 +16,11 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import org.rococoa.cocoa.foundation.NSUInteger;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSBundle;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.StringAppender;
 import ch.cyberduck.core.local.BrowserLauncherFactory;
@@ -58,7 +58,7 @@ public class DonateAlertController extends AlertController {
     public void callback(final int returncode) {
         if(this.isSuppressed()) {
             preferences.setProperty("donate.reminder",
-                    NSBundle.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
+                    NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
         }
         // Remember this reminder date
         preferences.setProperty("donate.reminder.date", System.currentTimeMillis());
@@ -76,7 +76,7 @@ public class DonateAlertController extends AlertController {
     private void terminate() {
         if(this.isSuppressed()) {
             preferences.setProperty("donate.reminder",
-                    NSBundle.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
+                    NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
         }
         // Remember this reminder date
         preferences.setProperty("donate.reminder.date", System.currentTimeMillis());

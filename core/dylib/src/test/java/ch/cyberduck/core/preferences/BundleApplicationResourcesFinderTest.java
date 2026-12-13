@@ -14,7 +14,7 @@
 
 package ch.cyberduck.core.preferences;
 
-import ch.cyberduck.binding.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSBundle;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.NotfoundException;
 
@@ -34,20 +34,20 @@ public class BundleApplicationResourcesFinderTest {
     @Test
     @Ignore
     public void testSymbolicLink() {
-        final NSBundle bundle = new BundleApplicationResourcesFinder().bundle(NSBundle.bundleWithPath("."), new Local("/usr/bin/java"));
+        final NSBundle bundle = new BundleApplicationResourcesFinder().bundle(NSBundle.CLASS.bundleWithPath("."), new Local("/usr/bin/java"));
         assertNotNull(bundle);
-        assertEquals(NSBundle.bundleWithPath("/System/Library/Frameworks/JavaVM.framework/Versions/A"), bundle);
+        assertEquals(NSBundle.CLASS.bundleWithPath("/System/Library/Frameworks/JavaVM.framework/Versions/A"), bundle);
     }
 
     @Test
     public void testAccessDenied() {
-        final NSBundle bundle = new BundleApplicationResourcesFinder().bundle(NSBundle.bundleWithPath("."), new Local("/usr/bin/java") {
+        final NSBundle bundle = new BundleApplicationResourcesFinder().bundle(NSBundle.CLASS.bundleWithPath("."), new Local("/usr/bin/java") {
             @Override
             public Local getSymlinkTarget() throws NotfoundException {
                 throw new NotfoundException("f");
             }
         });
         assertNotNull(bundle);
-        assertEquals(NSBundle.bundleWithPath("."), bundle);
+        assertEquals(NSBundle.CLASS.bundleWithPath("."), bundle);
     }
 }

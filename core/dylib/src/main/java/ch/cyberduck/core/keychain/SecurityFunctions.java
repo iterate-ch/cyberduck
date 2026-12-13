@@ -16,9 +16,9 @@ package ch.cyberduck.core.keychain;
  */
 
 import ch.cyberduck.binding.foundation.CFAllocatorRef;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.internal.RococoaTypeMapper;

@@ -17,8 +17,9 @@ package ch.cyberduck.core.local;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.features.Trash;
@@ -45,7 +46,7 @@ public class WorkspaceTrashFeature implements Trash {
             if(!workspace.performFileOperation(
                 NSWorkspace.RecycleOperation,
                 new NFDNormalizer().normalize(file.getParent().getAbsolute()).toString(), StringUtils.EMPTY,
-                NSArray.arrayWithObject(new NFDNormalizer().normalize(file.getName()).toString()))) {
+                NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(new NFDNormalizer().normalize(file.getName()).toString()).id()))) {
                 throw new LocalAccessDeniedException(String.format("Failed to move %s to Trash", file.getName()));
             }
         }

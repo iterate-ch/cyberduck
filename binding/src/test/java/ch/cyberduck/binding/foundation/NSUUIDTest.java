@@ -15,6 +15,7 @@ package ch.cyberduck.binding.foundation;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSUUID;
 import ch.cyberduck.core.library.Native;
 
 import org.junit.Test;
@@ -30,14 +31,14 @@ public class NSUUIDTest {
 
     @Test
     public void testUUIDString() {
-        final NSUUID uuid = NSUUID.UUID();
+        final NSUUID uuid = NSUUID.CLASS.UUID();
         assertNotNull(uuid);
         assertNotNull(uuid.UUIDString());
     }
 
     @Test
     public void testCustom() {
-        final NSUUID uuid = NSUUID.UUID("DDB85013-288D-4870-91F1-5DD193079E9E");
+        final NSUUID uuid = NSUUID.CLASS.alloc().initWithUUIDString("DDB85013-288D-4870-91F1-5DD193079E9E");
         assertNotNull(uuid);
         assertEquals("DDB85013-288D-4870-91F1-5DD193079E9E", uuid.UUIDString());
     }

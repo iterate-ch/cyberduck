@@ -20,7 +20,7 @@ package ch.cyberduck.core;
  */
 
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.core.cache.LRUCache;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
@@ -36,7 +36,7 @@ public class NSObjectPathReference implements CacheReference<Path> {
 
     public static NSObject get(final Path file) {
         if(!cache.contains(file)) {
-            cache.put(file, NSString.stringWithString(new DefaultPathPredicate(file).toString()));
+            cache.put(file, NSString.CLASS.stringWithString(new DefaultPathPredicate(file).toString()));
         }
         return cache.get(file);
     }

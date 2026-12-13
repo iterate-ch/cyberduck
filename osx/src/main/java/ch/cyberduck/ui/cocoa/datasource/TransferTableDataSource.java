@@ -15,13 +15,14 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.foundation.NSString;
 import ch.cyberduck.binding.ListDataSource;
 import ch.cyberduck.binding.application.NSDraggingInfo;
 import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSIndexSet;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AbstractCollectionListener;
 import ch.cyberduck.core.Collection;
@@ -144,7 +145,7 @@ public class TransferTableDataSource extends ListDataSource {
     public NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                                                final NSInteger row, final NSUInteger operation) {
         log.debug("tableViewValidateDrop:row:{},operation:{}", row, operation);
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id())) != null) {
             view.setDropRow(row, NSTableView.NSTableViewDropAbove);
             return NSDraggingInfo.NSDragOperationCopy;
         }
@@ -167,7 +168,7 @@ public class TransferTableDataSource extends ListDataSource {
     @Override
     public boolean tableView_acceptDrop_row_dropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                           final NSInteger row, final NSUInteger operation) {
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(NSPasteboard.NSPasteboardTypeString).id())) != null) {
             String droppedText = draggingInfo.draggingPasteboard().stringForType(NSPasteboard.NSPasteboardTypeString);// get the data from paste board
             if(StringUtils.isNotBlank(droppedText)) {
                 log.info("Dropped text {}", droppedText);
@@ -193,7 +194,7 @@ public class TransferTableDataSource extends ListDataSource {
             }
             collection.add(row.intValue(), new DownloadTransfer(host, downloads));
             view.reloadData();
-            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), false);
+            view.selectRowIndexes(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
             view.scrollRowToVisible(row);
             pasteboard.clear();
         }

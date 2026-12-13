@@ -18,8 +18,8 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSFileManager;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSURL;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.Local;
@@ -65,7 +65,7 @@ public class FinderLocal extends Local {
      */
     @Override
     public String getDisplayName() {
-        return NSFileManager.defaultManager().displayNameAtPath(this.getName());
+        return NSFileManager.CLASS.defaultManager().displayNameAtPath(this.getName());
     }
 
     /**

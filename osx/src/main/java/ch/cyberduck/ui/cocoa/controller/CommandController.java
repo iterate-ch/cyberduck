@@ -15,6 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
@@ -28,11 +30,11 @@ import ch.cyberduck.binding.application.NSProgressIndicator;
 import ch.cyberduck.binding.application.NSTextField;
 import ch.cyberduck.binding.application.NSTextView;
 import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSRange;
+import org.rococoa.cocoa.foundation.NSRange;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.TranscriptListener;
@@ -49,14 +51,14 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class CommandController extends SheetController implements TranscriptListener, NSLayoutManager.Delegate {
 
-    private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObjects(
+    private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(
             NSFont.userFixedPitchFontOfSize(9.0f),
             NSColor.controlTextColor()
         ),
-        NSArray.arrayWithObjects(
-            NSAttributedString.FontAttributeName,
-            NSAttributedString.ForegroundColorAttributeName)
+        FoundationFactory.array(
+            AppKitConstants.NSFontAttributeName().toString(),
+            AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     @Outlet
@@ -109,7 +111,7 @@ public class CommandController extends SheetController implements TranscriptList
                                                                       boolean finished) {
         if(finished && this.responseField.window().isVisible()) {
             this.responseField.scrollRangeToVisible(
-                NSRange.NSMakeRange(this.responseField.textStorage().length(), new NSUInteger(0))
+                FoundationFactory.range(this.responseField.textStorage().length(), new NSUInteger(0))
             );
         }
     }
@@ -159,8 +161,8 @@ public class CommandController extends SheetController implements TranscriptList
             @Override
             public void run() {
                 responseField.textStorage().replaceCharactersInRange_withAttributedString(
-                    NSRange.NSMakeRange(responseField.textStorage().length(), new NSUInteger(0)),
-                    NSAttributedString.attributedStringWithAttributes(message + "\n", FIXED_WITH_FONT_ATTRIBUTES));
+                    FoundationFactory.range(responseField.textStorage().length(), new NSUInteger(0)),
+                    FoundationFactory.attributedString(message + "\n", FIXED_WITH_FONT_ATTRIBUTES));
             }
         });
     }

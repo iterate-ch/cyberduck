@@ -21,8 +21,8 @@ package ch.cyberduck.core.diagnostics;
 
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.Host;
@@ -43,7 +43,7 @@ import java.net.ConnectException;
 public class SystemConfigurationReachability implements Reachability {
     private static final Logger log = LogManager.getLogger(SystemConfigurationReachability.class);
 
-    private final NSNotificationCenter notificationCenter = NSNotificationCenter.defaultCenter();
+    private final NSNotificationCenter notificationCenter = NSNotificationCenter.CLASS.defaultCenter();
 
     private static final class ThreadedNotificationSelector extends Proxy {
         private final Callback proxy;
@@ -77,7 +77,7 @@ public class SystemConfigurationReachability implements Reachability {
             @Override
             public Monitor start() {
                 if(monitor.startReachabilityMonitor()) {
-                    notificationCenter.addObserver(listener.id(), Foundation.selector("notify:"),
+                    notificationCenter.addObserver_selector_name_object(listener.id(), Foundation.selector("notify:"),
                             "kNetworkReachabilityChangedNotification", monitor.id());
                 }
                 return this;

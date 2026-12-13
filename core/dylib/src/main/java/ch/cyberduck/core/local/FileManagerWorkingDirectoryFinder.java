@@ -18,13 +18,13 @@ package ch.cyberduck.core.local;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.NSFileManager;
+import org.rococoa.cocoa.foundation.NSFileManager;
 import ch.cyberduck.core.Local;
 
 public class FileManagerWorkingDirectoryFinder implements WorkingDirectoryFinder {
 
     @Override
     public Local find() {
-        return new FinderLocal(NSFileManager.defaultManager().currentDirectoryPath());
+        return new FinderLocal(NSFileManager.CLASS.defaultManager().currentDirectoryPath());
     }
 }

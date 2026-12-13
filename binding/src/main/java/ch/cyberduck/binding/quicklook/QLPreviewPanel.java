@@ -17,7 +17,7 @@ package ch.cyberduck.binding.quicklook;
 
 import ch.cyberduck.binding.application.NSPanel;
 import ch.cyberduck.binding.application.NSScreen;
-import ch.cyberduck.binding.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;

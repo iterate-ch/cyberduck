@@ -15,13 +15,14 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.OutlineDataSource;
 import ch.cyberduck.binding.application.NSCell;
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSOutlineView;
 import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSNumber;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSNumber;
 import org.rococoa.cocoa.foundation.NSObject;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
@@ -171,16 +172,16 @@ public abstract class TransferPromptDataSource extends OutlineDataSource {
         final TransferStatus status = this.getStatus(file);
         if(identifier.equals(Column.include.name())) {
             if(status.isRejected()) {
-                return NSNumber.numberWithBoolean(false);
+                return NSNumber.CLASS.numberWithBool(false);
             }
-            return NSNumber.numberWithBoolean(this.isSelected(file));
+            return NSNumber.CLASS.numberWithBool(this.isSelected(file));
         }
         if(identifier.equals(Column.filename.name())) {
-            return NSAttributedString.attributedStringWithAttributes(file.remote.getName(),
+            return FoundationFactory.attributedString(file.remote.getName(),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         if(identifier.equals(Column.size.name())) {
-            return NSAttributedString.attributedStringWithAttributes(
+            return FoundationFactory.attributedString(
                     SizeFormatterFactory.get().format(status.getLength()),
                     TableCellAttributes.browserFontRightAlignment());
         }
