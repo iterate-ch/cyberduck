@@ -16,6 +16,7 @@ package ch.cyberduck.core.http;
  */
 
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.RetriableAccessDeniedException;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
@@ -34,6 +35,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class HttpResponseExceptionMappingServiceTest {
+
+    @Test
+    public void testRangeNotSatisfiable() {
+        final BackgroundException failure = new DefaultHttpResponseExceptionMappingService().map(
+                new HttpResponseException(HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE, "Range Not Satisfiable"));
+        assertTrue(failure instanceof InteroperabilityException);
+    }
 
     @Test
     public void testTooManyRequests() {
