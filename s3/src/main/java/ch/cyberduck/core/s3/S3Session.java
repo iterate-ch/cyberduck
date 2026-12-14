@@ -41,6 +41,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.http.CustomServiceUnavailableRetryStrategy;
+import ch.cyberduck.core.http.ExpectContinueStrategy;
 import ch.cyberduck.core.http.HttpSession;
 import ch.cyberduck.core.kms.KMSEncryptionFeature;
 import ch.cyberduck.core.oauth.OAuth2AuthorizationService;
@@ -64,6 +65,8 @@ import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.core.xml.SecureXMLReaderFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.HttpEntity;
+import org.apache.http.HttpEntityEnclosingRequest;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
@@ -218,12 +221,18 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         if(preferences.getBoolean("s3.upload.expect-continue")) {
             final String header = HTTP.EXPECT_DIRECTIVE;
             log.debug("Add request handler for {}", header);
+            final ExpectContinueStrategy expect = new ExpectContinueStrategy(host);
             configuration.addInterceptorLast(new HttpRequestInterceptor() {
                 @Override
                 public void process(final HttpRequest request, final HttpContext context) {
                     if(HttpPut.METHOD_NAME.equals(request.getRequestLine().getMethod())) {
-                        // #7621
-                        request.addHeader(header, HTTP.EXPECT_CONTINUE);
+                        if(request instanceof HttpEntityEnclosingRequest) {
+                            final HttpEntity entity = ((HttpEntityEnclosingRequest) request).getEntity();
+                            if(null != entity && expect.isEnabled(entity.getContentLength())) {
+                                // #7621
+                                request.addHeader(header, HTTP.EXPECT_CONTINUE);
+                            }
+                        }
                     }
                 }
             });
