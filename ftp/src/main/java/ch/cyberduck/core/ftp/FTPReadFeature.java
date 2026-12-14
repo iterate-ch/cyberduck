@@ -74,10 +74,13 @@ public class FTPReadFeature implements Read {
                         return session.getClient().retrieveFileStream(file.getAbsolute());
                     }
                     catch(FTPException e) {
-                        if(e.getCode() == REST_INVALID_PARAMETER) {
-                            // Offset beyond length of file. File may be shorter on server than expected
-                            log.warn("Return EOF for invalid restart offset {} for file {}", status.getOffset(), file);
-                            return null;
+                        // Only a reply to REST sent for a read with offset
+                        if(status.isAppend()) {
+                            if(e.getCode() == REST_INVALID_PARAMETER) {
+                                // Offset beyond length of file. File may be shorter on server than expected
+                                log.warn("Return EOF for invalid restart offset {} for file {}", status.getOffset(), file);
+                                return null;
+                            }
                         }
                         throw new FTPExceptionMappingService().map(e);
                     }
