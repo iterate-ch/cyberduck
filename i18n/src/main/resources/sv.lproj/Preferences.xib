@@ -664,7 +664,7 @@
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="iNc-Up-L0d">
                                         <rect key="frame" x="10" y="64" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                        <buttonCell key="cell" type="check" title="Transfer files while listing folders" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="iNc-Up-C3l">
+                                        <buttonCell key="cell" type="check" title="Överför filer medan mapparnas innehåll läses in" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="iNc-Up-C3l">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                             <font key="font" metaFont="system"/>
                                         </buttonCell>
@@ -672,7 +672,7 @@
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="iNc-Dl-L0d">
                                         <rect key="frame" x="10" y="225" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                        <buttonCell key="cell" type="check" title="Transfer files while listing folders" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="iNc-Dl-C3l">
+                                        <buttonCell key="cell" type="check" title="Överför filer medan mapparnas innehåll läses in" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="iNc-Dl-C3l">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                             <font key="font" metaFont="system"/>
                                         </buttonCell>
