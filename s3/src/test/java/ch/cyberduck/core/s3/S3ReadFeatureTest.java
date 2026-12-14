@@ -66,6 +66,32 @@ public class S3ReadFeatureTest extends AbstractS3Test {
         new S3DefaultDeleteFeature(session, new S3AccessControlListFeature(session)).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path test = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        new S3TouchFeature(session).touch(new S3WriteFeature(session, new S3AccessControlListFeature(session)), test, new TransferStatus());
+        final byte[] content = RandomUtils.nextBytes(1000);
+        final TransferStatus status = new TransferStatus().setLength(content.length);
+        final OutputStream out = new S3WriteFeature(session, new S3AccessControlListFeature(session)).write(test, status, ConnectionCallback.noop);
+        assertNotNull(out);
+        new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), out);
+        // Previous size of file still cached
+        status.setLength(1024L * 1024L - 2048L);
+        status.setAppend(true);
+        status.setOffset(2048L);
+        final InputStream in = new S3ReadFeature(session).read(test, status, ConnectionCallback.noop);
+        assertNotNull(in);
+        // No failure but EOF for read with offset beyond length of file
+        assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+        in.close();
+        new S3DefaultDeleteFeature(session, new S3AccessControlListFeature(session)).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
     @Test
     public void testReadEmoji() throws Exception {
         final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));

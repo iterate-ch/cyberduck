@@ -138,6 +138,37 @@ public class SMBReadFeatureTest extends AbstractSMBTest {
         new SMBDeleteFeature(session).delete(Arrays.asList(test, folder), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final byte[] content = RandomUtils.nextBytes(1024);
+        final Path home = new DefaultHomeFinderService(session).find();
+        final Path folder = new SMBDirectoryFeature(session).mkdir(
+                new SMBWriteFeature(session), new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path test = new SMBTouchFeature(session).touch(
+                new SMBWriteFeature(session), new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
+        {
+            final TransferStatus status = new TransferStatus().setLength(content.length).setExists(true);
+            final OutputStream out = new SMBWriteFeature(session).write(test, status, ConnectionCallback.noop);
+            assertNotNull(out);
+            new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
+        }
+        {
+            // Previous size of file still cached
+            final TransferStatus status = new TransferStatus().setLength(1024L * 1024L - 2048L)
+                    .setAppend(true).setOffset(2048L);
+            final InputStream in = new SMBReadFeature(session).read(test, status, ConnectionCallback.noop);
+            assertNotNull(in);
+            // No failure but EOF for read with offset beyond length of file
+            assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+            in.close();
+        }
+        new SMBDeleteFeature(session).delete(Arrays.asList(test, folder), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
     @Test
     public void testReadWriteConcurrency() throws Exception {
         final Path home = new DefaultHomeFinderService(session).find();

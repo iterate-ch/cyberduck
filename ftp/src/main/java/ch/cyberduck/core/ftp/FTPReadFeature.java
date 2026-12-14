@@ -23,6 +23,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.input.NullInputStream;
 import org.apache.commons.io.input.ProxyInputStream;
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPReply;
@@ -36,6 +37,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class FTPReadFeature implements Read {
     private static final Logger log = LogManager.getLogger(FTPReadFeature.class);
+
+    /**
+     * Requested action not taken: invalid REST parameter (RFC 3659)
+     */
+    private static final int REST_INVALID_PARAMETER = 554;
 
     private final FTPSession session;
     /**
@@ -67,11 +73,26 @@ public class FTPReadFeature implements Read {
                     try {
                         return session.getClient().retrieveFileStream(file.getAbsolute());
                     }
+                    catch(FTPException e) {
+                        // Only a reply to REST sent for a read with offset
+                        if(status.isAppend()) {
+                            if(e.getCode() == REST_INVALID_PARAMETER) {
+                                // Offset beyond length of file. File may be shorter on server than expected
+                                log.warn("Return EOF for invalid restart offset {} for file {}", status.getOffset(), file);
+                                return null;
+                            }
+                        }
+                        throw new FTPExceptionMappingService().map(e);
+                    }
                     catch(IOException e) {
                         throw new FTPExceptionMappingService().map(e);
                     }
                 }
             });
+            if(null == in) {
+                // No data connection opened and no reply pending
+                return new NullInputStream(0L);
+            }
             return new ReadReplyInputStream(in, status);
         }
         catch(IOException e) {
