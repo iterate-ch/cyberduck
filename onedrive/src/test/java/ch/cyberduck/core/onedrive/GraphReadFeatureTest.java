@@ -147,14 +147,18 @@ public class GraphReadFeatureTest extends AbstractOneDriveTest {
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
-    @Test(expected = NotfoundException.class)
+    @Test
     public void testReadInvalidRange() throws Exception {
         final Path drive = new OneDriveHomeFinderService().find();
         final Path test = new Path(drive, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         new GraphTouchFeature(session, fileid).touch(new GraphWriteFeature(session, fileid), test, new TransferStatus());
         final GraphReadFeature read = new GraphReadFeature(session, fileid);
+        // No failure but EOF for read with offset beyond length of empty file
         final InputStream in = read.read(test, new TransferStatus().setOffset(1).setAppend(true), ConnectionCallback.noop);
-        assertNull(in);
+        assertNotNull(in);
+        assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+        in.close();
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
     @Test
