@@ -18,8 +18,8 @@ package ch.cyberduck.core.proxy;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSURL;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSURL;
 
 public final class SystemSettingsProxyConfiguration implements ProxyFinder.Configuration {
 

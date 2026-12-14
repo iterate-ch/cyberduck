@@ -18,13 +18,16 @@ package ch.cyberduck.ui.cocoa;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSDate;
-import ch.cyberduck.binding.foundation.NSDateFormatter;
-import ch.cyberduck.binding.foundation.NSLocale;
-import ch.cyberduck.binding.foundation.NSTimeZone;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.date.AbstractUserDateFormatter;
 import ch.cyberduck.core.date.UserDateFormatter;
+
+import org.rococoa.cocoa.foundation.NSDate;
+import org.rococoa.cocoa.foundation.NSDateFormatter;
+import org.rococoa.cocoa.foundation.NSDateFormatterStyle;
+import org.rococoa.cocoa.foundation.NSLocale;
+import org.rococoa.cocoa.foundation.NSTimeZone;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class UserDefaultsDateFormatter extends AbstractUserDateFormatter implements UserDateFormatter {
 
@@ -40,53 +43,53 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         return locale;
     }
 
-    private static final NSDateFormatter longDateFormatter = NSDateFormatter.dateFormatter();
+    private static final NSDateFormatter longDateFormatter = NSDateFormatter.alloc().init();
 
     static {
-        longDateFormatter.setDateStyle(NSDateFormatter.kCFDateFormatterLongStyle);
-        longDateFormatter.setTimeStyle(NSDateFormatter.kCFDateFormatterLongStyle);
+        longDateFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle));
+        longDateFormatter.setTimeStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle));
         longDateFormatter.setLocale(locale());
     }
 
-    private static final NSDateFormatter shortDateFormatter = NSDateFormatter.dateFormatter();
+    private static final NSDateFormatter shortDateFormatter = NSDateFormatter.alloc().init();
 
     static {
-        shortDateFormatter.setDateStyle(NSDateFormatter.kCFDateFormatterShortStyle);
-        shortDateFormatter.setTimeStyle(NSDateFormatter.kCFDateFormatterShortStyle);
+        shortDateFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle));
+        shortDateFormatter.setTimeStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle));
         shortDateFormatter.setLocale(locale());
     }
 
-    private static final NSDateFormatter mediumDateFormatter = NSDateFormatter.dateFormatter();
+    private static final NSDateFormatter mediumDateFormatter = NSDateFormatter.alloc().init();
 
     static {
-        mediumDateFormatter.setDateStyle(NSDateFormatter.kCFDateFormatterMediumStyle);
-        mediumDateFormatter.setTimeStyle(NSDateFormatter.kCFDateFormatterMediumStyle);
+        mediumDateFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle));
+        mediumDateFormatter.setTimeStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle));
         mediumDateFormatter.setLocale(locale());
     }
 
-    private static final NSDateFormatter longDateNaturalFormatter = NSDateFormatter.dateFormatter();
+    private static final NSDateFormatter longDateNaturalFormatter = NSDateFormatter.alloc().init();
 
     static {
-        longDateNaturalFormatter.setDateStyle(NSDateFormatter.kCFDateFormatterLongStyle);
-        longDateNaturalFormatter.setTimeStyle(NSDateFormatter.kCFDateFormatterLongStyle);
+        longDateNaturalFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle));
+        longDateNaturalFormatter.setTimeStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle));
         longDateNaturalFormatter.setLocale(locale());
         longDateNaturalFormatter.setDoesRelativeDateFormatting(true);
     }
 
-    private static final NSDateFormatter shortDateNaturalFormatter = NSDateFormatter.dateFormatter();
+    private static final NSDateFormatter shortDateNaturalFormatter = NSDateFormatter.alloc().init();
 
     static {
-        shortDateNaturalFormatter.setDateStyle(NSDateFormatter.kCFDateFormatterShortStyle);
-        shortDateNaturalFormatter.setTimeStyle(NSDateFormatter.kCFDateFormatterShortStyle);
+        shortDateNaturalFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle));
+        shortDateNaturalFormatter.setTimeStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle));
         shortDateNaturalFormatter.setLocale(locale());
         shortDateNaturalFormatter.setDoesRelativeDateFormatting(true);
     }
 
-    private static final NSDateFormatter mediumDateNaturalFormatter = NSDateFormatter.dateFormatter();
+    private static final NSDateFormatter mediumDateNaturalFormatter = NSDateFormatter.alloc().init();
 
     static {
-        mediumDateNaturalFormatter.setDateStyle(NSDateFormatter.kCFDateFormatterMediumStyle);
-        mediumDateNaturalFormatter.setTimeStyle(NSDateFormatter.kCFDateFormatterMediumStyle);
+        mediumDateNaturalFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle));
+        mediumDateNaturalFormatter.setTimeStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle));
         mediumDateNaturalFormatter.setLocale(locale());
         mediumDateNaturalFormatter.setDoesRelativeDateFormatting(true);
     }
@@ -101,7 +104,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
     }
 
     /**
-     * Date represented as NSDateFormatter.kCFDateFormatterShortStyle
+     * Date represented as new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle)
      *
      * @param milliseconds Milliseconds since January 1, 1970, 00:00:00 GMT
      * @param natural      Use natural language
@@ -122,7 +125,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
     }
 
     /**
-     * Date represented as NSDateFormatter.kCFDateFormatterMediumStyle
+     * Date represented as new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle)
      *
      * @param milliseconds Milliseconds since January 1, 1970, 00:00:00 GMT
      * @param natural      Use natural language
@@ -143,7 +146,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
     }
 
     /**
-     * Date represented as NSDateFormatter.kCFDateFormatterLongStyle
+     * Date represented as new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle)
      *
      * @param milliseconds Milliseconds since January 1, 1970, 00:00:00 GMT
      * @param natural      Use natural language

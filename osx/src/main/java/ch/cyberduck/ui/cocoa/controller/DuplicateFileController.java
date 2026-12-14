@@ -15,9 +15,6 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
@@ -28,6 +25,11 @@ import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.text.MessageFormat;
 import java.util.Collections;
@@ -46,8 +48,8 @@ public class DuplicateFileController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        final NSAlert alert = NSAlert.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Duplicate File", "Duplicate"));
         final String message = LocaleFactory.localizedString("Enter the name for the new file", "Duplicate");
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -58,8 +60,8 @@ public class DuplicateFileController extends FileController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
-        final NSView accessoryView = super.getAccessoryView(alert);
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
+        final org.rococoa.cocoa.appkit.NSView accessoryView = super.getAccessoryView(alert);
         final String proposal = MessageFormat.format(PreferencesFactory.get().getProperty("browser.duplicate.format"),
                 FilenameUtils.getBaseName(selected.getName()),
                 UserDateFormatterFactory.get().getShortFormat(System.currentTimeMillis(), false)

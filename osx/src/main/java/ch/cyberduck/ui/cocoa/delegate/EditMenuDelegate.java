@@ -18,10 +18,6 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.editor.EditorFactory;
@@ -31,7 +27,12 @@ import ch.cyberduck.core.resources.IconCacheFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.List;
 import java.util.Objects;
@@ -103,7 +104,7 @@ public abstract class EditMenuDelegate extends AbstractMenuDelegate {
             return false;
         }
         final Application application = applications.get(index.intValue());
-        item.setRepresentedObject(application.getIdentifier());
+        item.setRepresentedObject(NSString.stringWithString(application.getIdentifier()).id());
         final String editor = applications.get(index.intValue()).getName();
         if(StringUtils.isBlank(editor)) {
             item.setTitle(LocaleFactory.localizedString("Unknown"));
@@ -129,7 +130,7 @@ public abstract class EditMenuDelegate extends AbstractMenuDelegate {
 
     @Override
     protected int getModifierMask() {
-        return NSEvent.NSCommandKeyMask;
+        return (int) AppKitConstants.NSCommandKeyMask;
     }
 
     @Override

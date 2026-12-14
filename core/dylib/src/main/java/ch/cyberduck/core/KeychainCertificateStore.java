@@ -18,10 +18,7 @@ package ch.cyberduck.core;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSMutableArray;
+import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.keychain.SecCertificateRef;
 import ch.cyberduck.core.keychain.SecIdentityRef;
@@ -35,6 +32,11 @@ import ch.cyberduck.core.ssl.KeychainX509KeyManager;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.ID;
+import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSMutableArray;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.io.ByteArrayInputStream;
@@ -47,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.sun.jna.Pointer;
 import com.sun.jna.ptr.PointerByReference;
 
 import static ch.cyberduck.core.keychain.SecurityFunctions.errSecSuccess;
@@ -137,18 +140,18 @@ public final class KeychainCertificateStore implements CertificateStore {
         for(X509Certificate certificate : certificates) {
             try {
                 final SecCertificateRef certificateRef = SecurityFunctions.library.SecCertificateCreateWithData(null,
-                        NSData.dataWithBase64EncodedString(Base64.encodeBase64String(certificate.getEncoded())));
+                        org.rococoa.Rococoa.cast(NSData.alloc().initWithBase64Encoding(Base64.encodeBase64String(certificate.getEncoded())), NSData.class));
                 if(null == certificateRef) {
                     log.error("Error converting from ASN.1 DER encoded certificate {}", certificate);
                     continue;
                 }
-                certs.addObject(certificateRef);
+                certs.addObject(ID.fromLong(Pointer.nativeValue(certificateRef.getPointer())));
                 FoundationKitFunctions.library.CFRelease(certificateRef);
             }
             catch(CertificateEncodingException e) {
                 log.error("Failure {} retrieving encoded certificate", e.getMessage());
             }
         }
-        return certs;
+        return Rococoa.cast(certs, NSArray.class);
     }
 }

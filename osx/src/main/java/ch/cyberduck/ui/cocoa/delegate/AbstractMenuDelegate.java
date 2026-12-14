@@ -19,21 +19,25 @@ package ch.cyberduck.ui.cocoa.delegate;
  */
 
 import ch.cyberduck.binding.Delegate;
+import ch.cyberduck.binding.MenuDelegate;
+import ch.cyberduck.binding.MenuValidation;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSEvent;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public abstract class AbstractMenuDelegate extends ProxyController implements NSMenu.Delegate, NSMenu.Validation {
+public abstract class AbstractMenuDelegate extends ProxyController implements MenuDelegate, MenuValidation {
     private static final Logger log = LogManager.getLogger(AbstractMenuDelegate.class);
 
     /**
@@ -95,7 +99,7 @@ public abstract class AbstractMenuDelegate extends ProxyController implements NS
      * @return Modifier mask of the shortcut
      */
     protected int getModifierMask() {
-        return NSEvent.NSCommandKeyMask;
+        return (int) AppKitConstants.NSCommandKeyMask;
     }
 
     /**
@@ -107,7 +111,7 @@ public abstract class AbstractMenuDelegate extends ProxyController implements NS
         if(StringUtils.isBlank(this.getKeyEquivalent())) {
             return false;
         }
-        if((event.modifierFlags() & this.getModifierMask()) == this.getModifierMask()) {
+        if((event.modifierFlags().longValue() & this.getModifierMask()) == this.getModifierMask()) {
             return event.charactersIgnoringModifiers().equalsIgnoreCase(this.getKeyEquivalent());
         }
         return false;
@@ -172,6 +176,6 @@ public abstract class AbstractMenuDelegate extends ProxyController implements NS
                 log.error("Failed to attach key equivalent to menu item {}", key);
             }
         }
-        item.setKeyEquivalentModifierMask(modifier);
+        item.setKeyEquivalentModifierMask(new NSUInteger(modifier));
     }
 }

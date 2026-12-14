@@ -18,14 +18,8 @@ package ch.cyberduck.core.preferences;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSLocale;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
-import ch.cyberduck.binding.foundation.NSUserDefaults;
+import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.cache.LRUCache;
@@ -36,6 +30,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSLocale;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUserDefaults;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,7 +49,7 @@ import com.sun.jna.platform.mac.SystemB;
 /**
  * Concrete subclass using the Cocoa Preferences classes. The NSUserDefaults class is thread-safe.
  *
- * @see ch.cyberduck.binding.foundation.NSUserDefaults
+ * @see org.rococoa.cocoa.foundation.NSUserDefaults
  */
 public class UserDefaultsPreferences extends DefaultPreferences {
     private static final Logger log = LogManager.getLogger(UserDefaultsPreferences.class);
@@ -73,7 +74,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
         if(null == value) {
             final NSBundle bundle = resources.bundle();
             // Missing in default. Lookup in Info.plist
-            NSObject plist = bundle.infoDictionary().objectForKey(property);
+            NSObject plist = bundle.infoDictionary().objectForKey(NSString.stringWithString(property).id());
             if(null == plist) {
                 log.trace("No default value for property {}", property);
                 return null;
@@ -117,7 +118,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
             // Sets the value of the default identified by defaultName in the standard application domain.
             // Setting a default has no effect on the value returned by the objectForKey method if
             // the same key exists in a domain that precedes the application domain in the search list.
-            store.setObjectForKey(NSString.stringWithString(value), property);
+            store.setObject_forKey(NSString.stringWithString(value).id(), property);
             cache.put(property, value);
         }
         else {
@@ -136,7 +137,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
         // Sets the value of the default identified by defaultName in the standard application domain.
         // Setting a default has no effect on the value returned by the objectForKey method if
         // the same key exists in a domain that precedes the application domain in the search list.
-        store.setObjectForKey(NSArray.arrayWithObjects(value.toArray(new String[value.size()])), property);
+        store.setObject_forKey(FoundationFactory.array(value.toArray(new String[value.size()])).id(), property);
     }
 
     @Override

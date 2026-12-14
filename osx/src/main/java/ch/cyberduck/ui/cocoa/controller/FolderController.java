@@ -15,13 +15,8 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
@@ -31,9 +26,20 @@ import ch.cyberduck.core.resources.IconCacheFactory;
 import ch.cyberduck.ui.browser.UploadTargetFinder;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 public class FolderController extends FileController {
@@ -45,7 +51,7 @@ public class FolderController extends FileController {
     private final Callback callback;
 
     @Outlet
-    private final NSPopUpButton regionPopup = NSPopUpButton.buttonPullsDown(false);
+    private final NSPopUpButton regionPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     public FolderController(final Path workdir, final Path selected, final Cache<Path> cache, final Set<Location.Name> regions, final Location.Name defaultRegion, final Callback callback) {
         super(workdir, selected, cache);
@@ -58,8 +64,8 @@ public class FolderController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        final NSAlert alert = NSAlert.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new folder", "Folder"));
         final String message = LocaleFactory.localizedString("Enter the name for the new folder", "Folder");
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -69,17 +75,17 @@ public class FolderController extends FileController {
         return alert;
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
-        final NSView input = super.getAccessoryView(alert);
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
+        final org.rococoa.cocoa.appkit.NSView input = super.getAccessoryView(alert);
         if(this.hasLocation()) {
-            final NSView accessoryView = NSView.create();
+            final NSView accessoryView = NSView.alloc().init();
             regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
                 regionPopup.addItemWithTitle(region.toString());
                 final NSMenuItem item = regionPopup.itemWithTitle(region.toString());
-                item.setRepresentedObject(region.getIdentifier());
+                item.setRepresentedObject(NSString.stringWithString(region.getIdentifier()).id());
                 if(!StringUtils.equals(region.getIdentifier(), region.toString())) {
-                    final NSMutableAttributedString description = NSMutableAttributedString.create(item.title());
-                    description.appendAttributedString(NSMutableAttributedString.create(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
+                    final NSMutableAttributedString description = FoundationFactory.mutableAttributedString(item.title());
+                    description.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
                     item.setAttributedTitle(description);
                 }
                 if(region.equals(defaultRegion)) {
@@ -98,7 +104,7 @@ public class FolderController extends FileController {
     }
 
     protected String getLocation() {
-        return this.hasLocation() ? regionPopup.selectedItem().representedObject() : null;
+        return this.hasLocation() ? Objects.toString(regionPopup.selectedItem().representedObject(), null) : null;
     }
 
     @Override

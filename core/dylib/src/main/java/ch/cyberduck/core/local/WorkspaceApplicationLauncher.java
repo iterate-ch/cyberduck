@@ -18,14 +18,15 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSDistributedNotificationCenter;
-import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.core.Local;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSDistributedNotificationCenter;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSString;
 
 public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceApplicationLauncher.class);
@@ -48,7 +49,7 @@ public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
         synchronized(NSWorkspace.class) {
             final String path = workspace.absolutePathForAppBundleWithIdentifier(application.getIdentifier());
             if(StringUtils.isNotBlank(path)) {
-                if(workspace.openFile(file.getAbsolute(), path)) {
+                if(workspace.openFile_withApplication(file.getAbsolute(), path)) {
                     return true;
                 }
             }
@@ -72,7 +73,7 @@ public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
     @Override
     public void bounce(final Local file) {
         NSDistributedNotificationCenter.defaultCenter().postNotification(
-                NSNotification.notificationWithName("com.apple.DownloadFileFinished", file.getAbsolute())
+                NSNotification.notificationWithName_object("com.apple.DownloadFileFinished", NSString.stringWithString(file.getAbsolute()).id())
         );
     }
 }

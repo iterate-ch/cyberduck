@@ -16,9 +16,12 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.exception.BackgroundException;
+
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class TransferErrorAlertController extends AlertController {
     private final BackgroundException failure;
@@ -29,8 +32,8 @@ public class TransferErrorAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+        final NSAlert alert = NSAlert.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
         alert.setMessageText(null == failure.getMessage() ? LocaleFactory.localizedString("Unknown") : failure.getMessage());
         alert.setInformativeText(null == failure.getDetail() ? LocaleFactory.localizedString("Unknown") : failure.getDetail());
         alert.addButtonWithTitle(LocaleFactory.localizedString("Cancel"));

@@ -18,7 +18,6 @@ package ch.cyberduck.core.resources;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Local;
@@ -29,6 +28,7 @@ import ch.cyberduck.core.local.LocalTouchFactory;
 
 import org.junit.Ignore;
 import org.junit.Test;
+import org.rococoa.cocoa.appkit.NSImage;
 
 import java.util.EnumSet;
 import java.util.UUID;

@@ -15,19 +15,12 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.ErrorCompletionHandler;
+import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.PasteboardSupport;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSFilePromiseProvider;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
-import ch.cyberduck.binding.foundation.UTType;
+import ch.cyberduck.binding.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.Acl;
 import ch.cyberduck.core.AttributedList;
@@ -81,8 +74,19 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSDragOperation;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -227,30 +231,30 @@ public abstract class BrowserTableDataSource extends ProxyController {
         }
         log.trace("Lookup failed for {} in cache", key);
         if(identifier.equals(BrowserColumn.filename.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     item.getName(),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.size.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     sizeFormatter.format(item.attributes().getSize()),
                     TableCellAttributes.browserFontRightAlignment());
         }
         else if(identifier.equals(BrowserColumn.modified.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     dateFormatter.getShortFormat(item.attributes().getModificationDate(),
                             preferences.getBoolean("browser.date.natural")),
                     TableCellAttributes.browserFontLeftAlignment()
             );
         }
         else if(identifier.equals(BrowserColumn.owner.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isBlank(item.attributes().getOwner()) ?
                             LocaleFactory.localizedString("Unknown") : item.attributes().getOwner(),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.group.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isBlank(item.attributes().getGroup()) ?
                             LocaleFactory.localizedString("Unknown") : item.attributes().getGroup(),
                     TableCellAttributes.browserFontLeftAlignment());
@@ -263,47 +267,47 @@ public abstract class BrowserTableDataSource extends ProxyController {
                     s.append(String.format("%s%s:%s", s.length() == 0 ? StringUtils.EMPTY : ", ",
                             entry.getKey().getDisplayName(), entry.getValue()));
                 }
-                value = NSAttributedString.attributedStringWithAttributes(s.toString(),
+                value = FoundationFactory.attributedString(s.toString(),
                         TableCellAttributes.browserFontLeftAlignment());
             }
             else {
                 final Permission permission = item.attributes().getPermission();
-                value = NSAttributedString.attributedStringWithAttributes(
+                value = FoundationFactory.attributedString(
                         permission.getDescription(),
                         TableCellAttributes.browserFontLeftAlignment());
             }
         }
         else if(identifier.equals(BrowserColumn.kind.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     descriptor.getKind(item),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.extension.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     item.isFile() ? StringUtils.isNotBlank(item.getExtension()) ? item.getExtension() :
                             LocaleFactory.localizedString("None") : LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.region.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isNotBlank(item.attributes().getRegion()) ? item.attributes().getRegion() :
                             LocaleFactory.localizedString("Unknown"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.version.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isNotBlank(item.attributes().getVersionId()) ? item.attributes().getVersionId() :
                             LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.checksum.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     !Checksum.NONE.equals(item.attributes().getChecksum()) ? item.attributes().getChecksum().hash :
                             StringUtils.isNotBlank(item.attributes().getETag()) ? item.attributes().getETag() : LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         else if(identifier.equals(BrowserColumn.storageclass.name())) {
-            value = NSAttributedString.attributedStringWithAttributes(
+            value = FoundationFactory.attributedString(
                     StringUtils.isNotBlank(item.attributes().getStorageClass()) ?
                             LocaleFactory.localizedString(item.attributes().getStorageClass(), "S3") :
                             LocaleFactory.localizedString("None"),
@@ -325,8 +329,8 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public boolean acceptDrop(final NSTableView view, final Path destination, final NSDraggingInfo info) {
         log.debug("Accept drop for destination {}", destination);
         // Mount .webloc URLs dragged to browser window
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
-            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
+            for(String url : PasteboardSupport.stringsForType(info.draggingPasteboard(), AppKitConstants.NSPasteboardTypeURL().toString())) {
                 if(Scheme.isURL(url)) {
                     try {
                         controller.mount(HostParser.parse(url));
@@ -340,9 +344,9 @@ public abstract class BrowserTableDataSource extends ProxyController {
             }
         }
         if(controller.isMounted()) {
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null) {
                 // A file drag has been received by another application; upload to the dragged directory
-                final List<String> filenames = info.draggingPasteboard().filenames();
+                final List<String> filenames = PasteboardSupport.filenames(info.draggingPasteboard());
                 if(filenames.isEmpty()) {
                     return false;
                 }
@@ -367,7 +371,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
                     files.put(next, renamed);
                 }
                 if(new AbstractHostCollection.ProfilePredicate(pasteboard.getBookmark()).test(controller.getSession().getHost())) {
-                    if(info.draggingSourceOperationMask().intValue() == NSDraggingInfo.NSDragOperationCopy.intValue()) {
+                    if(info.draggingSourceOperationMask().intValue() == new NSUInteger(NSDragOperation.NSDragOperationCopy).intValue()) {
                         // The file should be copied
                         new CopyController(controller).copy(files);
                     }
@@ -399,14 +403,14 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public NSUInteger validateDrop(final NSTableView view, final Path destination, final NSInteger row, final NSDraggingInfo info) {
         log.debug("Validate drop for destination {}", destination);
         // Dragging URLs to mount new session
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
-            for(String url : info.draggingPasteboard().stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
+            for(String url : PasteboardSupport.stringsForType(info.draggingPasteboard(), AppKitConstants.NSPasteboardTypeURL().toString())) {
                 // Validate if .webloc URLs dragged to browser window have a known protocol
                 if(Scheme.isURL(url)) {
                     // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
                     // entire table view to be highlighted rather than a specific row.
-                    view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
-                    return NSDraggingInfo.NSDragOperationCopy;
+                    view.setDropRow_dropOperation(new NSInteger(-1), new NSUInteger(NSTableViewDropOperation.NSTableViewDropOn));
+                    return new NSUInteger(NSDragOperation.NSDragOperationCopy);
                 }
                 else {
                     log.debug("Protocol not supported for URL {}", url);
@@ -416,32 +420,32 @@ public abstract class BrowserTableDataSource extends ProxyController {
         if(controller.isMounted()) {
             if(null == destination) {
                 log.warn("Dragging destination is null.");
-                return NSDraggingInfo.NSDragOperationNone;
+                return new NSUInteger(NSDragOperation.NSDragOperationNone);
             }
             final Touch feature = controller.getSession().getFeature(Touch.class);
             if(!feature.isSupported(destination, Optional.empty())) {
                 // Target file system does not support creating files. Creating files is not supported
                 // for example in root of cloud storage accounts.
-                return NSDraggingInfo.NSDragOperationNone;
+                return new NSUInteger(NSDragOperation.NSDragOperationNone);
             }
             // Files dragged form other application
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null) {
                 this.setDropRowAndDropOperation(view, destination, row);
-                return NSDraggingInfo.NSDragOperationCopy;
+                return new NSUInteger(NSDragOperation.NSDragOperationCopy);
             }
             // Files dragged from browser
             for(Path next : controller.getPasteboard()) {
                 if(destination.equals(next)) {
                     // Do not allow dragging onto myself
-                    return NSDraggingInfo.NSDragOperationNone;
+                    return new NSUInteger(NSDragOperation.NSDragOperationNone);
                 }
                 if(next.isDirectory() && destination.isChild(next)) {
                     // Do not allow dragging a directory into its own containing items
-                    return NSDraggingInfo.NSDragOperationNone;
+                    return new NSUInteger(NSDragOperation.NSDragOperationNone);
                 }
                 if(next.isFile() && next.getParent().equals(destination)) {
                     // Moving a file to the same destination makes no sense
-                    return NSDraggingInfo.NSDragOperationNone;
+                    return new NSUInteger(NSDragOperation.NSDragOperationNone);
                 }
             }
             log.debug("Drag operation mask is {}", info.draggingSourceOperationMask().intValue());
@@ -452,32 +456,32 @@ public abstract class BrowserTableDataSource extends ProxyController {
                     continue;
                 }
                 if(new AbstractHostCollection.ProfilePredicate(pasteboard.getBookmark()).test(controller.getSession().getHost())) {
-                    if(info.draggingSourceOperationMask().intValue() == NSDraggingInfo.NSDragOperationCopy.intValue()) {
+                    if(info.draggingSourceOperationMask().intValue() == new NSUInteger(NSDragOperation.NSDragOperationCopy).intValue()) {
                         // Explicit copy requested if drag operation is already NSDragOperationCopy. User is pressing the option key.
                         for(Path file : pasteboard) {
                             if(!controller.getSession().getFeature(Copy.class).isSupported(file, Optional.of(new Path(destination, file.getName(), file.getType())))) {
-                                return NSDraggingInfo.NSDragOperationNone;
+                                return new NSUInteger(NSDragOperation.NSDragOperationNone);
                             }
                         }
-                        return NSDraggingInfo.NSDragOperationCopy;
+                        return new NSUInteger(NSDragOperation.NSDragOperationCopy);
                     }
                     else {
                         for(Path file : pasteboard) {
                             if(!controller.getSession().getFeature(Move.class).isSupported(file, Optional.of(new Path(destination, file.getName(), file.getType())))) {
-                                return NSDraggingInfo.NSDragOperationNone;
+                                return new NSUInteger(NSDragOperation.NSDragOperationNone);
                             }
                         }
                         // Defaulting to move for same session
-                        return NSDraggingInfo.NSDragOperationMove;
+                        return new NSUInteger(NSDragOperation.NSDragOperationMove);
                     }
                 }
                 else {
                     // Copying between sessions is always supported
-                    return NSDraggingInfo.NSDragOperationCopy;
+                    return new NSUInteger(NSDragOperation.NSDragOperationCopy);
                 }
             }
         }
-        return NSDraggingInfo.NSDragOperationNone;
+        return new NSUInteger(NSDragOperation.NSDragOperationNone);
     }
 
     private void setDropRowAndDropOperation(final NSTableView view, final Path destination, final NSInteger row) {
@@ -485,11 +489,11 @@ public abstract class BrowserTableDataSource extends ProxyController {
             log.debug("setDropRowAndDropOperation:-1");
             // Passing a value of –1 for row, and NSTableViewDropOn as the operation causes the
             // entire table view to be highlighted rather than a specific row.
-            view.setDropRow(new NSInteger(-1), NSTableView.NSTableViewDropOn);
+            view.setDropRow_dropOperation(new NSInteger(-1), new NSUInteger(NSTableViewDropOperation.NSTableViewDropOn));
         }
         else if(destination.isDirectory()) {
             log.debug("setDropRowAndDropOperation:{}", row.intValue());
-            view.setDropRow(row, NSTableView.NSTableViewDropOn);
+            view.setDropRow_dropOperation(row, new NSUInteger(NSTableViewDropOperation.NSTableViewDropOn));
         }
     }
 
@@ -497,12 +501,12 @@ public abstract class BrowserTableDataSource extends ProxyController {
      * Move or copy within the browser
      */
     public static final NSUInteger DRAG_OPERATION_MASK_LOCAL = new NSUInteger(
-            NSDraggingInfo.NSDragOperationMove.intValue() | NSDraggingInfo.NSDragOperationCopy.intValue());
+            new NSUInteger(NSDragOperation.NSDragOperationMove).intValue() | new NSUInteger(NSDragOperation.NSDragOperationCopy).intValue());
     /**
      * Copy to a thirdparty application or drag to trash to delete
      */
     public static final NSUInteger DRAG_OPERATION_MASK_EXTERNAL = new NSUInteger(
-            NSDraggingInfo.NSDragOperationCopy.intValue() | NSDraggingInfo.NSDragOperationDelete.intValue());
+            new NSUInteger(NSDragOperation.NSDragOperationCopy).intValue() | new NSUInteger(NSDragOperation.NSDragOperationDelete).intValue());
 
     /**
      * Delay to wait for further write requests of the same drag session before starting the download
@@ -567,7 +571,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
         ended = promised;
         promised = null;
         final PathPasteboard pasteboard = controller.getPasteboard();
-        if(NSDraggingInfo.NSDragOperationDelete.intValue() == operation.intValue()) {
+        if(new NSUInteger(NSDragOperation.NSDragOperationDelete).intValue() == operation.intValue()) {
             new DeleteController(controller, controller.getSession(), controller.getCache()).delete(pasteboard, new ReloadCallback() {
                 @Override
                 public void done(final List<Path> files) {
@@ -701,7 +705,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     /**
      * Delegate for a single file promise forwarding write requests to the drag session
      */
-    private final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+    private final class FilePromiseProviderDelegate extends Proxy implements ch.cyberduck.binding.FilePromiseProviderDelegate {
         private final FilePromiseSession session;
         private final Path file;
         private final NSFilePromiseProvider provider;
@@ -709,7 +713,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
         public FilePromiseProviderDelegate(final FilePromiseSession session, final Path file) {
             this.session = session;
             this.file = file;
-            this.provider = NSFilePromiseProvider.create(toFileType(file), this.id());
+            this.provider = NSFilePromiseProvider.alloc().initWithFileType_delegate(toFileType(file), this.id());
         }
 
         @Override

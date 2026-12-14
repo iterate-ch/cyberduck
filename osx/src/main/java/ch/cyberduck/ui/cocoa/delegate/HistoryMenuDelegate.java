@@ -20,11 +20,7 @@ package ch.cyberduck.ui.cocoa.delegate;
 
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.HistoryCollection;
@@ -41,9 +37,15 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.Date;
+import java.util.Objects;
 
 public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
     private static final Logger log = LogManager.getLogger(HistoryMenuDelegate.class);
@@ -60,7 +62,7 @@ public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(HistoryCollection.defaultCollection().lookup(sender.representedObject()));
+                MainController.newDocument().mount(HistoryCollection.defaultCollection().lookup(Objects.toString(sender.representedObject(), null)));
             }
         });
     }
@@ -112,20 +114,20 @@ public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
             final Host h = this.itemForIndex(row);
             item.setTarget(this.id());
             item.setAction(this.getDefaultAction());
-            item.setRepresentedObject(h.getUuid());
+            item.setRepresentedObject(NSString.stringWithString(h.getUuid()).id());
             item.setEnabled(true);
-            final NSMutableAttributedString title = NSMutableAttributedString.create(BookmarkNameProvider.toString(h));
+            final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(BookmarkNameProvider.toString(h));
             if(preferences.getInteger("bookmark.menu.icon.size") >= BookmarkCell.LARGE_BOOKMARK_SIZE) {
-                title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+                title.appendAttributedString(FoundationFactory.attributedString(
                     String.format("\n%s", h.getHostname()), BundleController.MENU_HELP_FONT_ATTRIBUTES));
             }
             final Date timestamp = h.getTimestamp();
             if(null != timestamp) {
-                title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+                title.appendAttributedString(FoundationFactory.attributedString(
                     String.format("\n%s", UserDateFormatterFactory.get().getLongFormat(timestamp.getTime())), BundleController.MENU_HELP_FONT_ATTRIBUTES));
             }
             else {
-                title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+                title.appendAttributedString(FoundationFactory.attributedString(
                     String.format("\n%s", LocaleFactory.localizedString("Unknown")), BundleController.MENU_HELP_FONT_ATTRIBUTES));
             }
             item.setAttributedTitle(title);

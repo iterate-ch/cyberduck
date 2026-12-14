@@ -15,14 +15,13 @@ package ch.cyberduck.core.keychain;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSPanel;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.foundation.NSArray;
-
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSPanel;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSArray;
 
 import com.sun.jna.ptr.PointerByReference;
 
@@ -80,7 +79,7 @@ public abstract class SFCertificatePanel extends NSPanel {
      * @param showGroup      Specifies whether additional certificates (other than the leaf certificate) are displayed.
      */
     public abstract void beginSheetForWindow_modalDelegate_didEndSelector_contextInfo_certificates_showGroup(
-        NSWindow docWindow, ID delegate, Selector didEndSelector, PointerByReference contextInfo, NSArray certificates, boolean showGroup);
+        NSWindow docWindow, ID delegate, Selector didEndSelector, PointerByReference contextInfo, org.rococoa.cocoa.foundation.NSArray certificates, boolean showGroup);
 
     /**
      * Customizes the title of the alternate button.

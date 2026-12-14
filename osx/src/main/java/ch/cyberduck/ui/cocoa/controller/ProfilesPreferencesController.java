@@ -19,18 +19,11 @@ import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Delegate;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.OutlineDataSource;
+import ch.cyberduck.binding.OutlineViewDelegate;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.BookmarkCollection;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Protocol;
@@ -52,7 +45,28 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSImageView;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSSearchField;
+import org.rococoa.cocoa.appkit.NSTableCellView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.Collections;
 import java.util.Comparator;
@@ -113,9 +127,9 @@ public class ProfilesPreferencesController extends BundleController {
         this.searchField.cell().setSendsActionOnEndEditing(false);
         this.searchField.setTarget(this.id());
         this.searchField.setAction(Foundation.selector("searchFieldTextDidChange:"));
-        this.notificationCenter.addObserver(this.id(),
+        this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("searchFieldTextDidEndEditing:"),
-                NSControl.NSControlTextDidEndEditingNotification,
+                AppKitConstants.NSControlTextDidEndEditingNotification().toString(),
                 this.searchField.id());
     }
 
@@ -181,7 +195,7 @@ public class ProfilesPreferencesController extends BundleController {
         }
     }
 
-    public final class ProfilesTableDelegate extends AbstractTableDelegate<Protocol, Void> implements NSOutlineView.Delegate {
+    public final class ProfilesTableDelegate extends AbstractTableDelegate<Protocol, Void> implements OutlineViewDelegate {
         private final Map<ProfileDescription, ProfileTableViewController> controllers = new HashMap<>();
 
         public ProfilesTableDelegate(final NSTableColumn selectedColumn) {
@@ -282,7 +296,7 @@ public class ProfilesPreferencesController extends BundleController {
             return true;
         }
 
-        public NSView outlineView_viewForTableColumn_item(final NSOutlineView outlineView, final NSTableColumn tableColumn, final NSObject item) {
+        public org.rococoa.cocoa.appkit.NSView outlineView_viewForTableColumn_item(final NSOutlineView outlineView, final NSTableColumn tableColumn, final NSObject item) {
             final ProfileDescription description = this.fromChecksum(item);
             if(null == description) {
                 return null;
@@ -350,26 +364,26 @@ public class ProfilesPreferencesController extends BundleController {
         }
     }
 
-    private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(
-                    NSFont.boldSystemFontOfSize(NSFont.systemFontSize()),
+    private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(
+                    NSFont.boldSystemFontOfSize(new CGFloat(NSFont.systemFontSize().doubleValue())),
                     NSColor.controlTextColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
-            NSArray.arrayWithObjects(
-                    NSAttributedString.FontAttributeName,
-                    NSAttributedString.ForegroundColorAttributeName,
-                    NSAttributedString.ParagraphStyleAttributeName)
+            FoundationFactory.array(
+                    AppKitConstants.NSFontAttributeName().toString(),
+                    AppKitConstants.NSForegroundColorAttributeName().toString(),
+                    AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
-    private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(
-                    NSFont.systemFontOfSize(NSFont.systemFontSize()),
+    private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(
+                    NSFont.systemFontOfSize(new CGFloat(NSFont.systemFontSize().doubleValue())),
                     NSColor.secondaryLabelColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
-            NSArray.arrayWithObjects(
-                    NSAttributedString.FontAttributeName,
-                    NSAttributedString.ForegroundColorAttributeName,
-                    NSAttributedString.ParagraphStyleAttributeName)
+            FoundationFactory.array(
+                    AppKitConstants.NSFontAttributeName().toString(),
+                    AppKitConstants.NSForegroundColorAttributeName().toString(),
+                    AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
     public final class ProfileTableViewController extends BundleController {
@@ -406,14 +420,14 @@ public class ProfilesPreferencesController extends BundleController {
 
         public void setTextField(final NSTextField textField) {
             this.textField = textField;
-            final NSMutableAttributedString s = NSMutableAttributedString.create(description.getDescription(), PRIMARY_FONT_ATTRIBUTES);
-            s.appendAttributedString(NSMutableAttributedString.create(String.format("\n%s", description.getName()), SECONDARY_FONT_ATTRIBUTES));
+            final NSMutableAttributedString s = FoundationFactory.mutableAttributedString(description.getDescription(), PRIMARY_FONT_ATTRIBUTES);
+            s.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", description.getName()), SECONDARY_FONT_ATTRIBUTES));
             this.textField.setAttributedStringValue(s);
         }
 
         public void setCheckbox(final NSButton checkbox) {
             this.checkbox = checkbox;
-            this.checkbox.setState(NSCell.NSOnState);
+            this.checkbox.setState(new NSInteger(AppKitConstants.NSOnState));
             this.checkbox.setTarget(this.id());
             this.checkbox.setAction(Foundation.selector("profileCheckboxClicked:"));
             this.checkbox.setEnabled(!description.isBundled());
@@ -421,7 +435,7 @@ public class ProfilesPreferencesController extends BundleController {
                     && host.getProtocol().getIdentifier().equals(description.getIdentifier()))) {
                 this.checkbox.setEnabled(false);
             }
-            this.checkbox.setState(description.isInstalled() && description.isEnabled() ? NSCell.NSOnState : NSCell.NSOffState);
+            this.checkbox.setState(new NSInteger(description.isInstalled() && description.isEnabled() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         }
 
         public void setHelpButton(final NSButton helpButton) {
@@ -433,7 +447,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         @Action
         public void profileCheckboxClicked(final NSButton sender) {
-            boolean enabled = sender.state() == NSCell.NSOnState;
+            boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
             if(enabled) {
                 this.background(new AbstractBackgroundAction<Void>() {
                     @Override

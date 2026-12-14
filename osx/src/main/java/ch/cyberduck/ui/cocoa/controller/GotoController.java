@@ -16,15 +16,10 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
+import ch.cyberduck.binding.ComboBoxDataSource;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSComboBox;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.LocaleFactory;
@@ -35,8 +30,16 @@ import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSComboBox;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
 
@@ -57,8 +60,8 @@ public class GotoController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        final NSAlert alert = NSAlert.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Go to folder", "Goto"));
         alert.setInformativeText(LocaleFactory.localizedString("Enter the pathname to list:", "Goto"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Go", "Goto"));
@@ -68,8 +71,8 @@ public class GotoController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
-        this.folderCombobox = NSComboBox.textfieldWithFrame(new NSRect(0, 26));
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
+        this.folderCombobox = NSComboBox.alloc().initWithFrame(new NSRect(0, 26));
         this.folderCombobox.setCompletes(true);
         this.folderCombobox.setUsesDataSource(true);
         this.folderComboboxModel = new FolderComboboxModel(parent.workdir());
@@ -117,7 +120,7 @@ public class GotoController extends AlertController {
         return true;
     }
 
-    private final class FolderComboboxModel extends ProxyController implements NSComboBox.DataSource {
+    private final class FolderComboboxModel extends ProxyController implements ComboBoxDataSource {
 
         private final Path workdir;
 

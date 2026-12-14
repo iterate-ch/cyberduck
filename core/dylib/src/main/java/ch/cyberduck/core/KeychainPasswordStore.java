@@ -18,7 +18,7 @@ package ch.cyberduck.core;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
+import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.keychain.SecKeychainItemRef;
 import ch.cyberduck.core.keychain.SecurityFunctions;

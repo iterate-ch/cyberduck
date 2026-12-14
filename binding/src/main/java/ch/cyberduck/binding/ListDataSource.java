@@ -15,15 +15,15 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.NSObject;
-
+import org.rococoa.cocoa.appkit.NSDragOperation;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public abstract class ListDataSource extends ProxyController implements NSTableView.DataSource {
+public abstract class ListDataSource extends ProxyController implements TableViewDataSource {
 
     @Override
     public void tableView_setObjectValue_forTableColumn_row(NSTableView view, NSObject value, NSTableColumn tableColumn, NSInteger row) {
@@ -32,7 +32,7 @@ public abstract class ListDataSource extends ProxyController implements NSTableV
 
     @Override
     public NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(NSTableView view, NSDraggingInfo draggingInfo, NSInteger row, NSUInteger operation) {
-        return NSDraggingInfo.NSDragOperationNone;
+        return new NSUInteger(NSDragOperation.NSDragOperationNone);
     }
 
     @Override

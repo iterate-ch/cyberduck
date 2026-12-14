@@ -16,11 +16,14 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.application.NSAlert;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Protocol;
 import ch.cyberduck.core.ProviderHelpServiceFactory;
 import ch.cyberduck.core.StringAppender;
+
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class InsecureLoginAlertController extends AlertController {
 
@@ -44,8 +47,8 @@ public class InsecureLoginAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSWarningAlertStyle);
+        final NSAlert alert = NSAlert.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
         alert.addButtonWithTitle(continueButton);

@@ -15,8 +15,7 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
+import org.rococoa.cocoa.appkit.NSWindow;
 
 /**
  * AlertRunner is an interface for managing the display and lifecycle

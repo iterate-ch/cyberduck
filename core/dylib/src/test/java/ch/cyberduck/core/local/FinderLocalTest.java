@@ -14,7 +14,6 @@
 
 package ch.cyberduck.core.local;
 
-import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Permission;
@@ -27,6 +26,7 @@ import ch.cyberduck.core.serializer.LocalDictionary;
 
 import org.apache.commons.lang3.StringUtils;
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.io.InputStream;
 import java.io.OutputStream;

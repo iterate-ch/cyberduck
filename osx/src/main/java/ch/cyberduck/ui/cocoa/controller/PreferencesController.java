@@ -16,18 +16,11 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.Action;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.binding.ToolbarWindowController;
-import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSRange;
-import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.editor.EditorFactory;
 import ch.cyberduck.core.features.Location;
@@ -65,9 +58,34 @@ import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSSlider;
+import org.rococoa.cocoa.appkit.NSStepper;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextStorage;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.appkit.NSWindowToolbarStyle;
+import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSRange;
 import org.rococoa.cocoa.foundation.NSSize;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -75,6 +93,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.concurrent.Callable;
@@ -335,7 +354,7 @@ public class PreferencesController extends ToolbarWindowController {
     public void setWindow(final NSWindow window) {
         window.setExcludedFromWindowsMenu(true);
         if(window.respondsToSelector(Foundation.selector("setToolbarStyle:"))) {
-            window.setToolbarStyle(NSWindow.NSWindowToolbarStyle.NSWindowToolbarStylePreference);
+            window.setToolbarStyle(new NSInteger(NSWindowToolbarStyle.NSWindowToolbarStylePreference));
         }
         window.setContentMinSize(new NSSize(600d, 200d));
         super.setWindow(window);
@@ -369,7 +388,7 @@ public class PreferencesController extends ToolbarWindowController {
         editorCombobox.removeAllItems();
         for(Application editor : EditorFactory.instance().getEditors()) {
             editorCombobox.addItemWithTitle(editor.getName());
-            editorCombobox.lastItem().setRepresentedObject(editor.getIdentifier());
+            editorCombobox.lastItem().setRepresentedObject(NSString.stringWithString(editor.getIdentifier()).id());
             final boolean enabled = ApplicationFinderFactory.get().isInstalled(editor);
             editorCombobox.lastItem().setEnabled(enabled);
             if(enabled) {
@@ -397,11 +416,10 @@ public class PreferencesController extends ToolbarWindowController {
             editorPathPanel.setDelegate(editorPathPanelDelegate.id());
             editorPathPanel.setAllowsMultipleSelection(false);
             editorPathPanel.setCanCreateDirectories(false);
-            editorPathPanel.beginSheetForDirectory("/Applications", null, this.window, this.id(),
-                    Foundation.selector("editorPathPanelDidEnd:returnCode:contextInfo:"), null);
+            editorPathPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo("/Applications", null, this.window, this.id(), Foundation.selector("editorPathPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else {
-            preferences.setProperty("editor.bundleIdentifier", sender.selectedItem().representedObject());
+            preferences.setProperty("editor.bundleIdentifier", Objects.toString(sender.selectedItem().representedObject(), null));
             for(BrowserController controller : MainController.getBrowsers()) {
                 controller.validateToolbar();
             }
@@ -450,11 +468,11 @@ public class PreferencesController extends ToolbarWindowController {
         this.defaultEditorCheckbox = b;
         this.defaultEditorCheckbox.setTarget(this.id());
         this.defaultEditorCheckbox.setAction(Foundation.selector("defaultEditorCheckboxClicked:"));
-        this.defaultEditorCheckbox.setState(preferences.getBoolean("editor.alwaysUseDefault") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.defaultEditorCheckbox.setState(new NSInteger(preferences.getBoolean("editor.alwaysUseDefault") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     public void defaultEditorCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("editor.alwaysUseDefault", enabled);
     }
 
@@ -465,11 +483,11 @@ public class PreferencesController extends ToolbarWindowController {
         this.editorVersioningCheckbox = b;
         this.editorVersioningCheckbox.setTarget(this.id());
         this.editorVersioningCheckbox.setAction(Foundation.selector("editorVersioningCheckboxClicked:"));
-        this.editorVersioningCheckbox.setState(preferences.getBoolean("editor.upload.file.versioning") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.editorVersioningCheckbox.setState(new NSInteger(preferences.getBoolean("editor.upload.file.versioning") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     public void editorVersioningCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("editor.upload.file.versioning", enabled);
     }
 
@@ -482,7 +500,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.bookmarkSizePopup.setAction(Foundation.selector("bookmarkSizePopupClicked:"));
         final int size = preferences.getInteger("bookmark.icon.size");
         for(int i = 0; i < this.bookmarkSizePopup.numberOfItems().intValue(); i++) {
-            this.bookmarkSizePopup.itemAtIndex(new NSInteger(i)).setState(NSCell.NSOffState);
+            this.bookmarkSizePopup.itemAtIndex(new NSInteger(i)).setState(new NSInteger(AppKitConstants.NSOffState));
         }
         if(BookmarkCell.SMALL_BOOKMARK_SIZE == size) {
             this.bookmarkSizePopup.selectItemAtIndex(new NSInteger(0));
@@ -519,12 +537,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.openUntitledBrowserCheckbox = b;
         this.openUntitledBrowserCheckbox.setTarget(this.id());
         this.openUntitledBrowserCheckbox.setAction(Foundation.selector("openUntitledBrowserCheckboxClicked:"));
-        this.openUntitledBrowserCheckbox.setState(preferences.getBoolean("browser.open.untitled") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.openUntitledBrowserCheckbox.setState(new NSInteger(preferences.getBoolean("browser.open.untitled") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void openUntitledBrowserCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.open.untitled", enabled);
     }
 
@@ -535,12 +553,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.browserSerializeCheckbox = b;
         this.browserSerializeCheckbox.setTarget(this.id());
         this.browserSerializeCheckbox.setAction(Foundation.selector("browserSerializeCheckboxClicked:"));
-        this.browserSerializeCheckbox.setState(preferences.getBoolean("browser.serialize") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.browserSerializeCheckbox.setState(new NSInteger(preferences.getBoolean("browser.serialize") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void browserSerializeCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.serialize", enabled);
     }
 
@@ -555,7 +573,7 @@ public class PreferencesController extends ToolbarWindowController {
                 public void run() {
                     defaultBookmarkCombobox.addItemWithTitle(BookmarkNameProvider.toString(bookmark));
                     defaultBookmarkCombobox.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed("cyberduck-document.icns", 16));
-                    defaultBookmarkCombobox.lastItem().setRepresentedObject(bookmark.getUuid());
+                    defaultBookmarkCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bookmark.getUuid()).id());
                 }
             });
         }
@@ -565,13 +583,13 @@ public class PreferencesController extends ToolbarWindowController {
             invoke(new WindowMainAction(PreferencesController.this) {
                 @Override
                 public void run() {
-                    String selected = defaultBookmarkCombobox.selectedItem().representedObject();
+                    String selected = Objects.toString(defaultBookmarkCombobox.selectedItem().representedObject(), null);
                     if(StringUtils.isNotEmpty(selected)) {
                         if(selected.equals(bookmark.getUuid())) {
                             preferences.deleteProperty("browser.open.bookmark.default");
                         }
                     }
-                    NSInteger i = defaultBookmarkCombobox.menu().indexOfItemWithRepresentedObject(bookmark.getUuid());
+                    NSInteger i = defaultBookmarkCombobox.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(bookmark.getUuid()).id());
                     if(i.intValue() == -1) {
                         return;
                     }
@@ -592,7 +610,7 @@ public class PreferencesController extends ToolbarWindowController {
             this.defaultBookmarkCombobox.addItemWithTitle(BookmarkNameProvider.toString(bookmark));
             this.defaultBookmarkCombobox.lastItem().setImage(
                     IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().icon(), 16));
-            this.defaultBookmarkCombobox.lastItem().setRepresentedObject(bookmark.getUuid());
+            this.defaultBookmarkCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bookmark.getUuid()).id());
             if(bookmark.getUuid().equals(preferences.getProperty("browser.open.bookmark.default"))) {
                 this.defaultBookmarkCombobox.selectItem(this.defaultBookmarkCombobox.lastItem());
             }
@@ -605,7 +623,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultBookmarkComboboxClicked(NSPopUpButton sender) {
-        final String selected = sender.selectedItem().representedObject();
+        final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == selected) {
             preferences.deleteProperty("browser.open.bookmark.default");
         }
@@ -620,7 +638,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.encodingCombobox.setTarget(this.id());
         this.encodingCombobox.setAction(Foundation.selector("encodingComboboxClicked:"));
         this.encodingCombobox.removeAllItems();
-        this.encodingCombobox.addItemsWithTitles(NSArray.arrayWithObjects(new DefaultCharsetProvider().availableCharsets()));
+        this.encodingCombobox.addItemsWithTitles(FoundationFactory.array(new DefaultCharsetProvider().availableCharsets()));
         this.encodingCombobox.selectItemWithTitle(preferences.getProperty("browser.charset.encoding"));
     }
 
@@ -636,12 +654,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.connectionRetryCheckbox = b;
         this.connectionRetryCheckbox.setTarget(this.id());
         this.connectionRetryCheckbox.setAction(Foundation.selector("connectionRetryCheckboxClicked:"));
-        this.connectionRetryCheckbox.setState(preferences.getInteger("connection.retry") > 0 ? NSCell.NSOnState : NSCell.NSOffState);
+        this.connectionRetryCheckbox.setState(new NSInteger(preferences.getInteger("connection.retry") > 0 ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void connectionRetryCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("connection.retry", enabled ? 1 : 0);
         connectionRetryNumberStepper.setEnabled(enabled);
         connectionRetryNumberField.setIntValue(enabled ? 1 : 0);
@@ -737,10 +755,10 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void chmodUploadTypePopupChanged(NSPopUpButton sender) {
         Permission p = null;
-        if(sender.selectedItem().tag() == 0) {
+        if(sender.selectedItem().tag().intValue() == 0) {
             p = new StaticPermission(preferences.getInteger("queue.upload.permissions.file.default"));
         }
-        if(sender.selectedItem().tag() == 1) {
+        if(sender.selectedItem().tag().intValue() == 1) {
             p = new StaticPermission(preferences.getInteger("queue.upload.permissions.folder.default"));
         }
         if(null == p) {
@@ -751,17 +769,17 @@ public class PreferencesController extends ToolbarWindowController {
         Permission.Action groupPerm = p.getGroup();
         Permission.Action otherPerm = p.getOther();
 
-        uownerr.setState(ownerPerm.implies(Permission.Action.read) ? NSCell.NSOnState : NSCell.NSOffState);
-        uownerw.setState(ownerPerm.implies(Permission.Action.write) ? NSCell.NSOnState : NSCell.NSOffState);
-        uownerx.setState(ownerPerm.implies(Permission.Action.execute) ? NSCell.NSOnState : NSCell.NSOffState);
+        uownerr.setState(new NSInteger(ownerPerm.implies(Permission.Action.read) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        uownerw.setState(new NSInteger(ownerPerm.implies(Permission.Action.write) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        uownerx.setState(new NSInteger(ownerPerm.implies(Permission.Action.execute) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
 
-        ugroupr.setState(groupPerm.implies(Permission.Action.read) ? NSCell.NSOnState : NSCell.NSOffState);
-        ugroupw.setState(groupPerm.implies(Permission.Action.write) ? NSCell.NSOnState : NSCell.NSOffState);
-        ugroupx.setState(groupPerm.implies(Permission.Action.execute) ? NSCell.NSOnState : NSCell.NSOffState);
+        ugroupr.setState(new NSInteger(groupPerm.implies(Permission.Action.read) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        ugroupw.setState(new NSInteger(groupPerm.implies(Permission.Action.write) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        ugroupx.setState(new NSInteger(groupPerm.implies(Permission.Action.execute) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
 
-        uotherr.setState(otherPerm.implies(Permission.Action.read) ? NSCell.NSOnState : NSCell.NSOffState);
-        uotherw.setState(otherPerm.implies(Permission.Action.write) ? NSCell.NSOnState : NSCell.NSOffState);
-        uotherx.setState(otherPerm.implies(Permission.Action.execute) ? NSCell.NSOnState : NSCell.NSOffState);
+        uotherr.setState(new NSInteger(otherPerm.implies(Permission.Action.read) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        uotherw.setState(new NSInteger(otherPerm.implies(Permission.Action.write) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        uotherx.setState(new NSInteger(otherPerm.implies(Permission.Action.execute) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Outlet
@@ -777,10 +795,10 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void chmodDownloadTypePopupChanged(NSPopUpButton sender) {
         Permission p = null;
-        if(sender.selectedItem().tag() == 0) {
+        if(sender.selectedItem().tag().intValue() == 0) {
             p = new StaticPermission(preferences.getInteger("queue.download.permissions.file.default"));
         }
-        if(sender.selectedItem().tag() == 1) {
+        if(sender.selectedItem().tag().intValue() == 1) {
             p = new StaticPermission(preferences.getInteger("queue.download.permissions.folder.default"));
         }
         if(null == p) {
@@ -791,17 +809,17 @@ public class PreferencesController extends ToolbarWindowController {
         Permission.Action groupPerm = p.getGroup();
         Permission.Action otherPerm = p.getOther();
 
-        downerr.setState(ownerPerm.implies(Permission.Action.read) ? NSCell.NSOnState : NSCell.NSOffState);
-        downerw.setState(ownerPerm.implies(Permission.Action.write) ? NSCell.NSOnState : NSCell.NSOffState);
-        downerx.setState(ownerPerm.implies(Permission.Action.execute) ? NSCell.NSOnState : NSCell.NSOffState);
+        downerr.setState(new NSInteger(ownerPerm.implies(Permission.Action.read) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        downerw.setState(new NSInteger(ownerPerm.implies(Permission.Action.write) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        downerx.setState(new NSInteger(ownerPerm.implies(Permission.Action.execute) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
 
-        dgroupr.setState(groupPerm.implies(Permission.Action.read) ? NSCell.NSOnState : NSCell.NSOffState);
-        dgroupw.setState(groupPerm.implies(Permission.Action.write) ? NSCell.NSOnState : NSCell.NSOffState);
-        dgroupx.setState(groupPerm.implies(Permission.Action.execute) ? NSCell.NSOnState : NSCell.NSOffState);
+        dgroupr.setState(new NSInteger(groupPerm.implies(Permission.Action.read) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        dgroupw.setState(new NSInteger(groupPerm.implies(Permission.Action.write) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        dgroupx.setState(new NSInteger(groupPerm.implies(Permission.Action.execute) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
 
-        dotherr.setState(otherPerm.implies(Permission.Action.read) ? NSCell.NSOnState : NSCell.NSOffState);
-        dotherw.setState(otherPerm.implies(Permission.Action.write) ? NSCell.NSOnState : NSCell.NSOffState);
-        dotherx.setState(otherPerm.implies(Permission.Action.execute) ? NSCell.NSOnState : NSCell.NSOffState);
+        dotherr.setState(new NSInteger(otherPerm.implies(Permission.Action.read) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        dotherw.setState(new NSInteger(otherPerm.implies(Permission.Action.write) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        dotherx.setState(new NSInteger(otherPerm.implies(Permission.Action.execute) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Outlet
@@ -811,16 +829,16 @@ public class PreferencesController extends ToolbarWindowController {
         this.chmodUploadCheckbox = b;
         this.chmodUploadCheckbox.setTarget(this.id());
         this.chmodUploadCheckbox.setAction(Foundation.selector("chmodUploadCheckboxClicked:"));
-        this.chmodUploadCheckbox.setState(preferences.getBoolean("queue.upload.permissions.change") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodUploadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.upload.permissions.change") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void chmodUploadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.permissions.change", enabled);
         this.chmodUploadDefaultCheckbox.setEnabled(enabled);
         this.chmodUploadCustomCheckbox.setEnabled(enabled);
-        boolean chmodUploadDefaultChecked = this.chmodUploadDefaultCheckbox.state() == NSCell.NSOnState;
+        boolean chmodUploadDefaultChecked = this.chmodUploadDefaultCheckbox.state().intValue() == AppKitConstants.NSOnState;
         this.uownerr.setEnabled(enabled && chmodUploadDefaultChecked);
         this.uownerw.setEnabled(enabled && chmodUploadDefaultChecked);
         this.uownerx.setEnabled(enabled && chmodUploadDefaultChecked);
@@ -839,13 +857,13 @@ public class PreferencesController extends ToolbarWindowController {
         this.chmodUploadDefaultCheckbox = b;
         this.chmodUploadDefaultCheckbox.setTarget(this.id());
         this.chmodUploadDefaultCheckbox.setAction(Foundation.selector("chmodUploadDefaultCheckboxClicked:"));
-        this.chmodUploadDefaultCheckbox.setState(preferences.getBoolean("queue.upload.permissions.default") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodUploadDefaultCheckbox.setState(new NSInteger(preferences.getBoolean("queue.upload.permissions.default") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         this.chmodUploadDefaultCheckbox.setEnabled(preferences.getBoolean("queue.upload.permissions.change"));
     }
 
     @Action
     public void chmodUploadDefaultCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.permissions.default", enabled);
         this.uownerr.setEnabled(enabled);
         this.uownerw.setEnabled(enabled);
@@ -856,7 +874,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.uotherr.setEnabled(enabled);
         this.uotherw.setEnabled(enabled);
         this.uotherx.setEnabled(enabled);
-        this.chmodUploadCustomCheckbox.setState(!enabled ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodUploadCustomCheckbox.setState(new NSInteger(!enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Outlet
@@ -866,13 +884,13 @@ public class PreferencesController extends ToolbarWindowController {
         this.chmodUploadCustomCheckbox = b;
         this.chmodUploadCustomCheckbox.setTarget(this.id());
         this.chmodUploadCustomCheckbox.setAction(Foundation.selector("chmodUploadCustomCheckboxClicked:"));
-        this.chmodUploadCustomCheckbox.setState(!preferences.getBoolean("queue.upload.permissions.default") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodUploadCustomCheckbox.setState(new NSInteger(!preferences.getBoolean("queue.upload.permissions.default") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         this.chmodUploadCustomCheckbox.setEnabled(preferences.getBoolean("queue.upload.permissions.change"));
     }
 
     @Action
     public void chmodUploadCustomCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.permissions.default", !enabled);
         this.uownerr.setEnabled(!enabled);
         this.uownerw.setEnabled(!enabled);
@@ -883,7 +901,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.uotherr.setEnabled(!enabled);
         this.uotherw.setEnabled(!enabled);
         this.uotherx.setEnabled(!enabled);
-        this.chmodUploadDefaultCheckbox.setState(!enabled ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodUploadDefaultCheckbox.setState(new NSInteger(!enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Outlet
@@ -893,16 +911,16 @@ public class PreferencesController extends ToolbarWindowController {
         this.chmodDownloadCheckbox = b;
         this.chmodDownloadCheckbox.setTarget(this.id());
         this.chmodDownloadCheckbox.setAction(Foundation.selector("chmodDownloadCheckboxClicked:"));
-        this.chmodDownloadCheckbox.setState(preferences.getBoolean("queue.download.permissions.change") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodDownloadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.permissions.change") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void chmodDownloadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.permissions.change", enabled);
         this.chmodDownloadDefaultCheckbox.setEnabled(enabled);
         this.chmodDownloadCustomCheckbox.setEnabled(enabled);
-        boolean chmodDownloadDefaultChecked = this.chmodDownloadDefaultCheckbox.state() == NSCell.NSOnState;
+        boolean chmodDownloadDefaultChecked = this.chmodDownloadDefaultCheckbox.state().intValue() == AppKitConstants.NSOnState;
         this.downerr.setEnabled(enabled && chmodDownloadDefaultChecked);
         this.downerw.setEnabled(enabled && chmodDownloadDefaultChecked);
         this.downerx.setEnabled(enabled && chmodDownloadDefaultChecked);
@@ -921,13 +939,13 @@ public class PreferencesController extends ToolbarWindowController {
         this.chmodDownloadDefaultCheckbox = b;
         this.chmodDownloadDefaultCheckbox.setTarget(this.id());
         this.chmodDownloadDefaultCheckbox.setAction(Foundation.selector("chmodDownloadDefaultCheckboxClicked:"));
-        this.chmodDownloadDefaultCheckbox.setState(preferences.getBoolean("queue.download.permissions.default") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodDownloadDefaultCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.permissions.default") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         this.chmodDownloadDefaultCheckbox.setEnabled(preferences.getBoolean("queue.download.permissions.change"));
     }
 
     @Action
     public void chmodDownloadDefaultCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.permissions.default", enabled);
         this.downerr.setEnabled(enabled);
         this.downerw.setEnabled(enabled);
@@ -938,7 +956,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.dotherr.setEnabled(enabled);
         this.dotherw.setEnabled(enabled);
         this.dotherx.setEnabled(enabled);
-        this.chmodDownloadCustomCheckbox.setState(!enabled ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodDownloadCustomCheckbox.setState(new NSInteger(!enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Outlet
@@ -948,13 +966,13 @@ public class PreferencesController extends ToolbarWindowController {
         this.chmodDownloadCustomCheckbox = b;
         this.chmodDownloadCustomCheckbox.setTarget(this.id());
         this.chmodDownloadCustomCheckbox.setAction(Foundation.selector("chmodDownloadCustomCheckboxClicked:"));
-        this.chmodDownloadCustomCheckbox.setState(!preferences.getBoolean("queue.download.permissions.default") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodDownloadCustomCheckbox.setState(new NSInteger(!preferences.getBoolean("queue.download.permissions.default") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         this.chmodDownloadCustomCheckbox.setEnabled(preferences.getBoolean("queue.download.permissions.change"));
     }
 
     @Action
     public void chmodDownloadCustomCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.permissions.default", !enabled);
         this.downerr.setEnabled(!enabled);
         this.downerw.setEnabled(!enabled);
@@ -965,7 +983,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.dotherr.setEnabled(!enabled);
         this.dotherw.setEnabled(!enabled);
         this.dotherx.setEnabled(!enabled);
-        this.chmodDownloadDefaultCheckbox.setState(!enabled ? NSCell.NSOnState : NSCell.NSOffState);
+        this.chmodDownloadDefaultCheckbox.setState(new NSInteger(!enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Outlet
@@ -1061,40 +1079,40 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void defaultPermissionsDownloadChanged(final ID sender) {
         Permission.Action u = Permission.Action.none;
-        if(downerr.state() == NSCell.NSOnState) {
+        if(downerr.state().intValue() == AppKitConstants.NSOnState) {
             u = u.or(Permission.Action.read);
         }
-        if(downerw.state() == NSCell.NSOnState) {
+        if(downerw.state().intValue() == AppKitConstants.NSOnState) {
             u = u.or(Permission.Action.write);
         }
-        if(downerx.state() == NSCell.NSOnState) {
+        if(downerx.state().intValue() == AppKitConstants.NSOnState) {
             u = u.or(Permission.Action.execute);
         }
         Permission.Action g = Permission.Action.none;
-        if(dgroupr.state() == NSCell.NSOnState) {
+        if(dgroupr.state().intValue() == AppKitConstants.NSOnState) {
             g = g.or(Permission.Action.read);
         }
-        if(dgroupw.state() == NSCell.NSOnState) {
+        if(dgroupw.state().intValue() == AppKitConstants.NSOnState) {
             g = g.or(Permission.Action.write);
         }
-        if(dgroupx.state() == NSCell.NSOnState) {
+        if(dgroupx.state().intValue() == AppKitConstants.NSOnState) {
             g = g.or(Permission.Action.execute);
         }
         Permission.Action o = Permission.Action.none;
-        if(dotherr.state() == NSCell.NSOnState) {
+        if(dotherr.state().intValue() == AppKitConstants.NSOnState) {
             o = o.or(Permission.Action.read);
         }
-        if(dotherw.state() == NSCell.NSOnState) {
+        if(dotherw.state().intValue() == AppKitConstants.NSOnState) {
             o = o.or(Permission.Action.write);
         }
-        if(dotherx.state() == NSCell.NSOnState) {
+        if(dotherx.state().intValue() == AppKitConstants.NSOnState) {
             o = o.or(Permission.Action.execute);
         }
         final Permission permission = new StaticPermission(u, g, o);
-        if(chmodDownloadTypePopup.selectedItem().tag() == 0) {
+        if(chmodDownloadTypePopup.selectedItem().tag().intValue() == 0) {
             preferences.setProperty("queue.download.permissions.file.default", permission.getMode());
         }
-        if(chmodDownloadTypePopup.selectedItem().tag() == 1) {
+        if(chmodDownloadTypePopup.selectedItem().tag().intValue() == 1) {
             preferences.setProperty("queue.download.permissions.folder.default", permission.getMode());
         }
     }
@@ -1195,40 +1213,40 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void defaultPermissionsUploadChanged(final NSButton sender) {
         Permission.Action u = Permission.Action.none;
-        if(uownerr.state() == NSCell.NSOnState) {
+        if(uownerr.state().intValue() == AppKitConstants.NSOnState) {
             u = u.or(Permission.Action.read);
         }
-        if(uownerw.state() == NSCell.NSOnState) {
+        if(uownerw.state().intValue() == AppKitConstants.NSOnState) {
             u = u.or(Permission.Action.write);
         }
-        if(uownerx.state() == NSCell.NSOnState) {
+        if(uownerx.state().intValue() == AppKitConstants.NSOnState) {
             u = u.or(Permission.Action.execute);
         }
         Permission.Action g = Permission.Action.none;
-        if(ugroupr.state() == NSCell.NSOnState) {
+        if(ugroupr.state().intValue() == AppKitConstants.NSOnState) {
             g = g.or(Permission.Action.read);
         }
-        if(ugroupw.state() == NSCell.NSOnState) {
+        if(ugroupw.state().intValue() == AppKitConstants.NSOnState) {
             g = g.or(Permission.Action.write);
         }
-        if(ugroupx.state() == NSCell.NSOnState) {
+        if(ugroupx.state().intValue() == AppKitConstants.NSOnState) {
             g = g.or(Permission.Action.execute);
         }
         Permission.Action o = Permission.Action.none;
-        if(uotherr.state() == NSCell.NSOnState) {
+        if(uotherr.state().intValue() == AppKitConstants.NSOnState) {
             o = o.or(Permission.Action.read);
         }
-        if(uotherw.state() == NSCell.NSOnState) {
+        if(uotherw.state().intValue() == AppKitConstants.NSOnState) {
             o = o.or(Permission.Action.write);
         }
-        if(uotherx.state() == NSCell.NSOnState) {
+        if(uotherx.state().intValue() == AppKitConstants.NSOnState) {
             o = o.or(Permission.Action.execute);
         }
         final Permission permission = new StaticPermission(u, g, o);
-        if(chmodUploadTypePopup.selectedItem().tag() == 0) {
+        if(chmodUploadTypePopup.selectedItem().tag().intValue() == 0) {
             preferences.setProperty("queue.upload.permissions.file.default", permission.getMode());
         }
-        if(chmodUploadTypePopup.selectedItem().tag() == 1) {
+        if(chmodUploadTypePopup.selectedItem().tag().intValue() == 1) {
             preferences.setProperty("queue.upload.permissions.folder.default", permission.getMode());
         }
     }
@@ -1240,12 +1258,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.preserveModificationDownloadCheckbox = b;
         this.preserveModificationDownloadCheckbox.setTarget(this.id());
         this.preserveModificationDownloadCheckbox.setAction(Foundation.selector("preserveModificationDownloadCheckboxClicked:"));
-        this.preserveModificationDownloadCheckbox.setState(preferences.getBoolean("queue.download.timestamp.change") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.preserveModificationDownloadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.timestamp.change") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void preserveModificationDownloadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.timestamp.change", enabled);
     }
 
@@ -1256,12 +1274,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.preserveModificationUploadCheckbox = b;
         this.preserveModificationUploadCheckbox.setTarget(this.id());
         this.preserveModificationUploadCheckbox.setAction(Foundation.selector("preserveModificationUploadCheckboxClicked:"));
-        this.preserveModificationUploadCheckbox.setState(preferences.getBoolean("queue.upload.timestamp.change") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.preserveModificationUploadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.upload.timestamp.change") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void preserveModificationUploadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.timestamp.change", enabled);
     }
 
@@ -1272,12 +1290,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.checksumDownloadCheckbox = b;
         this.checksumDownloadCheckbox.setTarget(this.id());
         this.checksumDownloadCheckbox.setAction(Foundation.selector("checksumDownloadCheckboxClicked:"));
-        this.checksumDownloadCheckbox.setState(preferences.getBoolean("queue.download.checksum.calculate") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.checksumDownloadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.checksum.calculate") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void checksumDownloadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.checksum.calculate", enabled);
     }
 
@@ -1288,12 +1306,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.checksumUploadCheckbox = b;
         this.checksumUploadCheckbox.setTarget(this.id());
         this.checksumUploadCheckbox.setAction(Foundation.selector("checksumUploadCheckboxClicked:"));
-        this.checksumUploadCheckbox.setState(preferences.getBoolean("queue.upload.checksum.calculate") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.checksumUploadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.upload.checksum.calculate") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void checksumUploadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.checksum.calculate", enabled);
     }
 
@@ -1304,12 +1322,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.horizontalLinesCheckbox = b;
         this.horizontalLinesCheckbox.setTarget(this.id());
         this.horizontalLinesCheckbox.setAction(Foundation.selector("horizontalLinesCheckboxClicked:"));
-        this.horizontalLinesCheckbox.setState(preferences.getBoolean("browser.horizontalLines") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.horizontalLinesCheckbox.setState(new NSInteger(preferences.getBoolean("browser.horizontalLines") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void horizontalLinesCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.horizontalLines", enabled);
         BrowserController.updateBrowserTableAttributes();
     }
@@ -1321,12 +1339,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.verticalLinesCheckbox = b;
         this.verticalLinesCheckbox.setTarget(this.id());
         this.verticalLinesCheckbox.setAction(Foundation.selector("verticalLinesCheckboxClicked:"));
-        this.verticalLinesCheckbox.setState(preferences.getBoolean("browser.verticalLines") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.verticalLinesCheckbox.setState(new NSInteger(preferences.getBoolean("browser.verticalLines") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void verticalLinesCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.verticalLines", enabled);
         BrowserController.updateBrowserTableAttributes();
     }
@@ -1338,12 +1356,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.alternatingRowBackgroundCheckbox = b;
         this.alternatingRowBackgroundCheckbox.setTarget(this.id());
         this.alternatingRowBackgroundCheckbox.setAction(Foundation.selector("alternatingRowBackgroundCheckboxClicked:"));
-        this.alternatingRowBackgroundCheckbox.setState(preferences.getBoolean("browser.alternatingRows") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.alternatingRowBackgroundCheckbox.setState(new NSInteger(preferences.getBoolean("browser.alternatingRows") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void alternatingRowBackgroundCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.alternatingRows", enabled);
         BrowserController.updateBrowserTableAttributes();
     }
@@ -1355,12 +1373,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.infoWindowAsInspectorCheckbox = b;
         this.infoWindowAsInspectorCheckbox.setTarget(this.id());
         this.infoWindowAsInspectorCheckbox.setAction(Foundation.selector("infoWindowAsInspectorCheckboxClicked:"));
-        this.infoWindowAsInspectorCheckbox.setState(preferences.getBoolean("browser.info.inspector") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.infoWindowAsInspectorCheckbox.setState(new NSInteger(preferences.getBoolean("browser.info.inspector") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void infoWindowAsInspectorCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.info.inspector", enabled);
     }
 
@@ -1400,7 +1418,7 @@ public class PreferencesController extends ToolbarWindowController {
             downloadPathPopup.addItemWithTitle(f.getDisplayName());
         }
         downloadPathPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().fileIcon(f, 16));
-        downloadPathPopup.lastItem().setRepresentedObject(f.getAbsolute());
+        downloadPathPopup.lastItem().setRepresentedObject(NSString.stringWithString(f.getAbsolute()).id());
         if(DEFAULT_DOWNLOAD_FOLDER.equals(f)) {
             downloadPathPopup.selectItem(downloadPathPopup.lastItem());
         }
@@ -1416,11 +1434,10 @@ public class PreferencesController extends ToolbarWindowController {
             downloadPathPanel.setCanChooseDirectories(true);
             downloadPathPanel.setAllowsMultipleSelection(false);
             downloadPathPanel.setCanCreateDirectories(true);
-            downloadPathPanel.beginSheetForDirectory(null, null, window, this.id(),
-                    Foundation.selector("downloadPathPanelDidEnd:returnCode:contextInfo:"), null);
+            downloadPathPanel.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(null, null, window, this.id(), Foundation.selector("downloadPathPanelDidEnd:returnCode:contextInfo:"), null);
         }
         else {
-            final Local folder = LocalFactory.get(sender.selectedItem().representedObject());
+            final Local folder = LocalFactory.get(Objects.toString(sender.selectedItem().representedObject(), null));
             preferences.setProperty("queue.download.folder", folder.getAbbreviatedPath());
             preferences.setProperty("queue.download.folder.bookmark", FilesystemBookmarkResolverFactory.get().create(folder));
         }
@@ -1439,7 +1456,7 @@ public class PreferencesController extends ToolbarWindowController {
                 .setBookmark(preferences.getProperty("queue.download.folder.bookmark"));
         final NSMenuItem item = downloadPathPopup.itemAtIndex(new NSInteger(0));
         item.setTitle(custom.getDisplayName());
-        item.setRepresentedObject(custom.getAbsolute());
+        item.setRepresentedObject(NSString.stringWithString(custom.getAbsolute()).id());
         item.setImage(IconCacheFactory.<NSImage>get().fileIcon(custom, 16));
         downloadPathPopup.selectItem(item);
         downloadPathPanel = null;
@@ -1456,16 +1473,16 @@ public class PreferencesController extends ToolbarWindowController {
         for(String name : preferences.getList("queue.transfer.type.enabled")) {
             final Host.TransferType t = Host.TransferType.valueOf(name);
             this.transferPopup.addItemWithTitle(t.toString());
-            this.transferPopup.lastItem().setRepresentedObject(t.name());
+            this.transferPopup.lastItem().setRepresentedObject(NSString.stringWithString(t.name()).id());
         }
         this.transferPopup.selectItemAtIndex(this.transferPopup.indexOfItemWithRepresentedObject(
-                preferences.getProperty("queue.transfer.type")
+                NSString.stringWithString(preferences.getProperty("queue.transfer.type")).id()
         ));
     }
 
     @Action
     public void transferPopupClicked(final NSPopUpButton sender) {
-        preferences.setProperty("queue.transfer.type", sender.selectedItem().representedObject());
+        preferences.setProperty("queue.transfer.type", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -1475,12 +1492,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.downloadSkipButton = b;
         this.downloadSkipButton.setTarget(this.id());
         this.downloadSkipButton.setAction(Foundation.selector("downloadSkipButtonClicked:"));
-        this.downloadSkipButton.setState(preferences.getBoolean("queue.download.skip.enable") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.downloadSkipButton.setState(new NSInteger(preferences.getBoolean("queue.download.skip.enable") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void downloadSkipButtonClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         downloadSkipRegexField.setSelectable(enabled);
         downloadSkipRegexField.setEditable(enabled);
         downloadSkipRegexField.setTextColor(enabled ? NSColor.textColor() : NSColor.disabledControlTextColor());
@@ -1507,11 +1524,11 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void setDownloadSkipRegexField(NSTextView t) {
         this.downloadSkipRegexField = t;
-        this.downloadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(9.0f));
+        this.downloadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)));
         this.downloadSkipRegexField.setString(preferences.getProperty("queue.download.skip.regex"));
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("downloadSkipRegexFieldDidChange:"),
-                NSText.TextDidChangeNotification,
+                AppKitConstants.NSTextDidChangeNotification().toString(),
                 this.downloadSkipRegexField.id());
     }
 
@@ -1520,7 +1537,7 @@ public class PreferencesController extends ToolbarWindowController {
         if(StringUtils.EMPTY.equals(value)) {
             preferences.setProperty("queue.download.skip.enable", false);
             preferences.setProperty("queue.download.skip.regex", value);
-            this.downloadSkipButton.setState(NSCell.NSOffState);
+            this.downloadSkipButton.setState(new NSInteger(AppKitConstants.NSOffState));
         }
         try {
             Pattern compiled = Pattern.compile(value);
@@ -1539,12 +1556,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.uploadSkipButton = b;
         this.uploadSkipButton.setTarget(this.id());
         this.uploadSkipButton.setAction(Foundation.selector("uploadSkipButtonClicked:"));
-        this.uploadSkipButton.setState(preferences.getBoolean("queue.upload.skip.enable") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.uploadSkipButton.setState(new NSInteger(preferences.getBoolean("queue.upload.skip.enable") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void uploadSkipButtonClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         uploadSkipRegexField.setSelectable(enabled);
         uploadSkipRegexField.setEditable(enabled);
         uploadSkipRegexField.setTextColor(enabled ? NSColor.textColor() : NSColor.disabledControlTextColor());
@@ -1571,11 +1588,11 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void setUploadSkipRegexField(NSTextView b) {
         this.uploadSkipRegexField = b;
-        this.uploadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(9.0f));
+        this.uploadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)));
         this.uploadSkipRegexField.setString(preferences.getProperty("queue.upload.skip.regex"));
-        notificationCenter.addObserver(this.id(),
+        notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("uploadSkipRegexFieldDidChange:"),
-                NSText.TextDidChangeNotification,
+                AppKitConstants.NSTextDidChangeNotification().toString(),
                 this.uploadSkipRegexField.id());
     }
 
@@ -1584,7 +1601,7 @@ public class PreferencesController extends ToolbarWindowController {
         if(StringUtils.EMPTY.equals(value)) {
             preferences.setProperty("queue.upload.skip.enable", false);
             preferences.setProperty("queue.upload.skip.regex", value);
-            this.uploadSkipButton.setState(NSCell.NSOffState);
+            this.uploadSkipButton.setState(new NSInteger(AppKitConstants.NSOffState));
         }
         try {
             Pattern compiled = Pattern.compile(value);
@@ -1596,9 +1613,9 @@ public class PreferencesController extends ToolbarWindowController {
         }
     }
 
-    protected static final NSDictionary RED_FONT = NSDictionary.dictionaryWithObjectsForKeys(
-            NSArray.arrayWithObjects(NSColor.redColor()),
-            NSArray.arrayWithObjects(NSAttributedString.ForegroundColorAttributeName)
+    protected static final NSDictionary RED_FONT = NSDictionary.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSColor.redColor()),
+            FoundationFactory.array(AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     private void mark(NSTextView field, PatternSyntaxException e) {
@@ -1610,13 +1627,13 @@ public class PreferencesController extends ToolbarWindowController {
         NSRange range = null;
         final NSTextStorage text = field.textStorage();
         if(-1 == index) {
-            range = NSRange.NSMakeRange(new NSUInteger(0), text.length());
+            range = FoundationFactory.range(new NSUInteger(0), text.length());
         }
         if(index < text.length().intValue()) {
             //Initializes the NSRange with the range elements of location and length;
-            range = NSRange.NSMakeRange(new NSUInteger(index), new NSUInteger(1));
+            range = FoundationFactory.range(new NSUInteger(index), new NSUInteger(1));
         }
-        text.addAttributesInRange(RED_FONT, range);
+        text.addAttributes_range(RED_FONT, range);
     }
 
     @Outlet
@@ -1626,12 +1643,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.keychainCheckbox = b;
         this.keychainCheckbox.setTarget(this.id());
         this.keychainCheckbox.setAction(Foundation.selector("keychainCheckboxClicked:"));
-        this.keychainCheckbox.setState(preferences.getBoolean("connection.login.keychain") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.keychainCheckbox.setState(new NSInteger(preferences.getBoolean("connection.login.keychain") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void keychainCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("connection.login.keychain", enabled);
     }
 
@@ -1642,12 +1659,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.doubleClickCheckbox = b;
         this.doubleClickCheckbox.setTarget(this.id());
         this.doubleClickCheckbox.setAction(Foundation.selector("doubleClickCheckboxClicked:"));
-        this.doubleClickCheckbox.setState(preferences.getBoolean("browser.doubleclick.edit") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.doubleClickCheckbox.setState(new NSInteger(preferences.getBoolean("browser.doubleclick.edit") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void doubleClickCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.doubleclick.edit", enabled);
     }
 
@@ -1658,12 +1675,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.returnKeyCheckbox = b;
         this.returnKeyCheckbox.setTarget(this.id());
         this.returnKeyCheckbox.setAction(Foundation.selector("returnKeyCheckboxClicked:"));
-        this.returnKeyCheckbox.setState(preferences.getBoolean("browser.enterkey.rename") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.returnKeyCheckbox.setState(new NSInteger(preferences.getBoolean("browser.enterkey.rename") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void returnKeyCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.enterkey.rename", enabled);
     }
 
@@ -1674,12 +1691,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.autoExpandCheckbox = b;
         this.autoExpandCheckbox.setTarget(this.id());
         this.autoExpandCheckbox.setAction(Foundation.selector("autoExpandCheckboxClicked:"));
-        this.autoExpandCheckbox.setState(preferences.getBoolean("browser.view.autoexpand") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.autoExpandCheckbox.setState(new NSInteger(preferences.getBoolean("browser.view.autoexpand") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void autoExpandCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.view.autoexpand", enabled);
         autoExpandDelayCheckbox.setEnabled(enabled);
         autoExpandDelaySlider.setEnabled(enabled);
@@ -1692,12 +1709,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.autoExpandDelayCheckbox = b;
         this.autoExpandDelayCheckbox.setTarget(this.id());
         this.autoExpandDelayCheckbox.setAction(Foundation.selector("autoExpandDelayCheckboxClicked:"));
-        this.autoExpandDelayCheckbox.setState(preferences.getBoolean("browser.view.autoexpand.delay.enable") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.autoExpandDelayCheckbox.setState(new NSInteger(preferences.getBoolean("browser.view.autoexpand.delay.enable") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void autoExpandDelayCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.view.autoexpand.delay.enable", enabled);
         autoExpandDelaySlider.setEnabled(enabled);
     }
@@ -1724,12 +1741,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.showHiddenCheckbox = b;
         this.showHiddenCheckbox.setTarget(this.id());
         this.showHiddenCheckbox.setAction(Foundation.selector("showHiddenCheckboxClicked:"));
-        this.showHiddenCheckbox.setState(preferences.getBoolean("browser.showHidden") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.showHiddenCheckbox.setState(new NSInteger(preferences.getBoolean("browser.showHidden") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void showHiddenCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.showHidden", enabled);
     }
 
@@ -1740,12 +1757,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.bringQueueToFrontCheckbox = b;
         this.bringQueueToFrontCheckbox.setTarget(this.id());
         this.bringQueueToFrontCheckbox.setAction(Foundation.selector("bringQueueToFrontCheckboxClicked:"));
-        this.bringQueueToFrontCheckbox.setState(preferences.getBoolean("queue.window.open.transfer.start") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.bringQueueToFrontCheckbox.setState(new NSInteger(preferences.getBoolean("queue.window.open.transfer.start") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void bringQueueToFrontCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.window.open.transfer.start", enabled);
     }
 
@@ -1756,12 +1773,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.bringQueueToBackCheckbox = b;
         this.bringQueueToBackCheckbox.setTarget(this.id());
         this.bringQueueToBackCheckbox.setAction(Foundation.selector("bringQueueToBackCheckboxClicked:"));
-        this.bringQueueToBackCheckbox.setState(preferences.getBoolean("queue.window.open.transfer.stop") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.bringQueueToBackCheckbox.setState(new NSInteger(preferences.getBoolean("queue.window.open.transfer.stop") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void bringQueueToBackCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.window.open.transfer.stop", enabled);
     }
 
@@ -1772,12 +1789,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.removeFromQueueCheckbox = b;
         this.removeFromQueueCheckbox.setTarget(this.id());
         this.removeFromQueueCheckbox.setAction(Foundation.selector("removeFromQueueCheckboxClicked:"));
-        this.removeFromQueueCheckbox.setState(preferences.getBoolean("queue.removeItemWhenComplete") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.removeFromQueueCheckbox.setState(new NSInteger(preferences.getBoolean("queue.removeItemWhenComplete") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void removeFromQueueCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.removeItemWhenComplete", enabled);
     }
 
@@ -1788,12 +1805,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.segmentedDownloadCheckbox = b;
         this.segmentedDownloadCheckbox.setTarget(this.id());
         this.segmentedDownloadCheckbox.setAction(Foundation.selector("segmentedDownloadCheckboxClicked:"));
-        this.segmentedDownloadCheckbox.setState(preferences.getBoolean("queue.download.segments") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.segmentedDownloadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.segments") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void segmentedDownloadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.segments", enabled);
     }
 
@@ -1804,12 +1821,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.openAfterDownloadCheckbox = b;
         this.openAfterDownloadCheckbox.setTarget(this.id());
         this.openAfterDownloadCheckbox.setAction(Foundation.selector("openAfterDownloadCheckboxClicked:"));
-        this.openAfterDownloadCheckbox.setState(preferences.getBoolean("queue.download.complete.open") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.openAfterDownloadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.complete.open") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void openAfterDownloadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.complete.open", enabled);
     }
 
@@ -1831,9 +1848,9 @@ public class PreferencesController extends ToolbarWindowController {
                 TransferAction.comparison,
                 TransferAction.skip}) {
             this.duplicateDownloadCombobox.addItemWithTitle(action.getTitle());
-            this.duplicateDownloadCombobox.lastItem().setRepresentedObject(action.name());
+            this.duplicateDownloadCombobox.lastItem().setRepresentedObject(NSString.stringWithString(action.name()).id());
             this.duplicateDownloadCombobox.addItemWithTitle(action.getDescription());
-            this.duplicateDownloadCombobox.lastItem().setAttributedTitle(NSAttributedString.attributedStringWithAttributes(action.getDescription(),
+            this.duplicateDownloadCombobox.lastItem().setAttributedTitle(FoundationFactory.attributedString(action.getDescription(),
                     MENU_HELP_FONT_ATTRIBUTES));
             this.duplicateDownloadCombobox.lastItem().setEnabled(false);
         }
@@ -1844,7 +1861,7 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void duplicateDownloadComboboxClicked(NSPopUpButton sender) {
         preferences.setProperty("queue.download.action",
-                TransferAction.forName(sender.selectedItem().representedObject()).name());
+                TransferAction.forName(Objects.toString(sender.selectedItem().representedObject(), null)).name());
         this.duplicateDownloadOverwriteButtonClicked(duplicateDownloadOverwriteButton);
     }
 
@@ -1855,14 +1872,14 @@ public class PreferencesController extends ToolbarWindowController {
         this.duplicateDownloadOverwriteButton = b;
         this.duplicateDownloadOverwriteButton.setTarget(this.id());
         this.duplicateDownloadOverwriteButton.setAction(Foundation.selector("duplicateDownloadOverwriteButtonClicked:"));
-        this.duplicateDownloadOverwriteButton.setState(
+        this.duplicateDownloadOverwriteButton.setState(new NSInteger(
                 preferences.getProperty("queue.download.reload.action").equals(
-                        TransferAction.overwrite.name()) ? NSCell.NSOnState : NSCell.NSOffState);
+                        TransferAction.overwrite.name()) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void duplicateDownloadOverwriteButtonClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         if(enabled) {
             preferences.setProperty("queue.download.reload.action", TransferAction.overwrite.name());
         }
@@ -1890,9 +1907,9 @@ public class PreferencesController extends ToolbarWindowController {
                 TransferAction.comparison,
                 TransferAction.skip}) {
             this.duplicateUploadCombobox.addItemWithTitle(action.getTitle());
-            this.duplicateUploadCombobox.lastItem().setRepresentedObject(action.name());
+            this.duplicateUploadCombobox.lastItem().setRepresentedObject(NSString.stringWithString(action.name()).id());
             this.duplicateUploadCombobox.addItemWithTitle(action.getDescription());
-            this.duplicateUploadCombobox.lastItem().setAttributedTitle(NSAttributedString.attributedStringWithAttributes(action.getDescription(),
+            this.duplicateUploadCombobox.lastItem().setAttributedTitle(FoundationFactory.attributedString(action.getDescription(),
                     MENU_HELP_FONT_ATTRIBUTES));
             this.duplicateUploadCombobox.lastItem().setEnabled(false);
         }
@@ -1903,7 +1920,7 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void duplicateUploadComboboxClicked(NSPopUpButton sender) {
         preferences.setProperty("queue.upload.action",
-                TransferAction.forName(sender.selectedItem().representedObject()).name());
+                TransferAction.forName(Objects.toString(sender.selectedItem().representedObject(), null)).name());
         this.duplicateUploadOverwriteButtonClicked(duplicateUploadOverwriteButton);
     }
 
@@ -1914,14 +1931,14 @@ public class PreferencesController extends ToolbarWindowController {
         this.duplicateUploadOverwriteButton = b;
         this.duplicateUploadOverwriteButton.setTarget(this.id());
         this.duplicateUploadOverwriteButton.setAction(Foundation.selector("duplicateUploadOverwriteButtonClicked:"));
-        this.duplicateUploadOverwriteButton.setState(
+        this.duplicateUploadOverwriteButton.setState(new NSInteger(
                 preferences.getProperty("queue.upload.reload.action").equals(
-                        TransferAction.overwrite.name()) ? NSCell.NSOnState : NSCell.NSOffState);
+                        TransferAction.overwrite.name()) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void duplicateUploadOverwriteButtonClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         if(enabled) {
             preferences.setProperty("queue.upload.reload.action", TransferAction.overwrite.name());
         }
@@ -1938,13 +1955,13 @@ public class PreferencesController extends ToolbarWindowController {
         this.uploadTemporaryFilenameButton = b;
         this.uploadTemporaryFilenameButton.setTarget(this.id());
         this.uploadTemporaryFilenameButton.setAction(Foundation.selector("uploadTemporaryFilenameButtonClicked:"));
-        this.uploadTemporaryFilenameButton.setState(
-                preferences.getBoolean("queue.upload.file.temporary") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.uploadTemporaryFilenameButton.setState(new NSInteger(
+                preferences.getBoolean("queue.upload.file.temporary") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void uploadTemporaryFilenameButtonClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.file.temporary", enabled);
     }
 
@@ -1977,13 +1994,13 @@ public class PreferencesController extends ToolbarWindowController {
             this.addProtocol(protocol);
         }
         final Protocol defaultProtocol = protocols.forNameOrDefault(preferences.getProperty("connection.protocol.default"));
-        this.protocolCombobox.selectItemAtIndex(this.protocolCombobox.indexOfItemWithRepresentedObject(String.valueOf(defaultProtocol.hashCode())));
+        this.protocolCombobox.selectItemAtIndex(this.protocolCombobox.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(defaultProtocol.hashCode())).id()));
     }
 
     private void addProtocol(final Protocol protocol) {
         final String title = protocol.getDescription();
         protocolCombobox.addItemWithTitle(title);
-        protocolCombobox.lastItem().setRepresentedObject(String.valueOf(protocol.hashCode()));
+        protocolCombobox.lastItem().setRepresentedObject(NSString.stringWithString(String.valueOf(protocol.hashCode())).id());
         protocolCombobox.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed(protocol.icon(), 16));
         if(protocol.isDeprecated()) {
             protocolCombobox.lastItem().setEnabled(false);
@@ -1992,7 +2009,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void protocolComboboxClicked(NSPopUpButton sender) {
-        final Protocol selected = ProtocolFactory.get().forName(sender.selectedItem().representedObject());
+        final Protocol selected = ProtocolFactory.get().forName(Objects.toString(sender.selectedItem().representedObject(), null));
         preferences.setProperty("connection.protocol.default", String.format("%s:%s", selected.getIdentifier(), selected.getProvider()));
         preferences.setProperty("connection.port.default", selected.getDefaultPort());
     }
@@ -2004,12 +2021,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.confirmDisconnectCheckbox = b;
         this.confirmDisconnectCheckbox.setTarget(this.id());
         this.confirmDisconnectCheckbox.setAction(Foundation.selector("confirmDisconnectCheckboxClicked:"));
-        this.confirmDisconnectCheckbox.setState(preferences.getBoolean("browser.disconnect.confirm") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.confirmDisconnectCheckbox.setState(new NSInteger(preferences.getBoolean("browser.disconnect.confirm") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void confirmDisconnectCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("browser.disconnect.confirm", enabled);
     }
 
@@ -2025,7 +2042,7 @@ public class PreferencesController extends ToolbarWindowController {
                 defaultProtocolHandlerCombobox.addItemWithTitle(handler.getName());
                 final NSMenuItem item = defaultProtocolHandlerCombobox.lastItem();
                 item.setImage(IconCacheFactory.<NSImage>get().applicationIcon(handler, 16));
-                item.setRepresentedObject(handler.getIdentifier());
+                item.setRepresentedObject(NSString.stringWithString(handler.getIdentifier()).id());
                 if(handler.getIdentifier().equals(defaultHandler.getIdentifier())) {
                     defaultProtocolHandlerCombobox.selectItem(item);
                 }
@@ -2045,7 +2062,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultFTPHandlerComboboxClicked(NSPopUpButton sender) {
-        String bundle = sender.selectedItem().representedObject();
+        String bundle = Objects.toString(sender.selectedItem().representedObject(), null);
         SchemeHandlerFactory.get().setDefaultHandler(
                 new Application(bundle), Arrays.asList(Scheme.ftp.name(), Scheme.ftps.name())
         );
@@ -2063,7 +2080,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void defaultSFTPHandlerComboboxClicked(NSPopUpButton sender) {
-        String bundle = sender.selectedItem().representedObject();
+        String bundle = Objects.toString(sender.selectedItem().representedObject(), null);
         SchemeHandlerFactory.get().setDefaultHandler(
                 new Application(bundle), Collections.singletonList(Scheme.sftp.name())
         );
@@ -2081,20 +2098,20 @@ public class PreferencesController extends ToolbarWindowController {
         while(options.hasMoreTokens()) {
             final String bytes = options.nextToken();
             this.defaultDownloadThrottleCombobox.addItemWithTitle(SizeFormatterFactory.get().format(Integer.parseInt(bytes)) + "/s");
-            this.defaultDownloadThrottleCombobox.lastItem().setRepresentedObject(bytes);
+            this.defaultDownloadThrottleCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bytes).id());
         }
         if(-1 == bandwidth) {
             this.defaultDownloadThrottleCombobox.selectItemWithTag(new NSInteger(-1));
         }
         else {
             this.defaultDownloadThrottleCombobox.selectItemAtIndex(
-                    this.defaultDownloadThrottleCombobox.menu().indexOfItemWithRepresentedObject(String.valueOf(bandwidth)));
+                    this.defaultDownloadThrottleCombobox.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(bandwidth)).id()));
         }
     }
 
     @Action
     public void defaultDownloadThrottleComboboxClicked(NSPopUpButton sender) {
-        String bytes = sender.selectedItem().representedObject();
+        String bytes = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == bytes) {
             preferences.setProperty("queue.download.bandwidth.bytes", -1);
         }
@@ -2115,19 +2132,19 @@ public class PreferencesController extends ToolbarWindowController {
         while(options.hasMoreTokens()) {
             final String bytes = options.nextToken();
             this.defaultUploadThrottleCombobox.addItemWithTitle(SizeFormatterFactory.get().format(Integer.parseInt(bytes)) + "/s");
-            this.defaultUploadThrottleCombobox.lastItem().setRepresentedObject(bytes);
+            this.defaultUploadThrottleCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bytes).id());
         }
         if(-1 == bandwidth) {
             this.defaultUploadThrottleCombobox.selectItemWithTag(new NSInteger(-1));
         }
         else {
             this.defaultUploadThrottleCombobox.selectItemAtIndex(
-                    this.defaultUploadThrottleCombobox.menu().indexOfItemWithRepresentedObject(String.valueOf(bandwidth)));
+                    this.defaultUploadThrottleCombobox.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(bandwidth)).id()));
         }
     }
 
     public void defaultUploadThrottleComboboxClicked(NSPopUpButton sender) {
-        String bytes = sender.selectedItem().representedObject();
+        String bytes = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == bytes) {
             preferences.setProperty("queue.upload.bandwidth.bytes", -1);
         }
@@ -2143,12 +2160,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.updateCheckbox = b;
         this.updateCheckbox.setTarget(this.id());
         this.updateCheckbox.setAction(Foundation.selector("updateCheckboxClicked:"));
-        this.updateCheckbox.setState(preferences.getBoolean("update.check") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.updateCheckbox.setState(new NSInteger(preferences.getBoolean("update.check") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void updateCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("update.check", enabled);
     }
 
@@ -2159,12 +2176,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.updateCheckbox = b;
         this.updateCheckbox.setTarget(this.id());
         this.updateCheckbox.setAction(Foundation.selector("updateAutoCheckboxClicked:"));
-        this.updateCheckbox.setState(preferences.getBoolean("update.check.auto") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.updateCheckbox.setState(new NSInteger(preferences.getBoolean("update.check.auto") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void updateAutoCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("update.check.auto", enabled);
     }
 
@@ -2173,7 +2190,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void setUpdateCheckButton(NSButton b) {
         this.updateCheckButton = b;
-        this.updateCheckButton.setTarget(NSApplication.sharedApplication().delegate());
+        this.updateCheckButton.setTarget(NSApplication.sharedApplication().delegate().id());
         this.updateCheckButton.setAction(Foundation.selector("updateMenuClicked:"));
     }
 
@@ -2185,20 +2202,20 @@ public class PreferencesController extends ToolbarWindowController {
         this.updateFeedPopup.removeAllItems();
         this.updateFeedPopup.setAction(Foundation.selector("updateFeedPopupClicked:"));
         this.updateFeedPopup.addItemWithTitle(LocaleFactory.localizedString("Release"));
-        this.updateFeedPopup.lastItem().setRepresentedObject("release");
+        this.updateFeedPopup.lastItem().setRepresentedObject(NSString.stringWithString("release").id());
         if(preferences.getBoolean("update.feed.beta.enable")) {
             this.updateFeedPopup.addItemWithTitle(LocaleFactory.localizedString("Beta"));
-            this.updateFeedPopup.lastItem().setRepresentedObject("beta");
+            this.updateFeedPopup.lastItem().setRepresentedObject(NSString.stringWithString("beta").id());
         }
         if(preferences.getBoolean("update.feed.nightly.enable")) {
             this.updateFeedPopup.addItemWithTitle(LocaleFactory.localizedString("Snapshot Builds"));
-            this.updateFeedPopup.lastItem().setRepresentedObject("nightly");
+            this.updateFeedPopup.lastItem().setRepresentedObject(NSString.stringWithString("nightly").id());
         }
         final String feed = preferences.getProperty("update.feed");
-        NSInteger selected = this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(feed);
+        NSInteger selected = this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(feed).id());
         if(-1 == selected.intValue()) {
             log.warn("Invalid feed setting {}", feed);
-            this.updateFeedPopup.selectItemAtIndex(this.updateFeedPopup.menu().indexOfItemWithRepresentedObject("release"));
+            this.updateFeedPopup.selectItemAtIndex(this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(NSString.stringWithString("release").id()));
         }
         else {
             this.updateFeedPopup.selectItemAtIndex(selected);
@@ -2207,7 +2224,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void updateFeedPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("update.feed", sender.selectedItem().representedObject());
+        preferences.setProperty("update.feed", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2222,17 +2239,17 @@ public class PreferencesController extends ToolbarWindowController {
         final Set<Location.Name> regions = null == protocol ? Collections.emptySet() : protocol.getRegions();
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(location -> {
             this.defaultBucketLocation.addItemWithTitle(location.toString());
-            this.defaultBucketLocation.lastItem().setRepresentedObject(location.getIdentifier());
+            this.defaultBucketLocation.lastItem().setRepresentedObject(NSString.stringWithString(location.getIdentifier()).id());
         });
         this.defaultBucketLocation.setTarget(this.id());
         this.defaultBucketLocation.setAction(Foundation.selector("defaultBucketLocationClicked:"));
         this.defaultBucketLocation.selectItemAtIndex(
-                this.defaultBucketLocation.indexOfItemWithRepresentedObject(preferences.getProperty("s3.location")));
+                this.defaultBucketLocation.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.location")).id()));
     }
 
     @Action
     public void defaultBucketLocationClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.location", sender.selectedItem().representedObject());
+        preferences.setProperty("s3.location", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2247,17 +2264,17 @@ public class PreferencesController extends ToolbarWindowController {
         final Map<String, String> properties = null == protocol ? Collections.emptyMap() : protocol.getProperties();
         for(String s : PreferencesReader.toList(properties.get("s3.storage.class.options"))) {
             this.defaultStorageClassPopup.addItemWithTitle(LocaleFactory.localizedString(s, "S3"));
-            this.defaultStorageClassPopup.lastItem().setRepresentedObject(s);
+            this.defaultStorageClassPopup.lastItem().setRepresentedObject(NSString.stringWithString(s).id());
         }
         this.defaultStorageClassPopup.setTarget(this.id());
         this.defaultStorageClassPopup.setAction(Foundation.selector("defaultStorageClassPopupClicked:"));
         this.defaultStorageClassPopup.selectItemAtIndex(
-                this.defaultStorageClassPopup.indexOfItemWithRepresentedObject(preferences.getProperty("s3.storage.class")));
+                this.defaultStorageClassPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.storage.class")).id()));
     }
 
     @Action
     public void defaultStorageClassPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.storage.class", sender.selectedItem().representedObject());
+        preferences.setProperty("s3.storage.class", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2268,11 +2285,11 @@ public class PreferencesController extends ToolbarWindowController {
         this.defaultEncryptionPopup.setAutoenablesItems(false);
         this.defaultEncryptionPopup.removeAllItems();
         this.defaultEncryptionPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.defaultEncryptionPopup.lastItem().setRepresentedObject(S3EncryptionFeature.Algorithm.NONE.toString());
+        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(S3EncryptionFeature.Algorithm.NONE.toString()).id());
         this.defaultEncryptionPopup.addItemWithTitle(LocaleFactory.localizedString(S3EncryptionFeature.SSE_AES256.getDescription(), "S3"));
-        this.defaultEncryptionPopup.lastItem().setRepresentedObject(S3EncryptionFeature.SSE_AES256.toString());
+        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(S3EncryptionFeature.SSE_AES256.toString()).id());
         this.defaultEncryptionPopup.addItemWithTitle(LocaleFactory.localizedString(KMSEncryptionFeature.SSE_KMS_DEFAULT.getDescription(), "S3"));
-        this.defaultEncryptionPopup.lastItem().setRepresentedObject(KMSEncryptionFeature.SSE_KMS_DEFAULT.toString());
+        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(KMSEncryptionFeature.SSE_KMS_DEFAULT.toString()).id());
         this.defaultEncryptionPopup.setTarget(this.id());
         this.defaultEncryptionPopup.setAction(Foundation.selector("defaultEncryptionPopupClicked:"));
         if(StringUtils.isEmpty(preferences.getProperty("s3.encryption.algorithm"))) {
@@ -2280,13 +2297,13 @@ public class PreferencesController extends ToolbarWindowController {
         }
         else {
             this.defaultEncryptionPopup.selectItemAtIndex(
-                    this.defaultEncryptionPopup.indexOfItemWithRepresentedObject(preferences.getProperty("s3.encryption.algorithm")));
+                    this.defaultEncryptionPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.encryption.algorithm")).id()));
         }
     }
 
     @Action
     public void defaultEncryptionPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.encryption.algorithm", sender.selectedItem().representedObject());
+        preferences.setProperty("s3.encryption.algorithm", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2297,21 +2314,21 @@ public class PreferencesController extends ToolbarWindowController {
         this.cannedAclPopup.setAutoenablesItems(false);
         this.cannedAclPopup.removeAllItems();
         this.cannedAclPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.cannedAclPopup.lastItem().setRepresentedObject("none");
+        this.cannedAclPopup.lastItem().setRepresentedObject(NSString.stringWithString("none").id());
         for(Acl acl : S3AccessControlListFeature.CANNED_LIST) {
             this.cannedAclPopup.addItemWithTitle(LocaleFactory.localizedString(acl.getCannedString(), "S3"));
-            this.cannedAclPopup.lastItem().setRepresentedObject(acl.getCannedString());
+            this.cannedAclPopup.lastItem().setRepresentedObject(NSString.stringWithString(acl.getCannedString()).id());
         }
         this.cannedAclPopup.setTarget(this.id());
         this.cannedAclPopup.setAction(Foundation.selector("cannedAclPopupClicked:"));
 
         this.cannedAclPopup.selectItemAtIndex(
-                this.cannedAclPopup.indexOfItemWithRepresentedObject(preferences.getProperty("s3.acl.default")));
+                this.cannedAclPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.acl.default")).id()));
     }
 
     @Action
     public void cannedAclPopupClicked(NSPopUpButton sender) {
-        preferences.setProperty("s3.acl.default", sender.selectedItem().representedObject());
+        preferences.setProperty("s3.acl.default", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2321,12 +2338,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.s3VersioningCheckbox = b;
         this.s3VersioningCheckbox.setTarget(this.id());
         this.s3VersioningCheckbox.setAction(Foundation.selector("s3VersioningCheckboxClicked:"));
-        this.s3VersioningCheckbox.setState(preferences.getBoolean("s3.listing.versioning.enable") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.s3VersioningCheckbox.setState(new NSInteger(preferences.getBoolean("s3.listing.versioning.enable") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void s3VersioningCheckboxClicked(NSButton sender) {
-        preferences.setProperty("s3.listing.versioning.enable", sender.state() == NSCell.NSOnState);
+        preferences.setProperty("s3.listing.versioning.enable", sender.state().intValue() == AppKitConstants.NSOnState);
     }
 
     @Outlet
@@ -2341,17 +2358,17 @@ public class PreferencesController extends ToolbarWindowController {
         final Set<Location.Name> regions = null == protocol ? Collections.emptySet() : protocol.getRegions();
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(location -> {
             this.defaultBucketLocationGoogleStorage.addItemWithTitle(location.toString());
-            this.defaultBucketLocationGoogleStorage.lastItem().setRepresentedObject(location.getIdentifier());
+            this.defaultBucketLocationGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString(location.getIdentifier()).id());
         });
         this.defaultBucketLocationGoogleStorage.setTarget(this.id());
         this.defaultBucketLocationGoogleStorage.setAction(Foundation.selector("defaultBucketLocationGoogleStorageClicked:"));
         this.defaultBucketLocationGoogleStorage.selectItemAtIndex(
-                this.defaultBucketLocationGoogleStorage.indexOfItemWithRepresentedObject(preferences.getProperty("googlestorage.location")));
+                this.defaultBucketLocationGoogleStorage.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("googlestorage.location")).id()));
     }
 
     @Action
     public void defaultBucketLocationGoogleStorageClicked(NSPopUpButton sender) {
-        preferences.setProperty("googlestorage.location", sender.selectedItem().representedObject());
+        preferences.setProperty("googlestorage.location", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2363,17 +2380,17 @@ public class PreferencesController extends ToolbarWindowController {
         this.defaultStorageClassPopupGoogleStorage.removeAllItems();
         for(String s : preferences.getList("googlestorage.storage.class.options")) {
             this.defaultStorageClassPopupGoogleStorage.addItemWithTitle(LocaleFactory.localizedString(s, "S3"));
-            this.defaultStorageClassPopupGoogleStorage.lastItem().setRepresentedObject(s);
+            this.defaultStorageClassPopupGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString(s).id());
         }
         this.defaultStorageClassPopupGoogleStorage.setTarget(this.id());
         this.defaultStorageClassPopupGoogleStorage.setAction(Foundation.selector("defaultStorageClassPopupGoogleStorageClicked:"));
         this.defaultStorageClassPopupGoogleStorage.selectItemAtIndex(
-                this.defaultStorageClassPopupGoogleStorage.indexOfItemWithRepresentedObject(preferences.getProperty("googlestorage.storage.class")));
+                this.defaultStorageClassPopupGoogleStorage.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("googlestorage.storage.class")).id()));
     }
 
     @Action
     public void defaultStorageClassPopupGoogleStorageClicked(NSPopUpButton sender) {
-        preferences.setProperty("googlestorage.storage.class", sender.selectedItem().representedObject());
+        preferences.setProperty("googlestorage.storage.class", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2384,20 +2401,20 @@ public class PreferencesController extends ToolbarWindowController {
         this.cannedAclPopupGoogleStorage.setAutoenablesItems(false);
         this.cannedAclPopupGoogleStorage.removeAllItems();
         this.cannedAclPopupGoogleStorage.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject("none");
+        this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString("none").id());
         for(Acl acl : GoogleStorageAccessControlListFeature.CANNED_LIST) {
             this.cannedAclPopupGoogleStorage.addItemWithTitle(LocaleFactory.localizedString(acl.getCannedString(), "S3"));
-            this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(acl.getCannedString());
+            this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString(acl.getCannedString()).id());
         }
         this.cannedAclPopupGoogleStorage.setTarget(this.id());
         this.cannedAclPopupGoogleStorage.setAction(Foundation.selector("cannedAclPopupGoogleStorageClicked:"));
 
-        this.cannedAclPopupGoogleStorage.selectItemAtIndex(this.cannedAclPopupGoogleStorage.indexOfItemWithRepresentedObject(preferences.getProperty("googlestorage.acl.default")));
+        this.cannedAclPopupGoogleStorage.selectItemAtIndex(this.cannedAclPopupGoogleStorage.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("googlestorage.acl.default")).id()));
     }
 
     @Action
     public void cannedAclPopupGoogleStorageClicked(NSPopUpButton sender) {
-        preferences.setProperty("googlestorage.acl.default", sender.selectedItem().representedObject());
+        preferences.setProperty("googlestorage.acl.default", Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2422,7 +2439,7 @@ public class PreferencesController extends ToolbarWindowController {
         }
         for(String identifier : preferences.applicationLocales()) {
             this.languagePopup.addItemWithTitle(preferences.getDisplayName(identifier));
-            this.languagePopup.lastItem().setRepresentedObject(identifier);
+            this.languagePopup.lastItem().setRepresentedObject(NSString.stringWithString(identifier).id());
             if(identifier.equals(custom)) {
                 this.languagePopup.selectItem(this.languagePopup.lastItem());
             }
@@ -2431,7 +2448,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     @Action
     public void languagePopupClicked(NSPopUpButton sender) {
-        LocaleFactory.get().setDefault(sender.selectedItem().representedObject());
+        LocaleFactory.get().setDefault(Objects.toString(sender.selectedItem().representedObject(), null));
     }
 
     @Outlet
@@ -2441,12 +2458,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.useProxiesButton = b;
         this.useProxiesButton.setTarget(this.id());
         this.useProxiesButton.setAction(Foundation.selector("useProxiesButtonClicked:"));
-        this.useProxiesButton.setState(preferences.getBoolean("connection.proxy.enable") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.useProxiesButton.setState(new NSInteger(preferences.getBoolean("connection.proxy.enable") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void useProxiesButtonClicked(NSButton sender) {
-        final boolean enabled = sender.state() == NSCell.NSOnState;
+        final boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         preferences.setProperty("connection.proxy.enable", enabled);
         this.configureProxiesButton.setEnabled(enabled);
     }
@@ -2475,14 +2492,14 @@ public class PreferencesController extends ToolbarWindowController {
         this.logCheckbox = b;
         this.logCheckbox.setTarget(this.id());
         this.logCheckbox.setAction(Foundation.selector("logCheckboxClicked:"));
-        this.logCheckbox.setState(Level.DEBUG.equals(LoggerContext.getContext(false).getConfiguration().getRootLogger().getLevel()) ?
-                NSCell.NSOnState : NSCell.NSOffState);
+        this.logCheckbox.setState(new NSInteger(Level.DEBUG.equals(LoggerContext.getContext(false).getConfiguration().getRootLogger().getLevel()) ?
+                AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void logCheckboxClicked(final NSButton sender) {
-        switch(sender.state()) {
-            case NSCell.NSOnState:
+        switch(sender.state().intValue()) {
+            case (int) AppKitConstants.NSOnState:
                 preferences.setLogging(Level.DEBUG.toString());
                 break;
             default:
@@ -2531,12 +2548,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.cryptomatorAutodetectCheckbox = cryptomatorAutodetectCheckbox;
         this.cryptomatorAutodetectCheckbox.setTarget(this.id());
         this.cryptomatorAutodetectCheckbox.setAction(Foundation.selector("cryptomatorAutodetectCheckboxClicked:"));
-        this.cryptomatorAutodetectCheckbox.setState(preferences.getBoolean("cryptomator.vault.autodetect") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.cryptomatorAutodetectCheckbox.setState(new NSInteger(preferences.getBoolean("cryptomator.vault.autodetect") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void cryptomatorAutodetectCheckboxClicked(NSButton sender) {
-        preferences.setProperty("cryptomator.vault.autodetect", sender.state() == NSCell.NSOnState);
+        preferences.setProperty("cryptomator.vault.autodetect", sender.state().intValue() == AppKitConstants.NSOnState);
     }
 
     @Outlet
@@ -2546,11 +2563,11 @@ public class PreferencesController extends ToolbarWindowController {
         this.cryptomatorKeychainCheckbox = cryptomatorKeychainCheckbox;
         this.cryptomatorKeychainCheckbox.setTarget(this.id());
         this.cryptomatorKeychainCheckbox.setAction(Foundation.selector("cryptomatorKeychainCheckboxClicked:"));
-        this.cryptomatorKeychainCheckbox.setState(preferences.getBoolean("cryptomator.vault.keychain") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.cryptomatorKeychainCheckbox.setState(new NSInteger(preferences.getBoolean("cryptomator.vault.keychain") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void cryptomatorKeychainCheckboxClicked(NSButton sender) {
-        preferences.setProperty("cryptomator.vault.keychain", sender.state() == NSCell.NSOnState);
+        preferences.setProperty("cryptomator.vault.keychain", sender.state().intValue() == AppKitConstants.NSOnState);
     }
 }

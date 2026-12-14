@@ -19,12 +19,9 @@ import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.AlertRunner;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSOpenPanel;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
@@ -45,6 +42,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.util.concurrent.CountDownLatch;
 
@@ -124,7 +124,7 @@ public class PromptLoginCallback extends PromptPasswordCallback implements Login
 
             @Override
             public NSWindow window() {
-                return select;
+                return Rococoa.cast(select, NSWindow.class);
             }
         };
         final int option = controller.alert(sheet, new AlertRunner() {
@@ -137,12 +137,10 @@ public class PromptLoginCallback extends PromptPasswordCallback implements Login
                 select.setMessage(LocaleFactory.localizedString("Select the private key in PEM or PuTTY format", "Credentials"));
                 select.setPrompt(LocaleFactory.localizedString("Choose"));
                 if(null == window) {
-                    callback.callback(select.runModal(null == identity ? LocalFactory.get("~/.ssh").getAbsolute() : identity.getParent().getAbsolute(),
-                            null == identity ? StringUtils.EMPTY : identity.getName()).intValue());
+                    callback.callback(select.runModalForDirectory_file(null == identity ? LocalFactory.get("~/.ssh").getAbsolute() : identity.getParent().getAbsolute(), null == identity ? StringUtils.EMPTY : identity.getName()).intValue());
                 }
                 else {
-                    select.beginSheetForDirectory(LocalFactory.get("~/.ssh").getAbsolute(),
-                            null, window, new WindowController.SheetDidCloseReturnCodeDelegate(callback).id(), WindowController.SheetDidCloseReturnCodeDelegate.selector, null);
+                    select.beginSheetForDirectory_file_modalForWindow_modalDelegate_didEndSelector_contextInfo(LocalFactory.get("~/.ssh").getAbsolute(), null, window, new WindowController.SheetDidCloseReturnCodeDelegate(callback).id(), WindowController.SheetDidCloseReturnCodeDelegate.selector, null);
 
                 }
             }

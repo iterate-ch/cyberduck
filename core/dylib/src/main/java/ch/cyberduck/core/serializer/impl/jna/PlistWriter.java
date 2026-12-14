@@ -18,13 +18,14 @@ package ch.cyberduck.core.serializer.impl.jna;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSMutableArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Serializable;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.serializer.Writer;
+
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSMutableArray;
 
 import java.util.Collection;
 
@@ -34,16 +35,16 @@ public class PlistWriter<S extends Serializable> implements Writer<S> {
     public void write(final Collection<S> collection, final Local file) throws AccessDeniedException {
         NSMutableArray list = NSMutableArray.array();
         for(S bookmark : collection) {
-            list.addObject(bookmark.<NSDictionary>serialize(new PlistSerializer()));
+            list.addObject(bookmark.<NSDictionary>serialize(new PlistSerializer()).id());
         }
-        if(!list.writeToFile(file.getAbsolute())) {
+        if(!list.writeToFile_atomically(file.getAbsolute(), true)) {
             throw new LocalAccessDeniedException(String.format("Cannot create file %s", file.getAbsolute()));
         }
     }
 
     @Override
     public void write(final S item, final Local file) throws AccessDeniedException {
-        if(!item.<NSDictionary>serialize(new PlistSerializer()).writeToFile(file.getAbsolute())) {
+        if(!item.<NSDictionary>serialize(new PlistSerializer()).writeToFile_atomically(file.getAbsolute(), true)) {
             throw new LocalAccessDeniedException(String.format("Cannot create file %s", file.getAbsolute()));
         }
     }

@@ -18,8 +18,11 @@ package ch.cyberduck.core.local;
  * feedback@cyberduck.io
  */
 
-import static ch.cyberduck.binding.foundation.NSURL.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithSecurityScope;
-import static ch.cyberduck.binding.foundation.NSURL.NSURLBookmarkResolutionOptions.*;
+
+
+
+import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithSecurityScope;
+import static org.rococoa.cocoa.foundation.NSURLBookmarkResolutionOptions.*;
 
 /**
  * To provide persistent access to resources located outside of your container, in a way that doesn’t

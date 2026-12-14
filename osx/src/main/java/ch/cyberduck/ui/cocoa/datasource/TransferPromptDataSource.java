@@ -15,14 +15,8 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.OutlineDataSource;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSNumber;
-import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.NSObjectTransferItemReference;
@@ -42,7 +36,13 @@ import ch.cyberduck.ui.cocoa.controller.TransferPromptController;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNumber;
+import org.rococoa.cocoa.foundation.NSObject;
 
 import java.util.HashMap;
 import java.util.List;
@@ -171,16 +171,16 @@ public abstract class TransferPromptDataSource extends OutlineDataSource {
         final TransferStatus status = this.getStatus(file);
         if(identifier.equals(Column.include.name())) {
             if(status.isRejected()) {
-                return NSNumber.numberWithBoolean(false);
+                return NSNumber.numberWithBool(false);
             }
-            return NSNumber.numberWithBoolean(this.isSelected(file));
+            return NSNumber.numberWithBool(this.isSelected(file));
         }
         if(identifier.equals(Column.filename.name())) {
-            return NSAttributedString.attributedStringWithAttributes(file.remote.getName(),
+            return FoundationFactory.attributedString(file.remote.getName(),
                     TableCellAttributes.browserFontLeftAlignment());
         }
         if(identifier.equals(Column.size.name())) {
-            return NSAttributedString.attributedStringWithAttributes(
+            return FoundationFactory.attributedString(
                     SizeFormatterFactory.get().format(status.getLength()),
                     TableCellAttributes.browserFontRightAlignment());
         }
@@ -202,7 +202,7 @@ public abstract class TransferPromptDataSource extends OutlineDataSource {
         if(identifier.equals(Column.include.name())) {
             final TransferItem file = cache.lookup(new NSObjectTransferItemReference(item));
             final int state = Rococoa.cast(value, NSNumber.class).intValue();
-            this.setSelected(file, state == NSCell.NSOnState);
+            this.setSelected(file, state == AppKitConstants.NSOnState);
         }
     }
 

@@ -16,14 +16,7 @@ package ch.cyberduck.core.local;
  */
 
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.application.NSOpenPanel;
-import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSError;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -34,7 +27,15 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSOpenPanel;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSError;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSUInteger;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.text.MessageFormat;
 import java.util.concurrent.atomic.AtomicReference;
@@ -45,17 +46,17 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
     /**
      * NSURLBookmarkCreationOptions
      */
-    private final int create;
+    private final long create;
     /**
      * NSURLBookmarkResolutionOptions
      */
-    private final int resolve;
+    private final long resolve;
 
     /**
      * @param create  Create options from NSURLBookmarkCreationOptions
      * @param resolve Resolve options from NSURLBookmarkResolutionOptions
      */
-    public NSURLPromptBookmarkResolver(final int create, final int resolve) {
+    public NSURLPromptBookmarkResolver(final long create, final long resolve) {
         this.create = create;
         this.resolve = resolve;
     }
@@ -86,7 +87,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
     private String create(final NSURL url) throws LocalAccessDeniedException {
         final ObjCObjectByReference error = new ObjCObjectByReference();
         final NSData data = url.bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
-                create, null, null, error);
+                new NSUInteger(create), null, null, error);
         if(null == data) {
             log.warn("Failure getting bookmark data for file {}", url.path());
             final NSError f = error.getValueAs(NSError.class);
@@ -106,7 +107,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
             return null;
         }
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        final NSURL resolved = NSURL.URLByResolvingBookmarkData(NSData.dataWithBase64EncodedString(bookmark), resolve, error);
+        final NSURL resolved = NSURL.URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(org.rococoa.Rococoa.cast(NSData.alloc().initWithBase64Encoding(bookmark), NSData.class), new NSUInteger(resolve), null, null, error);
         if(null == resolved) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {
@@ -136,7 +137,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
                 panel.setMessage(MessageFormat.format(LocaleFactory.localizedString("Select {0}", "Credentials"),
                         file.getAbbreviatedPath()));
                 panel.setPrompt(LocaleFactory.localizedString("Choose"));
-                final NSInteger modal = panel.runModal(file.getParent().getAbsolute(), file.getName());
+                final NSInteger modal = panel.runModalForDirectory_file(file.getParent().getAbsolute(), file.getName());
                 if(modal.intValue() == SheetCallback.DEFAULT_OPTION) {
                     final NSArray filenames = panel.URLs();
                     final NSEnumerator enumerator = filenames.objectEnumerator();

@@ -22,6 +22,7 @@ import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAutoreleasePool;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -115,9 +116,9 @@ public class DispatchExecutorService extends AbstractExecutorService {
                     shutdownLock.lock();
                     state = State.SHUTDOWN;
                     NSArray queuedTasks = queue.operations();
-                    List<Runnable> result = new ArrayList<Runnable>(queuedTasks.count());
-                    for(int i = 0; i < queuedTasks.count(); i++) {
-                        NSOperation o = Rococoa.cast(queuedTasks.objectAtIndex(i), NSOperation.class);
+                    List<Runnable> result = new ArrayList<Runnable>(queuedTasks.count().intValue());
+                    for(int i = 0; i < queuedTasks.count().intValue(); i++) {
+                        NSOperation o = Rococoa.cast(queuedTasks.objectAtIndex(new NSUInteger(i)), NSOperation.class);
                         InvocationFutureTask<?> task = tasks.get(o.id());
                         if(task != null && !(o.isFinished() || o.isCancelled())) {
                             result.add(task.getOriginalRunnable());

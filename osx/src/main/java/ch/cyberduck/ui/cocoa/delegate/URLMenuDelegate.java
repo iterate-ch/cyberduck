@@ -21,10 +21,7 @@ package ch.cyberduck.ui.cocoa.delegate;
 
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.BundleController;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.foundation.NSAttributedString;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.DescriptiveUrlBag;
 import ch.cyberduck.core.LocaleFactory;
@@ -37,11 +34,15 @@ import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public abstract class URLMenuDelegate extends AbstractMenuDelegate {
@@ -105,7 +106,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
                 if(selected.size() > limit) {
                     target.add("\u2026");
                 }
-                item.setAttributedTitle(NSAttributedString.attributedStringWithAttributes(
+                item.setAttributedTitle(FoundationFactory.attributedString(
                         StringUtils.join(target, '\n'), BundleController.MENU_HELP_FONT_ATTRIBUTES));
             }
         }
@@ -153,7 +154,7 @@ public abstract class URLMenuDelegate extends AbstractMenuDelegate {
         }
         final Selector action = item.action();
         if(action.equals(this.getDefaultAction())) {
-            return StringUtils.isNotBlank(item.representedObject());
+            return StringUtils.isNotBlank(Objects.toString(item.representedObject(), null));
         }
         return true;
     }

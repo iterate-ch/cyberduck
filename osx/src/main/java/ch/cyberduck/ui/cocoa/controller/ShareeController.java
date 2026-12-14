@@ -17,23 +17,29 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.features.Share;
 import ch.cyberduck.core.resources.IconCacheFactory;
 
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
+
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 
 public class ShareeController extends AlertController {
 
     @Outlet
-    private final NSPopUpButton shareePopup = NSPopUpButton.buttonPullsDown(false);
+    private final NSPopUpButton shareePopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     private final Host host;
     private final Share.Type type;
@@ -49,8 +55,8 @@ public class ShareeController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        final NSAlert alert = NSAlert.alloc().init();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), 64));
         switch(type) {
             case download:
@@ -63,17 +69,17 @@ public class ShareeController extends AlertController {
         return alert;
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         shareePopup.addItemWithTitle(Share.Sharee.world.getDescription());
         shareePopup.menu().addItem(NSMenuItem.separatorItem());
         sharees.stream().sorted(Comparator.comparing(Share.Sharee::getDescription)).forEach(sharee -> {
             if(!sharee.equals(Share.Sharee.world)) {
                 shareePopup.addItemWithTitle(sharee.getDescription());
                 final NSMenuItem item = shareePopup.itemWithTitle(sharee.getDescription());
-                item.setRepresentedObject(sharee.getIdentifier());
+                item.setRepresentedObject(NSString.stringWithString(sharee.getIdentifier()).id());
             }
         });
-        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(Share.Sharee.world.getIdentifier()));
+        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(Share.Sharee.world.getIdentifier()).id()));
         return shareePopup;
     }
 
@@ -81,7 +87,7 @@ public class ShareeController extends AlertController {
     public void callback(final int returncode) {
         switch(returncode) {
             case DEFAULT_OPTION:
-                callback.callback(new Share.Sharee(shareePopup.selectedItem().representedObject(), null));
+                callback.callback(new Share.Sharee(Objects.toString(shareePopup.selectedItem().representedObject(), null), null));
                 break;
         }
     }

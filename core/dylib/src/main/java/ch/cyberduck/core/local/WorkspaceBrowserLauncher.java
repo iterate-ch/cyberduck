@@ -18,12 +18,11 @@ package ch.cyberduck.core.local;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSURL;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSURL;
 
 public class WorkspaceBrowserLauncher implements BrowserLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceBrowserLauncher.class);

@@ -15,7 +15,7 @@ package ch.cyberduck.core.preferences;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
+import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 
 import org.apache.commons.lang3.StringUtils;

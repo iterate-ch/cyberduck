@@ -15,15 +15,17 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.AppKitFactory;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.TransferCollection;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.threading.BackgroundAction;
 import ch.cyberduck.core.threading.BackgroundActionRegistry;
 
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplicationTerminateReply;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 public final class TransferControllerFactory {
@@ -57,12 +59,12 @@ public final class TransferControllerFactory {
      */
     public static NSUInteger applicationShouldTerminate(final NSApplication app) {
         if(null == shared) {
-            return NSApplication.NSTerminateNow;
+            return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
         }
         //Saving state of transfer window
         PreferencesFactory.get().setProperty("queue.window.open.default", shared.isVisible());
         if(TransferCollection.defaultCollection().numberOfRunningTransfers() > 0) {
-            final NSAlert alert = NSAlert.alert(LocaleFactory.localizedString("Transfer in progress"), //title
+            final NSAlert alert = AppKitFactory.alert(LocaleFactory.localizedString("Transfer in progress"), //title
                     LocaleFactory.localizedString("There are files currently being transferred. Quit anyway?"), // message
                     LocaleFactory.localizedString("Quit"), // defaultbutton
                     LocaleFactory.localizedString("Cancel"), //alternative button
@@ -83,8 +85,8 @@ public final class TransferControllerFactory {
                     }
                 }
             });
-            return NSApplication.NSTerminateLater; //break
+            return new NSUInteger(NSApplicationTerminateReply.NSTerminateLater); //break
         }
-        return NSApplication.NSTerminateNow;
+        return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
     }
 }

@@ -15,21 +15,22 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.NullComparator;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
 import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSEvent;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSPoint;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.Comparator;
 
@@ -62,7 +63,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean tableView_shouldSelectRow(final NSTableView view, final NSInteger row) {
@@ -70,7 +71,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean outlineView_shouldSelectItem(final NSOutlineView view, final NSObject item) {
@@ -78,7 +79,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean tableView_shouldEditTableColumn_row(final NSTableView view, final NSTableColumn c, final NSInteger row) {
@@ -86,22 +87,22 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean outlineView_shouldEditTableColumn_item(final NSOutlineView view, final NSTableColumn c, final NSObject item) {
-        return this.isColumnRowEditable(c, view.rowForItem(item));
+        return this.isColumnRowEditable(c, view.rowForItem(item.id()));
     }
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public void outlineView_willDisplayCell_forTableColumn_item(final NSOutlineView view, final NSCell cell, final NSTableColumn tableColumn, final NSObject item) {
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public void tableView_willDisplayCell_forTableColumn_row(final NSTableView view, final NSCell cell, final NSTableColumn c, final NSInteger row) {
@@ -112,7 +113,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.DataSource
+     * @see TableViewDataSource
      */
     @Delegate
     public boolean selectionShouldChangeInTableView(final NSTableView view) {
@@ -120,7 +121,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.DataSource
+     * @see OutlineViewDataSource
      */
     @Delegate
     public boolean selectionShouldChangeInOutlineView(final NSTableView view) {
@@ -131,13 +132,13 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
 
     @Delegate
     public void tableViewColumnDidResize(final NSNotification notification) {
-        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey("NSTableColumn"), NSTableColumn.class);
+        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.stringWithString("NSTableColumn").id()), NSTableColumn.class);
         this.columnDidResize(column.identifier(), column.width().floatValue());
     }
 
     @Delegate
     public void outlineViewColumnDidResize(final NSNotification notification) {
-        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey("NSTableColumn"), NSTableColumn.class);
+        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.stringWithString("NSTableColumn").id()), NSTableColumn.class);
         this.columnDidResize(column.identifier(), column.width().floatValue());
     }
 
@@ -146,7 +147,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public void outlineView_didClickTableColumn(final NSOutlineView view, final NSTableColumn tableColumn) {
@@ -154,7 +155,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public void tableView_didClickTableColumn(final NSOutlineView view, final NSTableColumn tableColumn) {
@@ -190,7 +191,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public String outlineView_toolTipForCell_rect_tableColumn_item_mouseLocation(NSOutlineView t, NSCell cell, ID rect, NSTableColumn c, NSObject item, NSPoint mouseLocation) {
@@ -198,7 +199,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public String tableView_toolTipForCell_rect_tableColumn_row_mouseLocation(NSTableView t, NSCell cell, ID rect, NSTableColumn c, NSInteger row, NSPoint mouseLocation) {
@@ -247,7 +248,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     protected abstract boolean isTypeSelectSupported();
 
     /**
-     * @see NSOutlineView.Delegate
+     * @see OutlineViewDelegate
      */
     @Delegate
     public String outlineView_typeSelectStringForTableColumn_item(NSOutlineView view, NSTableColumn tableColumn, NSObject item) {
@@ -255,7 +256,7 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
     }
 
     /**
-     * @see NSTableView.Delegate
+     * @see TableViewDelegate
      */
     @Delegate
     public String tableView_typeSelectStringForTableColumn_row(NSTableView view, NSTableColumn column, NSInteger row) {

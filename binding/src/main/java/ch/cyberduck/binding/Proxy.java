@@ -1,14 +1,13 @@
 package ch.cyberduck.binding;
 
-import ch.cyberduck.binding.foundation.NSNotificationCenter;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSThread;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSNotificationCenter;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSThread;
 
 public class Proxy {
     private static final Logger log = LogManager.getLogger(Proxy.class);
@@ -61,7 +60,7 @@ public class Proxy {
     }
 
     public void invoke(final Runnable runnable, final Object lock, final boolean wait) {
-        if(NSThread.isMainThread()) {
+        if(NSThread.CLASS.isMainThread()) {
             log.debug("Already on main thread. Invoke {} directly.", runnable);
             runnable.run();
             return;
