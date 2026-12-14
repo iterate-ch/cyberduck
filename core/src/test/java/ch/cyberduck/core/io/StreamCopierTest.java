@@ -78,17 +78,18 @@ public class StreamCopierTest {
                 super.recv(bytes);
             }
         };
-        new StreamCopier(status, status).withLimit(10L).withListener(count).transfer(new NullInputStream(5L), new NullOutputStream() {
-                @Override
-                public void write(final byte[] b, final int off, final int len) {
-                    assertEquals(0, off);
-                    assertEquals(5, len);
-                    write.set(true);
+        // Stream shorter than expected length must fail instead of completing with partial content
+        assertThrows(BackgroundException.class, () -> new StreamCopier(status, status).withLimit(10L).withListener(count).transfer(new NullInputStream(5L), new NullOutputStream() {
+                    @Override
+                    public void write(final byte[] b, final int off, final int len) {
+                        assertEquals(0, off);
+                        assertEquals(5, len);
+                        write.set(true);
+                    }
                 }
-            }
-        );
+        ));
         assertTrue(write.get());
-        assertTrue(status.isComplete());
+        assertFalse(status.isComplete());
         assertEquals(5L, count.getRecv());
         assertEquals(5L, count.getSent());
         assertEquals(0L, status.getOffset());
