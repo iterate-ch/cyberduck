@@ -27,6 +27,7 @@ import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.http.AbstractHttpWriteFeature;
 import ch.cyberduck.core.http.DelayedHttpEntityCallable;
+import ch.cyberduck.core.http.ExpectContinueStrategy;
 import ch.cyberduck.core.http.HttpExceptionMappingService;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
@@ -65,6 +66,8 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
      */
     private final DAVSession.HttpCapabilities capabilities;
 
+    private final ExpectContinueStrategy expect;
+
     public DAVWriteFeature(final DAVSession session) {
         this(session, session.getCapabilities());
     }
@@ -73,25 +76,28 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
         super(session.getHost(), new VoidAttributesAdapter());
         this.session = session;
         this.capabilities = capabilities;
+        this.expect = new ExpectContinueStrategy(session.getHost());
     }
 
     @Override
     public HttpResponseOutputStream<Void> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+        // Failure response is only received before the output stream is returned when waiting for 100 Continue
+        final boolean expectdirective = capabilities.expectcontinue && expect.isEnabled(status.getLength());
         try {
-            return this.write(file, this.toHeaders(file, status, capabilities.expectcontinue), status);
+            return this.write(file, this.toHeaders(file, status, expectdirective), status);
         }
         catch(ConflictException e) {
-            if(capabilities.expectcontinue) {
+            if(expectdirective) {
                 if(null != status.getLockId()) {
                     // Handle 412 Precondition Failed with expired token
                     log.warn("Retry failure {} with lock id {} removed", e, status.getLockId());
-                    return this.write(file, this.toHeaders(file, status.setLockId(null), capabilities.expectcontinue), status);
+                    return this.write(file, this.toHeaders(file, status.setLockId(null), expectdirective), status);
                 }
             }
             throw e;
         }
         catch(InteroperabilityException e) {
-            if(capabilities.expectcontinue) {
+            if(expectdirective) {
                 // Handle 417 Expectation Failed
                 log.warn("Retry failure {} with Expect: Continue removed", e.getMessage());
                 return this.write(file, this.toHeaders(file, status.setLockId(null), false), status);
