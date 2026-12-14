@@ -43,7 +43,7 @@ public class CreateSymlinkController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new symbolic link", "File"));
         final String message = MessageFormat.format(LocaleFactory.localizedString("Enter the name for the new symbolic link for {0}", "File"), selected.getName());

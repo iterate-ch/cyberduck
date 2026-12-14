@@ -37,7 +37,7 @@ public class WorkspaceSymlinkFeature implements Symlink {
     @Override
     public void symlink(final Local link, final String target) throws AccessDeniedException {
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        final boolean success = NSFileManager.CLASS.defaultManager().createSymbolicLinkAtPath_withDestinationPath_error(
+        final boolean success = NSFileManager.defaultManager().createSymbolicLinkAtPath_withDestinationPath_error(
                 link.getAbsolute(), target, error);
         if(!success) {
             final NSError f = error.getValueAs(NSError.class);

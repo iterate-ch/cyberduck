@@ -74,7 +74,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
         if(null == value) {
             final NSBundle bundle = resources.bundle();
             // Missing in default. Lookup in Info.plist
-            NSObject plist = bundle.infoDictionary().objectForKey(NSString.CLASS.stringWithString(property).id());
+            NSObject plist = bundle.infoDictionary().objectForKey(NSString.stringWithString(property).id());
             if(null == plist) {
                 log.trace("No default value for property {}", property);
                 return null;
@@ -118,7 +118,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
             // Sets the value of the default identified by defaultName in the standard application domain.
             // Setting a default has no effect on the value returned by the objectForKey method if
             // the same key exists in a domain that precedes the application domain in the search list.
-            store.setObject_forKey(NSString.CLASS.stringWithString(value).id(), property);
+            store.setObject_forKey(NSString.stringWithString(value).id(), property);
             cache.put(property, value);
         }
         else {
@@ -152,7 +152,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
      */
     @Override
     public void load() {
-        store = NSUserDefaults.CLASS.standardUserDefaults();
+        store = NSUserDefaults.standardUserDefaults();
     }
 
     @Override
@@ -279,7 +279,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
     public List<String> systemLocales() {
         // Language ordering in system preferences. Can be overridden
         // using the "AppleLanguages" user default
-        return this.toList(NSLocale.CLASS.preferredLanguages());
+        return this.toList(NSLocale.preferredLanguages());
     }
 
     /**

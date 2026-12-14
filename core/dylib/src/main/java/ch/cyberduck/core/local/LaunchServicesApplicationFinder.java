@@ -44,7 +44,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
         Native.load("core");
     }
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     public LaunchServicesApplicationFinder() {
         //
@@ -140,7 +140,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                 defaultApplicationCache.put(extension, Application.notfound);
             }
             else {
-                final NSBundle bundle = NSBundle.CLASS.bundleWithPath(path);
+                final NSBundle bundle = NSBundle.bundleWithPath(path);
                 if(null == bundle) {
                     log.error("Loading bundle {} failed", path);
                     defaultApplicationCache.put(extension, Application.notfound);
@@ -177,7 +177,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                 path = workspace.fullPathForApplication(search);
             }
             if(StringUtils.isNotBlank(path)) {
-                final NSBundle app = NSBundle.CLASS.bundleWithPath(path);
+                final NSBundle app = NSBundle.bundleWithPath(path);
                 if(null == app) {
                     log.error("Loading bundle {} failed", path);
                     identifier = search;
@@ -191,7 +191,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                         return null;
                     }
                     else {
-                        final NSObject bundlename = dict.objectForKey(NSString.CLASS.stringWithString("CFBundleName").id());
+                        final NSObject bundlename = dict.objectForKey(NSString.stringWithString("CFBundleName").id());
                         if(null == bundlename) {
                             log.warn("No CFBundleName in bundle {}", path);
                             name = FilenameUtils.removeExtension(new FinderLocal(path).getDisplayName());
@@ -199,7 +199,7 @@ public final class LaunchServicesApplicationFinder implements ApplicationFinder 
                         else {
                             name = bundlename.toString();
                         }
-                        final NSObject bundleIdentifier = dict.objectForKey(NSString.CLASS.stringWithString("CFBundleIdentifier").id());
+                        final NSObject bundleIdentifier = dict.objectForKey(NSString.stringWithString("CFBundleIdentifier").id());
                         if(null == bundleIdentifier) {
                             log.warn("No CFBundleName in bundle {}", path);
                             identifier = search;

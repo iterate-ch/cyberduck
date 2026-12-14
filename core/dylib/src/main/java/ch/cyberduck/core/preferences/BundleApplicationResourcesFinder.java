@@ -50,7 +50,7 @@ public class BundleApplicationResourcesFinder implements ApplicationResourcesFin
             return cached;
         }
         log.info("Loading application bundle resources");
-        final NSBundle main = NSBundle.CLASS.mainBundle();
+        final NSBundle main = NSBundle.mainBundle();
         if(null == main) {
             cached = null;
         }
@@ -76,7 +76,7 @@ public class BundleApplicationResourcesFinder implements ApplicationResourcesFin
         Local folder = executable.getParent();
         NSBundle b;
         do {
-            b = NSBundle.CLASS.bundleWithPath(folder.getAbsolute());
+            b = NSBundle.bundleWithPath(folder.getAbsolute());
             if(null == b) {
                 log.error("Loading bundle {} failed", folder);
                 break;

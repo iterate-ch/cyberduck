@@ -31,7 +31,7 @@ import java.math.RoundingMode;
 
 public final class WorkspaceIconService implements IconService {
 
-    private static final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private static final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     @Override
     public Icon get(final Transfer.Type type, final Local file) {

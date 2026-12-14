@@ -41,7 +41,7 @@ public abstract class PlistReader<S extends Serializable> implements Reader<S> {
         if(!file.isFile()) {
             throw new LocalAccessDeniedException(file.getAbsolute());
         }
-        NSDictionary dict = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
+        NSDictionary dict = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == dict) {
             throw new AccessDeniedException(String.format("Failure parsing file %s", file.getName()));
         }

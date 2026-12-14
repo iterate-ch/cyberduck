@@ -101,13 +101,13 @@ public abstract class TransferPromptController extends SheetController implement
     protected final Cache<TransferItem> cache
             = new ReverseLookupCache<>(new TransferItemCache(Integer.MAX_VALUE), Integer.MAX_VALUE);
 
-    protected final NSButtonCell buttonCellPrototype = NSButtonCell.CLASS.alloc().init();
+    protected final NSButtonCell buttonCellPrototype = NSButtonCell.alloc().init();
     protected final NSTextFieldCell outlineCellPrototype = OutlineCell.outlineCell();
-    protected final NSImageCell imageCellPrototype = NSImageCell.CLASS.alloc().init();
-    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.CLASS.alloc().init();
+    protected final NSImageCell imageCellPrototype = NSImageCell.alloc().init();
+    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.alloc().init();
 
     // Setting appearance attributes
-    final NSLayoutManager layoutManager = NSLayoutManager.CLASS.alloc().init();
+    final NSLayoutManager layoutManager = NSLayoutManager.alloc().init();
 
     private final TableColumnFactory tableColumnsFactory
             = new TableColumnFactory();
@@ -172,10 +172,10 @@ public abstract class TransferPromptController extends SheetController implement
     @Outlet
     public void setDetailsView(final NSView detailsView) {
         this.detailsView = detailsView;
-        this.detailsPopover = NSPopover.CLASS.alloc().init();
+        this.detailsPopover = NSPopover.alloc().init();
         this.detailsPopover.setAnimates(true);
         this.detailsPopover.setBehavior(new NSInteger(NSPopoverBehavior.NSPopoverBehaviorSemitransient));
-        final NSViewController viewController = NSViewController.CLASS.alloc().init();
+        final NSViewController viewController = NSViewController.alloc().init();
         viewController.setView(detailsView);
         this.detailsPopover.setContentViewController(viewController);
     }
@@ -229,7 +229,7 @@ public abstract class TransferPromptController extends SheetController implement
         this.browserView = view;
         this.browserView.setHeaderView(null);
         this.browserView.setRowHeight(new CGFloat(layoutManager.defaultLineHeightForFont(
-                NSFont.CLASS.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
+                NSFont.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.filename.name());
             c.headerCell().setStringValue(LocaleFactory.localizedString("Filename"));
@@ -389,10 +389,10 @@ public abstract class TransferPromptController extends SheetController implement
                 }
                 if(cell.isKindOfClass(ObjCClass.CLASS.classWithName(NSTextFieldCell.class.getSimpleName()))) {
                     if(status.isRejected()) {
-                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.disabledControlTextColor());
+                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.disabledControlTextColor());
                     }
                     else {
-                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.controlTextColor());
+                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.controlTextColor());
                     }
                 }
             }
@@ -475,7 +475,7 @@ public abstract class TransferPromptController extends SheetController implement
             title.appendAttributedString(FoundationFactory.attributedString(
                     String.format("\n%s", action.getDescription()), MENU_HELP_FONT_ATTRIBUTES));
             this.actionPopup.lastItem().setAttributedTitle(title);
-            this.actionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());
+            this.actionPopup.lastItem().setRepresentedObject(NSString.stringWithString(action.name()).id());
             if(action.equals(defaultAction)) {
                 this.actionPopup.selectItem(actionPopup.lastItem());
             }

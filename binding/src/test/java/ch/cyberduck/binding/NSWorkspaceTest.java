@@ -24,7 +24,7 @@ public class NSWorkspaceTest {
 
     @Test
     public void sharedWorkspace() throws Exception {
-        final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+        final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
         assertNotNull(workspace);
     }
 }

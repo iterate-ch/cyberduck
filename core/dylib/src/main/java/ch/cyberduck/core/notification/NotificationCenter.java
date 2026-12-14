@@ -45,7 +45,7 @@ public class NotificationCenter extends ProxyController implements NotificationS
      * performance.
      */
     private final NSUserNotificationCenter center
-            = NSUserNotificationCenter.CLASS.defaultUserNotificationCenter();
+            = NSUserNotificationCenter.defaultUserNotificationCenter();
 
     private final Set<NotificationService.Listener> listeners =
             Collections.synchronizedSet(new HashSet<NotificationService.Listener>());
@@ -83,7 +83,7 @@ public class NotificationCenter extends ProxyController implements NotificationS
             log.warn("Suppressing notification for {}, {}, {}, {}", group, identifier, title, description);
             return;
         }
-        final NSUserNotification notification = NSUserNotification.CLASS.alloc().init();
+        final NSUserNotification notification = NSUserNotification.alloc().init();
         if(StringUtils.isNotBlank(identifier)) {
             if(notification.respondsToSelector(Foundation.selector("setIdentifier:"))) {
                 notification.setIdentifier(identifier);

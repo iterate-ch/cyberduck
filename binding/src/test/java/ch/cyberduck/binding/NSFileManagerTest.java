@@ -23,6 +23,6 @@ public class NSFileManagerTest {
 
     @Test
     public void testContainerURLForSecurityApplicationGroupIdentifier() {
-        Assert.assertNotNull(NSFileManager.CLASS.defaultManager().containerURLForSecurityApplicationGroupIdentifier("G69SCX94XU.duck"));
+        Assert.assertNotNull(NSFileManager.defaultManager().containerURLForSecurityApplicationGroupIdentifier("G69SCX94XU.duck"));
     }
 }

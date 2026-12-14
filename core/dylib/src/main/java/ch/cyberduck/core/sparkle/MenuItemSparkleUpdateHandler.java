@@ -38,7 +38,7 @@ public class MenuItemSparkleUpdateHandler extends ProxyController implements Han
         menu.setTitle(String.format("%s. %s",
                 MessageFormat.format(LocaleFactory.localizedString("Version {0} is now available", "Updater"), item.getDisplayVersionString()),
                 String.format("%s…", LocaleFactory.localizedString("Install and Relaunch", "Updater"))));
-        menu.setRepresentedObject(NSString.CLASS.stringWithString(item.getRevision()).id());
+        menu.setRepresentedObject(NSString.stringWithString(item.getRevision()).id());
         return false;
     }
 }

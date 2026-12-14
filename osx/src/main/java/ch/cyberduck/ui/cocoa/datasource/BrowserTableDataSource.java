@@ -330,7 +330,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public boolean acceptDrop(final NSTableView view, final Path destination, final NSDraggingInfo info) {
         log.debug("Accept drop for destination {}", destination);
         // Mount .webloc URLs dragged to browser window
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
             for(String url : PasteboardSupport.stringsForType(info.draggingPasteboard(), AppKitConstants.NSPasteboardTypeURL().toString())) {
                 if(Scheme.isURL(url)) {
                     try {
@@ -345,7 +345,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
             }
         }
         if(controller.isMounted()) {
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null) {
                 // A file drag has been received by another application; upload to the dragged directory
                 final List<String> filenames = PasteboardSupport.filenames(info.draggingPasteboard());
                 if(filenames.isEmpty()) {
@@ -404,7 +404,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     public NSUInteger validateDrop(final NSTableView view, final Path destination, final NSInteger row, final NSDraggingInfo info) {
         log.debug("Validate drop for destination {}", destination);
         // Dragging URLs to mount new session
-        if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
+        if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
             for(String url : PasteboardSupport.stringsForType(info.draggingPasteboard(), AppKitConstants.NSPasteboardTypeURL().toString())) {
                 // Validate if .webloc URLs dragged to browser window have a known protocol
                 if(Scheme.isURL(url)) {
@@ -430,7 +430,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
                 return new NSUInteger(NSDragOperation.NSDragOperationNone);
             }
             // Files dragged form other application
-            if(info.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null) {
+            if(info.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null) {
                 this.setDropRowAndDropOperation(view, destination, row);
                 return new NSUInteger(NSDragOperation.NSDragOperationCopy);
             }
@@ -774,7 +774,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
         public FilePromiseProviderDelegate(final FilePromiseSession session, final Path file) {
             this.session = session;
             this.file = file;
-            this.provider = NSFilePromiseProvider.CLASS.alloc().initWithFileType_delegate(toFileType(file), this.id());
+            this.provider = NSFilePromiseProvider.alloc().initWithFileType_delegate(toFileType(file), this.id());
         }
 
         @Override

@@ -38,7 +38,7 @@ public final class BookmarkControllerFactory {
     }
 
     public static BookmarkContainerController create(final AbstractHostCollection collection, final Host host) {
-        synchronized(NSApplication.CLASS.sharedApplication()) {
+        synchronized(NSApplication.sharedApplication()) {
             if(!open.containsKey(host) || preferences.getBoolean("bookmark.window.popover")) {
                 final BookmarkContainerController c = new ExtendedBookmarkController(host, collection) {
                     @Override

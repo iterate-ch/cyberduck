@@ -83,7 +83,7 @@ public class LoginController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(LocaleFactory.localizedString(title, "Credentials"));
@@ -103,21 +103,21 @@ public class LoginController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        final NSView accessoryView = NSView.CLASS.alloc().init();
+        final NSView accessoryView = NSView.alloc().init();
         if(options.publickey) {
-            privateKeyPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
+            privateKeyPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
             privateKeyPopup.setTarget(this.id());
             privateKeyPopup.setAction(Foundation.selector("privateKeyPopupClicked:"));
             privateKeyPopup.removeAllItems();
             privateKeyPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-            privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
-            privateKeyPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+            privateKeyPopup.lastItem().setRepresentedObject(NSString.stringWithString(StringUtils.EMPTY).id());
+            privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
             for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
                 privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-                privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(BookmarkController.toRepresentedObject(key)).id());
+                privateKeyPopup.lastItem().setRepresentedObject(NSString.stringWithString(BookmarkController.toRepresentedObject(key)).id());
             }
             // Choose another folder
-            privateKeyPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+            privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
             privateKeyPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
             if(bookmark.getCredentials().isPublicKeyAuthentication()) {
                 BookmarkController.selectPrivateKey(privateKeyPopup, bookmark.getCredentials().getIdentity());
@@ -128,20 +128,20 @@ public class LoginController extends AlertController {
             this.addAccessorySubview(accessoryView, privateKeyPopup);
         }
         if(options.password) {
-            passwordField = NSSecureTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
+            passwordField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
             this.updateField(passwordField, bookmark.getCredentials().getPassword());
             passwordField.setPlaceholderString(options.getPasswordPlaceholder());
-            NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
+            NSNotificationCenter.defaultCenter().addObserver_selector_name_object(this.id(),
                     Foundation.selector("passwordFieldTextDidChange:"),
                     AppKitConstants.NSControlTextDidChangeNotification().toString(),
                     passwordField.id());
             this.addAccessorySubview(accessoryView, passwordField);
         }
         if(options.user) {
-            usernameField = NSTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
+            usernameField = NSTextField.textFieldWithString(StringUtils.EMPTY);
             this.updateField(usernameField, bookmark.getCredentials().getUsername());
             usernameField.setPlaceholderString(options.getUsernamePlaceholder());
-            NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
+            NSNotificationCenter.defaultCenter().addObserver_selector_name_object(this.id(),
                     Foundation.selector("usernameFieldTextDidChange:"),
                     AppKitConstants.NSControlTextDidChangeNotification().toString(),
                     usernameField.id());
@@ -206,7 +206,7 @@ public class LoginController extends AlertController {
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
         final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == selected) {
-            privateKeyOpenPanel = NSOpenPanel.CLASS.openPanel();
+            privateKeyOpenPanel = NSOpenPanel.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);
             privateKeyOpenPanel.setCanChooseFiles(true);
             privateKeyOpenPanel.setAllowsMultipleSelection(false);

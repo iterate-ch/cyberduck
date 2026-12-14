@@ -321,7 +321,7 @@ public class DispatchExecutorService extends AbstractExecutorService {
     private static <R> R doWithAutoreleasePool(Callable<R> callable) {
         NSAutoreleasePool pool = null;
         try {
-            pool = NSAutoreleasePool.CLASS.new_();
+            pool = NSAutoreleasePool.new_();
             return callable.call();
         }
         catch(Exception e) {

@@ -60,7 +60,7 @@ public class TransferMenuDelegate extends AbstractMenuDelegate {
         final List<TransferItem> items = transfer.getRoots();
         final TransferItem entry = new ArrayList<TransferItem>(items).get(index.intValue());
         if(entry.local != null) {
-            item.setRepresentedObject(NSString.CLASS.stringWithString(entry.local.getAbsolute()).id());
+            item.setRepresentedObject(NSString.stringWithString(entry.local.getAbsolute()).id());
             if(entry.local.exists()) {
                 item.setEnabled(true);
                 item.setTarget(this.id());
@@ -72,7 +72,7 @@ public class TransferMenuDelegate extends AbstractMenuDelegate {
             }
         }
         else {
-            item.setRepresentedObject(NSString.CLASS.stringWithString(entry.remote.getAbsolute()).id());
+            item.setRepresentedObject(NSString.stringWithString(entry.remote.getAbsolute()).id());
         }
         item.setImage(IconCacheFactory.<NSImage>get().fileIcon(entry.remote, 16));
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);

@@ -106,7 +106,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             if(null == item) {
                 return new NSInteger(this.get(controller.workdir()).size());
             }
-            NSEvent event = NSApplication.CLASS.sharedApplication().currentEvent();
+            NSEvent event = NSApplication.sharedApplication().currentEvent();
             if(event != null) {
                 log.debug("Current application event is {}", event.type());
                 if(AppKitConstants.NSLeftMouseDragged == event.type().intValue()) {
@@ -208,7 +208,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             }
         }
         // Passing to super to look for URLs to mount
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeURL().id())) != null) {
             view.setDropItem_dropChildIndex(null, new NSInteger(AppKitConstants.NSOutlineViewDropOnItemIndex));
         }
         return super.validateDrop(view, null, row, draggingInfo);

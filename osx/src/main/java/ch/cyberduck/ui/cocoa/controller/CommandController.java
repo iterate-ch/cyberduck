@@ -50,10 +50,10 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class CommandController extends SheetController implements TranscriptListener, LayoutManagerDelegate {
 
-    private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+    private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
         FoundationFactory.array(
-            NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)),
-            NSColor.CLASS.controlTextColor()
+            NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)),
+            NSColor.controlTextColor()
         ),
         FoundationFactory.array(
             AppKitConstants.NSFontAttributeName().toString(),

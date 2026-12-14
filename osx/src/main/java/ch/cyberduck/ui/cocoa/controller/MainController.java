@@ -165,7 +165,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     private static final List<BrowserController> browsers
         = new ArrayList<BrowserController>();
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     /**
      * Display donation reminder dialog
@@ -312,7 +312,7 @@ public class MainController extends BundleController implements ApplicationDeleg
         this.encodingMenu = encodingMenu;
         for(String charset : new DefaultCharsetProvider().availableCharsets()) {
             final NSMenuItem item = this.encodingMenu.addItemWithTitle_action_keyEquivalent(charset, Foundation.selector("encodingMenuClicked:"), StringUtils.EMPTY);
-            item.setRepresentedObject(NSString.CLASS.stringWithString(charset).id());
+            item.setRepresentedObject(NSString.stringWithString(charset).id());
         }
     }
 
@@ -335,7 +335,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                 Foundation.selector("columnMenuClicked:"), StringUtils.EMPTY);
             final String identifier = entry.getKey();
             item.setState(new NSInteger(preferences.getBoolean(identifier) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
-            item.setRepresentedObject(NSString.CLASS.stringWithString(identifier).id());
+            item.setRepresentedObject(NSString.stringWithString(identifier).id());
         }
     }
 
@@ -491,7 +491,7 @@ public class MainController extends BundleController implements ApplicationDeleg
 
     @Action
     public void aboutMenuClicked(final ID sender) {
-        final NSDictionary dict = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+        final NSDictionary dict = NSDictionary.dictionaryWithObjects_forKeys(
                 FoundationFactory.array(
                         preferences.getProperty("application.name"),
                         preferences.getProperty("application.version"),
@@ -503,7 +503,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                         "Version",
                         "Copyright")
         );
-        NSApplication.CLASS.sharedApplication().orderFrontStandardAboutPanelWithOptions(dict);
+        NSApplication.sharedApplication().orderFrontStandardAboutPanelWithOptions(dict);
     }
 
     @Action
@@ -706,7 +706,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             log.warn("No bookmark for upload");
             return false;
         }
-        final NSPopUpButton bookmarksPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
+        final NSPopUpButton bookmarksPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
         bookmarksPopup.setToolTip(LocaleFactory.localizedString("Bookmarks", "Browser"));
         for(Host b : bookmarks) {
             String title = BookmarkNameProvider.toString(b);
@@ -717,7 +717,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             }
             bookmarksPopup.addItemWithTitle(title);
             bookmarksPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed(b.getProtocol().icon(), 16));
-            bookmarksPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(b.getUuid()).id());
+            bookmarksPopup.lastItem().setRepresentedObject(NSString.stringWithString(b.getUuid()).id());
             if(b.equals(open)) {
                 bookmarksPopup.selectItemAtIndex(bookmarksPopup.indexOfItem(bookmarksPopup.lastItem()));
             }
@@ -892,7 +892,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     @Override
     public void applicationWillFinishLaunching(NSNotification notification) {
         // Opt-in of automatic window tabbing
-        NSWindow.CLASS.setAllowsAutomaticWindowTabbing(true);
+        NSWindow.setAllowsAutomaticWindowTabbing(true);
         // Load main menu
         this.loadBundle();
         final AbstractHostCollection bookmarks = BookmarkCollection.defaultCollection();
@@ -930,10 +930,10 @@ public class MainController extends BundleController implements ApplicationDeleg
                 }
                 sessions.clear();
                 // Set delegate for NSService
-                NSApplication.CLASS.sharedApplication().setServicesProvider(MainController.this.id());
+                NSApplication.sharedApplication().setServicesProvider(MainController.this.id());
                 // Accept files returned from services to upload to the working directory of the browser
-                NSApplication.CLASS.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.CLASS.array(),
-                        NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id()));
+                NSApplication.sharedApplication().registerServicesMenuSendTypes_returnTypes(NSArray.array(),
+                        NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id()));
             }
         });
         this.background(new AbstractBackgroundAction<Void>() {
@@ -1019,7 +1019,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             Foundation.selector("workspaceWillSleep:"),
             AppKitConstants.NSWorkspaceWillSleepNotification().toString(),
             null);
-        NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
+        NSNotificationCenter.defaultCenter().addObserver_selector_name_object(this.id(),
             Foundation.selector("applicationWillRestartAfterUpdate:"),
             "SUUpdaterWillRestartNotificationName",
             null);
@@ -1045,7 +1045,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             // Synchronize and register timer
             profiles.register();
         }
-        NSAppleEventManager.CLASS.sharedAppleEventManager().setEventHandler_andSelector_forEventClass_andEventID(
+        NSAppleEventManager.sharedAppleEventManager().setEventHandler_andSelector_forEventClass_andEventID(
                 this.id(), Foundation.selector("handleGetURLEvent:withReplyEvent:"), kInternetEventClass, kAEGetURL);
     }
 
@@ -1142,7 +1142,7 @@ public class MainController extends BundleController implements ApplicationDeleg
         final License key = LicenseFactory.find();
         if(!key.verify()) {
             final String lastversion = preferences.getProperty("donate.reminder");
-            if(NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString().equals(lastversion)) {
+            if(NSBundle.mainBundle().infoDictionary().objectForKey(NSString.stringWithString("CFBundleShortVersionString").id()).toString().equals(lastversion)) {
                 // Do not display if same version is installed
                 return new NSUInteger(NSApplicationTerminateReply.NSTerminateNow);
             }

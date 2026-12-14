@@ -33,19 +33,19 @@ import org.rococoa.cocoa.foundation.NSUInteger;
 
 public abstract class TranscriptController extends BundleController implements TranscriptListener {
 
-    public static final NSDictionary FIXED_WITH_FONT_RESPONSE_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+    public static final NSDictionary FIXED_WITH_FONT_RESPONSE_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
         FoundationFactory.array(
-            NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)),
-            NSColor.CLASS.disabledControlTextColor()),
+            NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)),
+            NSColor.disabledControlTextColor()),
         FoundationFactory.array(
             AppKitConstants.NSFontAttributeName().toString(),
             AppKitConstants.NSForegroundColorAttributeName().toString()
         )
     );
-    protected static final NSDictionary FIXED_WITH_FONT_REQUEST_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+    protected static final NSDictionary FIXED_WITH_FONT_REQUEST_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
         FoundationFactory.array(
-            NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)),
-            NSColor.CLASS.controlTextColor()
+            NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)),
+            NSColor.controlTextColor()
         ),
         FoundationFactory.array(
             AppKitConstants.NSFontAttributeName().toString(),

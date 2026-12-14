@@ -60,7 +60,7 @@ public class GotoController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Go to folder", "Goto"));
         alert.setInformativeText(LocaleFactory.localizedString("Enter the pathname to list:", "Goto"));
@@ -72,7 +72,7 @@ public class GotoController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        this.folderCombobox = NSComboBox.CLASS.alloc().initWithFrame(new NSRect(0, 26));
+        this.folderCombobox = NSComboBox.alloc().initWithFrame(new NSRect(0, 26));
         this.folderCombobox.setCompletes(true);
         this.folderCombobox.setUsesDataSource(true);
         this.folderComboboxModel = new FolderComboboxModel(parent.workdir());
@@ -143,7 +143,7 @@ public class GotoController extends AlertController {
 
         @Override
         public NSObject comboBox_objectValueForItemAtIndex(final NSComboBox sender, final NSInteger row) {
-            return NSString.CLASS.stringWithString(cache.get(workdir)
+            return NSString.stringWithString(cache.get(workdir)
                     .filter(comparator, filter).get(row.intValue()).getName());
         }
     }

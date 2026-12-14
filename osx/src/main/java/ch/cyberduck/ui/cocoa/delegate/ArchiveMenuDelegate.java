@@ -42,7 +42,7 @@ public class ArchiveMenuDelegate extends AbstractMenuDelegate {
     @Override
     public boolean menuUpdateItemAtIndex(NSMenu menu, NSMenuItem item, NSInteger index, boolean cancel) {
         final Archive archive = Archive.getKnownArchives()[index.intValue()];
-        item.setRepresentedObject(NSString.CLASS.stringWithString(archive.getIdentifier()).id());
+        item.setRepresentedObject(NSString.stringWithString(archive.getIdentifier()).id());
         item.setTitle(archive.getIdentifier());
         item.setAction(this.getDefaultAction());
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);

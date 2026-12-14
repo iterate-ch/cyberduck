@@ -49,7 +49,7 @@ public final class AlertDownloadShareWorker<Options> extends DownloadShareWorker
                     if(DescriptiveUrl.EMPTY == url) {
                         return null;
                     }
-                    final NSTextField field = NSTextField.CLASS.textFieldWithString(url.getUrl());
+                    final NSTextField field = NSTextField.textFieldWithString(url.getUrl());
                     field.setEditable(false);
                     field.setSelectable(true);
                     field.cell().setWraps(false);

@@ -48,13 +48,13 @@ public abstract class BundleController extends ProxyController {
     public static final NSMutableParagraphStyle PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL;
 
     static {
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.CLASS.alloc().init();
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.alloc().init();
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentLeft));
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingMiddle));
     }
 
     static {
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.CLASS.alloc().init();
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.alloc().init();
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentLeft));
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
@@ -86,25 +86,25 @@ public abstract class BundleController extends ProxyController {
     }
 
     static {
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.CLASS.alloc().init();
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.alloc().init();
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(TEXT_ALIGNMENT_RIGHT));
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
 
-    public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-        NSArray.CLASS.arrayWithObject(PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.id()),
-        NSArray.CLASS.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
+    public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        NSArray.arrayWithObject(PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.id()),
+        NSArray.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
     );
 
-    public static final NSDictionary TRUNCATE_TAIL_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-        NSArray.CLASS.arrayWithObject(PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.id()),
-        NSArray.CLASS.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
+    public static final NSDictionary TRUNCATE_TAIL_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        NSArray.arrayWithObject(PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.id()),
+        NSArray.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
     );
 
-    public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-        FoundationFactory.array(NSFont.CLASS.menuFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())),
+    public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(NSFont.menuFontOfSize(new CGFloat(NSFont.smallSystemFontSize().doubleValue())),
             PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE,
-            NSColor.CLASS.secondaryLabelColor()),
+            NSColor.secondaryLabelColor()),
         FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(),
             AppKitConstants.NSParagraphStyleAttributeName().toString(),
             AppKitConstants.NSForegroundColorAttributeName().toString())
@@ -126,7 +126,7 @@ public abstract class BundleController extends ProxyController {
         }
         log.info("Loading bundle {}", bundleName);
         // Unarchives the contents of the nib file and links them to a specific owner object
-        if(!NSBundleNibLoadingDeprecated.CLASS.loadNibNamed_owner(bundleName, this.id())) {
+        if(!NSBundleNibLoadingDeprecated.loadNibNamed_owner(bundleName, this.id())) {
             throw new FactoryException(String.format("Failure loading %s.xib", bundleName));
         }
         if(!awaked) {

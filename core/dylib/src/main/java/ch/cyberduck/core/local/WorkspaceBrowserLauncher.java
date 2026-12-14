@@ -27,13 +27,13 @@ import org.rococoa.cocoa.foundation.NSURL;
 public class WorkspaceBrowserLauncher implements BrowserLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceBrowserLauncher.class);
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     @Override
     public boolean open(final String url) {
         synchronized(NSWorkspace.class) {
             if(StringUtils.isNotBlank(url)) {
-                if(workspace.openURL(NSURL.CLASS.URLWithString(url))) {
+                if(workspace.openURL(NSURL.URLWithString(url))) {
                     return true;
                 }
                 log.warn("Failure opening URL {} with browser", url);

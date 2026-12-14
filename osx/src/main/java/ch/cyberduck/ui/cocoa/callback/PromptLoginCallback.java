@@ -119,7 +119,7 @@ public class PromptLoginCallback extends PromptPasswordCallback implements Login
 
             @Override
             public void loadBundle() {
-                select = NSOpenPanel.CLASS.openPanel();
+                select = NSOpenPanel.openPanel();
             }
 
             @Override

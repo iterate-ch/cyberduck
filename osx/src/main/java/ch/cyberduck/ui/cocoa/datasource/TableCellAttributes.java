@@ -30,8 +30,8 @@ public final class TableCellAttributes {
         //
     }
 
-    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-            FoundationFactory.array(NSFont.CLASS.systemFontOfSize(new CGFloat(PreferencesFactory.get().getFloat("browser.font.size"))), BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
+    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT = NSDictionary.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSFont.systemFontOfSize(new CGFloat(PreferencesFactory.get().getFloat("browser.font.size"))), BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
             FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(), AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
@@ -39,8 +39,8 @@ public final class TableCellAttributes {
         return BROWSER_FONT_ATTRIBUTES_LEFT_ALIGNMENT;
     }
 
-    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_RIGHT_ALIGNMENT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-            FoundationFactory.array(NSFont.CLASS.systemFontOfSize(new CGFloat(PreferencesFactory.get().getFloat("browser.font.size"))), BundleController.PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
+    public static final NSDictionary BROWSER_FONT_ATTRIBUTES_RIGHT_ALIGNMENT = NSDictionary.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSFont.systemFontOfSize(new CGFloat(PreferencesFactory.get().getFloat("browser.font.size"))), BundleController.PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
             FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(), AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 

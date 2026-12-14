@@ -33,7 +33,7 @@ public class PlistWriter<S extends Serializable> implements Writer<S> {
 
     @Override
     public void write(final Collection<S> collection, final Local file) throws AccessDeniedException {
-        NSMutableArray list = NSMutableArray.CLASS.array();
+        NSMutableArray list = NSMutableArray.array();
         for(S bookmark : collection) {
             list.addObject(bookmark.<NSDictionary>serialize(new PlistSerializer()).id());
         }

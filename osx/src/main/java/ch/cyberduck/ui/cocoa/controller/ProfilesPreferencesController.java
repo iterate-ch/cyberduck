@@ -83,7 +83,7 @@ public class ProfilesPreferencesController extends BundleController {
 
     private final ProtocolFactory protocols = ProtocolFactory.get();
 
-    private final NSNotificationCenter notificationCenter = NSNotificationCenter.CLASS.defaultCenter();
+    private final NSNotificationCenter notificationCenter = NSNotificationCenter.defaultCenter();
 
     /**
      * Synchronized ist of available profiles
@@ -342,7 +342,7 @@ public class ProfilesPreferencesController extends BundleController {
         public NSObject outlineView_child_ofItem(final NSOutlineView outlineView, final NSInteger index, final NSObject item) {
             if(null == item) {
                 // If item is nil, returns the appropriate child item of the root object.
-                return NSString.CLASS.stringWithString(profiles.get(index.intValue()).getChecksum().hash);
+                return NSString.stringWithString(profiles.get(index.intValue()).getChecksum().hash);
             }
             return null;
         }
@@ -364,10 +364,10 @@ public class ProfilesPreferencesController extends BundleController {
         }
     }
 
-    private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+    private static final NSDictionary PRIMARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
             FoundationFactory.array(
-                    NSFont.CLASS.boldSystemFontOfSize(new CGFloat(NSFont.CLASS.systemFontSize().doubleValue())),
-                    NSColor.CLASS.controlTextColor(),
+                    NSFont.boldSystemFontOfSize(new CGFloat(NSFont.systemFontSize().doubleValue())),
+                    NSColor.controlTextColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
             FoundationFactory.array(
                     AppKitConstants.NSFontAttributeName().toString(),
@@ -375,10 +375,10 @@ public class ProfilesPreferencesController extends BundleController {
                     AppKitConstants.NSParagraphStyleAttributeName().toString())
     );
 
-    private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
+    private static final NSDictionary SECONDARY_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
             FoundationFactory.array(
-                    NSFont.CLASS.systemFontOfSize(new CGFloat(NSFont.CLASS.systemFontSize().doubleValue())),
-                    NSColor.CLASS.secondaryLabelColor(),
+                    NSFont.systemFontOfSize(new CGFloat(NSFont.systemFontSize().doubleValue())),
+                    NSColor.secondaryLabelColor(),
                     BundleController.PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL),
             FoundationFactory.array(
                     AppKitConstants.NSFontAttributeName().toString(),

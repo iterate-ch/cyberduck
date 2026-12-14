@@ -55,7 +55,7 @@ public class Proxy {
 
     public void invalidate() {
         if(id != null) {
-            NSNotificationCenter.CLASS.defaultCenter().removeObserver(id);
+            NSNotificationCenter.defaultCenter().removeObserver(id);
         }
     }
 

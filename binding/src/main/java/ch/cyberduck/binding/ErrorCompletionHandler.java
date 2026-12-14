@@ -58,10 +58,10 @@ public final class ErrorCompletionHandler {
      * @param description Localized description of failure
      */
     public void failure(final String description) {
-        this.invoke(NSError.CLASS.errorWithDomain_code_userInfo(FoundationConstants.NSCocoaErrorDomain().toString(),
+        this.invoke(NSError.errorWithDomain_code_userInfo(FoundationConstants.NSCocoaErrorDomain().toString(),
                 new NSInteger(FoundationConstants.NSFileWriteUnknownError),
-                org.rococoa.cocoa.foundation.NSDictionary.CLASS.dictionaryWithObject_forKey(
-                        org.rococoa.cocoa.foundation.NSString.CLASS.stringWithString(description).id(),
+                org.rococoa.cocoa.foundation.NSDictionary.dictionaryWithObject_forKey(
+                        org.rococoa.cocoa.foundation.NSString.stringWithString(description).id(),
                         FoundationConstants.NSLocalizedDescriptionKey().id())));
     }
 

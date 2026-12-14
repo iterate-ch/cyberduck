@@ -138,9 +138,9 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     private final Controller controller;
     private final SessionPool session;
-    private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.CLASS.alloc().init();
+    private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.alloc().init();
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.CLASS.defaultCenter();
+            = NSNotificationCenter.defaultCenter();
     private final QuickLook quicklook
             = QuickLookFactory.get();
     private final TemporaryFileService temporary
@@ -869,7 +869,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
             this.lifecycleTransitionPopup.addItemWithTitle(MessageFormat.format(LocaleFactory.localizedString("after {0} Days", "S3"), option));
             this.lifecycleTransitionPopup.lastItem().setAction(Foundation.selector("lifecyclePopupClicked:"));
             this.lifecycleTransitionPopup.lastItem().setTarget(this.id());
-            this.lifecycleTransitionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(option).id());
+            this.lifecycleTransitionPopup.lastItem().setRepresentedObject(NSString.stringWithString(option).id());
         }
     }
 
@@ -884,7 +884,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
             this.lifecycleDeletePopup.addItemWithTitle(MessageFormat.format(LocaleFactory.localizedString("after {0} Days", "S3"), option));
             this.lifecycleDeletePopup.lastItem().setAction(Foundation.selector("lifecyclePopupClicked:"));
             this.lifecycleDeletePopup.lastItem().setTarget(this.id());
-            this.lifecycleDeletePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(option).id());
+            this.lifecycleDeletePopup.lastItem().setRepresentedObject(NSString.stringWithString(option).id());
         }
     }
 
@@ -948,7 +948,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void setAclTable(final NSTableView t) {
         this.aclTable = t;
         this.aclTable.setAllowsMultipleSelection(true);
-        this.aclPermissionCellPrototype.setFont(NSFont.CLASS.systemFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())));
+        this.aclPermissionCellPrototype.setFont(NSFont.systemFontOfSize(new CGFloat(NSFont.smallSystemFontSize().doubleValue())));
         this.aclPermissionCellPrototype.setControlSize(new NSUInteger(AppKitConstants.NSSmallControlSize));
         this.aclPermissionCellPrototype.setCompletes(false);
         this.aclPermissionCellPrototype.setBordered(false);
@@ -967,10 +967,10 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     final String identifier = tableColumn.identifier();
                     final Acl.UserAndRole grant = acl.get(row.intValue());
                     if(identifier.equals(AclColumn.GRANTEE.name())) {
-                        return NSString.CLASS.stringWithString(grant.getUser().getDisplayName());
+                        return NSString.stringWithString(grant.getUser().getDisplayName());
                     }
                     if(identifier.equals(AclColumn.PERMISSION.name())) {
-                        return NSString.CLASS.stringWithString(grant.getRole().getName());
+                        return NSString.stringWithString(grant.getRole().getName());
                     }
                 }
                 return null;
@@ -1025,7 +1025,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
             @Override
             public void enterKeyPressed(final ID sender) {
-                aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), aclTable.selectedRow(), NSApplication.CLASS.sharedApplication().currentEvent(), true);
+                aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), aclTable.selectedRow(), NSApplication.sharedApplication().currentEvent(), true);
             }
 
             @Override
@@ -1061,11 +1061,11 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     final NSTextFieldCell textFieldCell = Rococoa.cast(cell, NSTextFieldCell.class);
                     textFieldCell.setPlaceholderString(grant.getUser().getPlaceholder());
                     if(grant.getUser().isEditable()) {
-                        textFieldCell.setTextColor(NSColor.CLASS.controlTextColor());
+                        textFieldCell.setTextColor(NSColor.controlTextColor());
                     }
                     else {
                         // Group Grantee identifier is not editable
-                        textFieldCell.setTextColor(NSColor.CLASS.disabledControlTextColor());
+                        textFieldCell.setTextColor(NSColor.disabledControlTextColor());
                     }
                 }
                 if(c.identifier().equals(AclColumn.PERMISSION.name())) {
@@ -1110,12 +1110,12 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         final int index = updated.size();
         updated.add(index, update);
         this.setAcl(updated);
-        aclTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
+        aclTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(index)), false);
         if(update.getUser().isEditable()) {
-            aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), new NSInteger(index), NSApplication.CLASS.sharedApplication().currentEvent(), true);
+            aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.GRANTEE.name()), new NSInteger(index), NSApplication.sharedApplication().currentEvent(), true);
         }
         else {
-            aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.PERMISSION.name()), new NSInteger(index), NSApplication.CLASS.sharedApplication().currentEvent(), true);
+            aclTable.editColumn_row_withEvent_select(aclTable.columnWithIdentifier(AclColumn.PERMISSION.name()), new NSInteger(index), NSApplication.sharedApplication().currentEvent(), true);
         }
     }
 
@@ -1375,7 +1375,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
             @Override
             public void enterKeyPressed(final ID sender) {
-                metadataTable.editColumn_row_withEvent_select(metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()), metadataTable.selectedRow(), NSApplication.CLASS.sharedApplication().currentEvent(), true);
+                metadataTable.editColumn_row_withEvent_select(metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()), metadataTable.selectedRow(), NSApplication.sharedApplication().currentEvent(), true);
             }
 
             @Override
@@ -1423,7 +1423,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         this.metadataAddButton.addItemWithTitle(LocaleFactory.localizedString("Custom Header", "S3"));
         this.metadataAddButton.lastItem().setAction(Foundation.selector("metadataAddCustomClicked:"));
         this.metadataAddButton.lastItem().setTarget(this.id());
-        this.metadataAddButton.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.metadataAddButton.menu().addItem(NSMenuItem.separatorItem());
         this.metadataAddButton.addItemWithTitle("Content-Disposition");
         this.metadataAddButton.lastItem().setAction(Foundation.selector("metadataAddContentDispositionClicked:"));
         this.metadataAddButton.lastItem().setTarget(this.id());
@@ -1517,8 +1517,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         List<Header> updated = new ArrayList<>(metadata);
         updated.add(row, new Header(name, value));
         this.setMetadata(updated);
-        metadataTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
-        metadataTable.editColumn_row_withEvent_select(selectValue ? metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()) : metadataTable.columnWithIdentifier(MetadataColumn.NAME.name()), new NSInteger(row), NSApplication.CLASS.sharedApplication().currentEvent(), true);
+        metadataTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), false);
+        metadataTable.editColumn_row_withEvent_select(selectValue ? metadataTable.columnWithIdentifier(MetadataColumn.VALUE.name()) : metadataTable.columnWithIdentifier(MetadataColumn.NAME.name()), new NSInteger(row), NSApplication.sharedApplication().currentEvent(), true);
     }
 
     public void setMetadataRemoveButton(NSButton b) {
@@ -1819,7 +1819,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         distributionDeliveryPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
         distributionDefaultRootPopup.removeAllItems();
         distributionDefaultRootPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        distributionDefaultRootPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        distributionDefaultRootPopup.menu().addItem(NSMenuItem.separatorItem());
 
         final Path file = this.getSelected();
 
@@ -1829,7 +1829,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
         distributionDeliveryPopup.removeItemWithTitle(LocaleFactory.localizedString("None"));
         for(Distribution.Method method : cdn.getMethods(file)) {
             distributionDeliveryPopup.addItemWithTitle(method.toString());
-            distributionDeliveryPopup.itemWithTitle(method.toString()).setRepresentedObject(NSString.CLASS.stringWithString(method.toString()).id());
+            distributionDeliveryPopup.itemWithTitle(method.toString()).setRepresentedObject(NSString.stringWithString(method.toString()).id());
         }
 
         distributionDeliveryPopup.selectItemWithTitle(selected);
@@ -1967,7 +1967,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
             if(session.getFeature(Redundancy.class) != null) {
                 for(String redundancy : session.getFeature(Redundancy.class).getClasses(file)) {
                     storageClassPopup.addItemWithTitle(LocaleFactory.localizedString(redundancy, "S3"));
-                    storageClassPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(redundancy).id());
+                    storageClassPopup.lastItem().setRepresentedObject(NSString.stringWithString(redundancy).id());
                 }
             }
             this.background(new RegistryBackgroundAction<Void>(controller, session) {
@@ -2033,7 +2033,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                         }
                         for(Path c : logging.getContainers()) {
                             bucketLoggingPopup.addItemWithTitle(c.getName());
-                            bucketLoggingPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(c.getName()).id());
+                            bucketLoggingPopup.lastItem().setRepresentedObject(NSString.stringWithString(c.getName()).id());
                         }
                         if(logging.isEnabled()) {
                             bucketLoggingPopup.selectItemWithTitle(logging.getLoggingTarget());
@@ -2041,7 +2041,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                         else {
                             if(!logging.getContainers().isEmpty()) {
                                 // Default to write log files to origin bucket
-                                bucketLoggingPopup.selectItemAtIndex(bucketLoggingPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(containerService.getContainer(file).getName()).id()));
+                                bucketLoggingPopup.selectItemAtIndex(bucketLoggingPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(containerService.getContainer(file).getName()).id()));
                             }
                         }
                     }
@@ -2054,7 +2054,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     }
                     for(Encryption.Algorithm algorithm : managedEncryptionKeys) {
                         encryptionPopup.addItemWithTitle(LocaleFactory.localizedString(algorithm.getDescription(), "S3"));
-                        encryptionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(algorithm.toString()).id());
+                        encryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(algorithm.toString()).id());
                     }
                     if(!selectedEncryptionKeys.isEmpty()) {
                         encryptionPopup.selectItemAtIndex(new NSInteger(-1));
@@ -2064,10 +2064,10 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
                     }
                     for(Encryption.Algorithm algorithm : selectedEncryptionKeys) {
-                        encryptionPopup.selectItemAtIndex(encryptionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(algorithm.toString()).id()));
+                        encryptionPopup.selectItemAtIndex(encryptionPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(algorithm.toString()).id()));
                     }
                     for(Encryption.Algorithm algorithm : selectedEncryptionKeys) {
-                        encryptionPopup.itemAtIndex(encryptionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(algorithm.toString()).id()))
+                        encryptionPopup.itemAtIndex(encryptionPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(algorithm.toString()).id()))
                                 .setState(new NSInteger(selectedEncryptionKeys.size() == 1 ? AppKitConstants.NSOnState : AppKitConstants.NSMixedState));
                     }
                     if(!selectedStorageClasses.isEmpty()) {
@@ -2077,8 +2077,8 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                         }
                     }
                     for(String storageClass : selectedStorageClasses) {
-                        if(-1 != storageClassPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(storageClass).id()).intValue()) {
-                            final NSInteger index = storageClassPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(storageClass).id());
+                        if(-1 != storageClassPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(storageClass).id()).intValue()) {
+                            final NSInteger index = storageClassPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(storageClass).id());
                             storageClassPopup.itemAtIndex(index).setState(new NSInteger(selectedStorageClasses.size() == 1 ? AppKitConstants.NSOnState : AppKitConstants.NSMixedState));
                             storageClassPopup.selectItemAtIndex(index);
                         }
@@ -2086,25 +2086,25 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     if(lifecycle != null) {
                         lifecycleDeleteCheckbox.setState(new NSInteger(lifecycle.getExpiration() != null ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                         if(lifecycle.getExpiration() != null) {
-                            final NSInteger index = lifecycleDeletePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getExpiration())).id());
+                            final NSInteger index = lifecycleDeletePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(lifecycle.getExpiration())).id());
                             if(-1 == index.intValue()) {
                                 lifecycleDeletePopup.addItemWithTitle(MessageFormat.format(LocaleFactory.localizedString("after {0} Days", "S3"), String.valueOf(lifecycle.getExpiration())));
                                 lifecycleDeletePopup.lastItem().setAction(Foundation.selector("lifecyclePopupClicked:"));
                                 lifecycleDeletePopup.lastItem().setTarget(id());
-                                lifecycleDeletePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getExpiration())).id());
+                                lifecycleDeletePopup.lastItem().setRepresentedObject(NSString.stringWithString(String.valueOf(lifecycle.getExpiration())).id());
                             }
-                            lifecycleDeletePopup.selectItemAtIndex(lifecycleDeletePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getExpiration())).id()));
+                            lifecycleDeletePopup.selectItemAtIndex(lifecycleDeletePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(lifecycle.getExpiration())).id()));
                         }
                         lifecycleTransitionCheckbox.setState(new NSInteger(lifecycle.getTransition() != null ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
                         if(lifecycle.getTransition() != null) {
-                            final NSInteger index = lifecycleTransitionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getTransition())).id());
+                            final NSInteger index = lifecycleTransitionPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(lifecycle.getTransition())).id());
                             if(-1 == index.intValue()) {
                                 lifecycleTransitionPopup.addItemWithTitle(MessageFormat.format(LocaleFactory.localizedString("after {0} Days", "S3"), String.valueOf(lifecycle.getTransition())));
                                 lifecycleTransitionPopup.lastItem().setAction(Foundation.selector("lifecyclePopupClicked:"));
                                 lifecycleTransitionPopup.lastItem().setTarget(id());
-                                lifecycleTransitionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getTransition())).id());
+                                lifecycleTransitionPopup.lastItem().setRepresentedObject(NSString.stringWithString(String.valueOf(lifecycle.getTransition())).id());
                             }
-                            lifecycleTransitionPopup.selectItemAtIndex(lifecycleTransitionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(lifecycle.getTransition())).id()));
+                            lifecycleTransitionPopup.selectItemAtIndex(lifecycleTransitionPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(lifecycle.getTransition())).id()));
                         }
                     }
                     if(transferAcceleration != null) {
@@ -2277,11 +2277,11 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                 this.aclAddButton.addItemWithTitle(user.getPlaceholder());
                 this.aclAddButton.lastItem().setAction(Foundation.selector("aclAddButtonClicked:"));
                 this.aclAddButton.lastItem().setTarget(this.id());
-                this.aclAddButton.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(user.getPlaceholder()).id());
+                this.aclAddButton.lastItem().setRepresentedObject(NSString.stringWithString(user.getPlaceholder()).id());
             }
             aclPermissionCellPrototype.removeAllItems();
             for(Acl.Role permission : feature.getAvailableAclRoles(files)) {
-                aclPermissionCellPrototype.addItemWithObjectValue(NSString.CLASS.stringWithString(permission.getName()).id());
+                aclPermissionCellPrototype.addItemWithObjectValue(NSString.stringWithString(permission.getName()).id());
             }
             this.background(new WorkerBackgroundAction<>(controller, session,
                     new ReadAclWorker(files) {
@@ -2534,7 +2534,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     for(Path c : containers) {
                         // Populate with list of available logging targets
                         distributionLoggingPopup.addItemWithTitle(c.getName());
-                        distributionLoggingPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(c.getName()).id());
+                        distributionLoggingPopup.lastItem().setRepresentedObject(NSString.stringWithString(c.getName()).id());
                     }
                     if(StringUtils.isNotBlank(distribution.getLoggingContainer())) {
                         // Select configured logging container if any
@@ -2585,7 +2585,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
                     for(Path next : distribution.getRootDocuments()) {
                         if(next.isFile()) {
                             distributionDefaultRootPopup.addItemWithTitle(next.getName());
-                            distributionDefaultRootPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(next.getName()).id());
+                            distributionDefaultRootPopup.lastItem().setRepresentedObject(NSString.stringWithString(next.getName()).id());
                         }
                     }
                     if(StringUtils.isNotBlank(distribution.getIndexDocument())) {

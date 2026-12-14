@@ -57,7 +57,7 @@ public class FetchBookmarkCollection extends ThirdpartyBookmarkCollection {
 
     @Override
     protected void parse(final ProtocolFactory protocols, final Local file) throws AccessDeniedException {
-        NSDictionary serialized = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
+        NSDictionary serialized = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == serialized) {
             throw new LocalAccessDeniedException(String.format("Invalid bookmark file %s", file));
         }

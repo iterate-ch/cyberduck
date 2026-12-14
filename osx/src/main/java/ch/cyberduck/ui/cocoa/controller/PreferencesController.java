@@ -105,7 +105,7 @@ public class PreferencesController extends ToolbarWindowController {
     private static final Logger log = LogManager.getLogger(PreferencesController.class);
 
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.CLASS.defaultCenter();
+            = NSNotificationCenter.defaultCenter();
 
     private final Preferences preferences
             = PreferencesFactory.get();
@@ -388,7 +388,7 @@ public class PreferencesController extends ToolbarWindowController {
         editorCombobox.removeAllItems();
         for(Application editor : EditorFactory.instance().getEditors()) {
             editorCombobox.addItemWithTitle(editor.getName());
-            editorCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(editor.getIdentifier()).id());
+            editorCombobox.lastItem().setRepresentedObject(NSString.stringWithString(editor.getIdentifier()).id());
             final boolean enabled = ApplicationFinderFactory.get().isInstalled(editor);
             editorCombobox.lastItem().setEnabled(enabled);
             if(enabled) {
@@ -401,7 +401,7 @@ public class PreferencesController extends ToolbarWindowController {
         }
         editorCombobox.setTarget(this.id());
         editorCombobox.setAction(Foundation.selector("editorComboboxClicked:"));
-        editorCombobox.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        editorCombobox.menu().addItem(NSMenuItem.separatorItem());
         editorCombobox.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
     }
 
@@ -412,7 +412,7 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void editorComboboxClicked(NSPopUpButton sender) {
         if(null == sender.selectedItem().representedObject()) {
-            editorPathPanel = NSOpenPanel.CLASS.openPanel();
+            editorPathPanel = NSOpenPanel.openPanel();
             editorPathPanel.setDelegate(editorPathPanelDelegate.id());
             editorPathPanel.setAllowsMultipleSelection(false);
             editorPathPanel.setCanCreateDirectories(false);
@@ -573,7 +573,7 @@ public class PreferencesController extends ToolbarWindowController {
                 public void run() {
                     defaultBookmarkCombobox.addItemWithTitle(BookmarkNameProvider.toString(bookmark));
                     defaultBookmarkCombobox.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed("cyberduck-document.icns", 16));
-                    defaultBookmarkCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(bookmark.getUuid()).id());
+                    defaultBookmarkCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bookmark.getUuid()).id());
                 }
             });
         }
@@ -589,7 +589,7 @@ public class PreferencesController extends ToolbarWindowController {
                             preferences.deleteProperty("browser.open.bookmark.default");
                         }
                     }
-                    NSInteger i = defaultBookmarkCombobox.menu().indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getUuid()).id());
+                    NSInteger i = defaultBookmarkCombobox.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(bookmark.getUuid()).id());
                     if(i.intValue() == -1) {
                         return;
                     }
@@ -605,12 +605,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.defaultBookmarkCombobox.removeAllItems();
         this.defaultBookmarkCombobox.addItemWithTitle(LocaleFactory.localizedString("None"));
         this.defaultBookmarkCombobox.selectItem(this.defaultBookmarkCombobox.lastItem());
-        this.defaultBookmarkCombobox.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.defaultBookmarkCombobox.menu().addItem(NSMenuItem.separatorItem());
         for(Host bookmark : BookmarkCollection.defaultCollection()) {
             this.defaultBookmarkCombobox.addItemWithTitle(BookmarkNameProvider.toString(bookmark));
             this.defaultBookmarkCombobox.lastItem().setImage(
                     IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().icon(), 16));
-            this.defaultBookmarkCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(bookmark.getUuid()).id());
+            this.defaultBookmarkCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bookmark.getUuid()).id());
             if(bookmark.getUuid().equals(preferences.getProperty("browser.open.bookmark.default"))) {
                 this.defaultBookmarkCombobox.selectItem(this.defaultBookmarkCombobox.lastItem());
             }
@@ -1429,7 +1429,7 @@ public class PreferencesController extends ToolbarWindowController {
         if(preferences.getBoolean(String.format("preferences.%s.enable", PreferencesToolbarItem.queue.name()))) {
             // Default download folder
             this.addDownloadPath(DEFAULT_DOWNLOAD_FOLDER);
-            this.downloadPathPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+            this.downloadPathPopup.menu().addItem(NSMenuItem.separatorItem());
             // Shortcut to the Desktop
             this.addDownloadPath(LocalFactory.get("~/Desktop"));
             // Shortcut to user home
@@ -1438,7 +1438,7 @@ public class PreferencesController extends ToolbarWindowController {
             this.addDownloadPath(LocalFactory.get("~/Downloads"));
         }
         // Choose another folder
-        this.downloadPathPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.downloadPathPopup.menu().addItem(NSMenuItem.separatorItem());
         this.downloadPathPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
     }
 
@@ -1450,7 +1450,7 @@ public class PreferencesController extends ToolbarWindowController {
             downloadPathPopup.addItemWithTitle(f.getDisplayName());
         }
         downloadPathPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().fileIcon(f, 16));
-        downloadPathPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(f.getAbsolute()).id());
+        downloadPathPopup.lastItem().setRepresentedObject(NSString.stringWithString(f.getAbsolute()).id());
         if(DEFAULT_DOWNLOAD_FOLDER.equals(f)) {
             downloadPathPopup.selectItem(downloadPathPopup.lastItem());
         }
@@ -1461,7 +1461,7 @@ public class PreferencesController extends ToolbarWindowController {
     @Action
     public void downloadPathPopupClicked(final NSPopUpButton sender) {
         if(sender.title().equals(String.format("%s…", LocaleFactory.localizedString("Choose")))) {
-            downloadPathPanel = NSOpenPanel.CLASS.openPanel();
+            downloadPathPanel = NSOpenPanel.openPanel();
             downloadPathPanel.setCanChooseFiles(false);
             downloadPathPanel.setCanChooseDirectories(true);
             downloadPathPanel.setAllowsMultipleSelection(false);
@@ -1488,7 +1488,7 @@ public class PreferencesController extends ToolbarWindowController {
                 .setBookmark(preferences.getProperty("queue.download.folder.bookmark"));
         final NSMenuItem item = downloadPathPopup.itemAtIndex(new NSInteger(0));
         item.setTitle(custom.getDisplayName());
-        item.setRepresentedObject(NSString.CLASS.stringWithString(custom.getAbsolute()).id());
+        item.setRepresentedObject(NSString.stringWithString(custom.getAbsolute()).id());
         item.setImage(IconCacheFactory.<NSImage>get().fileIcon(custom, 16));
         downloadPathPopup.selectItem(item);
         downloadPathPanel = null;
@@ -1505,10 +1505,10 @@ public class PreferencesController extends ToolbarWindowController {
         for(String name : preferences.getList("queue.transfer.type.enabled")) {
             final Host.TransferType t = Host.TransferType.valueOf(name);
             this.transferPopup.addItemWithTitle(t.toString());
-            this.transferPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(t.name()).id());
+            this.transferPopup.lastItem().setRepresentedObject(NSString.stringWithString(t.name()).id());
         }
         this.transferPopup.selectItemAtIndex(this.transferPopup.indexOfItemWithRepresentedObject(
-                NSString.CLASS.stringWithString(preferences.getProperty("queue.transfer.type")).id()
+                NSString.stringWithString(preferences.getProperty("queue.transfer.type")).id()
         ));
     }
 
@@ -1532,7 +1532,7 @@ public class PreferencesController extends ToolbarWindowController {
         boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         downloadSkipRegexField.setSelectable(enabled);
         downloadSkipRegexField.setEditable(enabled);
-        downloadSkipRegexField.setTextColor(enabled ? NSColor.CLASS.textColor() : NSColor.CLASS.disabledControlTextColor());
+        downloadSkipRegexField.setTextColor(enabled ? NSColor.textColor() : NSColor.disabledControlTextColor());
         preferences.setProperty("queue.download.skip.enable", enabled);
     }
 
@@ -1556,7 +1556,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void setDownloadSkipRegexField(NSTextView t) {
         this.downloadSkipRegexField = t;
-        this.downloadSkipRegexField.setFont(NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)));
+        this.downloadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)));
         this.downloadSkipRegexField.setString(preferences.getProperty("queue.download.skip.regex"));
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("downloadSkipRegexFieldDidChange:"),
@@ -1596,7 +1596,7 @@ public class PreferencesController extends ToolbarWindowController {
         boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
         uploadSkipRegexField.setSelectable(enabled);
         uploadSkipRegexField.setEditable(enabled);
-        uploadSkipRegexField.setTextColor(enabled ? NSColor.CLASS.textColor() : NSColor.CLASS.disabledControlTextColor());
+        uploadSkipRegexField.setTextColor(enabled ? NSColor.textColor() : NSColor.disabledControlTextColor());
         preferences.setProperty("queue.upload.skip.enable", enabled);
     }
 
@@ -1620,7 +1620,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void setUploadSkipRegexField(NSTextView b) {
         this.uploadSkipRegexField = b;
-        this.uploadSkipRegexField.setFont(NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(9.0f)));
+        this.uploadSkipRegexField.setFont(NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)));
         this.uploadSkipRegexField.setString(preferences.getProperty("queue.upload.skip.regex"));
         notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("uploadSkipRegexFieldDidChange:"),
@@ -1645,14 +1645,14 @@ public class PreferencesController extends ToolbarWindowController {
         }
     }
 
-    protected static final NSDictionary RED_FONT = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-            FoundationFactory.array(NSColor.CLASS.redColor()),
+    protected static final NSDictionary RED_FONT = NSDictionary.dictionaryWithObjects_forKeys(
+            FoundationFactory.array(NSColor.redColor()),
             FoundationFactory.array(AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     private void mark(NSTextView field, PatternSyntaxException e) {
         if(null == e) {
-            field.setTextColor(NSColor.CLASS.textColor());
+            field.setTextColor(NSColor.textColor());
             return;
         }
         int index = e.getIndex(); //The approximate index in the pattern of the error
@@ -1880,7 +1880,7 @@ public class PreferencesController extends ToolbarWindowController {
                 TransferAction.comparison,
                 TransferAction.skip}) {
             this.duplicateDownloadCombobox.addItemWithTitle(action.getTitle());
-            this.duplicateDownloadCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());
+            this.duplicateDownloadCombobox.lastItem().setRepresentedObject(NSString.stringWithString(action.name()).id());
             this.duplicateDownloadCombobox.addItemWithTitle(action.getDescription());
             this.duplicateDownloadCombobox.lastItem().setAttributedTitle(FoundationFactory.attributedString(action.getDescription(),
                     MENU_HELP_FONT_ATTRIBUTES));
@@ -1939,7 +1939,7 @@ public class PreferencesController extends ToolbarWindowController {
                 TransferAction.comparison,
                 TransferAction.skip}) {
             this.duplicateUploadCombobox.addItemWithTitle(action.getTitle());
-            this.duplicateUploadCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(action.name()).id());
+            this.duplicateUploadCombobox.lastItem().setRepresentedObject(NSString.stringWithString(action.name()).id());
             this.duplicateUploadCombobox.addItemWithTitle(action.getDescription());
             this.duplicateUploadCombobox.lastItem().setAttributedTitle(FoundationFactory.attributedString(action.getDescription(),
                     MENU_HELP_FONT_ATTRIBUTES));
@@ -2009,30 +2009,30 @@ public class PreferencesController extends ToolbarWindowController {
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.ftp, Protocol.Type.sftp, Protocol.Type.dav, Protocol.Type.smb)))) {
             this.addProtocol(protocol);
         }
-        this.protocolCombobox.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolCombobox.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.s3, Protocol.Type.swift, Protocol.Type.azure, Protocol.Type.b2, Protocol.Type.googlestorage)))) {
             this.addProtocol(protocol);
         }
-        this.protocolCombobox.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolCombobox.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.dropbox, Protocol.Type.box, Protocol.Type.onedrive, Protocol.Type.googledrive, Protocol.Type.nextcloud, Protocol.Type.owncloud, Protocol.Type.dracoon, Protocol.Type.brick)))) {
             this.addProtocol(protocol);
         }
-        this.protocolCombobox.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolCombobox.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.file)))) {
             this.addProtocol(protocol);
         }
-        this.protocolCombobox.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolCombobox.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new ProfileProtocolPredicate())) {
             this.addProtocol(protocol);
         }
         final Protocol defaultProtocol = protocols.forNameOrDefault(preferences.getProperty("connection.protocol.default"));
-        this.protocolCombobox.selectItemAtIndex(this.protocolCombobox.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(defaultProtocol.hashCode())).id()));
+        this.protocolCombobox.selectItemAtIndex(this.protocolCombobox.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(defaultProtocol.hashCode())).id()));
     }
 
     private void addProtocol(final Protocol protocol) {
         final String title = protocol.getDescription();
         protocolCombobox.addItemWithTitle(title);
-        protocolCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(protocol.hashCode())).id());
+        protocolCombobox.lastItem().setRepresentedObject(NSString.stringWithString(String.valueOf(protocol.hashCode())).id());
         protocolCombobox.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed(protocol.icon(), 16));
         if(protocol.isDeprecated()) {
             protocolCombobox.lastItem().setEnabled(false);
@@ -2074,7 +2074,7 @@ public class PreferencesController extends ToolbarWindowController {
                 defaultProtocolHandlerCombobox.addItemWithTitle(handler.getName());
                 final NSMenuItem item = defaultProtocolHandlerCombobox.lastItem();
                 item.setImage(IconCacheFactory.<NSImage>get().applicationIcon(handler, 16));
-                item.setRepresentedObject(NSString.CLASS.stringWithString(handler.getIdentifier()).id());
+                item.setRepresentedObject(NSString.stringWithString(handler.getIdentifier()).id());
                 if(handler.getIdentifier().equals(defaultHandler.getIdentifier())) {
                     defaultProtocolHandlerCombobox.selectItem(item);
                 }
@@ -2130,14 +2130,14 @@ public class PreferencesController extends ToolbarWindowController {
         while(options.hasMoreTokens()) {
             final String bytes = options.nextToken();
             this.defaultDownloadThrottleCombobox.addItemWithTitle(SizeFormatterFactory.get().format(Integer.parseInt(bytes)) + "/s");
-            this.defaultDownloadThrottleCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(bytes).id());
+            this.defaultDownloadThrottleCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bytes).id());
         }
         if(-1 == bandwidth) {
             this.defaultDownloadThrottleCombobox.selectItemWithTag(new NSInteger(-1));
         }
         else {
             this.defaultDownloadThrottleCombobox.selectItemAtIndex(
-                    this.defaultDownloadThrottleCombobox.menu().indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(bandwidth)).id()));
+                    this.defaultDownloadThrottleCombobox.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(bandwidth)).id()));
         }
     }
 
@@ -2164,14 +2164,14 @@ public class PreferencesController extends ToolbarWindowController {
         while(options.hasMoreTokens()) {
             final String bytes = options.nextToken();
             this.defaultUploadThrottleCombobox.addItemWithTitle(SizeFormatterFactory.get().format(Integer.parseInt(bytes)) + "/s");
-            this.defaultUploadThrottleCombobox.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(bytes).id());
+            this.defaultUploadThrottleCombobox.lastItem().setRepresentedObject(NSString.stringWithString(bytes).id());
         }
         if(-1 == bandwidth) {
             this.defaultUploadThrottleCombobox.selectItemWithTag(new NSInteger(-1));
         }
         else {
             this.defaultUploadThrottleCombobox.selectItemAtIndex(
-                    this.defaultUploadThrottleCombobox.menu().indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(bandwidth)).id()));
+                    this.defaultUploadThrottleCombobox.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(bandwidth)).id()));
         }
     }
 
@@ -2222,7 +2222,7 @@ public class PreferencesController extends ToolbarWindowController {
 
     public void setUpdateCheckButton(NSButton b) {
         this.updateCheckButton = b;
-        this.updateCheckButton.setTarget(NSApplication.CLASS.sharedApplication().delegate().id());
+        this.updateCheckButton.setTarget(NSApplication.sharedApplication().delegate().id());
         this.updateCheckButton.setAction(Foundation.selector("updateMenuClicked:"));
     }
 
@@ -2234,20 +2234,20 @@ public class PreferencesController extends ToolbarWindowController {
         this.updateFeedPopup.removeAllItems();
         this.updateFeedPopup.setAction(Foundation.selector("updateFeedPopupClicked:"));
         this.updateFeedPopup.addItemWithTitle(LocaleFactory.localizedString("Release"));
-        this.updateFeedPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString("release").id());
+        this.updateFeedPopup.lastItem().setRepresentedObject(NSString.stringWithString("release").id());
         if(preferences.getBoolean("update.feed.beta.enable")) {
             this.updateFeedPopup.addItemWithTitle(LocaleFactory.localizedString("Beta"));
-            this.updateFeedPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString("beta").id());
+            this.updateFeedPopup.lastItem().setRepresentedObject(NSString.stringWithString("beta").id());
         }
         if(preferences.getBoolean("update.feed.nightly.enable")) {
             this.updateFeedPopup.addItemWithTitle(LocaleFactory.localizedString("Snapshot Builds"));
-            this.updateFeedPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString("nightly").id());
+            this.updateFeedPopup.lastItem().setRepresentedObject(NSString.stringWithString("nightly").id());
         }
         final String feed = preferences.getProperty("update.feed");
-        NSInteger selected = this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(feed).id());
+        NSInteger selected = this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(NSString.stringWithString(feed).id());
         if(-1 == selected.intValue()) {
             log.warn("Invalid feed setting {}", feed);
-            this.updateFeedPopup.selectItemAtIndex(this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString("release").id()));
+            this.updateFeedPopup.selectItemAtIndex(this.updateFeedPopup.menu().indexOfItemWithRepresentedObject(NSString.stringWithString("release").id()));
         }
         else {
             this.updateFeedPopup.selectItemAtIndex(selected);
@@ -2271,12 +2271,12 @@ public class PreferencesController extends ToolbarWindowController {
         final Set<Location.Name> regions = null == protocol ? Collections.emptySet() : protocol.getRegions();
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(location -> {
             this.defaultBucketLocation.addItemWithTitle(location.toString());
-            this.defaultBucketLocation.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(location.getIdentifier()).id());
+            this.defaultBucketLocation.lastItem().setRepresentedObject(NSString.stringWithString(location.getIdentifier()).id());
         });
         this.defaultBucketLocation.setTarget(this.id());
         this.defaultBucketLocation.setAction(Foundation.selector("defaultBucketLocationClicked:"));
         this.defaultBucketLocation.selectItemAtIndex(
-                this.defaultBucketLocation.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("s3.location")).id()));
+                this.defaultBucketLocation.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.location")).id()));
     }
 
     @Action
@@ -2296,12 +2296,12 @@ public class PreferencesController extends ToolbarWindowController {
         final Map<String, String> properties = null == protocol ? Collections.emptyMap() : protocol.getProperties();
         for(String s : PreferencesReader.toList(properties.get("s3.storage.class.options"))) {
             this.defaultStorageClassPopup.addItemWithTitle(LocaleFactory.localizedString(s, "S3"));
-            this.defaultStorageClassPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(s).id());
+            this.defaultStorageClassPopup.lastItem().setRepresentedObject(NSString.stringWithString(s).id());
         }
         this.defaultStorageClassPopup.setTarget(this.id());
         this.defaultStorageClassPopup.setAction(Foundation.selector("defaultStorageClassPopupClicked:"));
         this.defaultStorageClassPopup.selectItemAtIndex(
-                this.defaultStorageClassPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("s3.storage.class")).id()));
+                this.defaultStorageClassPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.storage.class")).id()));
     }
 
     @Action
@@ -2317,11 +2317,11 @@ public class PreferencesController extends ToolbarWindowController {
         this.defaultEncryptionPopup.setAutoenablesItems(false);
         this.defaultEncryptionPopup.removeAllItems();
         this.defaultEncryptionPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(S3EncryptionFeature.Algorithm.NONE.toString()).id());
+        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(S3EncryptionFeature.Algorithm.NONE.toString()).id());
         this.defaultEncryptionPopup.addItemWithTitle(LocaleFactory.localizedString(S3EncryptionFeature.SSE_AES256.getDescription(), "S3"));
-        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(S3EncryptionFeature.SSE_AES256.toString()).id());
+        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(S3EncryptionFeature.SSE_AES256.toString()).id());
         this.defaultEncryptionPopup.addItemWithTitle(LocaleFactory.localizedString(KMSEncryptionFeature.SSE_KMS_DEFAULT.getDescription(), "S3"));
-        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(KMSEncryptionFeature.SSE_KMS_DEFAULT.toString()).id());
+        this.defaultEncryptionPopup.lastItem().setRepresentedObject(NSString.stringWithString(KMSEncryptionFeature.SSE_KMS_DEFAULT.toString()).id());
         this.defaultEncryptionPopup.setTarget(this.id());
         this.defaultEncryptionPopup.setAction(Foundation.selector("defaultEncryptionPopupClicked:"));
         if(StringUtils.isEmpty(preferences.getProperty("s3.encryption.algorithm"))) {
@@ -2329,7 +2329,7 @@ public class PreferencesController extends ToolbarWindowController {
         }
         else {
             this.defaultEncryptionPopup.selectItemAtIndex(
-                    this.defaultEncryptionPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("s3.encryption.algorithm")).id()));
+                    this.defaultEncryptionPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.encryption.algorithm")).id()));
         }
     }
 
@@ -2346,16 +2346,16 @@ public class PreferencesController extends ToolbarWindowController {
         this.cannedAclPopup.setAutoenablesItems(false);
         this.cannedAclPopup.removeAllItems();
         this.cannedAclPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.cannedAclPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString("none").id());
+        this.cannedAclPopup.lastItem().setRepresentedObject(NSString.stringWithString("none").id());
         for(Acl acl : S3AccessControlListFeature.CANNED_LIST) {
             this.cannedAclPopup.addItemWithTitle(LocaleFactory.localizedString(acl.getCannedString(), "S3"));
-            this.cannedAclPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(acl.getCannedString()).id());
+            this.cannedAclPopup.lastItem().setRepresentedObject(NSString.stringWithString(acl.getCannedString()).id());
         }
         this.cannedAclPopup.setTarget(this.id());
         this.cannedAclPopup.setAction(Foundation.selector("cannedAclPopupClicked:"));
 
         this.cannedAclPopup.selectItemAtIndex(
-                this.cannedAclPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("s3.acl.default")).id()));
+                this.cannedAclPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("s3.acl.default")).id()));
     }
 
     @Action
@@ -2390,12 +2390,12 @@ public class PreferencesController extends ToolbarWindowController {
         final Set<Location.Name> regions = null == protocol ? Collections.emptySet() : protocol.getRegions();
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(location -> {
             this.defaultBucketLocationGoogleStorage.addItemWithTitle(location.toString());
-            this.defaultBucketLocationGoogleStorage.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(location.getIdentifier()).id());
+            this.defaultBucketLocationGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString(location.getIdentifier()).id());
         });
         this.defaultBucketLocationGoogleStorage.setTarget(this.id());
         this.defaultBucketLocationGoogleStorage.setAction(Foundation.selector("defaultBucketLocationGoogleStorageClicked:"));
         this.defaultBucketLocationGoogleStorage.selectItemAtIndex(
-                this.defaultBucketLocationGoogleStorage.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("googlestorage.location")).id()));
+                this.defaultBucketLocationGoogleStorage.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("googlestorage.location")).id()));
     }
 
     @Action
@@ -2412,12 +2412,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.defaultStorageClassPopupGoogleStorage.removeAllItems();
         for(String s : preferences.getList("googlestorage.storage.class.options")) {
             this.defaultStorageClassPopupGoogleStorage.addItemWithTitle(LocaleFactory.localizedString(s, "S3"));
-            this.defaultStorageClassPopupGoogleStorage.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(s).id());
+            this.defaultStorageClassPopupGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString(s).id());
         }
         this.defaultStorageClassPopupGoogleStorage.setTarget(this.id());
         this.defaultStorageClassPopupGoogleStorage.setAction(Foundation.selector("defaultStorageClassPopupGoogleStorageClicked:"));
         this.defaultStorageClassPopupGoogleStorage.selectItemAtIndex(
-                this.defaultStorageClassPopupGoogleStorage.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("googlestorage.storage.class")).id()));
+                this.defaultStorageClassPopupGoogleStorage.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("googlestorage.storage.class")).id()));
     }
 
     @Action
@@ -2433,15 +2433,15 @@ public class PreferencesController extends ToolbarWindowController {
         this.cannedAclPopupGoogleStorage.setAutoenablesItems(false);
         this.cannedAclPopupGoogleStorage.removeAllItems();
         this.cannedAclPopupGoogleStorage.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(NSString.CLASS.stringWithString("none").id());
+        this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString("none").id());
         for(Acl acl : GoogleStorageAccessControlListFeature.CANNED_LIST) {
             this.cannedAclPopupGoogleStorage.addItemWithTitle(LocaleFactory.localizedString(acl.getCannedString(), "S3"));
-            this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(acl.getCannedString()).id());
+            this.cannedAclPopupGoogleStorage.lastItem().setRepresentedObject(NSString.stringWithString(acl.getCannedString()).id());
         }
         this.cannedAclPopupGoogleStorage.setTarget(this.id());
         this.cannedAclPopupGoogleStorage.setAction(Foundation.selector("cannedAclPopupGoogleStorageClicked:"));
 
-        this.cannedAclPopupGoogleStorage.selectItemAtIndex(this.cannedAclPopupGoogleStorage.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(preferences.getProperty("googlestorage.acl.default")).id()));
+        this.cannedAclPopupGoogleStorage.selectItemAtIndex(this.cannedAclPopupGoogleStorage.indexOfItemWithRepresentedObject(NSString.stringWithString(preferences.getProperty("googlestorage.acl.default")).id()));
     }
 
     @Action
@@ -2458,7 +2458,7 @@ public class PreferencesController extends ToolbarWindowController {
         this.languagePopup.setTarget(this.id());
         this.languagePopup.setAction(Foundation.selector("languagePopupClicked:"));
         this.languagePopup.addItemWithTitle(LocaleFactory.localizedString("Default"));
-        this.languagePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.languagePopup.menu().addItem(NSMenuItem.separatorItem());
         String custom = null;
         if(preferences.systemLocales().size() > 1) {
             // No user default application scope single value of AppleLanguages property is set but a list
@@ -2471,7 +2471,7 @@ public class PreferencesController extends ToolbarWindowController {
         }
         for(String identifier : preferences.applicationLocales()) {
             this.languagePopup.addItemWithTitle(preferences.getDisplayName(identifier));
-            this.languagePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(identifier).id());
+            this.languagePopup.lastItem().setRepresentedObject(NSString.stringWithString(identifier).id());
             if(identifier.equals(custom)) {
                 this.languagePopup.selectItem(this.languagePopup.lastItem());
             }

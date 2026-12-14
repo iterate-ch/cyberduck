@@ -63,7 +63,7 @@ public class PasswordController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(title);
@@ -101,14 +101,14 @@ public class PasswordController extends AlertController {
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         if(options.password) {
-            inputField = NSSecureTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
+            inputField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);
         }
         else {
-            inputField = NSTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
+            inputField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         }
-        final NSView accessoryView = NSView.CLASS.alloc().init();
+        final NSView accessoryView = NSView.alloc().init();
         inputField.setPlaceholderString(options.getPasswordPlaceholder());
-        NSNotificationCenter.CLASS.defaultCenter().addObserver_selector_name_object(this.id(),
+        NSNotificationCenter.defaultCenter().addObserver_selector_name_object(this.id(),
                 Foundation.selector("passwordFieldTextDidChange:"),
                 AppKitConstants.NSControlTextDidChangeNotification().toString(),
                 inputField.id());

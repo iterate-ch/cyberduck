@@ -46,7 +46,7 @@ public class ProgressAlertController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         log.debug("Load alert for message {}", message);
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -58,7 +58,7 @@ public class ProgressAlertController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        final NSProgressIndicator progress = NSProgressIndicator.CLASS.alloc().initWithFrame(new NSRect(0, 18));
+        final NSProgressIndicator progress = NSProgressIndicator.alloc().initWithFrame(new NSRect(0, 18));
         progress.setIndeterminate(true);
         progress.setDisplayedWhenStopped(false);
         progress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));

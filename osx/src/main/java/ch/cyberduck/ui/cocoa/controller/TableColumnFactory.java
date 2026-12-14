@@ -24,7 +24,7 @@ public class TableColumnFactory extends HashMap<String, NSTableColumn> {
 
     public NSTableColumn create(final String identifier) {
         if(!this.containsKey(identifier)) {
-            this.put(identifier, NSTableColumn.CLASS.alloc().initWithIdentifier(identifier));
+            this.put(identifier, NSTableColumn.alloc().initWithIdentifier(identifier));
         }
         return this.get(identifier);
     }

@@ -56,7 +56,7 @@ public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker 
     public SparklePeriodicUpdateChecker(final Controller controller) {
         super(controller);
         delegate = new SparklePeriodicUpdateCheckerDelegate();
-        driver = SPUStandardUserDriver.create(NSBundle.CLASS.mainBundle(), delegate.id());
+        driver = SPUStandardUserDriver.create(NSBundle.mainBundle(), delegate.id());
         updater = SPUUpdater.create(driver, delegate.id());
         updater.clearFeedURLFromUserDefaults();
         // Update checks are scheduled using own timer from super class

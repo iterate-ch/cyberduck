@@ -135,7 +135,7 @@ public class DefaultThreadPoolAutoreleaseTest {
 
         @Override
         public Boolean call() {
-            return null == NSFileManager.CLASS.defaultManager().attributesOfItemAtPath_error(missing, new ObjCObjectByReference());
+            return null == NSFileManager.defaultManager().attributesOfItemAtPath_error(missing, new ObjCObjectByReference());
         }
     }
 

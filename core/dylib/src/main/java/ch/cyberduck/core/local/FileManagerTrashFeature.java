@@ -33,8 +33,8 @@ public class FileManagerTrashFeature implements Trash {
     public void trash(final Local file) throws LocalAccessDeniedException {
         log.debug("Move {} to Trash", file);
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        if(!NSFileManager.CLASS.defaultManager().trashItemAtURL_resultingItemURL_error(
-            NSURL.CLASS.fileURLWithPath(file.getAbsolute()), null, error)) {
+        if(!NSFileManager.defaultManager().trashItemAtURL_resultingItemURL_error(
+            NSURL.fileURLWithPath(file.getAbsolute()), null, error)) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {
                 throw new LocalAccessDeniedException(file.getAbsolute());

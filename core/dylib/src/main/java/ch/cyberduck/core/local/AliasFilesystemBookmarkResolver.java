@@ -17,6 +17,7 @@ package ch.cyberduck.core.local;
 
 
 
+
 import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationSuitableForBookmarkFile;
 import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithoutImplicitSecurityScope;
 import static org.rococoa.cocoa.foundation.NSURLBookmarkResolutionOptions.NSURLBookmarkResolutionWithoutMounting;

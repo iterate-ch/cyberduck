@@ -11,19 +11,19 @@ public class NSObjectPathReferenceTest {
 
     @Test
     public void testUnique() {
-        NSObjectPathReference r = new NSObjectPathReference(NSString.CLASS.stringWithString("a"));
-        assertEquals(r, new NSObjectPathReference(NSString.CLASS.stringWithString("a")));
-        assertEquals(r.toString(), new NSObjectPathReference(NSString.CLASS.stringWithString("a")).toString());
-        assertNotSame(r, new NSObjectPathReference(NSString.CLASS.stringWithString("b")));
-        assertNotSame(r.toString(), new NSObjectPathReference(NSString.CLASS.stringWithString("b")).toString());
+        NSObjectPathReference r = new NSObjectPathReference(NSString.stringWithString("a"));
+        assertEquals(r, new NSObjectPathReference(NSString.stringWithString("a")));
+        assertEquals(r.toString(), new NSObjectPathReference(NSString.stringWithString("a")).toString());
+        assertNotSame(r, new NSObjectPathReference(NSString.stringWithString("b")));
+        assertNotSame(r.toString(), new NSObjectPathReference(NSString.stringWithString("b")).toString());
     }
 
     @Test
     public void testEqualConstructors() {
-        assertEquals(new NSObjectPathReference(NSString.CLASS.stringWithString("[file]-/b")).hashCode(),
+        assertEquals(new NSObjectPathReference(NSString.stringWithString("[file]-/b")).hashCode(),
             NSObjectPathReference.get(new Path("/b", EnumSet.of(Path.Type.file))).hashCode()
         );
-        assertEquals(new NSObjectPathReference(NSString.CLASS.stringWithString("[symboliclink]-/d")).hashCode(),
+        assertEquals(new NSObjectPathReference(NSString.stringWithString("[symboliclink]-/d")).hashCode(),
             NSObjectPathReference.get(new Path("/d", EnumSet.of(Path.Type.directory, AbstractPath.Type.symboliclink))).hashCode()
         );
     }

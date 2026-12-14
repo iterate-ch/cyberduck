@@ -25,7 +25,7 @@ public class NSSearchFieldTest {
 
     @Test
     public void testSendsSearchStringImmediately() {
-        final NSSearchField f = NSSearchField.CLASS.alloc().init();
+        final NSSearchField f = NSSearchField.alloc().init();
         f.setSendsSearchStringImmediately(true);
         assertTrue(f.sendsSearchStringImmediately());
         f.setSendsSearchStringImmediately(false);
@@ -35,7 +35,7 @@ public class NSSearchFieldTest {
 
     @Test
     public void testSendsWholeSearchString() {
-        final NSSearchField f = NSSearchField.CLASS.alloc().init();
+        final NSSearchField f = NSSearchField.alloc().init();
         f.setSendsWholeSearchString(true);
         assertTrue(f.sendsWholeSearchString());
         f.setSendsWholeSearchString(false);

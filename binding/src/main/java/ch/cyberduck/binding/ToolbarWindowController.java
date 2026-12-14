@@ -62,7 +62,7 @@ public abstract class ToolbarWindowController extends WindowController implement
     private String windowName;
 
     protected NSTabView tabView;
-    private final NSToolbar toolbar = NSToolbar.CLASS.alloc().initWithIdentifier(this.getToolbarName());
+    private final NSToolbar toolbar = NSToolbar.alloc().initWithIdentifier(this.getToolbarName());
 
     /**
      * @return Content for the tabs.
@@ -116,7 +116,7 @@ public abstract class ToolbarWindowController extends WindowController implement
         final Map<Label, NSView> panels = this.getPanels();
         for(Map.Entry<Label, NSView> tab : panels.entrySet()) {
             final Label label = tab.getKey();
-            final NSTabViewItem item = NSTabViewItem.CLASS.alloc().initWithIdentifier(NSString.CLASS.stringWithString(label.identifier).id());
+            final NSTabViewItem item = NSTabViewItem.alloc().initWithIdentifier(NSString.stringWithString(label.identifier).id());
             item.setView(tab.getValue());
             item.setLabel(label.label);
             tabView.addTabViewItem(item);
@@ -137,7 +137,7 @@ public abstract class ToolbarWindowController extends WindowController implement
     }
 
     public void setSelectedPanel(final String identifier) {
-        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(identifier).id()).intValue());
+        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(NSString.stringWithString(identifier).id()).intValue());
     }
 
     /**
@@ -210,10 +210,10 @@ public abstract class ToolbarWindowController extends WindowController implement
                                                                                  final String itemIdentifier,
                                                                                  final boolean flag) {
         if(!cache.containsKey(itemIdentifier)) {
-            cache.put(itemIdentifier, NSToolbarItem.CLASS.alloc().initWithItemIdentifier(itemIdentifier));
+            cache.put(itemIdentifier, NSToolbarItem.alloc().initWithItemIdentifier(itemIdentifier));
         }
         final NSToolbarItem toolbarItem = cache.get(itemIdentifier);
-        final NSTabViewItem tab = tabView.tabViewItemAtIndex(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(itemIdentifier).id()));
+        final NSTabViewItem tab = tabView.tabViewItemAtIndex(tabView.indexOfTabViewItemWithIdentifier(NSString.stringWithString(itemIdentifier).id()));
         if(null == tab) {
             log.warn("No tab for toolbar item {}", itemIdentifier);
             return null;
@@ -231,10 +231,10 @@ public abstract class ToolbarWindowController extends WindowController implement
 
     @Override
     public org.rococoa.cocoa.foundation.NSArray toolbarAllowedItemIdentifiers(final NSToolbar toolbar) {
-        final NSMutableArray identifiers = NSMutableArray.CLASS.array();
+        final NSMutableArray identifiers = NSMutableArray.array();
         final Map<Label, NSView> panels = this.getPanels();
         for(Label label : panels.keySet()) {
-            identifiers.addObject(NSString.CLASS.stringWithString(label.identifier).id());
+            identifiers.addObject(NSString.stringWithString(label.identifier).id());
         }
         return identifiers;
     }
@@ -263,7 +263,7 @@ public abstract class ToolbarWindowController extends WindowController implement
     }
 
     public void toolbarItemSelected(final NSToolbarItem sender) {
-        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(NSString.CLASS.stringWithString(sender.itemIdentifier()).id()).intValue());
+        this.setSelectedPanel(tabView.indexOfTabViewItemWithIdentifier(NSString.stringWithString(sender.itemIdentifier()).id()).intValue());
     }
 
     @Delegate

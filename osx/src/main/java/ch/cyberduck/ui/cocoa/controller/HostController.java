@@ -127,8 +127,8 @@ public class HostController extends BundleController implements BackgroundAction
         final int size = PreferencesFactory.get().getInteger("bookmark.icon.size");
         bookmarkIconView.setImage(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), size));
         this.updateField(nicknameField, BookmarkNameProvider.toString(host));
-        final NSMutableArray labels = NSMutableArray.CLASS.array();
-        host.getLabels().forEach(label -> labels.addObject(NSString.CLASS.stringWithString(label).id()));
+        final NSMutableArray labels = NSMutableArray.array();
+        host.getLabels().forEach(label -> labels.addObject(NSString.stringWithString(label).id()));
         labelsField.setObjectValue(labels.id());
         hostnameField.setHidden(size == BookmarkCell.SMALL_BOOKMARK_SIZE);
         this.updateField(hostnameField, host.getHostname());

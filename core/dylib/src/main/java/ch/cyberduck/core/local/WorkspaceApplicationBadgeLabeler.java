@@ -27,14 +27,14 @@ public class WorkspaceApplicationBadgeLabeler implements ApplicationBadgeLabeler
     @Override
     public void badge(final String label) {
         synchronized(NSWorkspace.class) {
-            NSApplication.CLASS.sharedApplication().dockTile().setBadgeLabel(label);
+            NSApplication.sharedApplication().dockTile().setBadgeLabel(label);
         }
     }
 
     @Override
     public void clear() {
         synchronized(NSWorkspace.class) {
-            NSApplication.CLASS.sharedApplication().dockTile().setBadgeLabel(StringUtils.EMPTY);
+            NSApplication.sharedApplication().dockTile().setBadgeLabel(StringUtils.EMPTY);
         }
     }
 }

@@ -35,7 +35,7 @@ public abstract class SPUUpdater extends NSObject {
      */
     public static SPUUpdater create(final SPUUserDriver userDriver, final ID delegate) {
         return CLASS.alloc().initWithHostBundle_applicationBundle_userDriver_delegate(
-                NSBundle.CLASS.mainBundle(), NSBundle.CLASS.mainBundle(), userDriver, delegate);
+                NSBundle.mainBundle(), NSBundle.mainBundle(), userDriver, delegate);
     }
 
     public interface _Class extends ObjCClass {

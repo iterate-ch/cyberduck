@@ -132,13 +132,13 @@ public abstract class AbstractTableDelegate<E, Column> extends ProxyController i
 
     @Delegate
     public void tableViewColumnDidResize(final NSNotification notification) {
-        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSTableColumn").id()), NSTableColumn.class);
+        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.stringWithString("NSTableColumn").id()), NSTableColumn.class);
         this.columnDidResize(column.identifier(), column.width().floatValue());
     }
 
     @Delegate
     public void outlineViewColumnDidResize(final NSNotification notification) {
-        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSTableColumn").id()), NSTableColumn.class);
+        final NSTableColumn column = Rococoa.cast(notification.userInfo().objectForKey(NSString.stringWithString("NSTableColumn").id()), NSTableColumn.class);
         this.columnDidResize(column.identifier(), column.width().floatValue());
     }
 

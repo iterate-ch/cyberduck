@@ -35,7 +35,7 @@ public class NSPasteboardTest {
 
     @Before
     public void create() {
-        pboard = NSPasteboard.CLASS.pasteboardWithName(UUID.randomUUID().toString());
+        pboard = NSPasteboard.pasteboardWithName(UUID.randomUUID().toString());
         pboard.clearContents();
     }
 
@@ -47,15 +47,15 @@ public class NSPasteboardTest {
     @Test
     public void testFilenames() {
         assertTrue(pboard.writeObjects(FoundationFactory.array(
-                NSURL.CLASS.fileURLWithPath("/tmp/a.duck"), NSURL.CLASS.fileURLWithPath("/tmp/b c"))));
-        assertNotNull(pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())));
+                NSURL.fileURLWithPath("/tmp/a.duck"), NSURL.fileURLWithPath("/tmp/b c"))));
+        assertNotNull(pboard.availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())));
         assertEquals(Arrays.asList("/tmp/a.duck", "/tmp/b c"), PasteboardSupport.filenames(pboard));
     }
 
     @Test
     public void testURLs() {
         assertTrue(pboard.writeObjects(FoundationFactory.array(
-                NSURL.CLASS.URLWithString("sftp://user@example.net/path"), NSURL.CLASS.URLWithString("ftp://example.net"))));
+                NSURL.URLWithString("sftp://user@example.net/path"), NSURL.URLWithString("ftp://example.net"))));
         assertEquals(Arrays.asList("sftp://user@example.net/path", "ftp://example.net"),
                 PasteboardSupport.stringsForType(pboard, AppKitConstants.NSPasteboardTypeURL().toString()));
         assertEquals(Collections.emptyList(), PasteboardSupport.filenames(pboard));

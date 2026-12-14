@@ -65,7 +65,7 @@ public class FinderLocal extends Local {
      */
     @Override
     public String getDisplayName() {
-        return NSFileManager.CLASS.defaultManager().displayNameAtPath(this.getName());
+        return NSFileManager.defaultManager().displayNameAtPath(this.getName());
     }
 
     /**

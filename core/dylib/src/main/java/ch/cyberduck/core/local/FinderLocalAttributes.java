@@ -55,7 +55,7 @@ public class FinderLocalAttributes extends LocalAttributes {
         // If flag is true and path is a symbolic link, the attributes of the linked-to file are returned;
         // if the link points to a nonexistent file, this method returns null. If flag is false,
         // the attributes of the symbolic link are returned.
-        final NSDictionary dict = NSFileManager.CLASS.defaultManager().attributesOfItemAtPath_error(path, error);
+        final NSDictionary dict = NSFileManager.defaultManager().attributesOfItemAtPath_error(path, error);
         if(null == dict) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {
@@ -84,7 +84,7 @@ public class FinderLocalAttributes extends LocalAttributes {
             }
             final NSDictionary dict = this.getNativeAttributes(path);
             // Returns an entry’s value given its key, or null if no value is associated with key.
-            final NSObject value = dict.objectForKey(NSString.CLASS.stringWithString(name).id());
+            final NSObject value = dict.objectForKey(NSString.stringWithString(name).id());
             if(null == value) {
                 throw new NotfoundException(name);
             }
@@ -192,7 +192,7 @@ public class FinderLocalAttributes extends LocalAttributes {
 
     @Override
     public boolean isBundle() {
-        return NSWorkspace.CLASS.sharedWorkspace().isFilePackageAtPath(local.getAbsolute());
+        return NSWorkspace.sharedWorkspace().isFilePackageAtPath(local.getAbsolute());
     }
 
     /**
@@ -212,7 +212,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return super.isExecutable();
             }
             try {
-                return NSFileManager.CLASS.defaultManager().isExecutableFileAtPath(resolved.path());
+                return NSFileManager.defaultManager().isExecutableFileAtPath(resolved.path());
             }
             finally {
                 local.release(resolved);
@@ -232,7 +232,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return super.isReadable();
             }
             try {
-                return NSFileManager.CLASS.defaultManager().isReadableFileAtPath(resolved.path());
+                return NSFileManager.defaultManager().isReadableFileAtPath(resolved.path());
             }
             finally {
                 local.release(resolved);
@@ -252,7 +252,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return super.isWritable();
             }
             try {
-                return NSFileManager.CLASS.defaultManager().isWritableFileAtPath(resolved.path());
+                return NSFileManager.defaultManager().isWritableFileAtPath(resolved.path());
             }
             finally {
                 local.release(resolved);

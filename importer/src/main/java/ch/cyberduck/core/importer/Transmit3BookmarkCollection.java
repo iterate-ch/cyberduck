@@ -64,7 +64,7 @@ public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
 
     @Override
     protected void parse(final ProtocolFactory protocols, final Local file) throws AccessDeniedException {
-        final NSDictionary serialized = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
+        final NSDictionary serialized = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == serialized) {
             throw new LocalAccessDeniedException(String.format("Invalid bookmark file %s", file));
         }
@@ -73,11 +73,11 @@ public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
         final TransmitFavoriteCollection c = Rococoa.createClass("TransmitFavoriteCollection", TransmitFavoriteCollection.class);
         final TransmitFavorite f = Rococoa.createClass("TransmitFavorite", TransmitFavorite.class);
 
-        final NSData collectionsData = Rococoa.cast(serialized.objectForKey(NSString.CLASS.stringWithString("FavoriteCollections").id()), NSData.class);
+        final NSData collectionsData = Rococoa.cast(serialized.objectForKey(NSString.stringWithString("FavoriteCollections").id()), NSData.class);
         if(null == collectionsData) {
             throw new LocalAccessDeniedException(String.format("Error unarchiving bookmark file %s", file));
         }
-        final NSKeyedUnarchiver reader = NSKeyedUnarchiver.CLASS.alloc().initForReadingWithData(collectionsData);
+        final NSKeyedUnarchiver reader = NSKeyedUnarchiver.alloc().initForReadingWithData(collectionsData);
         reader.setClass_forClassName(c, "FavoriteCollection");
         reader.setClass_forClassName(c, "HistoryCollection");
         reader.setClass_forClassName(f, "Favorite");

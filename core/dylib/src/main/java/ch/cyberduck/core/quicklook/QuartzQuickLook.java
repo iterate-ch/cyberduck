@@ -44,7 +44,7 @@ public final class QuartzQuickLook implements QuickLook {
             previews.add(new QLPreviewItem() {
                 @Override
                 public NSURL previewItemURL() {
-                    return NSURL.CLASS.fileURLWithPath(selected.getAbsolute());
+                    return NSURL.fileURLWithPath(selected.getAbsolute());
                 }
 
                 @Override

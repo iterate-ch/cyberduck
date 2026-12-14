@@ -20,6 +20,7 @@ package ch.cyberduck.core.local;
 
 
 
+
 import static org.rococoa.cocoa.foundation.NSURLBookmarkCreationOptions.NSURLBookmarkCreationWithSecurityScope;
 import static org.rococoa.cocoa.foundation.NSURLBookmarkResolutionOptions.*;
 

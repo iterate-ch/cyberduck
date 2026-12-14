@@ -128,8 +128,8 @@ public class BrowserToolbarValidator implements ToolbarValidator {
         else if(action.equals(Foundation.selector("paste:"))) {
             if(this.isBrowser() && controller.isMounted()) {
                 if(controller.getPasteboard().isEmpty()) {
-                    NSPasteboard pboard = NSPasteboard.CLASS.generalPasteboard();
-                    return pboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null;
+                    NSPasteboard pboard = NSPasteboard.generalPasteboard();
+                    return pboard.availableTypeFromArray(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeFileURL().id())) != null;
                 }
                 return true;
             }

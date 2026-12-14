@@ -26,7 +26,7 @@ import org.rococoa.cocoa.appkit.NSWorkspace;
 
 public class WorkspaceRevealService implements RevealService {
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     @Override
     public boolean reveal(final Local file, final boolean select) {

@@ -123,7 +123,7 @@ public class TransferController extends WindowController implements TransferList
         = new TransferToolbarFactory(this);
 
     private final NSNotificationCenter notificationCenter
-        = NSNotificationCenter.CLASS.defaultCenter();
+        = NSNotificationCenter.defaultCenter();
 
     private final Preferences preferences
         = PreferencesFactory.get();
@@ -200,7 +200,7 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public void awakeFromNib() {
-        this.toolbar = NSToolbar.CLASS.alloc().initWithIdentifier("Transfer Toolbar");
+        this.toolbar = NSToolbar.alloc().initWithIdentifier("Transfer Toolbar");
         this.toolbar.setDelegate(this.id());
         this.toolbar.setAllowsUserCustomization(true);
         this.toolbar.setAutosavesConfiguration(true);
@@ -404,7 +404,7 @@ public class TransferController extends WindowController implements TransferList
             public void selectionDidChange(final NSNotification notification) {
                 updateSelection();
                 transferTable.noteHeightOfRowsWithIndexesChanged(
-                    NSIndexSet.CLASS.indexSetWithIndexesInRange(
+                    NSIndexSet.indexSetWithIndexesInRange(
                         FoundationFactory.range(new NSUInteger(0), new NSUInteger(transferTable.numberOfRows()))));
             }
 
@@ -553,7 +553,7 @@ public class TransferController extends WindowController implements TransferList
         collection.add(transfer);
         final int row = collection.size() - 1;
         final NSInteger index = new NSInteger(row);
-        transferTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
+        transferTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(index)), false);
         transferTable.scrollRowToVisible(index);
     }
 
@@ -835,7 +835,7 @@ public class TransferController extends WindowController implements TransferList
 
     @Override
     public NSArray toolbarSelectableItemIdentifiers(final NSToolbar toolbar) {
-        return NSArray.CLASS.array();
+        return NSArray.array();
     }
 
     /**

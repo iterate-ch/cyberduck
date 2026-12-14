@@ -73,12 +73,12 @@ public class ApplescriptTerminalService implements TerminalService {
             + "\n"
             + "end tell";
         log.info("Execute AppleScript {}", command);
-        final NSAppleScript as = NSAppleScript.CLASS.alloc().initWithSource(command);
+        final NSAppleScript as = NSAppleScript.alloc().initWithSource(command);
         final ObjCObjectByReference error = new ObjCObjectByReference();
         if(null == as.executeAndReturnError(error)) {
             final NSDictionary d = error.getValueAs(NSDictionary.class);
             throw new LocalAccessDeniedException(String.format("Failure running script in %s. %s",
-                application.getName(), d.objectForKey(NSString.CLASS.stringWithString("NSAppleScriptErrorBriefMessage").id())));
+                application.getName(), d.objectForKey(NSString.stringWithString("NSAppleScriptErrorBriefMessage").id())));
         }
     }
 
