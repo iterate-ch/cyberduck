@@ -494,6 +494,8 @@ public class TransferController extends WindowController implements TransferList
      */
     public void add(final Transfer transfer, final TransferBackgroundAction action) {
         if(collection.size() > preferences.getInteger("queue.size.warn")) {
+            // Alert is attached as sheet to transfer window which must be visible for user to dismiss
+            this.display();
             final NSAlert alert = NSAlert.alert(
                 TransferToolbarFactory.TransferToolbarItem.cleanup.label(), //title
                 LocaleFactory.localizedString("Remove completed transfers from list."), // message
