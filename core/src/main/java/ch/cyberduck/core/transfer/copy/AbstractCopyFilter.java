@@ -154,13 +154,19 @@ public abstract class AbstractCopyFilter implements TransferPathFilter {
         if(options.metadata) {
             final Metadata sourceFeature = source.getFeature(Metadata.class);
             if(sourceFeature != null) {
-                progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
-                        file.getName()));
-                try {
-                    status.setMetadata(sourceFeature.getMetadata(file));
+                if(Metadata.EMPTY == attributes.getMetadata()) {
+                    progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
+                            file.getName()));
+                    try {
+                        status.setMetadata(sourceFeature.getMetadata(file));
+                    }
+                    catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
+                        // Ignore
+                    }
                 }
-                catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
-                    // Ignore
+                else {
+                    // Retrieved with attributes of source
+                    status.setMetadata(attributes.getMetadata());
                 }
             }
         }
