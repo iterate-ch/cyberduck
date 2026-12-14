@@ -20,11 +20,11 @@
   </PropertyGroup>
 
   <Target Name="SignIntermediateAssembly" AfterTargets="CoreCompile" DependsOnTargets="SignToolArgs" Condition="'$(SignOutput)'=='true'">
-    <Exec Command="$(SignToolArgs) &quot;@(IntermediateAssembly)&quot;" EnvironmentVariables="@(SignToolPath)" />
+    <Exec Command="$(SignToolArgs) &quot;@(IntermediateAssembly)&quot;" />
   </Target>
 
   <Target Name="SignAppHost" BeforeTargets="Compile" DependsOnTargets="_CreateAppHost;SignToolArgs" Condition="'$(AppHostIntermediatePath)'!='' And '$(SignOutput)'=='true'">
-    <Exec Command="$(SignToolArgs) &quot;$(AppHostIntermediatePath)&quot;" EnvironmentVariables="@(SignToolPath)" />
+    <Exec Command="$(SignToolArgs) &quot;$(AppHostIntermediatePath)&quot;" />
   </Target>
 
   <PropertyGroup Condition=" '$(NETCoreSdkVersion)'!='' ">
