@@ -51,4 +51,15 @@ public class ExpectContinueStrategyTest {
         // Never for empty request body
         assertFalse(strategy.isEnabled(0L));
     }
+
+    @Test
+    public void testThresholdCappedAtBufferLimit() {
+        final Host host = new Host(new TestProtocol());
+        host.setProperty("http.request.entity.buffer.limit", String.valueOf(524288));
+        final ExpectContinueStrategy strategy = new ExpectContinueStrategy(host);
+        assertFalse(strategy.isEnabled(524287L));
+        // Streamed request body
+        assertTrue(strategy.isEnabled(524288L));
+        assertTrue(strategy.isEnabled(786432L));
+    }
 }

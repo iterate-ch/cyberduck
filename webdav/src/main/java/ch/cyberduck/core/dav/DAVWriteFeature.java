@@ -130,9 +130,7 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             }
         }
         if(expectdirective) {
-            if(status.getLength() > 0L) {
-                headers.add(new BasicHeader(HTTP.EXPECT_DIRECTIVE, HTTP.EXPECT_CONTINUE));
-            }
+            headers.add(new BasicHeader(HTTP.EXPECT_DIRECTIVE, HTTP.EXPECT_CONTINUE));
         }
         DAVLockFeature.toHeaders(session, file, status).forEach((name, value) -> headers.add(new BasicHeader(name, value)));
         return headers;

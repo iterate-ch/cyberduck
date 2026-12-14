@@ -33,7 +33,9 @@ public final class ExpectContinueStrategy {
     private final long threshold;
 
     public ExpectContinueStrategy(final Host host) {
-        this(HostPreferencesFactory.get(host).getLong("http.expect-continue.threshold"));
+        // Request bodies not smaller than the buffer limit are streamed and cannot be repeated without the header
+        this(Math.min(HostPreferencesFactory.get(host).getLong("http.expect-continue.threshold"),
+                HostPreferencesFactory.get(host).getLong("http.request.entity.buffer.limit")));
     }
 
     public ExpectContinueStrategy(final long threshold) {
