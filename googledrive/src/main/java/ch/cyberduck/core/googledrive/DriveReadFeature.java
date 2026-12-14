@@ -151,6 +151,11 @@ public class DriveReadFeature implements Read {
             case HttpStatus.SC_OK:
             case HttpStatus.SC_PARTIAL_CONTENT:
                 return new HttpMethodReleaseInputStream(response, status);
+            case HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE:
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                EntityUtils.consumeQuietly(response.getEntity());
+                return new NullInputStream(0L);
             default:
                 EntityUtils.consumeQuietly(response.getEntity());
                 throw new DefaultHttpResponseExceptionMappingService().map("Download {0} failed", new HttpResponseException(

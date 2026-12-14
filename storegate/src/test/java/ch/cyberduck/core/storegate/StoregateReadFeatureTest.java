@@ -129,6 +129,42 @@ public class StoregateReadFeatureTest extends AbstractStoregateTest {
         new StoregateDeleteFeature(session, nodeid).delete(Collections.singletonList(folder), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final StoregateIdProvider nodeid = new StoregateIdProvider(session);
+        final Path folder = new StoregateDirectoryFeature(session, nodeid).mkdir(
+                new StoregateWriteFeature(session, nodeid), new Path(String.format("/My files/%s", new AlphanumericRandomStringService().random()),
+                EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final Path test = new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        new StoregateTouchFeature(session, nodeid).touch(new StoregateWriteFeature(session, nodeid), test, new TransferStatus());
+        final Local local = new Local(System.getProperty("java.io.tmpdir"), new AlphanumericRandomStringService().random());
+        final byte[] content = RandomUtils.nextBytes(1023);
+        final OutputStream out = local.getOutputStream(false);
+        assertNotNull(out);
+        IOUtils.write(content, out);
+        out.close();
+        final TransferStatus upload = new TransferStatus().setLength(content.length);
+        upload.setExists(true);
+        new DefaultUploadFeature<File>().upload(
+                new StoregateWriteFeature(session, nodeid), test, local, new BandwidthThrottle(BandwidthThrottle.UNLIMITED), ProgressListener.noop, StreamListener.noop, upload,
+                ConnectionCallback.noop);
+        final TransferStatus status = new TransferStatus();
+        // Previous size of file still cached
+        status.setLength(1024L * 1024L - 2048L);
+        status.setAppend(true);
+        status.setOffset(2048L);
+        final InputStream in = new StoregateReadFeature(session, nodeid).read(test, status, ConnectionCallback.noop);
+        assertNotNull(in);
+        // No failure but EOF for read with offset beyond length of file
+        assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+        in.close();
+        new StoregateDeleteFeature(session, nodeid).delete(Collections.singletonList(folder), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
     @Test
     public void testReadRangeUnknownLength() throws Exception {
         final StoregateIdProvider nodeid = new StoregateIdProvider(session);

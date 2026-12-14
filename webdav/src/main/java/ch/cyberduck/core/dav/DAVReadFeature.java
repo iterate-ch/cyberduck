@@ -27,6 +27,7 @@ import ch.cyberduck.core.http.HttpMethodReleaseInputStream;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.input.NullInputStream;
 import org.apache.http.Header;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpResponse;
@@ -114,6 +115,11 @@ public class DAVReadFeature implements Read {
             }
         }
         catch(SardineException e) {
+            if(e.getStatusCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new DAVExceptionMappingService().map("Download {0} failed", e, file);
         }
         catch(IOException e) {
