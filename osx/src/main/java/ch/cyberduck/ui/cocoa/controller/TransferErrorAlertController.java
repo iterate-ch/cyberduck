@@ -32,7 +32,7 @@ public class TransferErrorAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
         alert.setMessageText(null == failure.getMessage() ? LocaleFactory.localizedString("Unknown") : failure.getMessage());
         alert.setInformativeText(null == failure.getDetail() ? LocaleFactory.localizedString("Unknown") : failure.getDetail());

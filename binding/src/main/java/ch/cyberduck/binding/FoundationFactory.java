@@ -49,7 +49,7 @@ public final class FoundationFactory {
      * @param objects Elements. A null element terminates the list like <code>nil</code> in <code>arrayWithObjects:</code>
      */
     public static NSArray array(final NSObject... objects) {
-        final NSMutableArray array = NSMutableArray.CLASS.arrayWithCapacity(new NSUInteger(objects.length));
+        final NSMutableArray array = NSMutableArray.arrayWithCapacity(new NSUInteger(objects.length));
         for(NSObject object : objects) {
             if(null == object) {
                 break;
@@ -63,12 +63,12 @@ public final class FoundationFactory {
      * @param strings Elements. A null element terminates the list like <code>nil</code> in <code>arrayWithObjects:</code>
      */
     public static NSArray array(final String... strings) {
-        final NSMutableArray array = NSMutableArray.CLASS.arrayWithCapacity(new NSUInteger(strings.length));
+        final NSMutableArray array = NSMutableArray.arrayWithCapacity(new NSUInteger(strings.length));
         for(String string : strings) {
             if(null == string) {
                 break;
             }
-            array.addObject(NSString.CLASS.stringWithString(string).id());
+            array.addObject(NSString.stringWithString(string).id());
         }
         return array;
     }
@@ -77,27 +77,27 @@ public final class FoundationFactory {
      * @param str Text or null for empty string
      */
     public static NSAttributedString attributedString(final String str) {
-        return NSAttributedString.CLASS.alloc().initWithString(StringUtils.defaultString(str));
+        return NSAttributedString.alloc().initWithString(StringUtils.defaultString(str));
     }
 
     /**
      * @param str Text or null for empty string
      */
     public static NSAttributedString attributedString(final String str, final NSDictionary attributes) {
-        return NSAttributedString.CLASS.alloc().initWithString_attributes(StringUtils.defaultString(str), attributes);
+        return NSAttributedString.alloc().initWithString_attributes(StringUtils.defaultString(str), attributes);
     }
 
     /**
      * @param str Text or null for empty string
      */
     public static NSMutableAttributedString mutableAttributedString(final String str) {
-        return NSMutableAttributedString.CLASS.alloc().initWithString(StringUtils.defaultString(str));
+        return NSMutableAttributedString.alloc().initWithString(StringUtils.defaultString(str));
     }
 
     /**
      * @param str Text or null for empty string
      */
     public static NSMutableAttributedString mutableAttributedString(final String str, final NSDictionary attributes) {
-        return NSMutableAttributedString.CLASS.alloc().initWithString_attributes(StringUtils.defaultString(str), attributes);
+        return NSMutableAttributedString.alloc().initWithString_attributes(StringUtils.defaultString(str), attributes);
     }
 }

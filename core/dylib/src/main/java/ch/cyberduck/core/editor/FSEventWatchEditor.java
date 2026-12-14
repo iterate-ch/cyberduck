@@ -50,7 +50,7 @@ import java.util.Set;
 public class FSEventWatchEditor extends DefaultWatchEditor {
     private static final Logger log = LogManager.getLogger(FSEventWatchEditor.class);
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     /**
      * Registered callbacks
@@ -60,12 +60,12 @@ public class FSEventWatchEditor extends DefaultWatchEditor {
     private final Proxy terminate = new Proxy() {
         public void terminated(final NSNotification notification) {
             log.debug("Received notification {} from workspace", notification.userInfo());
-            if(notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSApplicationBundleIdentifier").id()) == null) {
+            if(notification.userInfo().objectForKey(NSString.stringWithString("NSApplicationBundleIdentifier").id()) == null) {
                 log.warn("Missing NSApplicationBundleIdentifier in notification dictionary");
                 return;
             }
             final Application application = new Application(notification.userInfo().objectForKey(
-                    NSString.CLASS.stringWithString("NSApplicationBundleIdentifier").id()).toString());
+                    NSString.stringWithString("NSApplicationBundleIdentifier").id()).toString());
             // Do cleanup if application matches
             for(ApplicationQuitCallback callback : registered.getOrDefault(application, Collections.emptySet())) {
                 log.info("Run quit callback {} for application {}", callback, application);

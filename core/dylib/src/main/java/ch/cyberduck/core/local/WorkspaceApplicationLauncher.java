@@ -31,7 +31,7 @@ import org.rococoa.cocoa.foundation.NSString;
 public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
     private static final Logger log = LogManager.getLogger(WorkspaceApplicationLauncher.class);
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     @Override
     public boolean open(final Local file) {
@@ -72,8 +72,8 @@ public final class WorkspaceApplicationLauncher implements ApplicationLauncher {
      */
     @Override
     public void bounce(final Local file) {
-        NSDistributedNotificationCenter.CLASS.defaultCenter().postNotification(
-                NSNotification.CLASS.notificationWithName_object("com.apple.DownloadFileFinished", NSString.CLASS.stringWithString(file.getAbsolute()).id())
+        NSDistributedNotificationCenter.defaultCenter().postNotification(
+                NSNotification.notificationWithName_object("com.apple.DownloadFileFinished", NSString.stringWithString(file.getAbsolute()).id())
         );
     }
 }

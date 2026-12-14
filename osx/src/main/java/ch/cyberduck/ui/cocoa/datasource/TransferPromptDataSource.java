@@ -171,9 +171,9 @@ public abstract class TransferPromptDataSource extends OutlineDataSource {
         final TransferStatus status = this.getStatus(file);
         if(identifier.equals(Column.include.name())) {
             if(status.isRejected()) {
-                return NSNumber.CLASS.numberWithBool(false);
+                return NSNumber.numberWithBool(false);
             }
-            return NSNumber.CLASS.numberWithBool(this.isSelected(file));
+            return NSNumber.numberWithBool(this.isSelected(file));
         }
         if(identifier.equals(Column.filename.name())) {
             return FoundationFactory.attributedString(file.remote.getName(),

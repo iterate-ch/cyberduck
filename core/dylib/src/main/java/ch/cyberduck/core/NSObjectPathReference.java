@@ -37,7 +37,7 @@ public class NSObjectPathReference implements CacheReference<Path> {
 
     public static NSObject get(final Path file) {
         if(!cache.contains(file)) {
-            cache.put(file, NSString.CLASS.stringWithString(new DefaultPathPredicate(file).toString()));
+            cache.put(file, NSString.stringWithString(new DefaultPathPredicate(file).toString()));
         }
         return cache.get(file);
     }

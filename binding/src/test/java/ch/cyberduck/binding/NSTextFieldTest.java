@@ -30,12 +30,12 @@ public class NSTextFieldTest {
     @Test
     @Ignore
     public void testEquals() {
-        assertEquals(new NSRect(100, 16), NSTextField.CLASS.alloc().initWithFrame(new NSRect(100, 16)).frame());
+        assertEquals(new NSRect(100, 16), NSTextField.alloc().initWithFrame(new NSRect(100, 16)).frame());
     }
 
     @Test
     public void testTextfieldWithFrame() {
-        assertEquals(100, NSTextField.CLASS.alloc().initWithFrame(new NSRect(100, 16)).frame().size.width.intValue());
-        assertEquals(16, NSTextField.CLASS.alloc().initWithFrame(new NSRect(100, 16)).frame().size.height.intValue());
+        assertEquals(100, NSTextField.alloc().initWithFrame(new NSRect(100, 16)).frame().size.width.intValue());
+        assertEquals(16, NSTextField.alloc().initWithFrame(new NSRect(100, 16)).frame().size.height.intValue());
     }
 }

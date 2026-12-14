@@ -45,7 +45,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
 
     @Override
     public String stringForKey(final String key) {
-        final NSObject value = dict.objectForKey(NSString.CLASS.stringWithString(key).id());
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -80,7 +80,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
 
     @Override
     public NSDictionary objectForKey(final String key) {
-        final NSObject value = dict.objectForKey(NSString.CLASS.stringWithString(key).id());
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -94,7 +94,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
     @Override
     @SuppressWarnings("unchecked")
     public <T> List<T> listForKey(final String key) {
-        final NSObject value = dict.objectForKey(NSString.CLASS.stringWithString(key).id());
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -119,7 +119,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
 
     @Override
     public Map<String, String> mapForKey(final String key) {
-        final NSObject value = dict.objectForKey(NSString.CLASS.stringWithString(key).id());
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -130,7 +130,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
             final Map<String, String> list = new HashMap<>();
             while((next = enumerator.nextObject()) != null) {
                 final String k = Rococoa.cast(next, NSString.class).toString();
-                list.put(k, Rococoa.cast(dict.objectForKey(NSString.CLASS.stringWithString(k).id()), NSString.class).toString());
+                list.put(k, Rococoa.cast(dict.objectForKey(NSString.stringWithString(k).id()), NSString.class).toString());
             }
             return list;
         }

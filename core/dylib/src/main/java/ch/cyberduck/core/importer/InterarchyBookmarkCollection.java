@@ -56,7 +56,7 @@ public class InterarchyBookmarkCollection extends ThirdpartyBookmarkCollection {
 
     @Override
     protected void parse(final ProtocolFactory protocols, final Local file) {
-        NSDictionary serialized = NSDictionary.CLASS.dictionaryWithContentsOfFile(file.getAbsolute());
+        NSDictionary serialized = NSDictionary.dictionaryWithContentsOfFile(file.getAbsolute());
         if(null == serialized) {
             log.error("Invalid bookmark file:{}", file);
             return;

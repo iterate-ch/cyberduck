@@ -261,14 +261,14 @@ public abstract class WindowController extends BundleController implements Windo
      * Resize window frame to fit the content view of the currently selected tab.
      */
     public void resize() {
-        final NSRect windowFrame = NSWindow.CLASS.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
+        final NSRect windowFrame = NSWindow.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
         final double height = this.getMinWindowHeight();
         final NSRect frameRect = new NSRect(
                 new NSPoint(windowFrame.origin.x.doubleValue(), windowFrame.origin.y.doubleValue() + windowFrame.size.height.doubleValue() - height),
                 new NSSize(windowFrame.size.width.doubleValue(), height)
         );
         log.debug("Resize window {} to {}", window, frameRect);
-        window.setFrame_display_animate(NSWindow.CLASS.frameRectForContentRect_styleMask(frameRect, window.styleMask()),
+        window.setFrame_display_animate(NSWindow.frameRectForContentRect_styleMask(frameRect, window.styleMask()),
                 true, window.isVisible());
         for(WindowListener listener : listeners) {
             listener.windowDidResize(frameRect.size);
@@ -288,7 +288,7 @@ public abstract class WindowController extends BundleController implements Windo
     }
 
     protected double toolbarHeightForWindow() {
-        final NSRect windowFrame = NSWindow.CLASS.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
+        final NSRect windowFrame = NSWindow.contentRectForFrameRect_styleMask(window.frame(), window.styleMask());
         return windowFrame.size.height.doubleValue() - window.contentView().frame().size.height.doubleValue();
     }
 
@@ -318,9 +318,9 @@ public abstract class WindowController extends BundleController implements Windo
     }
 
     protected void print(org.rococoa.cocoa.appkit.NSView view) {
-        NSPrintInfo print = NSPrintInfo.CLASS.sharedPrintInfo();
+        NSPrintInfo print = NSPrintInfo.sharedPrintInfo();
         print.setOrientation(new NSInteger(NSPrintingOrientation.NSLandscapeOrientation));
-        NSPrintOperation op = NSPrintOperation.CLASS.printOperationWithView_printInfo(view, print);
+        NSPrintOperation op = NSPrintOperation.printOperationWithView_printInfo(view, print);
         op.setShowsPrintPanel(true);
         final NSPrintPanel panel = op.printPanel();
         panel.setOptions(new NSUInteger(panel.options().longValue() | NSPrintPanelOptions.NSPrintPanelShowsOrientation
@@ -364,7 +364,7 @@ public abstract class WindowController extends BundleController implements Windo
             sheet.orderOut(null);
             // Ends a document modal session by specifying the sheet window
             log.debug("End sheet window for {}", controller);
-            NSApplication.CLASS.sharedApplication().endSheet_returnCode(controller.window(), new NSInteger(returncode));
+            NSApplication.sharedApplication().endSheet_returnCode(controller.window(), new NSInteger(returncode));
         }
 
         /**
@@ -375,7 +375,7 @@ public abstract class WindowController extends BundleController implements Windo
             final Proxy proxy = new SheetDidCloseReturnCodeDelegate(callback);
             reference.set(proxy);
             log.debug("Begin sheet {} for {}", sheet, controller);
-            NSApplication.CLASS.sharedApplication().beginSheet_modalForWindow_modalDelegate_didEndSelector_contextInfo(sheet, window,
+            NSApplication.sharedApplication().beginSheet_modalForWindow_modalDelegate_didEndSelector_contextInfo(sheet, window,
                     proxy.id(), SheetDidCloseReturnCodeDelegate.selector, null);
         }
     }

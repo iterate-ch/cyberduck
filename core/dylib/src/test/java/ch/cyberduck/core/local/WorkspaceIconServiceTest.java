@@ -31,7 +31,7 @@ public class WorkspaceIconServiceTest {
     public void testUpdateProgressNoFile() {
         final Local file = new Local(PreferencesFactory.get().getProperty("tmp.dir"),
                 UUID.randomUUID().toString());
-        assertFalse(WorkspaceIconService.update(file, NSImage.CLASS.alloc().initWithContentsOfFile("../../img/download0.icns")));
+        assertFalse(WorkspaceIconService.update(file, NSImage.alloc().initWithContentsOfFile("../../img/download0.icns")));
     }
 
     @Test
@@ -39,7 +39,7 @@ public class WorkspaceIconServiceTest {
         final Local file = new Local(PreferencesFactory.get().getProperty("tmp.dir"),
                 UUID.randomUUID().toString());
         new DefaultLocalDirectoryFeature().mkdir(file);
-        assertTrue(WorkspaceIconService.update(file, NSImage.CLASS.alloc().initWithContentsOfFile("../../img/download0.icns")));
+        assertTrue(WorkspaceIconService.update(file, NSImage.alloc().initWithContentsOfFile("../../img/download0.icns")));
     }
 
     @Test
@@ -48,7 +48,7 @@ public class WorkspaceIconServiceTest {
                 UUID.randomUUID().toString());
         final WorkspaceIconService s = new WorkspaceIconService();
         LocalTouchFactory.get().touch(file);
-        assertTrue(WorkspaceIconService.update(file, NSImage.CLASS.alloc().initWithContentsOfFile("../../img/download0.icns")));
+        assertTrue(WorkspaceIconService.update(file, NSImage.alloc().initWithContentsOfFile("../../img/download0.icns")));
         file.delete();
     }
 }

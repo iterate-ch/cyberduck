@@ -84,16 +84,16 @@ public final class HyperlinkAttributedStringFactory {
         final NSRange range = FoundationFactory.range(new NSUInteger(0), value.length());
         value.beginEditing();
         value.addAttribute_value_range(AppKitConstants.NSLinkAttributeName().toString(),
-                NSString.CLASS.stringWithString(hyperlink).id(), range);
+                NSString.stringWithString(hyperlink).id(), range);
         // make the text appear in blue
         value.addAttribute_value_range(AppKitConstants.NSForegroundColorAttributeName().toString(),
-                NSColor.CLASS.blueColor().id(), range);
+                NSColor.blueColor().id(), range);
         // system font
         value.addAttribute_value_range(AppKitConstants.NSFontAttributeName().toString(),
-                NSFont.CLASS.systemFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())).id(), range);
+                NSFont.systemFontOfSize(new CGFloat(NSFont.smallSystemFontSize().doubleValue())).id(), range);
         // next make the text appear with an underline
         value.addAttribute_value_range(AppKitConstants.NSUnderlineStyleAttributeName().toString(),
-                NSNumber.CLASS.numberWithInteger(new NSInteger(NSUnderlineStyle.NSUnderlineStyleSingle)).id(), range);
+                NSNumber.numberWithInteger(new NSInteger(NSUnderlineStyle.NSUnderlineStyleSingle)).id(), range);
         value.endEditing();
         return value;
     }

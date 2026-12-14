@@ -43,7 +43,7 @@ import java.net.ConnectException;
 public class SystemConfigurationReachability implements Reachability {
     private static final Logger log = LogManager.getLogger(SystemConfigurationReachability.class);
 
-    private final NSNotificationCenter notificationCenter = NSNotificationCenter.CLASS.defaultCenter();
+    private final NSNotificationCenter notificationCenter = NSNotificationCenter.defaultCenter();
 
     private static final class ThreadedNotificationSelector extends Proxy {
         private final Callback proxy;

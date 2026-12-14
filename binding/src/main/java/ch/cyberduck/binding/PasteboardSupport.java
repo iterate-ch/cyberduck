@@ -67,7 +67,7 @@ public final class PasteboardSupport {
     public static List<String> filenames(final NSPasteboard pboard) {
         final List<String> filenames = new ArrayList<>();
         for(String value : stringsForType(pboard, AppKitConstants.NSPasteboardTypeFileURL().toString())) {
-            final NSURL url = NSURL.CLASS.URLWithString(value);
+            final NSURL url = NSURL.URLWithString(value);
             if(null == url) {
                 continue;
             }

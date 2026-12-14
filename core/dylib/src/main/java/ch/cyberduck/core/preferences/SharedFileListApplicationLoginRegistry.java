@@ -30,7 +30,7 @@ import org.rococoa.cocoa.appkit.NSWorkspace;
 
 public class SharedFileListApplicationLoginRegistry implements ApplicationLoginRegistry {
 
-    private final NSWorkspace workspace = NSWorkspace.CLASS.sharedWorkspace();
+    private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
     private final FinderSidebarService service = new FinderSidebarService(SidebarService.List.login);
     private final ApplicationFinder finder;
 

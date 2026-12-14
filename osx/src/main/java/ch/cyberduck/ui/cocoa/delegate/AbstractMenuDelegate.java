@@ -148,7 +148,7 @@ public abstract class AbstractMenuDelegate extends ProxyController implements Me
      * @return Separator menu item
      */
     protected NSMenuItem seperator() {
-        return NSMenuItem.CLASS.separatorItem();
+        return NSMenuItem.separatorItem();
     }
 
     /**

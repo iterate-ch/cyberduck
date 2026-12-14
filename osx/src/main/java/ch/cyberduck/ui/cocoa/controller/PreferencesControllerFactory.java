@@ -26,7 +26,7 @@ public final class PreferencesControllerFactory {
     }
 
     public static PreferencesController instance() {
-        synchronized(NSApplication.CLASS.sharedApplication()) {
+        synchronized(NSApplication.sharedApplication()) {
             if(null == shared) {
                 shared = new PreferencesController() {
                     @Override

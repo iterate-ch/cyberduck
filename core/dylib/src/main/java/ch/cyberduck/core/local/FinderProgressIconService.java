@@ -35,7 +35,7 @@ public class FinderProgressIconService implements IconService {
         private final NSProgress progress;
 
         public FinderProgressIcon(final Transfer.Type type, final Local file) {
-            progress = NSProgress.CLASS.discreteProgressWithTotalUnitCount(0L);
+            progress = NSProgress.discreteProgressWithTotalUnitCount(0L);
             progress.setKind(FoundationConstants.NSProgressKindFile().toString());
             progress.setCancellable(false);
             progress.setPausable(false);
@@ -47,7 +47,7 @@ public class FinderProgressIconService implements IconService {
                     progress.setFileOperationKind(FoundationConstants.NSProgressFileOperationKindUploading().toString());
                     break;
             }
-            progress.setFileURL(NSURL.CLASS.fileURLWithPath(file.getAbsolute()));
+            progress.setFileURL(NSURL.fileURLWithPath(file.getAbsolute()));
             progress.publish();
         }
 

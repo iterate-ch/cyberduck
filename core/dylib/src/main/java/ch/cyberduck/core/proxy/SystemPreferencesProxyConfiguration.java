@@ -25,7 +25,7 @@ public final class SystemPreferencesProxyConfiguration implements ProxyFinder.Co
                 "activate\n" +
                 "reveal anchor \"Proxies\" of pane \"com.apple.preference.network\"\n" +
                 "end tell";
-        final NSAppleScript open = NSAppleScript.CLASS.alloc().initWithSource(script);
+        final NSAppleScript open = NSAppleScript.alloc().initWithSource(script);
         open.executeAndReturnError(null);
     }
 }

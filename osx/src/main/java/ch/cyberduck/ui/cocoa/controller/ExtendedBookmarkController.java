@@ -105,15 +105,15 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
         this.transferPopup.removeAllItems();
         final Host.TransferType unknown = Host.TransferType.unknown;
         this.transferPopup.addItemWithTitle(unknown.toString());
-        this.transferPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(unknown.name()).id());
+        this.transferPopup.lastItem().setRepresentedObject(NSString.stringWithString(unknown.name()).id());
         this.transferPopup.lastItem().setToolTip(Host.TransferType.valueOf(PreferencesFactory.get().getProperty("queue.transfer.type")).toString());
-        this.transferPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.transferPopup.menu().addItem(NSMenuItem.separatorItem());
         for(String name : HostPreferencesFactory.get(bookmark).getList("queue.transfer.type.enabled")) {
             final Host.TransferType t = Host.TransferType.valueOf(name);
             this.transferPopup.addItemWithTitle(t.toString());
-            this.transferPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(t.name()).id());
+            this.transferPopup.lastItem().setRepresentedObject(NSString.stringWithString(t.name()).id());
         }
-        transferPopup.selectItemAtIndex(transferPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getTransferType().name()).id()));
+        transferPopup.selectItemAtIndex(transferPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(bookmark.getTransferType().name()).id()));
     }
 
     @Action
@@ -131,7 +131,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
 
         // Default download folder
         this.addDownloadPath(new DownloadDirectoryFinder().find(bookmark));
-        this.downloadPathPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.downloadPathPopup.menu().addItem(NSMenuItem.separatorItem());
         this.addDownloadPath(LocalFactory.get(HostPreferencesFactory.get(bookmark).getProperty("queue.download.folder")));
         // Shortcut to the Desktop
         this.addDownloadPath(LocalFactory.get("~/Desktop"));
@@ -142,7 +142,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
         // Choose another folder
 
         // Choose another folder
-        this.downloadPathPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.downloadPathPopup.menu().addItem(NSMenuItem.separatorItem());
         this.downloadPathPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
     }
 
@@ -150,7 +150,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
         if(downloadPathPopup.menu().itemWithTitle(f.getDisplayName()) == null) {
             downloadPathPopup.addItemWithTitle(f.getDisplayName());
             downloadPathPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().fileIcon(f, 16));
-            downloadPathPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(f.getAbsolute()).id());
+            downloadPathPopup.lastItem().setRepresentedObject(NSString.stringWithString(f.getAbsolute()).id());
             if(new DownloadDirectoryFinder().find(bookmark).equals(f)) {
                 downloadPathPopup.selectItem(downloadPathPopup.lastItem());
             }
@@ -160,7 +160,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
     @Action
     public void downloadPathPopupClicked(final NSPopUpButton sender) {
         if(null == sender.selectedItem().representedObject()) {
-            downloadFolderOpenPanel = NSOpenPanel.CLASS.openPanel();
+            downloadFolderOpenPanel = NSOpenPanel.openPanel();
             downloadFolderOpenPanel.setCanChooseFiles(false);
             downloadFolderOpenPanel.setCanChooseDirectories(true);
             downloadFolderOpenPanel.setAllowsMultipleSelection(false);
@@ -188,7 +188,7 @@ public class ExtendedBookmarkController extends BookmarkContainerController impl
         final NSMenuItem item = downloadPathPopup.itemAtIndex(new NSInteger(0));
         final Local folder = new DownloadDirectoryFinder().find(bookmark);
         item.setTitle(folder.getDisplayName());
-        item.setRepresentedObject(NSString.CLASS.stringWithString(folder.getAbsolute()).id());
+        item.setRepresentedObject(NSString.stringWithString(folder.getAbsolute()).id());
         item.setImage(IconCacheFactory.<NSImage>get().fileIcon(folder, 16));
         downloadPathPopup.selectItem(item);
         downloadFolderOpenPanel = null;

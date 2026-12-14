@@ -43,7 +43,7 @@ import java.util.Set;
 public class RegionController extends AlertController {
 
     @Outlet
-    private final NSPopUpButton regionPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
+    private final NSPopUpButton regionPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     private final Host bookmark;
     private final String title;
@@ -64,7 +64,7 @@ public class RegionController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().disk(), 64));
         alert.setMessageText(title);
@@ -78,7 +78,7 @@ public class RegionController extends AlertController {
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
             regionPopup.addItemWithTitle(region.toString());
             final NSMenuItem item = regionPopup.itemWithTitle(region.toString());
-            item.setRepresentedObject(NSString.CLASS.stringWithString(region.getIdentifier()).id());
+            item.setRepresentedObject(NSString.stringWithString(region.getIdentifier()).id());
             if(!StringUtils.equals(region.getIdentifier(), region.toString())) {
                 final NSMutableAttributedString description = FoundationFactory.mutableAttributedString(item.title());
                 description.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));

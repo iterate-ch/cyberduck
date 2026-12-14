@@ -64,11 +64,11 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
 
     private final MenuCallback callback;
 
-    private final NSMenu historyMenu = NSMenu.CLASS.alloc().init();
+    private final NSMenu historyMenu = NSMenu.alloc().init();
     @Delegate
     private final HistoryMenuDelegate historyMenuDelegate;
 
-    private final NSMenu rendezvousMenu = NSMenu.CLASS.alloc().init();
+    private final NSMenu rendezvousMenu = NSMenu.alloc().init();
     @Delegate
     private final RendezvousMenuDelegate rendezvousMenuDelegate;
 
@@ -122,7 +122,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
                 menu.removeItemAtIndex(new NSInteger(i));
             }
             {
-                final NSMenuItem item = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(LocaleFactory.get().localize("History", "Localizable"), null, StringUtils.EMPTY);
+                final NSMenuItem item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(LocaleFactory.get().localize("History", "Localizable"), null, StringUtils.EMPTY);
                 item.setEnabled(true);
                 item.setImage(IconCacheFactory.<NSImage>get().iconNamed("history", 16));
                 item.setTarget(this.id());
@@ -132,18 +132,18 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
                 menu.addItem(item);
             }
             {
-                final NSMenuItem item = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(LocaleFactory.get().localize("Bonjour", "Main"), null, StringUtils.EMPTY);
+                final NSMenuItem item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(LocaleFactory.get().localize("Bonjour", "Main"), null, StringUtils.EMPTY);
                 item.setEnabled(true);
                 item.setImage(IconCacheFactory.<NSImage>get().iconNamed("bonjour", 16));
                 rendezvousMenu.setSupermenu(null);
                 item.setSubmenu(rendezvousMenu);
                 menu.addItem(item);
             }
-            menu.addItem(NSMenuItem.CLASS.separatorItem());
+            menu.addItem(NSMenuItem.separatorItem());
             bookmarks.groups(HostFilter.NONE).forEach((label, bookmarks) -> {
                 final NSMenu submenu;
                 if(StringUtils.isNotBlank(label)) {
-                    final NSMenuItem group = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(label, null, StringUtils.EMPTY);
+                    final NSMenuItem group = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(label, null, StringUtils.EMPTY);
                     final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(label);
                     title.appendAttributedString(FoundationFactory.attributedString(
                         String.format("\n%s", MessageFormat.format(LocaleFactory.localizedString("{0} Bookmarks", "Localizable"),
@@ -160,7 +160,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
                             group.setImage(IconCacheFactory.<NSImage>get().iconNamed("NSFolder", CollectionMenuDelegate.LARGE_ICON_SIZE));
                             break;
                     }
-                    submenu = NSMenu.CLASS.alloc().init();
+                    submenu = NSMenu.alloc().init();
                     group.setSubmenu(submenu);
                     menu.addItem(group);
                 }
@@ -175,7 +175,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
     }
 
     private NSMenuItem build(final Host h) {
-        final NSMenuItem item = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(BookmarkNameProvider.toString(h), this.getDefaultAction(), StringUtils.EMPTY);
+        final NSMenuItem item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(BookmarkNameProvider.toString(h), this.getDefaultAction(), StringUtils.EMPTY);
         final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(BookmarkNameProvider.toString(h));
         if(preferences.getInteger("bookmark.menu.icon.size") >= BookmarkCell.MEDIUM_BOOKMARK_SIZE) {
             title.appendAttributedString(FoundationFactory.attributedString(
@@ -200,7 +200,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
         }
         item.setTarget(this.id());
         item.setAction(this.getDefaultAction());
-        item.setRepresentedObject(NSString.CLASS.stringWithString(h.getUuid()).id());
+        item.setRepresentedObject(NSString.stringWithString(h.getUuid()).id());
         return item;
     }
 

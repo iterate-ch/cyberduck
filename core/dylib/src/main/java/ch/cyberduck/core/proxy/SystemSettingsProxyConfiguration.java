@@ -25,6 +25,6 @@ public final class SystemSettingsProxyConfiguration implements ProxyFinder.Confi
 
     @Override
     public void configure() {
-        NSWorkspace.CLASS.sharedWorkspace().openURL(NSURL.CLASS.URLWithString("x-apple.systempreferences:com.apple.Network-Settings.extension"));
+        NSWorkspace.sharedWorkspace().openURL(NSURL.URLWithString("x-apple.systempreferences:com.apple.Network-Settings.extension"));
     }
 }

@@ -41,7 +41,7 @@ public class DonateAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setMessageText(LocaleFactory.localizedString("Thank you for using Cyberduck!", "Donate"));
         final StringAppender message = new StringAppender();
         message.append(LocaleFactory.localizedString("This is free software, but it still costs money to write, support, and distribute it. If you enjoy using it, please consider a donation to the authors of this software. It will help to make Cyberduck even better!", "Donate"));
@@ -60,7 +60,7 @@ public class DonateAlertController extends AlertController {
     public void callback(final int returncode) {
         if(this.isSuppressed()) {
             preferences.setProperty("donate.reminder",
-                    NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
+                    NSBundle.mainBundle().infoDictionary().objectForKey(NSString.stringWithString("CFBundleShortVersionString").id()).toString());
         }
         // Remember this reminder date
         preferences.setProperty("donate.reminder.date", System.currentTimeMillis());
@@ -78,7 +78,7 @@ public class DonateAlertController extends AlertController {
     private void terminate() {
         if(this.isSuppressed()) {
             preferences.setProperty("donate.reminder",
-                    NSBundle.CLASS.mainBundle().infoDictionary().objectForKey(NSString.CLASS.stringWithString("CFBundleShortVersionString").id()).toString());
+                    NSBundle.mainBundle().infoDictionary().objectForKey(NSString.stringWithString("CFBundleShortVersionString").id()).toString());
         }
         // Remember this reminder date
         preferences.setProperty("donate.reminder.date", System.currentTimeMillis());

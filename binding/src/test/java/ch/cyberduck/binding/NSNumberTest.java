@@ -22,7 +22,7 @@ import junit.framework.TestCase;
 public class NSNumberTest extends TestCase {
 
     public void testNumberWithBoolean() {
-        TestCase.assertTrue(NSNumber.CLASS.numberWithBool(true).boolValue());
-        TestCase.assertFalse(NSNumber.CLASS.numberWithBool(false).boolValue());
+        TestCase.assertTrue(NSNumber.numberWithBool(true).boolValue());
+        TestCase.assertFalse(NSNumber.numberWithBool(false).boolValue());
     }
 }

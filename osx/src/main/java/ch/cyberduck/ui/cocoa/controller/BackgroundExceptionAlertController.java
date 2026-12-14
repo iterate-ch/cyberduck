@@ -47,7 +47,7 @@ public class BackgroundExceptionAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setMessageText(String.format("%s (%s)", null == failure.getMessage() ? LocaleFactory.localizedString("Unknown") : failure.getMessage(),
                 BookmarkNameProvider.toString(host)));
         alert.setInformativeText(null == failure.getDetail() ? LocaleFactory.localizedString("Unknown") : failure.getDetail());

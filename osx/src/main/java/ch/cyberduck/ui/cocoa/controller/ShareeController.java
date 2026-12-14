@@ -39,7 +39,7 @@ import java.util.Set;
 public class ShareeController extends AlertController {
 
     @Outlet
-    private final NSPopUpButton shareePopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
+    private final NSPopUpButton shareePopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     private final Host host;
     private final Share.Type type;
@@ -55,7 +55,7 @@ public class ShareeController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), 64));
         switch(type) {
@@ -71,15 +71,15 @@ public class ShareeController extends AlertController {
 
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         shareePopup.addItemWithTitle(Share.Sharee.world.getDescription());
-        shareePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        shareePopup.menu().addItem(NSMenuItem.separatorItem());
         sharees.stream().sorted(Comparator.comparing(Share.Sharee::getDescription)).forEach(sharee -> {
             if(!sharee.equals(Share.Sharee.world)) {
                 shareePopup.addItemWithTitle(sharee.getDescription());
                 final NSMenuItem item = shareePopup.itemWithTitle(sharee.getDescription());
-                item.setRepresentedObject(NSString.CLASS.stringWithString(sharee.getIdentifier()).id());
+                item.setRepresentedObject(NSString.stringWithString(sharee.getIdentifier()).id());
             }
         });
-        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(Share.Sharee.world.getIdentifier()).id()));
+        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(Share.Sharee.world.getIdentifier()).id()));
         return shareePopup;
     }
 

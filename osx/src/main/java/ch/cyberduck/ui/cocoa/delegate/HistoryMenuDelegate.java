@@ -114,7 +114,7 @@ public class HistoryMenuDelegate extends CollectionMenuDelegate<Host> {
             final Host h = this.itemForIndex(row);
             item.setTarget(this.id());
             item.setAction(this.getDefaultAction());
-            item.setRepresentedObject(NSString.CLASS.stringWithString(h.getUuid()).id());
+            item.setRepresentedObject(NSString.stringWithString(h.getUuid()).id());
             item.setEnabled(true);
             final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(BookmarkNameProvider.toString(h));
             if(preferences.getInteger("bookmark.menu.icon.size") >= BookmarkCell.LARGE_BOOKMARK_SIZE) {

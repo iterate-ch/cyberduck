@@ -62,7 +62,7 @@ public class DownloadController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("New Download", "Download"));
         alert.setInformativeText(LocaleFactory.localizedString("URL", "Download"));
@@ -73,7 +73,7 @@ public class DownloadController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        urlField = NSTextField.CLASS.textFieldWithString(StringUtils.EMPTY);
+        urlField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         urlField.cell().setWraps(false);
         urlField.setAttributedStringValue(FoundationFactory.attributedString(StringUtils.EMPTY, TRUNCATE_MIDDLE_ATTRIBUTES));
         return urlField;

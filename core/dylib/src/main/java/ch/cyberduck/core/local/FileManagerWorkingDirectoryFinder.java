@@ -26,6 +26,6 @@ public class FileManagerWorkingDirectoryFinder implements WorkingDirectoryFinder
 
     @Override
     public Local find() {
-        return new FinderLocal(NSFileManager.CLASS.defaultManager().currentDirectoryPath());
+        return new FinderLocal(NSFileManager.defaultManager().currentDirectoryPath());
     }
 }

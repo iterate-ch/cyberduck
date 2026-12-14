@@ -64,7 +64,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
     @Override
     public String create(final Local file, final boolean prompt) {
         // Create new security scoped bookmark
-        final NSURL url = NSURL.CLASS.fileURLWithPath(file.getAbsolute());
+        final NSURL url = NSURL.fileURLWithPath(file.getAbsolute());
         log.trace("Resolved file {} to url {}", file, url);
         try {
             return this.create(url);
@@ -107,7 +107,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
             return null;
         }
         final ObjCObjectByReference error = new ObjCObjectByReference();
-        final NSURL resolved = NSURL.CLASS.URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(bookmark), NSData.class), new NSUInteger(resolve), null, null, error);
+        final NSURL resolved = NSURL.URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(org.rococoa.Rococoa.cast(NSData.alloc().initWithBase64Encoding(bookmark), NSData.class), new NSUInteger(resolve), null, null, error);
         if(null == resolved) {
             final NSError f = error.getValueAs(NSError.class);
             if(null == f) {
@@ -130,7 +130,7 @@ public class NSURLPromptBookmarkResolver implements FilesystemBookmarkResolver<N
         final DefaultMainAction action = new DefaultMainAction() {
             @Override
             public void run() {
-                final NSOpenPanel panel = NSOpenPanel.CLASS.openPanel();
+                final NSOpenPanel panel = NSOpenPanel.openPanel();
                 panel.setCanChooseDirectories(file.isDirectory());
                 panel.setCanChooseFiles(file.isFile());
                 panel.setAllowsMultipleSelection(false);

@@ -82,7 +82,7 @@ public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
             item.setImage(IconCacheFactory.<NSImage>get().iconNamed(h.getProtocol().icon(), 16));
             item.setTarget(this.id());
             item.setAction(this.getDefaultAction());
-            item.setRepresentedObject(NSString.CLASS.stringWithString(h.getUuid()).id());
+            item.setRepresentedObject(NSString.stringWithString(h.getUuid()).id());
         }
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);
     }

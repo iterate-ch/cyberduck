@@ -24,6 +24,6 @@ public class NSBundleTest {
 
     @Test
     public void testAppStoreReceiptURL() {
-        assertNull(NSBundle.CLASS.mainBundle().appStoreReceiptURL());
+        assertNull(NSBundle.mainBundle().appStoreReceiptURL());
     }
 }

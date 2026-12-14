@@ -102,7 +102,7 @@ public abstract class BookmarkController extends SheetController implements TabV
     private final LoginOptions options;
 
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.CLASS.defaultCenter();
+            = NSNotificationCenter.defaultCenter();
 
     private final HostPasswordStore keychain
             = PasswordStoreFactory.get();
@@ -177,7 +177,7 @@ public abstract class BookmarkController extends SheetController implements TabV
     @Override
     public void loadBundle() {
         if(!awaked) {
-            if(!NSBundleNibLoadingDeprecated.CLASS.loadNibNamed_owner("Bookmark", this.id())) {
+            if(!NSBundleNibLoadingDeprecated.loadNibNamed_owner("Bookmark", this.id())) {
                 throw new FactoryException(String.format("Failure loading %s.xib", "Bookmark"));
             }
         }
@@ -308,25 +308,25 @@ public abstract class BookmarkController extends SheetController implements TabV
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.ftp, Protocol.Type.sftp, Protocol.Type.dav, Protocol.Type.smb)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.s3, Protocol.Type.swift, Protocol.Type.azure, Protocol.Type.b2, Protocol.Type.googlestorage)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.dropbox, Protocol.Type.box, Protocol.Type.onedrive, Protocol.Type.googledrive, Protocol.Type.nextcloud, Protocol.Type.owncloud, Protocol.Type.dracoon, Protocol.Type.brick)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new DefaultProtocolPredicate(EnumSet.of(Protocol.Type.file)))) {
             this.addProtocol(protocol);
         }
-        this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Protocol protocol : protocols.find(new ProfileProtocolPredicate())) {
             this.addProtocol(protocol);
         }
-        this.addObserver(bookmark -> protocolPopup.selectItemAtIndex(protocolPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(bookmark.getProtocol().hashCode())).id())));
+        this.addObserver(bookmark -> protocolPopup.selectItemAtIndex(protocolPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(String.valueOf(bookmark.getProtocol().hashCode())).id())));
         if(HostPreferencesFactory.get(bookmark).getBoolean("preferences.profiles.enable")) {
-            this.protocolPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+            this.protocolPopup.menu().addItem(NSMenuItem.separatorItem());
             this.protocolPopup.addItemWithTitle(String.format("%s%s", LocaleFactory.localizedString("More Options", "Bookmark"), "…"));
         }
     }
@@ -334,7 +334,7 @@ public abstract class BookmarkController extends SheetController implements TabV
     private void addProtocol(final Protocol protocol) {
         final String title = protocol.getDescription();
         this.protocolPopup.addItemWithTitle(title);
-        this.protocolPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(protocol.hashCode())).id());
+        this.protocolPopup.lastItem().setRepresentedObject(NSString.stringWithString(String.valueOf(protocol.hashCode())).id());
         this.protocolPopup.lastItem().setImage(IconCacheFactory.<NSImage>get().iconNamed(protocol.icon(), 16));
         if(protocol.isDeprecated()) {
             this.protocolPopup.lastItem().setEnabled(false);
@@ -400,7 +400,7 @@ public abstract class BookmarkController extends SheetController implements TabV
                 f.id());
         this.addObserver(bookmark -> {
             if(bookmark.getLabels().isEmpty()) {
-                f.setObjectValue(NSArray.CLASS.array().id());
+                f.setObjectValue(NSArray.array().id());
             }
             else {
                 f.setObjectValue(FoundationFactory.array(bookmark.getLabels().toArray(new String[bookmark.getLabels().size()])).id());
@@ -424,7 +424,7 @@ public abstract class BookmarkController extends SheetController implements TabV
     @Outlet
     public void setCommentField(final NSTextView field) {
         this.commentField = field;
-        this.commentField.setFont(NSFont.CLASS.userFixedPitchFontOfSize(new CGFloat(11f)));
+        this.commentField.setFont(NSFont.userFixedPitchFontOfSize(new CGFloat(11f)));
         this.notificationCenter.addObserver_selector_name_object(this.id(),
                 Foundation.selector("commentInputDidChange:"),
                 AppKitConstants.NSTextDidChangeNotification().toString(),
@@ -704,22 +704,22 @@ public abstract class BookmarkController extends SheetController implements TabV
             certificatePopup.setEnabled(options.certificate);
             certificatePopup.removeAllItems();
             certificatePopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-            certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
+            certificatePopup.lastItem().setRepresentedObject(NSString.stringWithString(StringUtils.EMPTY).id());
             if(options.certificate) {
-                certificatePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+                certificatePopup.menu().addItem(NSMenuItem.separatorItem());
                 for(String certificate : certificates) {
                     certificatePopup.addItemWithTitle(certificate);
-                    certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(certificate).id());
+                    certificatePopup.lastItem().setRepresentedObject(NSString.stringWithString(certificate).id());
                 }
                 final String saved = bookmark.getCredentials().getCertificate();
                 if(StringUtils.isNotBlank(saved) && !certificates.contains(saved)) {
                     // Saved selection not loaded yet or certificate not available
                     certificatePopup.addItemWithTitle(saved);
-                    certificatePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(saved).id());
+                    certificatePopup.lastItem().setRepresentedObject(NSString.stringWithString(saved).id());
                 }
             }
             if(bookmark.getCredentials().isCertificateAuthentication()) {
-                certificatePopup.selectItemAtIndex(certificatePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getCredentials().getCertificate()).id()));
+                certificatePopup.selectItemAtIndex(certificatePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(bookmark.getCredentials().getCertificate()).id()));
             }
             else {
                 certificatePopup.selectItemWithTitle(LocaleFactory.localizedString("None"));
@@ -741,13 +741,13 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.timezonePopup.removeAllItems();
         final List<String> timezones = Arrays.asList(TimeZone.getAvailableIDs());
         this.timezonePopup.addItemWithTitle(UTC.getID());
-        this.timezonePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(UTC.getID()).id());
-        this.timezonePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.timezonePopup.lastItem().setRepresentedObject(NSString.stringWithString(UTC.getID()).id());
+        this.timezonePopup.menu().addItem(NSMenuItem.separatorItem());
         timezones.sort(Comparator.comparing(o -> TimeZone.getTimeZone(o).getID()));
         for(String tz : timezones) {
             if(tz.matches(TIMEZONE_CONTINENT_PREFIXES)) {
                 this.timezonePopup.addItemWithTitle(String.format("%s", tz));
-                this.timezonePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(tz).id());
+                this.timezonePopup.lastItem().setRepresentedObject(NSString.stringWithString(tz).id());
             }
         }
         this.addObserver(bookmark -> {
@@ -789,10 +789,10 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.encodingPopup.setAction(action);
         this.encodingPopup.removeAllItems();
         this.encodingPopup.addItemWithTitle(DEFAULT);
-        this.encodingPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.encodingPopup.menu().addItem(NSMenuItem.separatorItem());
         for(String encoding : new DefaultCharsetProvider().availableCharsets()) {
             this.encodingPopup.addItemWithTitle(encoding);
-            this.encodingPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(encoding).id());
+            this.encodingPopup.lastItem().setRepresentedObject(NSString.stringWithString(encoding).id());
         }
         this.addObserver(bookmark -> {
             encodingPopup.setEnabled(bookmark.getProtocol().isEncodingConfigurable());
@@ -804,7 +804,7 @@ public abstract class BookmarkController extends SheetController implements TabV
                     encodingPopup.selectItemWithTitle(DEFAULT);
                 }
                 else {
-                    encodingPopup.selectItemAtIndex(encodingPopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getEncoding()).id()));
+                    encodingPopup.selectItemAtIndex(encodingPopup.indexOfItemWithRepresentedObject(NSString.stringWithString(bookmark.getEncoding()).id()));
                 }
             }
         });
@@ -828,16 +828,16 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.ftpModePopup.removeAllItems();
         for(FTPConnectMode m : FTPConnectMode.values()) {
             this.ftpModePopup.addItemWithTitle(m.toString());
-            this.ftpModePopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(m.name()).id());
+            this.ftpModePopup.lastItem().setRepresentedObject(NSString.stringWithString(m.name()).id());
             if(m.equals(FTPConnectMode.unknown)) {
-                this.ftpModePopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+                this.ftpModePopup.menu().addItem(NSMenuItem.separatorItem());
             }
         }
         this.addObserver(new BookmarkObserver() {
             @Override
             public void change(Host bookmark) {
                 ftpModePopup.setEnabled(bookmark.getProtocol().getType() == Protocol.Type.ftp);
-                ftpModePopup.selectItemAtIndex(ftpModePopup.indexOfItemWithRepresentedObject(NSString.CLASS.stringWithString(bookmark.getFTPConnectMode().name()).id()));
+                ftpModePopup.selectItemAtIndex(ftpModePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(bookmark.getFTPConnectMode().name()).id()));
             }
         });
     }
@@ -919,11 +919,11 @@ public abstract class BookmarkController extends SheetController implements TabV
                             else {
                                 String url = String.format("%sfavicon.ico", new DefaultWebUrlProvider().toUrl(bookmark).getUrl());
                                 // Default favicon location
-                                final NSData data = NSData.CLASS.dataWithContentsOfURL(NSURL.CLASS.URLWithString(url));
+                                final NSData data = NSData.dataWithContentsOfURL(NSURL.URLWithString(url));
                                 if(null == data) {
                                     return null;
                                 }
-                                favicon = NSImage.CLASS.alloc().initWithData(data);
+                                favicon = NSImage.alloc().initWithData(data);
                             }
                             if(null != favicon) {
                                 favicon.setSize(new NSSize(16, 16));
@@ -957,14 +957,14 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.privateKeyPopup.setAction(action);
         this.privateKeyPopup.removeAllItems();
         this.privateKeyPopup.addItemWithTitle(LocaleFactory.localizedString("None"));
-        this.privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(StringUtils.EMPTY).id());
-        this.privateKeyPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.privateKeyPopup.lastItem().setRepresentedObject(NSString.stringWithString(StringUtils.EMPTY).id());
+        this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
         for(Local key : new OpenSSHPrivateKeyConfigurator().list()) {
             this.privateKeyPopup.addItemWithTitle(key.getAbbreviatedPath());
-            this.privateKeyPopup.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(toRepresentedObject(key)).id());
+            this.privateKeyPopup.lastItem().setRepresentedObject(NSString.stringWithString(toRepresentedObject(key)).id());
         }
         // Choose another folder
-        this.privateKeyPopup.menu().addItem(NSMenuItem.CLASS.separatorItem());
+        this.privateKeyPopup.menu().addItem(NSMenuItem.separatorItem());
         this.privateKeyPopup.addItemWithTitle(String.format("%s…", LocaleFactory.localizedString("Choose")));
         this.addObserver(bookmark -> {
             privateKeyPopup.setEnabled(options.publickey);
@@ -997,11 +997,11 @@ public abstract class BookmarkController extends SheetController implements TabV
         if(-1 == index.intValue()) {
             index = new NSInteger(0);
             popup.insertItemWithTitle_atIndex(key.getAbbreviatedPath(), index);
-            popup.itemAtIndex(index).setRepresentedObject(NSString.CLASS.stringWithString(represented).id());
+            popup.itemAtIndex(index).setRepresentedObject(NSString.stringWithString(represented).id());
         }
         else if(StringUtils.isNotBlank(key.getBookmark())) {
             // Update existing item with current bookmark
-            popup.itemAtIndex(index).setRepresentedObject(NSString.CLASS.stringWithString(represented).id());
+            popup.itemAtIndex(index).setRepresentedObject(NSString.stringWithString(represented).id());
         }
         popup.selectItemAtIndex(index);
     }
@@ -1031,7 +1031,7 @@ public abstract class BookmarkController extends SheetController implements TabV
     public void privateKeyPopupClicked(final NSPopUpButton sender) {
         final String selected = Objects.toString(sender.selectedItem().representedObject(), null);
         if(null == selected) {
-            privateKeyOpenPanel = NSOpenPanel.CLASS.openPanel();
+            privateKeyOpenPanel = NSOpenPanel.openPanel();
             privateKeyOpenPanel.setCanChooseDirectories(false);
             privateKeyOpenPanel.setCanChooseFiles(true);
             privateKeyOpenPanel.setAllowsMultipleSelection(false);

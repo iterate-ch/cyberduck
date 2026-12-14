@@ -30,7 +30,7 @@ public class NSStatusBarTest {
 
     @Test
     public void testSystemStatusBar() {
-        assertNotNull(NSStatusBar.CLASS.systemStatusBar());
-        assertNotNull(NSStatusBar.CLASS.systemStatusBar().statusItemWithLength(new CGFloat(AppKitConstants.NSSquareStatusItemLength)));
+        assertNotNull(NSStatusBar.systemStatusBar());
+        assertNotNull(NSStatusBar.systemStatusBar().statusItemWithLength(new CGFloat(AppKitConstants.NSSquareStatusItemLength)));
     }
 }

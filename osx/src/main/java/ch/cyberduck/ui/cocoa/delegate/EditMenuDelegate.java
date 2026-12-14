@@ -104,7 +104,7 @@ public abstract class EditMenuDelegate extends AbstractMenuDelegate {
             return false;
         }
         final Application application = applications.get(index.intValue());
-        item.setRepresentedObject(NSString.CLASS.stringWithString(application.getIdentifier()).id());
+        item.setRepresentedObject(NSString.stringWithString(application.getIdentifier()).id());
         final String editor = applications.get(index.intValue()).getName();
         if(StringUtils.isBlank(editor)) {
             item.setTitle(LocaleFactory.localizedString("Unknown"));

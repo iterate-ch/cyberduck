@@ -38,7 +38,7 @@ public final class InfoControllerFactory {
     }
 
     public static InfoController create(final BrowserController parent, final List<Path> selected) {
-        synchronized(NSApplication.CLASS.sharedApplication()) {
+        synchronized(NSApplication.sharedApplication()) {
             if(preferences.getBoolean("browser.info.inspector")) {
                 if(open.containsKey(parent)) {
                     final InfoController c = open.get(parent);

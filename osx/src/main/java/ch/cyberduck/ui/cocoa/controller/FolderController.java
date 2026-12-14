@@ -51,7 +51,7 @@ public class FolderController extends FileController {
     private final Callback callback;
 
     @Outlet
-    private final NSPopUpButton regionPopup = NSPopUpButton.CLASS.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
+    private final NSPopUpButton regionPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     public FolderController(final Path workdir, final Path selected, final Cache<Path> cache, final Set<Location.Name> regions, final Location.Name defaultRegion, final Callback callback) {
         super(workdir, selected, cache);
@@ -64,7 +64,7 @@ public class FolderController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new folder", "Folder"));
         final String message = LocaleFactory.localizedString("Enter the name for the new folder", "Folder");
@@ -78,11 +78,11 @@ public class FolderController extends FileController {
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         final org.rococoa.cocoa.appkit.NSView input = super.getAccessoryView(alert);
         if(this.hasLocation()) {
-            final NSView accessoryView = NSView.CLASS.alloc().init();
+            final NSView accessoryView = NSView.alloc().init();
             regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
                 regionPopup.addItemWithTitle(region.toString());
                 final NSMenuItem item = regionPopup.itemWithTitle(region.toString());
-                item.setRepresentedObject(NSString.CLASS.stringWithString(region.getIdentifier()).id());
+                item.setRepresentedObject(NSString.stringWithString(region.getIdentifier()).id());
                 if(!StringUtils.equals(region.getIdentifier(), region.toString())) {
                     final NSMutableAttributedString description = FoundationFactory.mutableAttributedString(item.title());
                     description.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));

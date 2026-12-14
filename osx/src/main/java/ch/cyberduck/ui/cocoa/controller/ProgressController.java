@@ -231,7 +231,7 @@ public class ProgressController extends BundleController implements TransferList
         this.progressField = f;
         this.progressField.setEditable(false);
         this.progressField.setSelectable(false);
-        this.progressField.setFont(NSFont.CLASS.monospacedDigitSystemFontOfSize_weight(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue()), new CGFloat(AppKitConstants.NSFontWeightRegular())));
+        this.progressField.setFont(NSFont.monospacedDigitSystemFontOfSize_weight(new CGFloat(NSFont.smallSystemFontSize().doubleValue()), new CGFloat(AppKitConstants.NSFontWeightRegular())));
     }
 
     @Outlet

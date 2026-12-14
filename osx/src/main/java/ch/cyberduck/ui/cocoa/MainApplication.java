@@ -49,7 +49,7 @@ public final class MainApplication {
             // The NSApplication class sets up autorelease pools (instances of the NSAutoreleasePool class)
             // during initialization and inside the event loop—specifically, within its initialization
             // (or sharedApplication) and run methods.
-            final NSApplication app = NSApplication.CLASS.sharedApplication();
+            final NSApplication app = NSApplication.sharedApplication();
 
             // Register factory implementations.
             final Preferences preferences = new ApplicationUserDefaultsPreferences();

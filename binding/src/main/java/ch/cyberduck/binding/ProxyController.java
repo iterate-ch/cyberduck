@@ -296,7 +296,7 @@ public class ProxyController extends AbstractController {
         public void closed(final NSWindow sheet, final int returncode) {
             log.debug("Stop modal with return code {}", returncode);
             // The result code you want returned from the runModalForWindow:
-            NSApplication.CLASS.sharedApplication().stopModalWithCode(new NSInteger(returncode));
+            NSApplication.sharedApplication().stopModalWithCode(new NSInteger(returncode));
             // Close window
             sheet.close();
         }
@@ -316,7 +316,7 @@ public class ProxyController extends AbstractController {
             // starts the run loop, and processes events for that window.
             log.debug("Run modal for window {} with callback {}", sheet, callback);
             // You do not need to show the window yourself
-            callback.callback(NSApplication.CLASS.sharedApplication().runModalForWindow(sheet).intValue());
+            callback.callback(NSApplication.sharedApplication().runModalForWindow(sheet).intValue());
         }
     }
 
@@ -338,7 +338,7 @@ public class ProxyController extends AbstractController {
     }
 
     public static class PopoverAlertRunner extends Proxy implements AlertRunner, AlertRunner.CloseHandler, WindowListener {
-        private final NSPopover popover = NSPopover.CLASS.alloc().init();
+        private final NSPopover popover = NSPopover.alloc().init();
         private final org.rococoa.cocoa.appkit.NSView positioningView;
         private final NSRect positioningRect;
         private final SheetController controller;
@@ -369,13 +369,13 @@ public class ProxyController extends AbstractController {
 
         @Override
         public void alert(final NSWindow sheet, final SheetCallback callback) {
-            NSApplication.CLASS.sharedApplication().activateIgnoringOtherApps(true);
+            NSApplication.sharedApplication().activateIgnoringOtherApps(true);
             final Proxy proxy = new PopoverDelegate(controller, option, callback);
             reference.set(proxy);
             popover.setDelegate(proxy.id());
             popover.setAnimates(false);
             popover.setBehavior(new NSInteger(behaviour));
-            final NSViewController viewController = NSViewController.CLASS.alloc().init();
+            final NSViewController viewController = NSViewController.alloc().init();
             viewController.setView(sheet.contentView());
             popover.setContentViewController(viewController);
             popover.showRelativeToRect_ofView_preferredEdge(positioningRect, positioningView,

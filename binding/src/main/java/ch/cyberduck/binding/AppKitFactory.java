@@ -38,7 +38,7 @@ public final class AppKitFactory {
      * @param otherButton     Title of second button
      */
     public static NSAlert alert(final String title, final String message, final String defaultButton, final String alternateButton, final String otherButton) {
-        final NSAlert alert = NSAlert.CLASS.alloc().init();
+        final NSAlert alert = NSAlert.alloc().init();
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
         if(StringUtils.isNotBlank(defaultButton)) {

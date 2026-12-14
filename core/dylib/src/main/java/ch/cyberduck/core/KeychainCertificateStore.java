@@ -136,11 +136,11 @@ public final class KeychainCertificateStore implements CertificateStore {
     }
 
     public static NSArray toDEREncodedCertificates(final List<X509Certificate> certificates) {
-        final NSMutableArray certs = NSMutableArray.CLASS.arrayWithCapacity(new NSUInteger(certificates.size()));
+        final NSMutableArray certs = NSMutableArray.arrayWithCapacity(new NSUInteger(certificates.size()));
         for(X509Certificate certificate : certificates) {
             try {
                 final SecCertificateRef certificateRef = SecurityFunctions.library.SecCertificateCreateWithData(null,
-                        org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(Base64.encodeBase64String(certificate.getEncoded())), NSData.class));
+                        org.rococoa.Rococoa.cast(NSData.alloc().initWithBase64Encoding(Base64.encodeBase64String(certificate.getEncoded())), NSData.class));
                 if(null == certificateRef) {
                     log.error("Error converting from ASN.1 DER encoded certificate {}", certificate);
                     continue;

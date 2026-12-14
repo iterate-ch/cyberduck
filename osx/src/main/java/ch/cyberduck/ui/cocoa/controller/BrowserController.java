@@ -220,15 +220,15 @@ public class BrowserController extends WindowController implements ToolbarDelega
     private static NSPoint cascade = new NSPoint(0, 0);
 
     private final NSTextFieldCell outlineCellPrototype = OutlineCell.outlineCell();
-    private final NSImageCell imageCellPrototype = NSImageCell.CLASS.alloc().init();
-    private final NSTextFieldCell textCellPrototype = NSTextFieldCell.CLASS.alloc().init();
-    private final NSTextFieldCell filenameCellPrototype = NSTextFieldCell.CLASS.alloc().init();
+    private final NSImageCell imageCellPrototype = NSImageCell.alloc().init();
+    private final NSTextFieldCell textCellPrototype = NSTextFieldCell.alloc().init();
+    private final NSTextFieldCell filenameCellPrototype = NSTextFieldCell.alloc().init();
 
     private final TableColumnFactory browserListColumnsFactory = new TableColumnFactory();
     private final TableColumnFactory browserOutlineColumnsFactory = new TableColumnFactory();
     private final TableColumnFactory bookmarkTableColumnFactory = new TableColumnFactory();
 
-    private final NSLayoutManager layoutManager = NSLayoutManager.CLASS.alloc().init();
+    private final NSLayoutManager layoutManager = NSLayoutManager.alloc().init();
 
     public final BrowserToolbarValidator browserToolbarValidator
             = new BrowserToolbarValidator(this);
@@ -240,7 +240,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             = new BrowserToolbarFactory(this, bookmarks);
 
     private final NSNotificationCenter notificationCenter
-            = NSNotificationCenter.CLASS.defaultCenter();
+            = NSNotificationCenter.defaultCenter();
 
     private final QuickLook quicklook
             = QuickLookFactory.get();
@@ -454,7 +454,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         this.addSubview(listStatusContainerView, listStatusController.view());
         this.addSubview(outlineStatusContainerView, outlineStatusController.view());
         // Configure Toolbar
-        this.toolbar = NSToolbar.CLASS.alloc().initWithIdentifier("Cyberduck Toolbar");
+        this.toolbar = NSToolbar.alloc().initWithIdentifier("Cyberduck Toolbar");
         this.toolbar.setDelegate((this.id()));
         this.toolbar.setAllowsUserCustomization(true);
         this.toolbar.setAutosavesConfiguration(true);
@@ -501,7 +501,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         @Outlet
         public void setStatusLabel(NSTextField statusLabel) {
             this.statusLabel = statusLabel;
-            this.statusLabel.setFont(NSFont.CLASS.monospacedDigitSystemFontOfSize_weight(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue()), new CGFloat(AppKitConstants.NSFontWeightRegular())));
+            this.statusLabel.setFont(NSFont.monospacedDigitSystemFontOfSize_weight(new CGFloat(NSFont.smallSystemFontSize().doubleValue()), new CGFloat(AppKitConstants.NSFontWeightRegular())));
         }
 
         @Outlet
@@ -519,10 +519,10 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 return;
             }
             try {
-                final NSMutableArray certs = NSMutableArray.CLASS.arrayWithCapacity(new NSUInteger(certificates.size()));
+                final NSMutableArray certs = NSMutableArray.arrayWithCapacity(new NSUInteger(certificates.size()));
                 for(X509Certificate certificate : certificates) {
                     certs.addObject(ID.fromLong(Pointer.nativeValue(SecurityFunctions.library.SecCertificateCreateWithData(null,
-                            org.rococoa.Rococoa.cast(NSData.CLASS.alloc().initWithBase64Encoding(Base64.encodeBase64String(certificate.getEncoded())), NSData.class)).getPointer())));
+                            org.rococoa.Rococoa.cast(NSData.alloc().initWithBase64Encoding(Base64.encodeBase64String(certificate.getEncoded())), NSData.class)).getPointer())));
                 }
                 final SFCertificatePanel panel = SFCertificatePanel.sharedCertificatePanel();
                 panel.setShowsHelp(false);
@@ -620,7 +620,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
         private void addNavigation(final Path folder) {
             pathPopupButton.addItemWithTitle(folder.getAbsolute());
-            pathPopupButton.lastItem().setRepresentedObject(NSString.CLASS.stringWithString(folder.getAbsolute()).id());
+            pathPopupButton.lastItem().setRepresentedObject(NSString.stringWithString(folder.getAbsolute()).id());
             if(folder.isVolume()) {
                 pathPopupButton.lastItem().setImage(IconCacheFactory.<NSImage>get().volumeIcon(pool.getHost().getProtocol(), 16));
             }
@@ -814,7 +814,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             return;
         }
         final NSInteger index = new NSInteger(row);
-        browser.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), true);
+        browser.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(index)), true);
         this.invalidateSelection();
         browser.scrollRowToVisible(index);
     }
@@ -919,7 +919,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             window.setTitlebarSeparatorStyle(new NSInteger(NSTitlebarSeparatorStyle.NSTitlebarSeparatorStyleNone));
         }
         // Accept file promises from history tab
-        window.registerForDraggedTypes(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(PasteboardSupport.kPasteboardTypeFilePromiseContent).id()));
+        window.registerForDraggedTypes(NSArray.arrayWithObject(NSString.stringWithString(PasteboardSupport.kPasteboardTypeFilePromiseContent).id()));
         super.setWindow(window);
     }
 
@@ -965,7 +965,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             return new NSUInteger(NSDragOperation.NSDragOperationNone);
         }
         final NSPasteboard pasteboard = sender.draggingPasteboard();
-        if(pasteboard.availableTypeFromArray(NSArray.CLASS.arrayWithObject(NSString.CLASS.stringWithString(PasteboardSupport.kPasteboardTypeFilePromiseContent).id())) != null) {
+        if(pasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSString.stringWithString(PasteboardSupport.kPasteboardTypeFilePromiseContent).id())) != null) {
             // Hit test in frame view including toolbar where tab switch view is placed and not in content view
             final NSView hit = sender.draggingDestinationWindow().contentView().superview().hitTest(sender.draggingLocation());
             if(hit != null) {
@@ -1025,10 +1025,10 @@ public class BrowserController extends WindowController implements ToolbarDelega
         button.setTitle(LocaleFactory.localizedString("Get a registration key!", "License"));
         button.setAction(Foundation.selector("donateMenuClicked:"));
         button.sizeToFit();
-        NSView view = NSView.CLASS.alloc().init();
+        NSView view = NSView.alloc().init();
         view.setFrameSize(new NSSize(button.frame().size.width.doubleValue() + 10d, button.frame().size.height.doubleValue()));
         view.addSubview(button);
-        accessoryView = NSTitlebarAccessoryViewController.CLASS.alloc().init();
+        accessoryView = NSTitlebarAccessoryViewController.alloc().init();
         accessoryView.setView(view);
         if(accessoryView.respondsToSelector(Foundation.selector("setAutomaticallyAdjustsSize:"))) {
             accessoryView.setAutomaticallyAdjustsSize(true);
@@ -1340,16 +1340,16 @@ public class BrowserController extends WindowController implements ToolbarDelega
         if(this.isMounted()) {
             int row = bookmarkModel.getSource().indexOf(pool.getHost());
             if(row != -1) {
-                bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(row)), false);
+                bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(row)), false);
                 bookmarkTable.scrollRowToVisible(new NSInteger(row));
             }
             else {
-                bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(0)), false);
+                bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(0)), false);
                 bookmarkTable.scrollRowToVisible(new NSInteger(0));
             }
         }
         else {
-            bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(0)), false);
+            bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(0)), false);
             bookmarkTable.scrollRowToVisible(new NSInteger(0));
         }
     }
@@ -1418,7 +1418,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         browserOutlineView.setAllowsColumnReordering(true);
 
         browserOutlineView.setRowHeight(new CGFloat(layoutManager.defaultLineHeightForFont(
-                NSFont.CLASS.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
+                NSFont.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
 
         {
             NSTableColumn c = browserOutlineColumnsFactory.create(BrowserColumn.filename.name());
@@ -1441,7 +1441,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             public void enterKeyPressed(final ID sender) {
                 if(preferences.getBoolean("browser.enterkey.rename")) {
                     if(browserOutlineView.numberOfSelectedRows().intValue() == 1) {
-                        if(browserOutlineViewDelegate.isColumnRowEditable(NSTableColumn.CLASS.alloc().initWithIdentifier(BrowserColumn.filename.name()), browserOutlineView.selectedRow())) {
+                        if(browserOutlineViewDelegate.isColumnRowEditable(NSTableColumn.alloc().initWithIdentifier(BrowserColumn.filename.name()), browserOutlineView.selectedRow())) {
                             renameFileButtonClicked(sender);
                         }
                     }
@@ -1467,10 +1467,10 @@ public class BrowserController extends WindowController implements ToolbarDelega
                     (Rococoa.cast(cell, OutlineCell.class)).setIcon(browserOutlineModel.iconForPath(file));
                 }
                 if(!BrowserController.this.isConnected() || !HIDDEN_FILTER.accept(file)) {
-                    Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.disabledControlTextColor());
+                    Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.disabledControlTextColor());
                 }
                 else {
-                    Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.controlTextColor());
+                    Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.controlTextColor());
                 }
             }
 
@@ -1479,7 +1479,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
              */
             @Override
             public boolean outlineView_shouldExpandItem(final NSOutlineView view, final NSObject item) {
-                NSEvent event = NSApplication.CLASS.sharedApplication().currentEvent();
+                NSEvent event = NSApplication.sharedApplication().currentEvent();
                 if(event != null) {
                     if(AppKitConstants.NSLeftMouseDragged == event.type().intValue()) {
                         if(!preferences.getBoolean("browser.view.autoexpand")) {
@@ -1505,7 +1505,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
             @Override
             public void outlineViewItemWillExpand(final NSNotification notification) {
-                final NSObject object = Rococoa.cast(notification.userInfo(), NSDictionary.class).objectForKey(NSString.CLASS.stringWithString("NSObject").id());
+                final NSObject object = Rococoa.cast(notification.userInfo(), NSDictionary.class).objectForKey(NSString.stringWithString("NSObject").id());
                 final NSObjectPathReference reference = new NSObjectPathReference(object);
                 final Path directory = cache.lookup(reference);
                 if(null == directory) {
@@ -1570,7 +1570,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         browserListView.setAllowsColumnReordering(true);
 
         browserListView.setRowHeight(new CGFloat(layoutManager.defaultLineHeightForFont(
-                NSFont.CLASS.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
+                NSFont.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
 
         {
             NSTableColumn c = browserListColumnsFactory.create(BrowserColumn.icon.name());
@@ -1605,7 +1605,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             public void enterKeyPressed(final ID sender) {
                 if(preferences.getBoolean("browser.enterkey.rename")) {
                     if(browserListView.numberOfSelectedRows().intValue() == 1) {
-                        if(browserListViewDelegate.isColumnRowEditable(NSTableColumn.CLASS.alloc().initWithIdentifier(BrowserColumn.filename.name()), browserListView.selectedRow())) {
+                        if(browserListViewDelegate.isColumnRowEditable(NSTableColumn.alloc().initWithIdentifier(BrowserColumn.filename.name()), browserListView.selectedRow())) {
                             renameFileButtonClicked(sender);
                         }
                     }
@@ -1620,10 +1620,10 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 final Path file = browserListModel.get(workdir).get(row.intValue());
                 if(cell.isKindOfClass(ObjCClass.CLASS.classWithName(NSTextFieldCell.class.getSimpleName()))) {
                     if(!BrowserController.this.isConnected() || !HIDDEN_FILTER.accept(file)) {
-                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.disabledControlTextColor());
+                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.disabledControlTextColor());
                     }
                     else {
-                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.CLASS.controlTextColor());
+                        Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.controlTextColor());
                     }
                 }
             }
@@ -1681,7 +1681,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             }
         }
         bookmarkTable.noteHeightOfRowsWithIndexesChanged(
-                NSIndexSet.CLASS.indexSetWithIndexesInRange(FoundationFactory.range(new NSUInteger(0), new NSUInteger(bookmarkTable.numberOfRows()))));
+                NSIndexSet.indexSetWithIndexesInRange(FoundationFactory.range(new NSUInteger(0), new NSUInteger(bookmarkTable.numberOfRows()))));
     }
 
     /**
@@ -1853,13 +1853,13 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 selected
         );
         table.sizeToFit();
-        final NSMenu headerMenu = NSMenu.CLASS.alloc().init();
+        final NSMenu headerMenu = NSMenu.alloc().init();
         for(BrowserColumn column : BrowserColumn.values()) {
             if(BrowserColumn.icon.equals(column)) {
                 continue;
             }
-            final NSMenuItem item = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(column.toString(), Foundation.selector("tableHeaderMenuItemClicked:"), StringUtils.EMPTY);
-            item.setRepresentedObject(NSString.CLASS.stringWithString(column.name()).id());
+            final NSMenuItem item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(column.toString(), Foundation.selector("tableHeaderMenuItemClicked:"), StringUtils.EMPTY);
+            item.setRepresentedObject(NSString.stringWithString(column.name()).id());
             item.setTarget(this.id());
             item.setEnabled(!BrowserColumn.filename.equals(column));
             item.setState(new NSInteger(preferences.getBoolean(String.format("browser.column.%s", column.name())) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
@@ -1982,7 +1982,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                     else {
                         next = new NSInteger(row.longValue() - 1);
                     }
-                    bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(next)), false);
+                    bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(next)), false);
                 }
                 else if(event.deltaY().doubleValue() == kSwipeGestureDown) {
                     NSInteger row = bookmarkTable.selectedRow();
@@ -1994,7 +1994,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                     else {
                         next = new NSInteger(row.longValue() + 1);
                     }
-                    bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(next)), false);
+                    bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(next)), false);
                 }
             }
 
@@ -2128,7 +2128,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 }
                 else {
                     // Setup search filter
-                    final NSObject action = notification.userInfo().objectForKey(NSString.CLASS.stringWithString("NSTextMovement").id());
+                    final NSObject action = notification.userInfo().objectForKey(NSString.stringWithString("NSTextMovement").id());
                     if(null == action) {
                         return;
                     }
@@ -2262,7 +2262,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         bookmarkModel.getSource().add(bookmark);
         final int row = bookmarkModel.getSource().lastIndexOf(bookmark);
         final NSInteger index = new NSInteger(row);
-        bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(index)), false);
+        bookmarkTable.selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(index)), false);
         bookmarkTable.scrollRowToVisible(index);
     }
 
@@ -2710,7 +2710,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
     @Action
     public void renameFileButtonClicked(final ID sender) {
         final NSTableView browser = this.getSelectedBrowserView();
-        browser.editColumn_row_withEvent_select(browser.columnWithIdentifier(BrowserColumn.filename.name()), browser.selectedRow(), NSApplication.CLASS.sharedApplication().currentEvent(), true);
+        browser.editColumn_row_withEvent_select(browser.columnWithIdentifier(BrowserColumn.filename.name()), browser.selectedRow(), NSApplication.sharedApplication().currentEvent(), true);
         final Path selected = this.getSelectedPath();
         if(StringUtils.isNotBlank(selected.getExtension())) {
             org.rococoa.cocoa.appkit.NSText view = browser.currentEditor();
@@ -2841,7 +2841,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void downloadToButtonClicked(final ID sender) {
-        downloadToPanel = NSOpenPanel.CLASS.openPanel();
+        downloadToPanel = NSOpenPanel.openPanel();
         downloadToPanel.setCanChooseDirectories(true);
         downloadToPanel.setCanCreateDirectories(true);
         downloadToPanel.setCanChooseFiles(false);
@@ -2869,7 +2869,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void downloadAsButtonClicked(final ID sender) {
-        downloadAsPanel = NSSavePanel.CLASS.savePanel();
+        downloadAsPanel = NSSavePanel.savePanel();
         downloadAsPanel.setMessage(LocaleFactory.localizedString("Download the selected file to…"));
         downloadAsPanel.setNameFieldLabel(LocaleFactory.localizedString("Download As:"));
         downloadAsPanel.setPrompt(LocaleFactory.localizedString("Download", "Transfer"));
@@ -2901,7 +2901,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         else {
             selection = workdir;
         }
-        syncPanel = NSOpenPanel.CLASS.openPanel();
+        syncPanel = NSOpenPanel.openPanel();
         syncPanel.setCanChooseDirectories(selection.isDirectory());
         syncPanel.setTreatsFilePackagesAsDirectories(true);
         syncPanel.setCanChooseFiles(selection.isFile());
@@ -2948,7 +2948,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void uploadButtonClicked(final ID sender) {
-        uploadPanel = NSOpenPanel.CLASS.openPanel();
+        uploadPanel = NSOpenPanel.openPanel();
         uploadPanel.setCanChooseDirectories(true);
         uploadPanel.setCanChooseFiles(pool.getFeature(Touch.class).isSupported(
                 new UploadTargetFinder(workdir).find(this.getSelectedPath()), Optional.empty()));
@@ -2957,7 +2957,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         uploadPanel.setAllowsMultipleSelection(true);
         uploadPanel.setPrompt(LocaleFactory.localizedString("Upload", "Transfer"));
         if(uploadPanel.respondsToSelector(Foundation.selector("setShowsHiddenFiles:"))) {
-            uploadPanelHiddenFilesCheckbox = NSButton.CLASS.buttonWithTitle_target_action(LocaleFactory.localizedString("Show Hidden Files"),
+            uploadPanelHiddenFilesCheckbox = NSButton.buttonWithTitle_target_action(LocaleFactory.localizedString("Show Hidden Files"),
                     this.id(), Foundation.selector("uploadPanelSetShowHiddenFiles:"));
             uploadPanelHiddenFilesCheckbox.setButtonType(new NSUInteger(AppKitConstants.NSSwitchButton));
             uploadPanelHiddenFilesCheckbox.setState(new NSInteger(AppKitConstants.NSOffState));
@@ -3229,11 +3229,11 @@ public class BrowserController extends WindowController implements ToolbarDelega
         final List<Path> s = this.getSelectedPaths();
         // Writing data for private use when the item gets dragged to the transfer queue.
         pasteboard.addAll(s);
-        final NSPasteboard clipboard = NSPasteboard.CLASS.generalPasteboard();
+        final NSPasteboard clipboard = NSPasteboard.generalPasteboard();
         if(s.isEmpty()) {
             s.add(workdir);
         }
-        clipboard.declareTypes_owner(NSArray.CLASS.arrayWithObject(
+        clipboard.declareTypes_owner(NSArray.arrayWithObject(
                 AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
         StringBuilder copy = new StringBuilder();
         Iterator<Path> i = s.iterator();
@@ -3300,8 +3300,8 @@ public class BrowserController extends WindowController implements ToolbarDelega
         pasteboard.setCut(true);
         // Writing data for private use when the item gets dragged to the transfer queue.
         pasteboard.addAll(this.getSelectedPaths());
-        final NSPasteboard clipboard = NSPasteboard.CLASS.generalPasteboard();
-        clipboard.declareTypes_owner(NSArray.CLASS.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
+        final NSPasteboard clipboard = NSPasteboard.generalPasteboard();
+        clipboard.declareTypes_owner(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
         if(!clipboard.setString_forType(this.getSelectedPath().getAbsolute(), AppKitConstants.NSPasteboardTypeString().toString())) {
             log.error("Error writing path to clipboard");
         }
@@ -3310,7 +3310,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
     @Action
     public void paste(final ID sender) {
         if(pasteboard.isEmpty()) {
-            NSPasteboard pboard = NSPasteboard.CLASS.generalPasteboard();
+            NSPasteboard pboard = NSPasteboard.generalPasteboard();
             this.upload(pboard);
         }
         else {
@@ -3606,7 +3606,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title), StringUtils.EMPTY).trim());
             if(this.isMounted()) {
                 if(pasteboard.isEmpty()) {
-                    final List<String> filenames = PasteboardSupport.filenames(NSPasteboard.CLASS.generalPasteboard());
+                    final List<String> filenames = PasteboardSupport.filenames(NSPasteboard.generalPasteboard());
                     if(filenames.size() == 1) {
                         item.setTitle(MessageFormat.format(LocaleFactory.localizedString(title),
                                 String.format("\"%s\"", filenames.get(0))).trim());
@@ -3731,7 +3731,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Override
     public NSArray toolbarSelectableItemIdentifiers(NSToolbar toolbar) {
-        return NSArray.CLASS.array();
+        return NSArray.array();
     }
 
     /**
@@ -4038,7 +4038,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 else {
                     next = new NSInteger(row.longValue() - 1);
                 }
-                BrowserController.this.getSelectedBrowserView().selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(next)), false);
+                BrowserController.this.getSelectedBrowserView().selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(next)), false);
                 invalidateSelection();
             }
             else if(event.deltaY().doubleValue() == kSwipeGestureDown) {
@@ -4051,7 +4051,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 else {
                     next = new NSInteger(row.longValue() + 1);
                 }
-                BrowserController.this.getSelectedBrowserView().selectRowIndexes_byExtendingSelection(NSIndexSet.CLASS.indexSetWithIndex(new NSUInteger(next)), false);
+                BrowserController.this.getSelectedBrowserView().selectRowIndexes_byExtendingSelection(NSIndexSet.indexSetWithIndex(new NSUInteger(next)), false);
                 invalidateSelection();
             }
         }

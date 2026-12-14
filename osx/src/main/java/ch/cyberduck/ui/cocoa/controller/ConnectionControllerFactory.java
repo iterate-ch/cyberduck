@@ -35,7 +35,7 @@ public final class ConnectionControllerFactory {
     }
 
     public static ConnectionController create(final WindowController parent) {
-        synchronized(NSApplication.CLASS.sharedApplication()) {
+        synchronized(NSApplication.sharedApplication()) {
             if(!open.containsKey(parent)) {
                 final ConnectionController c = new ConnectionController(
                     new Host(ProtocolFactory.get().forNameOrDefault(PreferencesFactory.get().getProperty("connection.protocol.default")))

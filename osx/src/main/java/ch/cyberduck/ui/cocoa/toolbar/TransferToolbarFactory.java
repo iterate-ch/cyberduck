@@ -254,15 +254,15 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     item.setPaletteLabel(bandwidth.label());
                     item.setToolTip(bandwidth.tooltip());
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(bandwidth.label(), bandwidth.action(), StringUtils.EMPTY);
-                    NSMenu bandwidthMenu = NSMenu.CLASS.alloc().init();
+                    NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(bandwidth.label(), bandwidth.action(), StringUtils.EMPTY);
+                    NSMenu bandwidthMenu = NSMenu.alloc().init();
                     bandwidthMenu.setAutoenablesItems(true);
                     bandwidthMenu.setDelegate(controller.getBandwidthMenuDelegate().id());
                     final NSMenuItem unlimited = bandwidthMenu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("Unlimited Bandwidth", "Transfer"),
                         bandwidth.action(), StringUtils.EMPTY);
                     unlimited.setImage(bandwidth.image());
-                    unlimited.setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(BandwidthThrottle.UNLIMITED)).id());
-                    bandwidthMenu.addItem(NSMenuItem.CLASS.separatorItem());
+                    unlimited.setRepresentedObject(NSString.stringWithString(String.valueOf(BandwidthThrottle.UNLIMITED)).id());
+                    bandwidthMenu.addItem(NSMenuItem.separatorItem());
                     final StringTokenizer options = new StringTokenizer(preferences.getProperty("queue.bandwidth.options"), ",");
                     while(options.hasMoreTokens()) {
                         final String bytes = options.nextToken();
@@ -272,7 +272,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                         final NSImage image = IconCacheFactory.<NSImage>get().iconNamed("turtle.tiff", 16);
                         image.setTemplate(true);
                         m.setImage(image);
-                        m.setRepresentedObject(NSString.CLASS.stringWithString(bytes).id());
+                        m.setRepresentedObject(NSString.stringWithString(bytes).id());
                     }
                     toolbarMenu.setSubmenu(bandwidthMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
@@ -286,8 +286,8 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     item.setPaletteLabel(connections.label());
                     item.setToolTip(connections.tooltip());
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.CLASS.alloc().initWithTitle_action_keyEquivalent(connections.label(), connections.action(), StringUtils.EMPTY);
-                    NSMenu connectionsMenu = NSMenu.CLASS.alloc().init();
+                    NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(connections.label(), connections.action(), StringUtils.EMPTY);
+                    NSMenu connectionsMenu = NSMenu.alloc().init();
                     connectionsMenu.setAutoenablesItems(true);
                     final StringTokenizer options = new StringTokenizer(preferences.getProperty("queue.connections.options"), ",");
                     while(options.hasMoreTokens()) {
@@ -304,7 +304,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                                 TransferToolbarItem.connections.action(), StringUtils.EMPTY);
                         }
                         menu.setImage(TransferToolbarItem.connections.image());
-                        menu.setRepresentedObject(NSString.CLASS.stringWithString(String.valueOf(connections)).id());
+                        menu.setRepresentedObject(NSString.stringWithString(String.valueOf(connections)).id());
                     }
                     toolbarMenu.setSubmenu(connectionsMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
@@ -334,12 +334,12 @@ public class TransferToolbarFactory implements ToolbarFactory {
     private org.rococoa.cocoa.appkit.NSToolbarItem alloc(final String identifier) {
         switch(TransferToolbarItem.valueOf(identifier)) {
             case search:
-                return NSSearchToolbarItem.CLASS.alloc().initWithItemIdentifier(identifier);
+                return NSSearchToolbarItem.alloc().initWithItemIdentifier(identifier);
             case bandwidth:
             case connections:
-                return NSMenuToolbarItem.CLASS.alloc().initWithItemIdentifier(identifier);
+                return NSMenuToolbarItem.alloc().initWithItemIdentifier(identifier);
             default:
-                return NSToolbarItem.CLASS.alloc().initWithItemIdentifier(identifier);
+                return NSToolbarItem.alloc().initWithItemIdentifier(identifier);
         }
     }
 

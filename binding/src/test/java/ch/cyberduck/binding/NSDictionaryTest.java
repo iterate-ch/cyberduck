@@ -29,10 +29,10 @@ public class NSDictionaryTest {
 
     @Test
     public void dictionaryWithObjectsForKeys() {
-        final NSDictionary dict = NSDictionary.CLASS.dictionaryWithObjects_forKeys(
-                FoundationFactory.array(NSFont.CLASS.menuFontOfSize(new CGFloat(NSFont.CLASS.smallSystemFontSize().doubleValue())),
+        final NSDictionary dict = NSDictionary.dictionaryWithObjects_forKeys(
+                FoundationFactory.array(NSFont.menuFontOfSize(new CGFloat(NSFont.smallSystemFontSize().doubleValue())),
                         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE,
-                        NSColor.CLASS.secondaryLabelColor()),
+                        NSColor.secondaryLabelColor()),
                 FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(),
                         AppKitConstants.NSParagraphStyleAttributeName().toString(),
                         AppKitConstants.NSForegroundColorAttributeName().toString())

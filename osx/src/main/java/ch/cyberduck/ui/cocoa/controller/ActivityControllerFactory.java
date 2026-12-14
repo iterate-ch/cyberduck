@@ -26,7 +26,7 @@ public final class ActivityControllerFactory {
     }
 
     public static ActivityController get() {
-        synchronized(NSApplication.CLASS.sharedApplication()) {
+        synchronized(NSApplication.sharedApplication()) {
             if(null == shared) {
                 shared = new ActivityController() {
                     @Override
