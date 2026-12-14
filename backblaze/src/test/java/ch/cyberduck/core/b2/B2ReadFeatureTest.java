@@ -148,6 +148,40 @@ public class B2ReadFeatureTest extends AbstractB2Test {
         new B2DeleteFeature(session, fileid).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final Path bucket = new Path("test-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path test = new Path(bucket, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
+        final B2VersionIdProvider fileid = new B2VersionIdProvider(session);
+        new B2TouchFeature(session, fileid).touch(new B2WriteFeature(session, fileid), test, new TransferStatus());
+
+        final Local local = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
+        final byte[] content = RandomUtils.nextBytes(1000);
+        final OutputStream out = local.getOutputStream(false);
+        assertNotNull(out);
+        IOUtils.write(content, out);
+        out.close();
+        final BaseB2Response reply = new B2SingleUploadService().upload(
+                new B2WriteFeature(session, fileid), test, local, new BandwidthThrottle(BandwidthThrottle.UNLIMITED), ProgressListener.noop, StreamListener.noop,
+                new TransferStatus().setLength(content.length),
+                ConnectionCallback.noop);
+        final TransferStatus status = new TransferStatus();
+        // Previous size of file still cached
+        status.setLength(1024L * 1024L - 2048L);
+        status.setAppend(true);
+        status.setOffset(2048L);
+        final InputStream in = new B2ReadFeature(session, fileid).read(test, status, ConnectionCallback.noop);
+        assertNotNull(in);
+        // No failure but EOF for read with offset beyond length of file
+        assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+        in.close();
+        new B2DeleteFeature(session, fileid).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
     @Test
     public void testReadRangeUnknownLength() throws Exception {
         final Path bucket = new Path("test-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));

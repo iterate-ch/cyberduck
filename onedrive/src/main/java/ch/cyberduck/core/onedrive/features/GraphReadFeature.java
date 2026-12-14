@@ -94,6 +94,10 @@ public class GraphReadFeature implements Read {
         }
         catch(OneDriveAPIException e) {
             switch(e.getResponseCode()) {
+                case HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE:
+                    // Offset beyond length of file. File may be shorter on server than expected
+                    log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                    return new NullInputStream(0L);
                 case HttpStatus.SC_NOT_FOUND:
                     fileid.cache(file, null);
             }

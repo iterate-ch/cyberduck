@@ -25,6 +25,9 @@ import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.io.input.NullInputStream;
+import org.apache.http.HttpStatus;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,6 +36,8 @@ import synapticloop.b2.exception.B2ApiException;
 import synapticloop.b2.response.B2DownloadFileResponse;
 
 public class B2ReadFeature implements Read {
+    private static final Logger log = LogManager.getLogger(B2ReadFeature.class);
+
 
     private final B2Session session;
     private final B2VersionIdProvider fileid;
@@ -59,6 +64,11 @@ public class B2ReadFeature implements Read {
             return new HttpMethodReleaseInputStream(response.getResponse(), status);
         }
         catch(B2ApiException e) {
+            if(e.getStatus() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new B2ExceptionMappingService(fileid).map("Download {0} failed", e, file);
         }
         catch(IOException e) {

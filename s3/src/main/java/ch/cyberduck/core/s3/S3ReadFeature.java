@@ -83,6 +83,11 @@ public class S3ReadFeature implements Read {
             return new HttpMethodReleaseInputStream(response, status);
         }
         catch(ServiceException e) {
+            if(e.getResponseCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new S3ExceptionMappingService().map("Download {0} failed", e, file);
         }
         catch(IOException e) {

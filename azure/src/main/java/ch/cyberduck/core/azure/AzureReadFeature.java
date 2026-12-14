@@ -23,11 +23,15 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.input.NullInputStream;
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.InputStream;
 
+import com.azure.core.exception.HttpResponseException;
 import com.azure.storage.blob.models.BlobRange;
 import com.azure.storage.blob.models.BlobRequestConditions;
 
@@ -60,6 +64,12 @@ public class AzureReadFeature implements Read {
             }
         }
         catch(RuntimeException e) {
+            if(ExceptionUtils.getThrowableList(e).stream().anyMatch(cause -> cause instanceof HttpResponseException
+                    && ((HttpResponseException) cause).getResponse().getStatusCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE)) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new AzureExceptionMappingService().map("Download {0} failed", e, file);
         }
     }

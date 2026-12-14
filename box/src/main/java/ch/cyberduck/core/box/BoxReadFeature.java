@@ -24,10 +24,13 @@ import ch.cyberduck.core.http.HttpMethodReleaseInputStream;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.input.NullInputStream;
 import org.apache.http.HttpHeaders;
+import org.apache.http.HttpStatus;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
 import org.apache.http.message.BasicHeader;
+import org.apache.http.util.EntityUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -63,6 +66,12 @@ public class BoxReadFeature implements Read {
                 request.addHeader(new BasicHeader(HttpHeaders.RANGE, header));
             }
             final CloseableHttpResponse response = session.getClient().execute(request);
+            if(response.getStatusLine().getStatusCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                EntityUtils.consumeQuietly(response.getEntity());
+                return new NullInputStream(0L);
+            }
             return new HttpMethodReleaseInputStream(response, status);
         }
         catch(IOException e) {

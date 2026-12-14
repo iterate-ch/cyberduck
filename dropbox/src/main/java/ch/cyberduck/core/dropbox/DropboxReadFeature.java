@@ -23,8 +23,14 @@ import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.input.NullInputStream;
+import org.apache.http.HttpStatus;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.io.InputStream;
 
+import com.dropbox.core.BadResponseCodeException;
 import com.dropbox.core.DbxDownloader;
 import com.dropbox.core.DbxException;
 import com.dropbox.core.v2.files.DbxUserFilesRequests;
@@ -32,6 +38,7 @@ import com.dropbox.core.v2.files.DownloadBuilder;
 import com.dropbox.core.v2.files.FileMetadata;
 
 public class DropboxReadFeature implements Read {
+    private static final Logger log = LogManager.getLogger(DropboxReadFeature.class);
 
     private final DropboxSession session;
     private final PathContainerService containerService;
@@ -54,6 +61,11 @@ public class DropboxReadFeature implements Read {
             return downloader.getInputStream();
         }
         catch(DbxException e) {
+            if(e instanceof BadResponseCodeException && ((BadResponseCodeException) e).getStatusCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new DropboxExceptionMappingService().map("Download {0} failed", e, file);
         }
     }
