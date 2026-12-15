@@ -56,6 +56,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DownloadTransfer extends Transfer {
     private static final Logger log = LogManager.getLogger(DownloadTransfer.class);
@@ -66,6 +67,13 @@ public class DownloadTransfer extends Transfer {
 
     private Cache<Path> cache
             = new PathCache(PreferencesFactory.get().getInteger("transfer.cache.size"));
+
+    /**
+     * Attributes of children found listing directories in this transfer. Retained regardless of eviction of the
+     * directory listing from the cache when preparing files is delayed until after many more directories are listed
+     * until the file is prepared or skipped.
+     */
+    private final Map<Path, PathAttributes> listed = new ConcurrentHashMap<>();
 
     private DownloadFilterOptions options = new DownloadFilterOptions(host);
 
@@ -95,6 +103,7 @@ public class DownloadTransfer extends Transfer {
     @Override
     public DownloadTransfer withCache(final Cache<Path> cache) {
         this.cache = cache;
+        // Keep attributes from listing as remote files are not changed by a failed download attempt to retry
         return this;
     }
 
@@ -129,6 +138,8 @@ public class DownloadTransfer extends Transfer {
             final List<TransferItem> children = new ArrayList<>();
             // Return copy with filtered result only
             for(Path f : new AttributedList<>(list.filter(comparator, filter))) {
+                // Share attributes from listing with filter preparing child
+                listed.put(f, f.attributes());
                 children.add(new TransferItem(f, LocalFactory.get(local, f.getName())));
             }
             return children;
@@ -140,11 +151,11 @@ public class DownloadTransfer extends Transfer {
         log.debug("Filter transfer with action {} and options {}", action, options);
         final DownloadSymlinkResolver resolver = new DownloadSymlinkResolver(roots);
         final AttributesFinder attributes;
-        if(roots.size() > 1 || roots.stream().filter(item -> item.remote.isDirectory()).findAny().isPresent()) {
-            attributes = new CachingAttributesFinderFeature(source, cache);
+        if(roots.size() > 1 || roots.stream().anyMatch(item -> item.remote.isDirectory())) {
+            attributes = new ListedAttributesFinder(listed, new CachingAttributesFinderFeature(source, cache));
         }
         else {
-            attributes = new CachingAttributesFinderFeature(source, cache, source.getFeature(AttributesFinder.class));
+            attributes = new ListedAttributesFinder(listed, new CachingAttributesFinderFeature(source, cache, source.getFeature(AttributesFinder.class)));
         }
         log.debug("Determined feature {}", attributes);
         if(action.equals(TransferAction.resume)) {
@@ -341,8 +352,57 @@ public class DownloadTransfer extends Transfer {
     }
 
     @Override
+    public void prepared(final TransferItem item) {
+        // No longer required after status is determined or file is skipped
+        listed.remove(item.remote);
+    }
+
+    @Override
     public void stop() {
         cache.clear();
+        listed.clear();
         super.stop();
+    }
+
+    /**
+     * Lookup attributes of files found listing parent directory in transfer before querying cache or server
+     */
+    private static final class ListedAttributesFinder implements AttributesFinder {
+        private final Map<Path, PathAttributes> listed;
+        private final AttributesFinder delegate;
+
+        public ListedAttributesFinder(final Map<Path, PathAttributes> listed, final AttributesFinder delegate) {
+            this.listed = listed;
+            this.delegate = delegate;
+        }
+
+        @Override
+        public PathAttributes find(final Path file) throws BackgroundException {
+            final PathAttributes attributes = listed.get(file);
+            if(null != attributes) {
+                log.debug("Return attributes {} of {} from listing", attributes, file);
+                return attributes;
+            }
+            // Delegate with default listener of implementation caching directory listing
+            return delegate.find(file);
+        }
+
+        @Override
+        public PathAttributes find(final Path file, final ListProgressListener listener) throws BackgroundException {
+            final PathAttributes attributes = listed.get(file);
+            if(null != attributes) {
+                log.debug("Return attributes {} of {} from listing", attributes, file);
+                return attributes;
+            }
+            return delegate.find(file, listener);
+        }
+
+        @Override
+        public String toString() {
+            final StringBuilder sb = new StringBuilder("ListedAttributesFinder{");
+            sb.append("delegate=").append(delegate);
+            sb.append('}');
+            return sb.toString();
+        }
     }
 }

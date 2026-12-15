@@ -27,6 +27,7 @@ import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.notification.NotificationService;
 import ch.cyberduck.core.pool.SessionPool;
+import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.threading.BackgroundActionState;
 import ch.cyberduck.core.threading.ThreadPool;
 import ch.cyberduck.core.threading.ThreadPoolFactory;
@@ -71,7 +72,15 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
      * Order of submission for tasks with same priority
      */
     private final AtomicLong sequence = new AtomicLong();
+    /**
+     * Pool for transferring files and preparing transfer status
+     */
     private final ThreadPool pool;
+    /**
+     * Pool for listing directories while transferring files to not wait for queued transfers to drain before
+     * discovering more files. Same as transfer pool when connection limit is too low to dedicate threads.
+     */
+    private final ThreadPool discovery;
 
     public ConcurrentTransferWorker(final SessionPool source,
                                     final SessionPool destination,
@@ -103,9 +112,36 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
         super(transfer, options, prompt, meter, error, progressListener, streamListener, connect, notification);
         this.source = source;
         this.destination = destination;
-        this.pool = ThreadPoolFactory.get(String.format("%s-transfer", new AlphanumericRandomStringService().random()),
-                new AutoTransferConnectionLimiter().getLimit(transfer.getSource()), priority,
+        final String prefix = new AlphanumericRandomStringService().random();
+        final int limit = new AutoTransferConnectionLimiter().getLimit(transfer.getSource());
+        final int listers = listers(limit, HostPreferencesFactory.get(transfer.getSource()).getDouble("queue.connections.list.ratio"));
+        // Take threads for listing from connection limit to not exceed number of connections to server
+        this.pool = ThreadPoolFactory.get(String.format("%s-transfer", prefix), limit - listers, priority,
                 new PriorityBlockingQueue<>(Math.max(1, transfer.getRoots().size()), new PriorityComparator()));
+        if(listers > 0) {
+            this.discovery = ThreadPoolFactory.get(String.format("%s-list", prefix), listers, priority,
+                    new PriorityBlockingQueue<>(Math.max(1, transfer.getRoots().size()), new PriorityComparator()));
+        }
+        else {
+            this.discovery = pool;
+        }
+    }
+
+    /**
+     * @param limit Maximum number of connections for transfer
+     * @param ratio Share of connections to list directories
+     * @return Number of threads dedicated to listing directories scaled with the connection limit, at least one and
+     * leaving at least two threads to transfer files, or zero to list directories in transfer pool
+     */
+    static int listers(final int limit, final double ratio) {
+        if(ratio <= 0) {
+            return 0;
+        }
+        final int listers = Math.min(Math.max(1, (int) (limit * ratio)), limit - 2);
+        if(listers < 1) {
+            return 0;
+        }
+        return listers;
     }
 
     @Override
@@ -157,13 +193,15 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
         final PrioritizedTask task = new PrioritizedTask(callable, sequence.incrementAndGet());
         // Count prior execution to not miss a task completing before being counted while awaiting completion
         size.incrementAndGet();
+        // Listing directories must not wait for queued transfers to drain
+        final ThreadPool target = callable.getPriority() == Priority.list ? discovery : pool;
         try {
-            pool.executor().execute(task);
+            target.executor().execute(task);
         }
         catch(RejectedExecutionException e) {
             // Never run and therefore never added to completion queue
             size.decrementAndGet();
-            log.warn("Rejected {} by pool {} already shutdown", callable, pool);
+            log.warn("Rejected {} by pool {} already shutdown", callable, target);
             throw new ConnectionCanceledException(e);
         }
         return task;
@@ -199,10 +237,17 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
     protected void shutdown(final boolean gracefully) {
         if(gracefully) {
             // Allow the threads to return after checking transfer status
+            if(discovery != pool) {
+                discovery.shutdown(true);
+            }
             pool.shutdown(true);
         }
         else {
             // Do not await termination as running tasks may block in I/O and cleanup is invoked on main thread
+            if(discovery != pool) {
+                log.info("Shutdown pool {} now", discovery);
+                discovery.executor().shutdownNow();
+            }
             log.info("Shutdown pool {} now", pool);
             pool.executor().shutdownNow();
         }
@@ -237,8 +282,8 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
     }
 
     /**
-     * Prefer transfers over preparing files and listing directories. With same priority prefer files closer to the
-     * root of the transfer and otherwise in order of submission.
+     * Prefer preparing directories over transfers and transfers over preparing files and listing directories. With
+     * same priority prefer files closer to the root of the transfer and otherwise in order of submission.
      */
     private static final class PriorityComparator implements Comparator<Runnable> {
         @Override
@@ -266,6 +311,7 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
         sb.append("source=").append(source);
         sb.append(", destination=").append(destination);
         sb.append(", pool=").append(pool);
+        sb.append(", discovery=").append(discovery);
         sb.append('}');
         return sb.toString();
     }

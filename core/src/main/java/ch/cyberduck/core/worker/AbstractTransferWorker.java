@@ -333,7 +333,8 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
 
                 @Override
                 public Priority getPriority() {
-                    return Priority.prepare;
+                    // Directory must be prepared before listing children
+                    return file.isDirectory() ? Priority.directory : Priority.prepare;
                 }
 
                 /**
@@ -345,31 +346,37 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                     parent.validate();
                     progress.message(MessageFormat.format(LocaleFactory.localizedString("Prepare {0} ({1})", "Status"),
                             file.getName(), action.getTitle()));
-                    while(true) {
-                        final Session<?> source = borrow(Connection.source);
-                        final Session<?> destination = borrow(Connection.destination);
-                        BackgroundException failure = null;
-                        try {
-                            return this.prepare(source, destination);
+                    try {
+                        while(true) {
+                            final Session<?> source = borrow(Connection.source);
+                            final Session<?> destination = borrow(Connection.destination);
+                            BackgroundException failure = null;
+                            try {
+                                return this.prepare(source, destination);
+                            }
+                            catch(BackgroundException e) {
+                                failure = e;
+                            }
+                            finally {
+                                release(source, Connection.source, failure);
+                                release(destination, Connection.destination, failure);
+                            }
+                            if(this.retry(failure, progress, new TransferBackgroundActionState(parent))) {
+                                // Retry immediately
+                                continue;
+                            }
+                            // Prompt to continue or abort for application errors with status of file instead of parent
+                            if(error.prompt(new TransferItem(file, local), failed(file, local, failure), failure, table.size())) {
+                                // Continue
+                                log.warn("Ignore transfer failure {}", failure.getMessage());
+                                return null;
+                            }
+                            throw new TransferCanceledException(failure);
                         }
-                        catch(BackgroundException e) {
-                            failure = e;
-                        }
-                        finally {
-                            release(source, Connection.source, failure);
-                            release(destination, Connection.destination, failure);
-                        }
-                        if(this.retry(failure, progress, new TransferBackgroundActionState(parent))) {
-                            // Retry immediately
-                            continue;
-                        }
-                        // Prompt to continue or abort for application errors with status of file instead of parent
-                        if(error.prompt(new TransferItem(file, local), failed(file, local, failure), failure, table.size())) {
-                            // Continue
-                            log.warn("Ignore transfer failure {}", failure.getMessage());
-                            return null;
-                        }
-                        throw new TransferCanceledException(failure);
+                    }
+                    finally {
+                        // Once status is determined, file is skipped or failure is ignored
+                        transfer.prepared(new TransferItem(file, local));
                     }
                 }
 
@@ -437,6 +444,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
         }
         else {
             log.info("Skip unchecked file {} for transfer {}", file, this);
+            transfer.prepared(new TransferItem(file, local));
         }
         return null;
     }

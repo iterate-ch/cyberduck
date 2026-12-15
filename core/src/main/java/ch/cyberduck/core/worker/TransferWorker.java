@@ -28,7 +28,8 @@ public abstract class TransferWorker<T> extends Worker<T> {
         TransferStatus call() throws BackgroundException;
 
         /**
-         * @return Order to run queued tasks with transfers preferred over preparing files and listing directories
+         * @return Order to run queued tasks with transfers preferred over preparing files and listing directories but
+         * preparing directories preferred over transfers
          */
         default Priority getPriority() {
             return Priority.transfer;
@@ -46,6 +47,11 @@ public abstract class TransferWorker<T> extends Worker<T> {
      * Order of queued tasks
      */
     public enum Priority {
+        /**
+         * Determine transfer status of directory. Preferred over transfers to submit listing children without delay
+         * when transferring incrementally
+         */
+        directory,
         /**
          * Transfer file
          */
