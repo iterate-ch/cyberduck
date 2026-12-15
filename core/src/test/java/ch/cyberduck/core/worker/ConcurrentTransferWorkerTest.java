@@ -598,21 +598,30 @@ public class ConcurrentTransferWorkerTest {
 
     @Test
     public void testListers() {
-        assertEquals(0, ConcurrentTransferWorker.listers(1, 1));
-        assertEquals(0, ConcurrentTransferWorker.listers(2, 1));
-        assertEquals(1, ConcurrentTransferWorker.listers(3, 1));
-        assertEquals(1, ConcurrentTransferWorker.listers(5, 1));
+        // Not enough connections to dedicate thread to list directories
+        assertEquals(0, ConcurrentTransferWorker.listers(1, 0.2));
+        assertEquals(0, ConcurrentTransferWorker.listers(2, 0.2));
+        // At least one thread to list directories
+        assertEquals(1, ConcurrentTransferWorker.listers(3, 0.2));
+        assertEquals(1, ConcurrentTransferWorker.listers(5, 0.2));
+        assertEquals(1, ConcurrentTransferWorker.listers(9, 0.2));
+        // Scale with connection limit
+        assertEquals(2, ConcurrentTransferWorker.listers(10, 0.2));
+        assertEquals(3, ConcurrentTransferWorker.listers(15, 0.2));
+        assertEquals(4, ConcurrentTransferWorker.listers(20, 0.2));
+        // Disabled
         assertEquals(0, ConcurrentTransferWorker.listers(5, 0));
         assertEquals(0, ConcurrentTransferWorker.listers(5, -1));
-        assertEquals(0, ConcurrentTransferWorker.listers(3, 2));
-        assertEquals(2, ConcurrentTransferWorker.listers(4, 2));
+        // Leave at least two threads to transfer files
+        assertEquals(1, ConcurrentTransferWorker.listers(3, 0.9));
+        assertEquals(8, ConcurrentTransferWorker.listers(10, 0.9));
     }
 
     @Test
     public void testListWhileTransferThreadsBusy() throws Exception {
         final Host host = new Host(new TestProtocol(), "localhost", new Credentials("u", "p"));
         final int connections = new AutoTransferConnectionLimiter().getLimit(host);
-        final int listers = ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getInteger("queue.connections.list"));
+        final int listers = ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getDouble("queue.connections.list.ratio"));
         assumeTrue(listers > 0);
         final Transfer transfer = new UploadTransfer(host, new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));
         final ConcurrentTransferWorker worker = this.worker(transfer);
@@ -661,10 +670,79 @@ public class ConcurrentTransferWorkerTest {
     }
 
     @Test
+    public void testListThreadsScaleWithLimit() throws Exception {
+        final String property = "queue.connections.limit";
+        final String previous = PreferencesFactory.get().getProperty(property);
+        PreferencesFactory.get().setProperty(property, 10);
+        try {
+            final Host host = new Host(new TestProtocol(), "localhost", new Credentials("u", "p"));
+            final int connections = new AutoTransferConnectionLimiter().getLimit(host);
+            assertEquals(10, connections);
+            final int listers = ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getDouble("queue.connections.list.ratio"));
+            assumeTrue(listers > 1);
+            final Transfer transfer = new UploadTransfer(host, new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));
+            final ConcurrentTransferWorker worker = this.worker(transfer);
+            final CountDownLatch running = new CountDownLatch(connections - listers);
+            final CountDownLatch release = new CountDownLatch(1);
+            // Occupy all threads transferring files
+            for(int i = 0; i < connections - listers; i++) {
+                worker.submit(new TransferWorker.TransferCallable() {
+                    @Override
+                    public TransferStatus call() {
+                        running.countDown();
+                        try {
+                            release.await(5, TimeUnit.MINUTES);
+                        }
+                        catch(InterruptedException e) {
+                            fail();
+                        }
+                        return null;
+                    }
+                });
+            }
+            assertTrue(running.await(1, TimeUnit.MINUTES));
+            // Only passes when all directories are listed concurrently
+            final CyclicBarrier barrier = new CyclicBarrier(listers);
+            final CountDownLatch listed = new CountDownLatch(listers);
+            for(int i = 0; i < listers; i++) {
+                worker.submit(new TransferWorker.TransferCallable() {
+                    @Override
+                    public TransferStatus call() throws BackgroundException {
+                        try {
+                            barrier.await(10, TimeUnit.SECONDS);
+                        }
+                        catch(InterruptedException | BrokenBarrierException | TimeoutException e) {
+                            throw new BackgroundException(e);
+                        }
+                        listed.countDown();
+                        return null;
+                    }
+
+                    @Override
+                    public TransferWorker.Priority getPriority() {
+                        return TransferWorker.Priority.list;
+                    }
+                });
+            }
+            try {
+                assertTrue(listed.await(10, TimeUnit.SECONDS));
+            }
+            finally {
+                release.countDown();
+            }
+            worker.await();
+            worker.cleanup(true);
+        }
+        finally {
+            PreferencesFactory.get().setProperty(property, previous);
+        }
+    }
+
+    @Test
     public void testPrepareDirectoryBeforeTransfer() throws Exception {
         final Host host = new Host(new TestProtocol(), "localhost", new Credentials("u", "p"));
         final int connections = new AutoTransferConnectionLimiter().getLimit(host);
-        final int threads = connections - ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getInteger("queue.connections.list"));
+        final int threads = connections - ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getDouble("queue.connections.list.ratio"));
         final Transfer transfer = new UploadTransfer(host, new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));
         final ConcurrentTransferWorker worker = this.worker(transfer);
         final CountDownLatch running = new CountDownLatch(threads);

@@ -114,7 +114,7 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
         this.destination = destination;
         final String prefix = new AlphanumericRandomStringService().random();
         final int limit = new AutoTransferConnectionLimiter().getLimit(transfer.getSource());
-        final int listers = listers(limit, HostPreferencesFactory.get(transfer.getSource()).getInteger("queue.connections.list"));
+        final int listers = listers(limit, HostPreferencesFactory.get(transfer.getSource()).getDouble("queue.connections.list.ratio"));
         // Take threads for listing from connection limit to not exceed number of connections to server
         this.pool = ThreadPoolFactory.get(String.format("%s-transfer", prefix), limit - listers, priority,
                 new PriorityBlockingQueue<>(Math.max(1, transfer.getRoots().size()), new PriorityComparator()));
@@ -128,19 +128,20 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
     }
 
     /**
-     * @param limit     Maximum number of connections for transfer
-     * @param requested Number of threads requested for listing directories
-     * @return Number of threads dedicated to listing directories leaving at least two threads to transfer files or
-     * zero to list directories in transfer pool
+     * @param limit Maximum number of connections for transfer
+     * @param ratio Share of connections to list directories
+     * @return Number of threads dedicated to listing directories scaled with the connection limit, at least one and
+     * leaving at least two threads to transfer files, or zero to list directories in transfer pool
      */
-    static int listers(final int limit, final int requested) {
-        if(requested <= 0) {
+    static int listers(final int limit, final double ratio) {
+        if(ratio <= 0) {
             return 0;
         }
-        if(limit - requested < 2) {
+        final int listers = Math.min(Math.max(1, (int) (limit * ratio)), limit - 2);
+        if(listers < 1) {
             return 0;
         }
-        return requested;
+        return listers;
     }
 
     @Override
