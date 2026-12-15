@@ -33,8 +33,6 @@ public final class LaunchServicesQuarantineService implements QuarantineService 
         Native.load("core");
     }
 
-    private static final Object lock = new Object();
-
     /**
      * @param originUrl The URL of the resource originally hosting the quarantined item, from the user's point of
      *                  view. The origin URL should not be set to the data URL, or the quarantining application may start
@@ -53,10 +51,8 @@ public final class LaunchServicesQuarantineService implements QuarantineService 
             log.warn("No data url given for quarantine");
             return;
         }
-        synchronized(lock) {
-            if(!this.setQuarantine(file.getAbsolute(), originUrl, dataUrl)) {
-                throw new LocalAccessDeniedException(file.getAbsolute());
-            }
+        if(!this.setQuarantine(file.getAbsolute(), originUrl, dataUrl)) {
+            throw new LocalAccessDeniedException(file.getAbsolute());
         }
     }
 
@@ -76,14 +72,12 @@ public final class LaunchServicesQuarantineService implements QuarantineService 
      */
     @Override
     public void setWhereFrom(final Local file, final String dataUrl) throws LocalAccessDeniedException {
-        synchronized(lock) {
-            if(StringUtils.isBlank(dataUrl)) {
-                log.warn("No data url given");
-                return;
-            }
-            if(!this.setWhereFrom(file.getAbsolute(), dataUrl)) {
-                throw new LocalAccessDeniedException(file.getAbsolute());
-            }
+        if(StringUtils.isBlank(dataUrl)) {
+            log.warn("No data url given");
+            return;
+        }
+        if(!this.setWhereFrom(file.getAbsolute(), dataUrl)) {
+            throw new LocalAccessDeniedException(file.getAbsolute());
         }
     }
 
