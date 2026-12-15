@@ -626,7 +626,8 @@ public class ConcurrentTransferWorkerTest {
                 public TransferStatus call() {
                     running.countDown();
                     try {
-                        release.await(1, TimeUnit.MINUTES);
+                        // Block longer than awaiting listing to not free a thread for listing in transfer pool
+                        release.await(5, TimeUnit.MINUTES);
                     }
                     catch(InterruptedException e) {
                         fail();
@@ -650,7 +651,7 @@ public class ConcurrentTransferWorkerTest {
         });
         try {
             // Listing does not wait for transfers to complete
-            assertTrue(listed.await(1, TimeUnit.MINUTES));
+            assertTrue(listed.await(10, TimeUnit.SECONDS));
         }
         finally {
             release.countDown();
