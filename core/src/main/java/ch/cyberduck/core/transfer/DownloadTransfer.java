@@ -70,8 +70,8 @@ public class DownloadTransfer extends Transfer {
 
     /**
      * Attributes of children found listing directories in this transfer. Retained regardless of eviction of the
-     * directory listing from the cache when preparing files is delayed until after many more directories are listed.
-     * Attributes are referenced by the queued items to prepare and the transfer status of the worker already.
+     * directory listing from the cache when preparing files is delayed until after many more directories are listed
+     * until the file is prepared or skipped.
      */
     private final Map<Path, PathAttributes> listed = new ConcurrentHashMap<>();
 
@@ -103,8 +103,7 @@ public class DownloadTransfer extends Transfer {
     @Override
     public DownloadTransfer withCache(final Cache<Path> cache) {
         this.cache = cache;
-        // Reset to not return attributes from previous listing
-        this.listed.clear();
+        // Keep attributes from listing as remote files are not changed by a failed download attempt to retry
         return this;
     }
 
@@ -350,6 +349,12 @@ public class DownloadTransfer extends Transfer {
         List<TransferItem> normalized = new DownloadRootPathsNormalizer().normalize(roots);
         roots.clear();
         roots.addAll(normalized);
+    }
+
+    @Override
+    public void prepared(final TransferItem item) {
+        // No longer required after status is determined or file is skipped
+        listed.remove(item.remote);
     }
 
     @Override

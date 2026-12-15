@@ -517,6 +517,59 @@ public class ConcurrentTransferWorkerTest {
     }
 
     @Test
+    public void testNotifyPreparedOrSkipped() throws Exception {
+        final Path directory = new Path("/d", EnumSet.of(Path.Type.directory));
+        final Path file = new Path(directory, "f1", EnumSet.of(Path.Type.file));
+        final Path nested = new Path(directory, "sub", EnumSet.of(Path.Type.directory));
+        final Path child = new Path(nested, "f2", EnumSet.of(Path.Type.file));
+        final List<String> events = Collections.synchronizedList(new ArrayList<>());
+        final List<Path> prepared = Collections.synchronizedList(new ArrayList<>());
+        final Transfer t = new TreeDownloadTransfer(new Host(new TestProtocol(), "test.cyberduck.ch"), directory, file, nested, child, events) {
+            @Override
+            public AbstractDownloadFilter filter(final Session<?> source, final Session<?> destination, final TransferAction action, final ProgressListener listener) {
+                final AbstractDownloadFilter filter = super.filter(source, destination, action, listener);
+                return new AbstractDownloadFilter(new DisabledDownloadSymlinkResolver(), source, null) {
+                    @Override
+                    public boolean accept(final Path f, final Local local, final TransferStatus parent, final ProgressListener progress) throws BackgroundException {
+                        // Skip file in nested directory
+                        return !f.equals(child) && filter.accept(f, local, parent, progress);
+                    }
+
+                    @Override
+                    public TransferStatus prepare(final Path f, final Local local, final TransferStatus parent, final ProgressListener progress) throws BackgroundException {
+                        // Not notified before status is determined
+                        assertFalse(prepared.contains(f));
+                        return filter.prepare(f, local, parent, progress);
+                    }
+
+                    @Override
+                    public void apply(final Path f, final Local local, final TransferStatus status, final ProgressListener listener) throws BackgroundException {
+                        filter.apply(f, local, status, listener);
+                    }
+
+                    @Override
+                    public void complete(final Path f, final Local local, final TransferStatus status, final ProgressListener listener) throws BackgroundException {
+                        filter.complete(f, local, status, listener);
+                    }
+                };
+            }
+
+            @Override
+            public void prepared(final TransferItem item) {
+                prepared.add(item.remote);
+            }
+        };
+        final ConcurrentTransferWorker worker = this.worker(t);
+        this.run(worker, true);
+        // Notified once for each prepared and skipped file
+        assertEquals(4, prepared.size());
+        assertTrue(prepared.containsAll(Arrays.asList(directory, file, nested, child)));
+        assertFalse(events.contains("transfer " + child.getAbsolute()));
+        assertTrue(events.contains("transfer " + file.getAbsolute()));
+        worker.cleanup(true);
+    }
+
+    @Test
     public void testPrepareAllBeforeTransferWhenDisabled() throws Exception {
         final Path directory = new Path("/d", EnumSet.of(Path.Type.directory));
         final Path file = new Path(directory, "f1", EnumSet.of(Path.Type.file));

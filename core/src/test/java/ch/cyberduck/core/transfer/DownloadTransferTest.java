@@ -105,11 +105,22 @@ public class DownloadTransferTest {
                 .prepare(file, new NullLocal(new NullLocal(local, "a"), "f"), new TransferStatus().setExists(true), ProgressListener.noop).getLength());
         // No lookup of attributes listing parent directory again
         assertEquals(2, lists.get());
-        // Discard attributes from listing when resetting cache
+        // Keep attributes from listing when resetting cache to retry
         t.withCache(new PathCache(1));
         assertEquals(5L, t.filter(session, null, TransferAction.overwrite, ProgressListener.noop)
                 .prepare(file, new NullLocal(new NullLocal(local, "a"), "f"), new TransferStatus().setExists(true), ProgressListener.noop).getLength());
+        assertEquals(2, lists.get());
+        // Discard attributes from listing once prepared
+        t.prepared(new TransferItem(file, new NullLocal(new NullLocal(local, "a"), "f")));
+        assertEquals(5L, t.filter(session, null, TransferAction.overwrite, ProgressListener.noop)
+                .prepare(file, new NullLocal(new NullLocal(local, "a"), "f"), new TransferStatus().setExists(true), ProgressListener.noop).getLength());
         assertEquals(3, lists.get());
+        // Discard all attributes from listing when transfer is stopped
+        final Path other = new Path(b, "f", EnumSet.of(Path.Type.file));
+        t.stop();
+        assertEquals(7L, t.filter(session, null, TransferAction.overwrite, ProgressListener.noop)
+                .prepare(other, new NullLocal(new NullLocal(local, "b"), "f"), new TransferStatus().setExists(true), ProgressListener.noop).getLength());
+        assertEquals(4, lists.get());
     }
 
     @Test
