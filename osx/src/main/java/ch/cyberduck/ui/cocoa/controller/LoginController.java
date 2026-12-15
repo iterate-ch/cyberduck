@@ -83,7 +83,7 @@ public class LoginController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSWarningAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(LocaleFactory.localizedString(title, "Credentials"));
@@ -103,7 +103,7 @@ public class LoginController extends AlertController {
 
     @Override
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        final NSView accessoryView = NSView.alloc().init();
+        final NSView accessoryView = NSView.new_();
         if(options.publickey) {
             privateKeyPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
             privateKeyPopup.setTarget(this.id());

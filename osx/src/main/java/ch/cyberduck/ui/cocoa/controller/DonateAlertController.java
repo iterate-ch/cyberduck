@@ -41,7 +41,7 @@ public class DonateAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setMessageText(LocaleFactory.localizedString("Thank you for using Cyberduck!", "Donate"));
         final StringAppender message = new StringAppender();
         message.append(LocaleFactory.localizedString("This is free software, but it still costs money to write, support, and distribute it. If you enjoy using it, please consider a donation to the authors of this software. It will help to make Cyberduck even better!", "Donate"));

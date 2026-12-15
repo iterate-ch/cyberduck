@@ -63,7 +63,7 @@ public class PasswordController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(options.icon, 64));
         alert.setMessageText(title);
@@ -106,7 +106,7 @@ public class PasswordController extends AlertController {
         else {
             inputField = NSTextField.textFieldWithString(StringUtils.EMPTY);
         }
-        final NSView accessoryView = NSView.alloc().init();
+        final NSView accessoryView = NSView.new_();
         inputField.setPlaceholderString(options.getPasswordPlaceholder());
         NSNotificationCenter.defaultCenter().addObserver_selector_name_object(this.id(),
                 Foundation.selector("passwordFieldTextDidChange:"),

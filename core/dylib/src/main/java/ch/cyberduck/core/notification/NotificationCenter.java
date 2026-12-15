@@ -83,7 +83,7 @@ public class NotificationCenter extends ProxyController implements NotificationS
             log.warn("Suppressing notification for {}, {}, {}, {}", group, identifier, title, description);
             return;
         }
-        final NSUserNotification notification = NSUserNotification.alloc().init();
+        final NSUserNotification notification = NSUserNotification.new_();
         if(StringUtils.isNotBlank(identifier)) {
             if(notification.respondsToSelector(Foundation.selector("setIdentifier:"))) {
                 notification.setIdentifier(identifier);

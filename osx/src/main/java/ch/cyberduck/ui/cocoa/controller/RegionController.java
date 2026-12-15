@@ -64,7 +64,7 @@ public class RegionController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().disk(), 64));
         alert.setMessageText(title);

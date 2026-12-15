@@ -338,7 +338,7 @@ public class ProxyController extends AbstractController {
     }
 
     public static class PopoverAlertRunner extends Proxy implements AlertRunner, AlertRunner.CloseHandler, WindowListener {
-        private final NSPopover popover = NSPopover.alloc().init();
+        private final NSPopover popover = NSPopover.new_();
         private final org.rococoa.cocoa.appkit.NSView positioningView;
         private final NSRect positioningRect;
         private final SheetController controller;
@@ -375,7 +375,7 @@ public class ProxyController extends AbstractController {
             popover.setDelegate(proxy.id());
             popover.setAnimates(false);
             popover.setBehavior(new NSInteger(behaviour));
-            final NSViewController viewController = NSViewController.alloc().init();
+            final NSViewController viewController = NSViewController.new_();
             viewController.setView(sheet.contentView());
             popover.setContentViewController(viewController);
             popover.showRelativeToRect_ofView_preferredEdge(positioningRect, positioningView,

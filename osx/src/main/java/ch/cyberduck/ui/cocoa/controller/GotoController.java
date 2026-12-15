@@ -60,7 +60,7 @@ public class GotoController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Go to folder", "Goto"));
         alert.setInformativeText(LocaleFactory.localizedString("Enter the pathname to list:", "Goto"));

@@ -43,7 +43,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         return locale;
     }
 
-    private static final NSDateFormatter longDateFormatter = NSDateFormatter.alloc().init();
+    private static final NSDateFormatter longDateFormatter = NSDateFormatter.new_();
 
     static {
         longDateFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle));
@@ -51,7 +51,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         longDateFormatter.setLocale(locale());
     }
 
-    private static final NSDateFormatter shortDateFormatter = NSDateFormatter.alloc().init();
+    private static final NSDateFormatter shortDateFormatter = NSDateFormatter.new_();
 
     static {
         shortDateFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle));
@@ -59,7 +59,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         shortDateFormatter.setLocale(locale());
     }
 
-    private static final NSDateFormatter mediumDateFormatter = NSDateFormatter.alloc().init();
+    private static final NSDateFormatter mediumDateFormatter = NSDateFormatter.new_();
 
     static {
         mediumDateFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle));
@@ -67,7 +67,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         mediumDateFormatter.setLocale(locale());
     }
 
-    private static final NSDateFormatter longDateNaturalFormatter = NSDateFormatter.alloc().init();
+    private static final NSDateFormatter longDateNaturalFormatter = NSDateFormatter.new_();
 
     static {
         longDateNaturalFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterLongStyle));
@@ -76,7 +76,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         longDateNaturalFormatter.setDoesRelativeDateFormatting(true);
     }
 
-    private static final NSDateFormatter shortDateNaturalFormatter = NSDateFormatter.alloc().init();
+    private static final NSDateFormatter shortDateNaturalFormatter = NSDateFormatter.new_();
 
     static {
         shortDateNaturalFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterShortStyle));
@@ -85,7 +85,7 @@ public class UserDefaultsDateFormatter extends AbstractUserDateFormatter impleme
         shortDateNaturalFormatter.setDoesRelativeDateFormatting(true);
     }
 
-    private static final NSDateFormatter mediumDateNaturalFormatter = NSDateFormatter.alloc().init();
+    private static final NSDateFormatter mediumDateNaturalFormatter = NSDateFormatter.new_();
 
     static {
         mediumDateNaturalFormatter.setDateStyle(new NSUInteger(NSDateFormatterStyle.NSDateFormatterMediumStyle));
