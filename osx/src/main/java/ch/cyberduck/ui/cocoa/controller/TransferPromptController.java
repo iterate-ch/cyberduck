@@ -101,13 +101,13 @@ public abstract class TransferPromptController extends SheetController implement
     protected final Cache<TransferItem> cache
             = new ReverseLookupCache<>(new TransferItemCache(Integer.MAX_VALUE), Integer.MAX_VALUE);
 
-    protected final NSButtonCell buttonCellPrototype = NSButtonCell.alloc().init();
+    protected final NSButtonCell buttonCellPrototype = NSButtonCell.new_();
     protected final NSTextFieldCell outlineCellPrototype = OutlineCell.outlineCell();
-    protected final NSImageCell imageCellPrototype = NSImageCell.alloc().init();
-    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.alloc().init();
+    protected final NSImageCell imageCellPrototype = NSImageCell.new_();
+    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.new_();
 
     // Setting appearance attributes
-    final NSLayoutManager layoutManager = NSLayoutManager.alloc().init();
+    final NSLayoutManager layoutManager = NSLayoutManager.new_();
 
     private final TableColumnFactory tableColumnsFactory
             = new TableColumnFactory();
@@ -172,10 +172,10 @@ public abstract class TransferPromptController extends SheetController implement
     @Outlet
     public void setDetailsView(final NSView detailsView) {
         this.detailsView = detailsView;
-        this.detailsPopover = NSPopover.alloc().init();
+        this.detailsPopover = NSPopover.new_();
         this.detailsPopover.setAnimates(true);
         this.detailsPopover.setBehavior(new NSInteger(NSPopoverBehavior.NSPopoverBehaviorSemitransient));
-        final NSViewController viewController = NSViewController.alloc().init();
+        final NSViewController viewController = NSViewController.new_();
         viewController.setView(detailsView);
         this.detailsPopover.setContentViewController(viewController);
     }

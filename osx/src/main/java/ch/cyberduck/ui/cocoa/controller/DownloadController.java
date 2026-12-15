@@ -62,7 +62,7 @@ public class DownloadController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("New Download", "Download"));
         alert.setInformativeText(LocaleFactory.localizedString("URL", "Download"));

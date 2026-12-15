@@ -74,7 +74,7 @@ public class VaultController extends FolderController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create Vault", "Cryptomator"));
         final String message = LocaleFactory.localizedString("Enter the name for the new folder", "Folder");
@@ -91,7 +91,7 @@ public class VaultController extends FolderController {
     }
 
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
-        final NSView accessoryView = NSView.alloc().init();
+        final NSView accessoryView = NSView.new_();
         switch(metadata.type) {
             case V8:
                 confirmField = NSSecureTextField.textFieldWithString(StringUtils.EMPTY);

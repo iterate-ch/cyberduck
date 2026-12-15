@@ -255,7 +255,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     item.setToolTip(bandwidth.tooltip());
                     // Add a menu representation for text mode of toolbar
                     NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(bandwidth.label(), bandwidth.action(), StringUtils.EMPTY);
-                    NSMenu bandwidthMenu = NSMenu.alloc().init();
+                    NSMenu bandwidthMenu = NSMenu.new_();
                     bandwidthMenu.setAutoenablesItems(true);
                     bandwidthMenu.setDelegate(controller.getBandwidthMenuDelegate().id());
                     final NSMenuItem unlimited = bandwidthMenu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("Unlimited Bandwidth", "Transfer"),
@@ -287,7 +287,7 @@ public class TransferToolbarFactory implements ToolbarFactory {
                     item.setToolTip(connections.tooltip());
                     // Add a menu representation for text mode of toolbar
                     NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(connections.label(), connections.action(), StringUtils.EMPTY);
-                    NSMenu connectionsMenu = NSMenu.alloc().init();
+                    NSMenu connectionsMenu = NSMenu.new_();
                     connectionsMenu.setAutoenablesItems(true);
                     final StringTokenizer options = new StringTokenizer(preferences.getProperty("queue.connections.options"), ",");
                     while(options.hasMoreTokens()) {

@@ -138,7 +138,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
 
     private final Controller controller;
     private final SessionPool session;
-    private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.alloc().init();
+    private final NSComboBoxCell aclPermissionCellPrototype = NSComboBoxCell.new_();
     private final NSNotificationCenter notificationCenter
             = NSNotificationCenter.defaultCenter();
     private final QuickLook quicklook

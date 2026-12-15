@@ -64,11 +64,11 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
 
     private final MenuCallback callback;
 
-    private final NSMenu historyMenu = NSMenu.alloc().init();
+    private final NSMenu historyMenu = NSMenu.new_();
     @Delegate
     private final HistoryMenuDelegate historyMenuDelegate;
 
-    private final NSMenu rendezvousMenu = NSMenu.alloc().init();
+    private final NSMenu rendezvousMenu = NSMenu.new_();
     @Delegate
     private final RendezvousMenuDelegate rendezvousMenuDelegate;
 
@@ -160,7 +160,7 @@ public class BookmarkMenuDelegate extends CollectionMenuDelegate<Host> {
                             group.setImage(IconCacheFactory.<NSImage>get().iconNamed("NSFolder", CollectionMenuDelegate.LARGE_ICON_SIZE));
                             break;
                     }
-                    submenu = NSMenu.alloc().init();
+                    submenu = NSMenu.new_();
                     group.setSubmenu(submenu);
                     menu.addItem(group);
                 }

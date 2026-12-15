@@ -29,7 +29,7 @@ public class RedirectAlertController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setMessageText(LocaleFactory.localizedString("Redirect"));
         alert.setInformativeText(LocaleFactory.localizedString(String.format("Allow redirect for method %s", method), "Alert"));
         alert.addButtonWithTitle(LocaleFactory.localizedString("Allow"));

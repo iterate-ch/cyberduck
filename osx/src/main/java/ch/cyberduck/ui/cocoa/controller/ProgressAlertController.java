@@ -46,7 +46,7 @@ public class ProgressAlertController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         log.debug("Load alert for message {}", message);
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());

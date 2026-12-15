@@ -64,7 +64,7 @@ public class FolderController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new folder", "Folder"));
         final String message = LocaleFactory.localizedString("Enter the name for the new folder", "Folder");
@@ -78,7 +78,7 @@ public class FolderController extends FileController {
     public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         final org.rococoa.cocoa.appkit.NSView input = super.getAccessoryView(alert);
         if(this.hasLocation()) {
-            final NSView accessoryView = NSView.alloc().init();
+            final NSView accessoryView = NSView.new_();
             regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
                 regionPopup.addItemWithTitle(region.toString());
                 final NSMenuItem item = regionPopup.itemWithTitle(region.toString());

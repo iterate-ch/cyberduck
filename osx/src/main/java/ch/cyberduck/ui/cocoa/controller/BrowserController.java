@@ -220,15 +220,15 @@ public class BrowserController extends WindowController implements ToolbarDelega
     private static NSPoint cascade = new NSPoint(0, 0);
 
     private final NSTextFieldCell outlineCellPrototype = OutlineCell.outlineCell();
-    private final NSImageCell imageCellPrototype = NSImageCell.alloc().init();
-    private final NSTextFieldCell textCellPrototype = NSTextFieldCell.alloc().init();
-    private final NSTextFieldCell filenameCellPrototype = NSTextFieldCell.alloc().init();
+    private final NSImageCell imageCellPrototype = NSImageCell.new_();
+    private final NSTextFieldCell textCellPrototype = NSTextFieldCell.new_();
+    private final NSTextFieldCell filenameCellPrototype = NSTextFieldCell.new_();
 
     private final TableColumnFactory browserListColumnsFactory = new TableColumnFactory();
     private final TableColumnFactory browserOutlineColumnsFactory = new TableColumnFactory();
     private final TableColumnFactory bookmarkTableColumnFactory = new TableColumnFactory();
 
-    private final NSLayoutManager layoutManager = NSLayoutManager.alloc().init();
+    private final NSLayoutManager layoutManager = NSLayoutManager.new_();
 
     public final BrowserToolbarValidator browserToolbarValidator
             = new BrowserToolbarValidator(this);
@@ -1036,10 +1036,10 @@ public class BrowserController extends WindowController implements ToolbarDelega
         button.setTitle(LocaleFactory.localizedString("Get a registration key!", "License"));
         button.setAction(Foundation.selector("donateMenuClicked:"));
         button.sizeToFit();
-        NSView view = NSView.alloc().init();
+        NSView view = NSView.new_();
         view.setFrameSize(new NSSize(button.frame().size.width.doubleValue() + 10d, button.frame().size.height.doubleValue()));
         view.addSubview(button);
-        accessoryView = NSTitlebarAccessoryViewController.alloc().init();
+        accessoryView = NSTitlebarAccessoryViewController.new_();
         accessoryView.setView(view);
         if(accessoryView.respondsToSelector(Foundation.selector("setAutomaticallyAdjustsSize:"))) {
             accessoryView.setAutomaticallyAdjustsSize(true);
@@ -1885,7 +1885,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                         IconCacheFactory.<NSImage>get().iconNamed("NSDescendingSortIndicator"),
                 selected
         );
-        final NSMenu headerMenu = NSMenu.alloc().init();
+        final NSMenu headerMenu = NSMenu.new_();
         for(BrowserColumn column : BrowserColumn.values()) {
             if(BrowserColumn.icon.equals(column)) {
                 continue;

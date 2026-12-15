@@ -494,7 +494,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setToolTip(browserview.tooltip());
                     item.setTarget(controller.id());
                     item.setAction(browserview.action());
-                    final NSSegmentedControl button = NSSegmentedControl.alloc().init();
+                    final NSSegmentedControl button = NSSegmentedControl.new_();
                     button.setSegmentCount(new NSInteger(2)); // list, outline
                     button.setImage_forSegment(BrowserController.BrowserSwitchSegement.list.image(), new NSInteger(BrowserController.BrowserSwitchSegement.list.ordinal()));
                     button.setImage_forSegment(BrowserController.BrowserSwitchSegement.outline.image(), new NSInteger(BrowserController.BrowserSwitchSegement.outline.ordinal()));
@@ -502,7 +502,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     button.setTarget(controller.id());
                     button.setAction(browserview.action());
                     button.setSelectedSegment(new NSInteger(preferences.getInteger("browser.view")));
-                    NSMenu menu = NSMenu.alloc().init();
+                    NSMenu menu = NSMenu.new_();
                     // Add a menu representation for text mode of toolbar
                     NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(browserview.label(), null, StringUtils.EMPTY);
                     menu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("List"),
@@ -558,7 +558,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(LocaleFactory.localizedString(encoding.label()),
                         encoding.action(), StringUtils.EMPTY);
                     final String[] charsets = new DefaultCharsetProvider().availableCharsets();
-                    NSMenu charsetMenu = NSMenu.alloc().init();
+                    NSMenu charsetMenu = NSMenu.new_();
                     for(String charset : charsets) {
                         final NSMenuItem m = charsetMenu.addItemWithTitle_action_keyEquivalent(charset, encoding.action(), StringUtils.EMPTY);
                         m.setRepresentedObject(NSString.stringWithString(charset).id());
@@ -578,7 +578,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setAction(edit.action());
                     // Add a menu representation for text mode of toolbar
                     NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(edit.label(), edit.action(), StringUtils.EMPTY);
-                    NSMenu editMenu = NSMenu.alloc().init();
+                    NSMenu editMenu = NSMenu.new_();
                     editMenu.setAutoenablesItems(true);
                     editMenu.setDelegate(controller.getEditMenuDelegate().id());
                     toolbarMenu.setSubmenu(editMenu);
@@ -633,7 +633,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     else {
                         // Copy of segmented control for customization palette
                         final NSSegmentedControl view = controller.getBookmarkSwitchView();
-                        final NSSegmentedControl button = NSSegmentedControl.alloc().init();
+                        final NSSegmentedControl button = NSSegmentedControl.new_();
                         button.setSegmentCount(view.segmentCount());
                         for(int i = 0; i < view.segmentCount().intValue(); i++) {
                             button.setImage_forSegment(view.imageForSegment(new NSInteger(i)), new NSInteger(i));

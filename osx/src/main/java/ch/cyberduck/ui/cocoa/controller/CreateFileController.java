@@ -39,7 +39,7 @@ public class CreateFileController extends FileController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alloc().init();
+        final NSAlert alert = NSAlert.new_();
         alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(LocaleFactory.localizedString("Create new file", "File"));
         final String message = LocaleFactory.localizedString("Enter the name for the new file", "File");
