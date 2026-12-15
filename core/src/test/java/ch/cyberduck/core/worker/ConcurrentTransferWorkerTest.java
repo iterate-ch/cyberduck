@@ -66,6 +66,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeTrue;
 
 public class ConcurrentTransferWorkerTest {
 
@@ -592,6 +593,69 @@ public class ConcurrentTransferWorkerTest {
         else {
             assertEquals(3, order.size());
         }
+        worker.cleanup(true);
+    }
+
+    @Test
+    public void testListers() {
+        assertEquals(0, ConcurrentTransferWorker.listers(1, 1));
+        assertEquals(0, ConcurrentTransferWorker.listers(2, 1));
+        assertEquals(1, ConcurrentTransferWorker.listers(3, 1));
+        assertEquals(1, ConcurrentTransferWorker.listers(5, 1));
+        assertEquals(0, ConcurrentTransferWorker.listers(5, 0));
+        assertEquals(0, ConcurrentTransferWorker.listers(5, -1));
+        assertEquals(0, ConcurrentTransferWorker.listers(3, 2));
+        assertEquals(2, ConcurrentTransferWorker.listers(4, 2));
+    }
+
+    @Test
+    public void testListWhileTransferThreadsBusy() throws Exception {
+        final Host host = new Host(new TestProtocol(), "localhost", new Credentials("u", "p"));
+        final int connections = new AutoTransferConnectionLimiter().getLimit(host);
+        final int listers = ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getInteger("queue.connections.list"));
+        assumeTrue(listers > 0);
+        final Transfer transfer = new UploadTransfer(host, new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));
+        final ConcurrentTransferWorker worker = this.worker(transfer);
+        final CountDownLatch running = new CountDownLatch(connections - listers);
+        final CountDownLatch release = new CountDownLatch(1);
+        final CountDownLatch listed = new CountDownLatch(1);
+        // Occupy all threads transferring files with additional transfers queued
+        for(int i = 0; i < connections; i++) {
+            worker.submit(new TransferWorker.TransferCallable() {
+                @Override
+                public TransferStatus call() {
+                    running.countDown();
+                    try {
+                        release.await(1, TimeUnit.MINUTES);
+                    }
+                    catch(InterruptedException e) {
+                        fail();
+                    }
+                    return null;
+                }
+            });
+        }
+        assertTrue(running.await(1, TimeUnit.MINUTES));
+        worker.submit(new TransferWorker.TransferCallable() {
+            @Override
+            public TransferStatus call() {
+                listed.countDown();
+                return null;
+            }
+
+            @Override
+            public TransferWorker.Priority getPriority() {
+                return TransferWorker.Priority.list;
+            }
+        });
+        try {
+            // Listing does not wait for transfers to complete
+            assertTrue(listed.await(1, TimeUnit.MINUTES));
+        }
+        finally {
+            release.countDown();
+        }
+        worker.await();
         worker.cleanup(true);
     }
 
