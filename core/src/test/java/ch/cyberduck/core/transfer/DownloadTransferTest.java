@@ -13,6 +13,7 @@ import ch.cyberduck.core.NullLocal;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.NullTransferSession;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.PathCache;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.TestProtocol;
@@ -41,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
 
@@ -66,6 +68,48 @@ public class DownloadTransferTest {
                 }
             }, new DisabledListProgressListener())
         );
+    }
+
+    @Test
+    public void testPrepareWithAttributesFromListingEvictedFromCache() throws Exception {
+        final Path root = new Path("/t", EnumSet.of(Path.Type.directory));
+        final Path a = new Path(root, "a", EnumSet.of(Path.Type.directory));
+        final Path b = new Path(root, "b", EnumSet.of(Path.Type.directory));
+        final AtomicInteger lists = new AtomicInteger();
+        final NullSession session = new NullSession(new Host(new TestProtocol())) {
+            @Override
+            public AttributedList<Path> list(final Path file, final ListProgressListener listener) {
+                lists.incrementAndGet();
+                final AttributedList<Path> children = new AttributedList<>();
+                if(file.equals(root)) {
+                    children.add(a);
+                    children.add(b);
+                }
+                else {
+                    final Path f = new Path(file, "f", EnumSet.of(Path.Type.file));
+                    f.attributes().setSize(file.equals(a) ? 5L : 7L);
+                    children.add(f);
+                }
+                return children;
+            }
+        };
+        final Local local = new NullLocal(UUID.randomUUID().toString());
+        // Cache only holding single directory listing
+        final DownloadTransfer t = new DownloadTransfer(new Host(new TestProtocol()), root, local).withCache(new PathCache(1));
+        t.list(session, a, new NullLocal(local, "a"), new DisabledListProgressListener());
+        // Evicts listing of first directory from cache
+        t.list(session, b, new NullLocal(local, "b"), new DisabledListProgressListener());
+        assertEquals(2, lists.get());
+        final Path file = new Path(a, "f", EnumSet.of(Path.Type.file));
+        assertEquals(5L, t.filter(session, null, TransferAction.overwrite, ProgressListener.noop)
+                .prepare(file, new NullLocal(new NullLocal(local, "a"), "f"), new TransferStatus().setExists(true), ProgressListener.noop).getLength());
+        // No lookup of attributes listing parent directory again
+        assertEquals(2, lists.get());
+        // Discard attributes from listing when resetting cache
+        t.withCache(new PathCache(1));
+        assertEquals(5L, t.filter(session, null, TransferAction.overwrite, ProgressListener.noop)
+                .prepare(file, new NullLocal(new NullLocal(local, "a"), "f"), new TransferStatus().setExists(true), ProgressListener.noop).getLength());
+        assertEquals(3, lists.get());
     }
 
     @Test
