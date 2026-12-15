@@ -281,8 +281,8 @@ public class ConcurrentTransferWorker extends AbstractTransferWorker {
     }
 
     /**
-     * Prefer transfers over preparing files and listing directories. With same priority prefer files closer to the
-     * root of the transfer and otherwise in order of submission.
+     * Prefer preparing directories over transfers and transfers over preparing files and listing directories. With
+     * same priority prefer files closer to the root of the transfer and otherwise in order of submission.
      */
     private static final class PriorityComparator implements Comparator<Runnable> {
         @Override

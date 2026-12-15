@@ -661,6 +661,65 @@ public class ConcurrentTransferWorkerTest {
     }
 
     @Test
+    public void testPrepareDirectoryBeforeTransfer() throws Exception {
+        final Host host = new Host(new TestProtocol(), "localhost", new Credentials("u", "p"));
+        final int connections = new AutoTransferConnectionLimiter().getLimit(host);
+        final int threads = connections - ConcurrentTransferWorker.listers(connections, PreferencesFactory.get().getInteger("queue.connections.list"));
+        final Transfer transfer = new UploadTransfer(host, new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));
+        final ConcurrentTransferWorker worker = this.worker(transfer);
+        final CountDownLatch running = new CountDownLatch(threads);
+        final List<CountDownLatch> releases = new ArrayList<>();
+        // Occupy all threads transferring files
+        for(int i = 0; i < threads; i++) {
+            final CountDownLatch release = new CountDownLatch(1);
+            releases.add(release);
+            worker.submit(new TransferWorker.TransferCallable() {
+                @Override
+                public TransferStatus call() {
+                    running.countDown();
+                    try {
+                        release.await(5, TimeUnit.MINUTES);
+                    }
+                    catch(InterruptedException e) {
+                        fail();
+                    }
+                    return null;
+                }
+            });
+        }
+        assertTrue(running.await(1, TimeUnit.MINUTES));
+        final List<TransferWorker.Priority> order = Collections.synchronizedList(new ArrayList<>());
+        final CountDownLatch done = new CountDownLatch(3);
+        for(TransferWorker.Priority priority : new TransferWorker.Priority[]{
+                TransferWorker.Priority.prepare, TransferWorker.Priority.transfer, TransferWorker.Priority.directory}) {
+            worker.submit(new TransferWorker.TransferCallable() {
+                @Override
+                public TransferStatus call() {
+                    order.add(priority);
+                    done.countDown();
+                    return null;
+                }
+
+                @Override
+                public TransferWorker.Priority getPriority() {
+                    return priority;
+                }
+            });
+        }
+        try {
+            // Single thread available to run queued tasks in order of priority
+            releases.get(0).countDown();
+            assertTrue(done.await(1, TimeUnit.MINUTES));
+            assertEquals(Arrays.asList(TransferWorker.Priority.directory, TransferWorker.Priority.transfer, TransferWorker.Priority.prepare), order);
+        }
+        finally {
+            releases.forEach(CountDownLatch::countDown);
+        }
+        worker.await();
+        worker.cleanup(true);
+    }
+
+    @Test
     public void testSubmitAfterShutdown() throws Exception {
         final Host host = new Host(new TestProtocol(), "localhost", new Credentials("u", "p"));
         final Transfer transfer = new UploadTransfer(host, new Path("/t", EnumSet.of(Path.Type.directory)), new NullLocal("l"));

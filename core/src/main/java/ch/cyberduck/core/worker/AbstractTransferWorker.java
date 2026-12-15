@@ -333,7 +333,8 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
 
                 @Override
                 public Priority getPriority() {
-                    return Priority.prepare;
+                    // Directory must be prepared before listing children
+                    return file.isDirectory() ? Priority.directory : Priority.prepare;
                 }
 
                 /**
