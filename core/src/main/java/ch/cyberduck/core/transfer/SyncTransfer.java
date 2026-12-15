@@ -257,6 +257,12 @@ public class SyncTransfer extends Transfer {
     }
 
     @Override
+    public void prepared(final TransferItem item) {
+        download.prepared(item);
+        upload.prepared(item);
+    }
+
+    @Override
     public void stop() {
         download.stop();
         upload.stop();

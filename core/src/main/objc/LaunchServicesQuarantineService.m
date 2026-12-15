@@ -21,54 +21,57 @@
 #import <LaunchServicesQuarantineService.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <Foundation/Foundation.h>
+#include <sys/xattr.h>
 #import <JavaNativeFoundation/JNFString.h>
+
+/**
+ * @return URL or string if not a valid URL
+ */
+static id toURL(NSString* value) {
+    NSURL* url = [NSURL URLWithString:value];
+    if(url) {
+        return url;
+    }
+    return value;
+}
 
 JNIEXPORT jboolean JNICALL Java_ch_cyberduck_core_local_LaunchServicesQuarantineService_setQuarantine(JNIEnv *env, jobject this, jstring path, jstring originUrl, jstring dataUrl)
 {
 JNF_COCOA_ENTER(env);
-	NSURL* url = [NSURL fileURLWithPath:JNFJavaToNSString(env, path)];
-	FSRef ref;
-	if(CFURLGetFSRef((CFURLRef) url, &ref)) {
-        NSMutableDictionary* attrs = [[NSMutableDictionary alloc] init];
-        // Write quarantine attributes
-        [attrs setValue:(NSString*)kLSQuarantineTypeOtherDownload forKey:(NSString*)kLSQuarantineTypeKey];
-        [attrs setValue:JNFJavaToNSString(env, originUrl) forKey:(NSString*)kLSQuarantineOriginURLKey];
-        [attrs setValue:JNFJavaToNSString(env, dataUrl) forKey:(NSString*)kLSQuarantineDataURLKey];
-
-        if(LSSetItemAttribute(&ref, kLSRolesAll, kLSItemQuarantineProperties, (CFDictionaryRef*) attrs) != noErr) {
-            NSLog(@"Error writing quarantine attribute");
-    		return FALSE;
-        }
-        [attrs release];
-        return TRUE;
-	}
-    return FALSE;
+    NSURL* url = [NSURL fileURLWithPath:JNFJavaToNSString(env, path)];
+    NSMutableDictionary* attrs = [NSMutableDictionary dictionary];
+    // Write quarantine attributes. Agent name and bundle identifier are added from the current application
+    [attrs setValue:(__bridge NSString*)kLSQuarantineTypeOtherDownload forKey:(__bridge NSString*)kLSQuarantineTypeKey];
+    [attrs setValue:toURL(JNFJavaToNSString(env, originUrl)) forKey:(__bridge NSString*)kLSQuarantineOriginURLKey];
+    [attrs setValue:toURL(JNFJavaToNSString(env, dataUrl)) forKey:(__bridge NSString*)kLSQuarantineDataURLKey];
+    NSError* error = nil;
+    // Thread safe replacement for deprecated LSSetItemAttribute
+    if(![url setResourceValue:attrs forKey:NSURLQuarantinePropertiesKey error:&error]) {
+        NSLog(@"Error writing quarantine attribute for %@. %@", url, error);
+        return FALSE;
+    }
+    return TRUE;
 JNF_COCOA_EXIT(env);
+    return FALSE;
 }
 
 JNIEXPORT jboolean JNICALL Java_ch_cyberduck_core_local_LaunchServicesQuarantineService_setWhereFrom(JNIEnv *env, jobject this, jstring path, jstring dataUrl)
 {
 JNF_COCOA_ENTER(env);
-	typedef OSStatus (*MDItemSetAttribute_type)(MDItemRef, CFStringRef, CFTypeRef);
-	static MDItemSetAttribute_type mdItemSetAttributeFunc = NULL;
-	static bool didSymbolLookup = false;
-	if (!didSymbolLookup) {
-		didSymbolLookup = true;
-		CFBundleRef metadataBundle = CFBundleGetBundleWithIdentifier(CFSTR("com.apple.Metadata"));
-		if (!metadataBundle) {
-    		return FALSE;
-		}
-		mdItemSetAttributeFunc = (MDItemSetAttribute_type)CFBundleGetFunctionPointerForName(metadataBundle, CFSTR("MDItemSetAttribute"));
-	}
-	if (!mdItemSetAttributeFunc) {
-		return FALSE;
-	}
-	MDItemRef mdItem = MDItemCreate(NULL, (CFStringRef)JNFJavaToNSString(env, path));
-	if (!mdItem) {
-		return FALSE;
-	}
-	mdItemSetAttributeFunc(mdItem, kMDItemWhereFroms, (CFMutableArrayRef)[NSMutableArray arrayWithObject:JNFJavaToNSString(env, dataUrl)]);
-	CFRelease(mdItem);
+    NSError* error = nil;
+    // Same format as written by MDItemSetAttribute without round trip to metadata server
+    NSData* plist = [NSPropertyListSerialization dataWithPropertyList:[NSArray arrayWithObject:JNFJavaToNSString(env, dataUrl)]
+                                                               format:NSPropertyListBinaryFormat_v1_0 options:0 error:&error];
+    if(!plist) {
+        NSLog(@"Error serializing where from attribute. %@", error);
+        return FALSE;
+    }
+    if(setxattr([JNFJavaToNSString(env, path) fileSystemRepresentation], "com.apple.metadata:kMDItemWhereFroms",
+                [plist bytes], [plist length], 0, 0) != 0) {
+        NSLog(@"Error writing where from attribute. %s", strerror(errno));
+        return FALSE;
+    }
     return TRUE;
 JNF_COCOA_EXIT(env);
+    return FALSE;
 }

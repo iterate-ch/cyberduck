@@ -419,6 +419,16 @@ public abstract class Transfer implements Serializable {
                                   TransferOptions options, TransferStatus segment,
                                   ConnectionCallback prompt, ProgressListener progress, StreamListener listener) throws BackgroundException;
 
+    /**
+     * Notified once the transfer status of a file is determined, the file is skipped by the filter or a failure
+     * preparing the file is ignored. Not notified between retries preparing the file.
+     *
+     * @param item File prepared
+     */
+    public void prepared(final TransferItem item) {
+        //
+    }
+
     public void start() {
         state = State.running;
         // Will be set to true in #reset when transfer action is determined
