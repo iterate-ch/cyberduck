@@ -171,6 +171,11 @@
                     <scope>runtime</scope>
                     <version>${project.version}</version>
                 </dependency>
+                <dependency>
+                    <groupId>org.rococoa</groupId>
+                    <artifactId>rococoa-ffm</artifactId>
+                    <version>${rococoa-version}</version>
+                </dependency>
             </dependencies>
         </profile>
         <profile>
