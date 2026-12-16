@@ -31,11 +31,14 @@ import ch.cyberduck.core.http.ExpectContinueStrategy;
 import ch.cyberduck.core.http.HttpExceptionMappingService;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
+import ch.cyberduck.core.http.UnauthenticatedConnectionException;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHeaders;
+import org.apache.http.HttpStatus;
+import org.apache.http.client.methods.HttpHead;
 import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HTTP;
@@ -58,6 +61,12 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
      */
     private static final String X_UPDATE_RANGE = "X-Update-Range";
     private static final String PARTIAL_UPDATE_CONTENT_TYPE = "application/x-sabredav-partialupdate";
+
+    /**
+     * Number of times to authenticate a connection and repeat the upload. Concurrent uploads share the connection
+     * pool and may lease the authenticated connection before the repeated upload.
+     */
+    private static final int AUTHENTICATION_RETRY = 3;
 
     private final DAVSession session;
 
@@ -146,17 +155,20 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    if(status.isAppend() && capabilities.partialupdate) {
-                        final HttpPatch request = new HttpPatch(new DAVPathEncoder(session).encode(file));
-                        request.setEntity(entity);
-                        headers.forEach(request::addHeader);
-                        session.getClient().execute(request, new ETagResponseHandler());
+                    for(int attempt = 1; ; attempt++) {
+                        try {
+                            this.upload(entity);
+                            return null;
+                        }
+                        catch(UnauthenticatedConnectionException e) {
+                            if(attempt > AUTHENTICATION_RETRY) {
+                                throw e;
+                            }
+                            // Request body not sent and can be repeated
+                            log.warn("Authenticate connection with request without body after failure {}", e.toString());
+                            this.authenticate();
+                        }
                     }
-                    else {
-                        session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
-                                headers, new ETagResponseHandler());
-                    }
-                    return null;
                 }
                 catch(SardineException e) {
                     throw new DAVExceptionMappingService().map("Upload {0} failed", e, file);
@@ -164,6 +176,36 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                 catch(IOException e) {
                     throw new HttpExceptionMappingService().map("Upload {0} failed", e, file);
                 }
+            }
+
+            private void upload(final HttpEntity entity) throws IOException {
+                if(status.isAppend() && capabilities.partialupdate) {
+                    final HttpPatch request = new HttpPatch(new DAVPathEncoder(session).encode(file));
+                    request.setEntity(entity);
+                    headers.forEach(request::addHeader);
+                    session.getClient().execute(request, new ETagResponseHandler());
+                }
+                else {
+                    session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
+                            headers, new ETagResponseHandler());
+                }
+            }
+
+            /**
+             * Complete the connection based authentication handshake with a request without body. The authenticated
+             * connection is released to the pool and usually leased again for the repeated upload.
+             */
+            private void authenticate() throws IOException {
+                session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> {
+                    switch(response.getStatusLine().getStatusCode()) {
+                        case HttpStatus.SC_UNAUTHORIZED:
+                        case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
+                            throw new SardineException("Unexpected response", response.getStatusLine().getStatusCode(),
+                                    response.getStatusLine().getReasonPhrase());
+                    }
+                    // Ignore other response status of parent folder
+                    return null;
+                });
             }
 
             @Override
