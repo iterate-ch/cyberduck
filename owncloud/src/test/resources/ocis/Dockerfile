@@ -1,1 +1,1 @@
-FROM owncloud/ocis:8.2.4
+FROM owncloud/ocis:9.0.0
