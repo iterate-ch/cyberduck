@@ -51,8 +51,13 @@ import org.testcontainers.images.builder.ImageFromDockerfile;
 
 import java.io.ByteArrayInputStream;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
@@ -141,6 +146,30 @@ public class DAVNTLMWriteFeatureTest {
     public void testWriteExpectContinueNewConnectionStreamed() throws Exception {
         this.closeConnections();
         this.write(6 * 1024 * 1024);
+    }
+
+    /**
+     * Concurrent uploads share the connection pool and may lease the connection authenticated for another upload
+     */
+    @Test
+    public void testWriteExpectContinueNewConnectionConcurrent() throws Exception {
+        this.closeConnections();
+        final ExecutorService executor = Executors.newFixedThreadPool(10);
+        try {
+            final List<Future<Void>> uploads = new ArrayList<>();
+            for(int i = 0; i < 10; i++) {
+                uploads.add(executor.submit(() -> {
+                    this.write(2 * 1024 * 1024);
+                    return null;
+                }));
+            }
+            for(Future<Void> upload : uploads) {
+                upload.get();
+            }
+        }
+        finally {
+            executor.shutdownNow();
+        }
     }
 
     /**

@@ -45,11 +45,16 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 public class CustomHttpRequestExecutorTest {
 
     private ServerSocket server;
     private final AtomicInteger connections = new AtomicInteger();
+    /**
+     * Status and header of reply to request without credentials
+     */
+    private volatile String[] challenge = {"401 Unauthorized", "WWW-Authenticate: Basic realm=\"test\""};
 
     /**
      * Server modelled on HTTP.sys rejecting requests without credentials. After a final response, the connection is
@@ -95,6 +100,18 @@ public class CustomHttpRequestExecutorTest {
         assertEquals(2, connections.get());
     }
 
+    @Test
+    public void testNTLMChallengeCaseInsensitive() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: ntlm"};
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testNTLMProxyChallenge() throws Exception {
+        challenge = new String[]{"407 Proxy Authentication Required", "Proxy-Authenticate: NTLM"};
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+    }
+
     private int put(final HttpRequestExecutor executor) throws IOException {
         final BasicCredentialsProvider credentials = new BasicCredentialsProvider();
         credentials.setCredentials(AuthScope.ANY, new UsernamePasswordCredentials("u", "p"));
@@ -111,7 +128,7 @@ public class CustomHttpRequestExecutorTest {
         }
     }
 
-    private static void serve(final Socket s) {
+    private void serve(final Socket s) {
         try(Socket socket = s) {
             final InputStream in = socket.getInputStream();
             final OutputStream out = socket.getOutputStream();
@@ -139,7 +156,7 @@ public class CustomHttpRequestExecutorTest {
                     respond(out, "201 Created", "");
                 }
                 else {
-                    respond(out, "401 Unauthorized", "WWW-Authenticate: Basic realm=\"test\"\r\n");
+                    respond(out, challenge[0], challenge[1] + "\r\n");
                     discard(in, length);
                 }
             }

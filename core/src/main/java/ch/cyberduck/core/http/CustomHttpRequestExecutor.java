@@ -30,6 +30,8 @@ import org.apache.http.HttpHeaders;
 import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
+import org.apache.http.auth.AUTH;
+import org.apache.http.client.config.AuthSchemes;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HTTP;
 import org.apache.http.protocol.HttpContext;
@@ -82,17 +84,33 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
         if(null != response) {
             // Final response received while awaiting 100 Continue with request body not sent
             this.log(response);
-            if(HttpStatus.SC_UNAUTHORIZED == response.getStatusLine().getStatusCode()) {
-                if(Arrays.stream(response.getHeaders(HttpHeaders.WWW_AUTHENTICATE)).anyMatch(header -> "NTLM".equals(header.getValue()))) {
-                    // Handshake cannot be completed on this connection without sending the request body
-                    throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
-                            response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
-                }
+            if(isNTLMChallenge(response)) {
+                // Handshake cannot be completed on this connection without sending the request body
+                throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
+                        response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
             }
             // Do not reuse connection as the server may read the announced length of the request body from it
             response.setHeader(HTTP.CONN_DIRECTIVE, HTTP.CONN_CLOSE);
         }
         return response;
+    }
+
+    /**
+     * @return True for initial NTLM challenge from server or proxy
+     */
+    private static boolean isNTLMChallenge(final HttpResponse response) {
+        switch(response.getStatusLine().getStatusCode()) {
+            case HttpStatus.SC_UNAUTHORIZED:
+                return isNTLMChallenge(response.getHeaders(AUTH.WWW_AUTH));
+            case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
+                return isNTLMChallenge(response.getHeaders(AUTH.PROXY_AUTH));
+        }
+        return false;
+    }
+
+    private static boolean isNTLMChallenge(final Header[] challenges) {
+        // Scheme names are case-insensitive
+        return Arrays.stream(challenges).anyMatch(header -> StringUtils.equalsIgnoreCase(StringUtils.trim(header.getValue()), AuthSchemes.NTLM));
     }
 
     @Override

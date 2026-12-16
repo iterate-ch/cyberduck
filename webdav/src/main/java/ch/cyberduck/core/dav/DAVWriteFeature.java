@@ -37,6 +37,7 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHeaders;
+import org.apache.http.HttpStatus;
 import org.apache.http.client.methods.HttpHead;
 import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.message.BasicHeader;
@@ -60,6 +61,12 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
      */
     private static final String X_UPDATE_RANGE = "X-Update-Range";
     private static final String PARTIAL_UPDATE_CONTENT_TYPE = "application/x-sabredav-partialupdate";
+
+    /**
+     * Number of times to authenticate a connection and repeat the upload. Concurrent uploads share the connection
+     * pool and may lease the authenticated connection before the repeated upload.
+     */
+    private static final int AUTHENTICATION_RETRY = 3;
 
     private final DAVSession session;
 
@@ -148,16 +155,20 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    try {
-                        this.upload(entity);
+                    for(int attempt = 1; ; attempt++) {
+                        try {
+                            this.upload(entity);
+                            return null;
+                        }
+                        catch(UnauthenticatedConnectionException e) {
+                            if(attempt > AUTHENTICATION_RETRY) {
+                                throw e;
+                            }
+                            // Request body not sent and can be repeated
+                            log.warn("Authenticate connection with request without body after failure {}", e.toString());
+                            this.authenticate();
+                        }
                     }
-                    catch(UnauthenticatedConnectionException e) {
-                        // Request body not sent and can be repeated
-                        log.warn("Authenticate connection with request without body after failure {}", e.toString());
-                        this.authenticate();
-                        this.upload(entity);
-                    }
-                    return null;
                 }
                 catch(SardineException e) {
                     throw new DAVExceptionMappingService().map("Upload {0} failed", e, file);
@@ -182,11 +193,19 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
 
             /**
              * Complete the connection based authentication handshake with a request without body. The authenticated
-             * connection is released to the pool and leased again for the repeated upload.
+             * connection is released to the pool and usually leased again for the repeated upload.
              */
             private void authenticate() throws IOException {
-                // Ignore response status of parent folder
-                session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> null);
+                session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> {
+                    switch(response.getStatusLine().getStatusCode()) {
+                        case HttpStatus.SC_UNAUTHORIZED:
+                        case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
+                            throw new SardineException("Unexpected response", response.getStatusLine().getStatusCode(),
+                                    response.getStatusLine().getReasonPhrase());
+                    }
+                    // Ignore other response status of parent folder
+                    return null;
+                });
             }
 
             @Override
