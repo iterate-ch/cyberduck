@@ -45,7 +45,9 @@ public class ExtendedHttpRequestRetryHandler extends DefaultHttpRequestRetryHand
             NoRouteToHostException.class,
             // Not providing SSLException.class, because broken pipe failures are wrapped in SSL Exceptions.
             // "Broken pipe".equals(ExceptionUtils.getRootCause(failure).getMessage())
-            SSLHandshakeException.class);
+            SSLHandshakeException.class,
+            // Final response from server
+            UnauthenticatedConnectionException.class);
 
     public ExtendedHttpRequestRetryHandler(final int retryCount) {
         super(retryCount, true, excludes);

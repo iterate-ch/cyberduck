@@ -18,12 +18,9 @@ package ch.cyberduck.core.http;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.core.Host;
 import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.TranscriptListener;
 import ch.cyberduck.core.UseragentProvider;
-import ch.cyberduck.core.exception.RetriableAccessDeniedException;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Header;
@@ -33,11 +30,8 @@ import org.apache.http.HttpHeaders;
 import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
-import org.apache.http.client.HttpResponseException;
-import org.apache.http.client.methods.HttpPatch;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.client.methods.HttpPut;
 import org.apache.http.message.BasicHeader;
+import org.apache.http.protocol.HTTP;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.protocol.HttpRequestExecutor;
 
@@ -49,11 +43,9 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
     private final UseragentProvider useragentProvider
             = new PreferencesUseragentProvider();
 
-    private final Host host;
     private final TranscriptListener listener;
 
-    public CustomHttpRequestExecutor(final Host host, final TranscriptListener listener) {
-        this.host = host;
+    public CustomHttpRequestExecutor(final TranscriptListener listener) {
         this.listener = listener;
     }
 
@@ -88,29 +80,17 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
         }
         final HttpResponse response = super.doSendRequest(request, conn, context);
         if(null != response) {
-            // Response received as part of an expect-continue handshake
+            // Final response received while awaiting 100 Continue with request body not sent
             this.log(response);
-            if(HostPreferencesFactory.get(host).getBoolean("request.unauthorized.ntlm.preflight")) {
-                // Unable to authenticate with NTLM for requests with non-zero entity
-                if(HttpStatus.SC_UNAUTHORIZED == response.getStatusLine().getStatusCode()) {
-                    if(response.containsHeader(HttpHeaders.WWW_AUTHENTICATE)) {
-                        switch(request.getRequestLine().getMethod()) {
-                            case HttpPut.METHOD_NAME:
-                            case HttpPost.METHOD_NAME:
-                            case HttpPatch.METHOD_NAME:
-                                if(Arrays.stream(response.getAllHeaders())
-                                        .filter(header -> HttpHeaders.WWW_AUTHENTICATE.equals(header.getName()))
-                                        .anyMatch(header -> "NTLM".equals(header.getValue()))) {
-                                    // Unauthenticated connection cannot proceed with PUT
-                                    final HttpResponseException preflight = new HttpResponseException(response.getStatusLine().getStatusCode(), response.getStatusLine().getReasonPhrase());
-                                    preflight.initCause(new RetriableAccessDeniedException(String.format("Authentication cannot proceed for %s",
-                                            request.getRequestLine().getMethod())));
-                                    throw preflight;
-                                }
-                        }
-                    }
+            if(HttpStatus.SC_UNAUTHORIZED == response.getStatusLine().getStatusCode()) {
+                if(Arrays.stream(response.getHeaders(HttpHeaders.WWW_AUTHENTICATE)).anyMatch(header -> "NTLM".equals(header.getValue()))) {
+                    // Handshake cannot be completed on this connection without sending the request body
+                    throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
+                            response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
                 }
             }
+            // Do not reuse connection as the server may read the announced length of the request body from it
+            response.setHeader(HTTP.CONN_DIRECTIVE, HTTP.CONN_CLOSE);
         }
         return response;
     }

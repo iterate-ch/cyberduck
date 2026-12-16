@@ -31,11 +31,13 @@ import ch.cyberduck.core.http.ExpectContinueStrategy;
 import ch.cyberduck.core.http.HttpExceptionMappingService;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
+import ch.cyberduck.core.http.UnauthenticatedConnectionException;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHeaders;
+import org.apache.http.client.methods.HttpHead;
 import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HTTP;
@@ -146,15 +148,14 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    if(status.isAppend() && capabilities.partialupdate) {
-                        final HttpPatch request = new HttpPatch(new DAVPathEncoder(session).encode(file));
-                        request.setEntity(entity);
-                        headers.forEach(request::addHeader);
-                        session.getClient().execute(request, new ETagResponseHandler());
+                    try {
+                        this.upload(entity);
                     }
-                    else {
-                        session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
-                                headers, new ETagResponseHandler());
+                    catch(UnauthenticatedConnectionException e) {
+                        // Request body not sent and can be repeated
+                        log.warn("Authenticate connection with request without body after failure {}", e.toString());
+                        this.authenticate();
+                        this.upload(entity);
                     }
                     return null;
                 }
@@ -164,6 +165,28 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                 catch(IOException e) {
                     throw new HttpExceptionMappingService().map("Upload {0} failed", e, file);
                 }
+            }
+
+            private void upload(final HttpEntity entity) throws IOException {
+                if(status.isAppend() && capabilities.partialupdate) {
+                    final HttpPatch request = new HttpPatch(new DAVPathEncoder(session).encode(file));
+                    request.setEntity(entity);
+                    headers.forEach(request::addHeader);
+                    session.getClient().execute(request, new ETagResponseHandler());
+                }
+                else {
+                    session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
+                            headers, new ETagResponseHandler());
+                }
+            }
+
+            /**
+             * Complete the connection based authentication handshake with a request without body. The authenticated
+             * connection is released to the pool and leased again for the repeated upload.
+             */
+            private void authenticate() throws IOException {
+                // Ignore response status of parent folder
+                session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> null);
             }
 
             @Override

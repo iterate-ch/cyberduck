@@ -126,12 +126,21 @@ public class DAVNTLMWriteFeatureTest {
 
     /**
      * Server closes the connection after the challenge as the request body was not sent while awaiting 100 Continue.
-     * The handshake cannot be completed on a new connection.
+     * Authenticate the connection with a request without body prior to repeating the buffered request body.
      */
     @Test
     public void testWriteExpectContinueNewConnection() throws Exception {
         this.closeConnections();
         this.write(2 * 1024 * 1024);
+    }
+
+    /**
+     * Request body larger than buffer limit cannot be repeated once sent
+     */
+    @Test
+    public void testWriteExpectContinueNewConnectionStreamed() throws Exception {
+        this.closeConnections();
+        this.write(6 * 1024 * 1024);
     }
 
     /**
