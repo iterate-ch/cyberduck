@@ -26,3 +26,17 @@
 }
 
 @end
+
+@interface NSObject (CDOutlineViewDelegate)
+/**
+ * Delay in seconds before spring-loading item while dragging. Zero for system default or negative value to disable.
+ */
+- (CGFloat)outlineView:(NSOutlineView *)outlineView autoExpandDelayForItem:(id)item;
+@end
+
+@interface NSObject (CDOutlineViewDataSource)
+/**
+ * Sent when a dragging session exits the view or the drop concludes
+ */
+- (void)outlineViewDraggingDestinationEnded:(NSOutlineView *)outlineView;
+@end
