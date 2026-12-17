@@ -16,6 +16,7 @@ package ch.cyberduck.core.cryptomator.features;
  */
 
 import ch.cyberduck.core.AttributedList;
+import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.ListProgressListener;
 import ch.cyberduck.core.PasswordCallback;
 import ch.cyberduck.core.Path;
@@ -68,6 +69,11 @@ public class CryptoVersioningFeature implements Versioning {
     @Override
     public AttributedList<Path> list(final Path file, final ListProgressListener listener) throws BackgroundException {
         return delegate.list(vault.encrypt(session, file), new DecryptingListProgressListener(session, vault, file, listener));
+    }
+
+    @Override
+    public void cleanup(final Path file, final ConnectionCallback callback) throws BackgroundException {
+        delegate.cleanup(vault.encrypt(session, file), callback);
     }
 
     @Override
