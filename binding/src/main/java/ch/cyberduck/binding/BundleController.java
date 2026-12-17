@@ -27,7 +27,6 @@ import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.binding.foundation.NSBundle;
 import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.FactoryException;
 
 import ch.cyberduck.core.LocaleFactory;
@@ -35,6 +34,8 @@ import ch.cyberduck.core.LocaleFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+
+import com.sun.jna.Platform;
 
 public abstract class BundleController extends ProxyController {
     private static final Logger log = LogManager.getLogger(BundleController.class);
@@ -57,29 +58,14 @@ public abstract class BundleController extends ProxyController {
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingTail);
     }
 
-    public static final int TEXT_ALIGNMENT_RIGHT;
+    /**
+     * NSTextAlignment values depend on the architecture of the process (TARGET_ABI_USES_IOS_VALUES in
+     * TargetConditionals.h). x86_64 uses NSTextAlignmentRight = 1, NSTextAlignmentCenter = 2. arm64 uses the iOS values
+     * NSTextAlignmentRight = 2, NSTextAlignmentCenter = 1.
+     */
+    public static final int TEXT_ALIGNMENT_RIGHT = Platform.isARM() ? 2 : 1;
 
-    static {
-        if(Factory.Platform.osversion.matches("(10|11)\\..*")) {
-            TEXT_ALIGNMENT_RIGHT = NSText.NSRightTextAlignment;
-        }
-        else {
-            // Fix #12703 for macOS 12+
-            TEXT_ALIGNMENT_RIGHT = NSText.NSTextAlignmentRight;
-        }
-    }
-
-    public static final int TEXT_ALIGNMENT_CENTER;
-
-    static {
-        if(Factory.Platform.osversion.matches("(10|11)\\..*")) {
-            TEXT_ALIGNMENT_CENTER = NSText.NSCenterTextAlignment;
-        }
-        else {
-            // Fix #12703 for macOS 12+
-            TEXT_ALIGNMENT_CENTER = NSText.NSTextAlignmentCenter;
-        }
-    }
+    public static final int TEXT_ALIGNMENT_CENTER = Platform.isARM() ? 1 : 2;
 
     static {
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
