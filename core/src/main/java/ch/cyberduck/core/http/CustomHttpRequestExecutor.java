@@ -18,9 +18,11 @@ package ch.cyberduck.core.http;
  * feedback@cyberduck.io
  */
 
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.TranscriptListener;
 import ch.cyberduck.core.UseragentProvider;
+import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Header;
@@ -31,23 +33,28 @@ import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.auth.AUTH;
-import org.apache.http.client.config.AuthSchemes;
+import org.apache.http.auth.AuthSchemeProvider;
+import org.apache.http.client.methods.HttpPatch;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.client.methods.HttpPut;
+import org.apache.http.client.protocol.HttpClientContext;
+import org.apache.http.config.Lookup;
 import org.apache.http.message.BasicHeader;
-import org.apache.http.protocol.HTTP;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.protocol.HttpRequestExecutor;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 public class CustomHttpRequestExecutor extends HttpRequestExecutor {
 
     private final UseragentProvider useragentProvider
             = new PreferencesUseragentProvider();
 
+    private final Host host;
     private final TranscriptListener listener;
 
-    public CustomHttpRequestExecutor(final TranscriptListener listener) {
+    public CustomHttpRequestExecutor(final Host host, final TranscriptListener listener) {
+        this.host = host;
         this.listener = listener;
     }
 
@@ -80,37 +87,55 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
                 }
             }
         }
+        // Context is shared with requests repeated for authentication or retry
+        context.removeAttribute(ExpectContinueConnectionReuseStrategy.REQUEST_ENTITY_NOT_SENT);
         final HttpResponse response = super.doSendRequest(request, conn, context);
         if(null != response) {
             // Final response received while awaiting 100 Continue with request body not sent
             this.log(response);
-            if(isNTLMChallenge(response)) {
-                // Handshake cannot be completed on this connection without sending the request body
-                throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
-                        response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
+            if(HostPreferencesFactory.get(host).getBoolean("request.unauthorized.ntlm.preflight")) {
+                // Unable to authenticate with connection based scheme for requests with non-zero entity
+                final Header[] challenges;
+                switch(response.getStatusLine().getStatusCode()) {
+                    case HttpStatus.SC_UNAUTHORIZED:
+                        challenges = response.getHeaders(AUTH.WWW_AUTH);
+                        break;
+                    case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
+                        challenges = response.getHeaders(AUTH.PROXY_AUTH);
+                        break;
+                    default:
+                        challenges = new Header[0];
+                        break;
+                }
+                switch(request.getRequestLine().getMethod()) {
+                    case HttpPut.METHOD_NAME:
+                    case HttpPost.METHOD_NAME:
+                    case HttpPatch.METHOD_NAME:
+                        final Lookup<AuthSchemeProvider> registry = HttpClientContext.adapt(context).getAuthSchemeRegistry();
+                        if(null == registry) {
+                            break;
+                        }
+                        for(Header header : challenges) {
+                            // Only the first scheme of a header is selected for authentication by HttpClient
+                            final String[] tokens = StringUtils.split(header.getValue(), null, 2);
+                            if(tokens.length == 0) {
+                                continue;
+                            }
+                            // Lookup of scheme name is case-insensitive
+                            final AuthSchemeProvider provider = registry.lookup(tokens[0]);
+                            // Connection based such as NTLM or Negotiate
+                            if(null != provider && provider.create(context).isConnectionBased()) {
+                                // Handshake cannot be completed on this connection without sending the request body
+                                throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
+                                        response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
+                            }
+                        }
+                }
             }
             // Do not reuse connection as the server may read the announced length of the request body from it
-            response.setHeader(HTTP.CONN_DIRECTIVE, HTTP.CONN_CLOSE);
+            context.setAttribute(ExpectContinueConnectionReuseStrategy.REQUEST_ENTITY_NOT_SENT, Boolean.TRUE);
         }
         return response;
-    }
-
-    /**
-     * @return True for initial NTLM challenge from server or proxy
-     */
-    private static boolean isNTLMChallenge(final HttpResponse response) {
-        switch(response.getStatusLine().getStatusCode()) {
-            case HttpStatus.SC_UNAUTHORIZED:
-                return isNTLMChallenge(response.getHeaders(AUTH.WWW_AUTH));
-            case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
-                return isNTLMChallenge(response.getHeaders(AUTH.PROXY_AUTH));
-        }
-        return false;
-    }
-
-    private static boolean isNTLMChallenge(final Header[] challenges) {
-        // Scheme names are case-insensitive
-        return Arrays.stream(challenges).anyMatch(header -> StringUtils.equalsIgnoreCase(StringUtils.trim(header.getValue()), AuthSchemes.NTLM));
     }
 
     @Override

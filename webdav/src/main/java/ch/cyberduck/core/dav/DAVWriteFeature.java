@@ -155,6 +155,8 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
+                    // Rejection of last request to authenticate connection
+                    SardineException unauthorized = null;
                     for(int attempt = 1; ; attempt++) {
                         try {
                             this.upload(entity);
@@ -162,11 +164,15 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                         }
                         catch(UnauthenticatedConnectionException e) {
                             if(attempt > AUTHENTICATION_RETRY) {
+                                if(unauthorized != null) {
+                                    // Connection not authenticated with credentials
+                                    throw unauthorized;
+                                }
                                 throw e;
                             }
                             // Request body not sent and can be repeated
                             log.warn("Authenticate connection with request without body after failure {}", e.toString());
-                            this.authenticate();
+                            unauthorized = this.authenticate();
                         }
                     }
                 }
@@ -194,13 +200,17 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             /**
              * Complete the connection based authentication handshake with a request without body. The authenticated
              * connection is released to the pool and usually leased again for the repeated upload.
+             *
+             * @return Failure for request rejected with 401 or 407. Not thrown as the response may also be sent for an
+             * authenticated connection when the user is not allowed to read the parent folder such as with 401.3 from IIS.
              */
-            private void authenticate() throws IOException {
-                session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> {
+            private SardineException authenticate() throws IOException {
+                return session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> {
                     switch(response.getStatusLine().getStatusCode()) {
                         case HttpStatus.SC_UNAUTHORIZED:
                         case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
-                            throw new SardineException("Unexpected response", response.getStatusLine().getStatusCode(),
+                            log.warn("Request to authenticate connection rejected with {}", response.getStatusLine());
+                            return new SardineException("Unexpected response", response.getStatusLine().getStatusCode(),
                                     response.getStatusLine().getReasonPhrase());
                     }
                     // Ignore other response status of parent folder

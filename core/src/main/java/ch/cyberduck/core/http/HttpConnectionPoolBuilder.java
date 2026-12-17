@@ -55,7 +55,6 @@ import org.apache.http.impl.auth.KerberosSchemeFactory;
 import org.apache.http.impl.auth.NTLMSchemeFactory;
 import org.apache.http.impl.auth.SPNegoSchemeFactory;
 import org.apache.http.impl.client.AIMDBackoffManager;
-import org.apache.http.impl.client.DefaultClientConnectionReuseStrategy;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.client.WinHttpClients;
 import org.apache.http.impl.conn.DefaultRoutePlanner;
@@ -177,7 +176,7 @@ public class HttpConnectionPoolBuilder {
                 .setCharset(Charset.forName(host.getEncoding()))
                 .build());
         if(HostPreferencesFactory.get(host).getBoolean("http.connections.reuse")) {
-            configuration.setConnectionReuseStrategy(new DefaultClientConnectionReuseStrategy());
+            configuration.setConnectionReuseStrategy(new ExpectContinueConnectionReuseStrategy());
         }
         else {
             configuration.setConnectionReuseStrategy(new NoConnectionReuseStrategy());
@@ -193,7 +192,7 @@ public class HttpConnectionPoolBuilder {
         if(!HostPreferencesFactory.get(host).getBoolean("http.compression.enable")) {
             configuration.disableContentCompression();
         }
-        configuration.setRequestExecutor(new CustomHttpRequestExecutor(listener));
+        configuration.setRequestExecutor(new CustomHttpRequestExecutor(host, listener));
         // Always register HTTP for possible use with proxy. Contains a number of protocol properties such as the
         // default port and the socket factory to be used to create the java.net.Socket instances for the given protocol
         final Registry<ConnectionSocketFactory> socketFactoryRegistry = this.createRegistry();

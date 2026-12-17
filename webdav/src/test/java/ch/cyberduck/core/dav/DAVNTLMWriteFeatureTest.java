@@ -27,6 +27,7 @@ import ch.cyberduck.core.LoginConnectionService;
 import ch.cyberduck.core.LoginOptions;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.ProgressListener;
+import ch.cyberduck.core.exception.LoginFailureException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
 import ch.cyberduck.core.io.StreamCopier;
@@ -39,6 +40,9 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.RandomUtils;
+import org.apache.http.auth.AuthScope;
+import org.apache.http.auth.NTCredentials;
+import org.apache.http.client.config.AuthSchemes;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -61,6 +65,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
 /**
@@ -173,6 +178,27 @@ public class DAVNTLMWriteFeatureTest {
     }
 
     /**
+     * Request without body to authenticate the connection is rejected with 401 for the authenticated user not allowed
+     * to read the folder. Upload on the authenticated connection is allowed.
+     */
+    @Test
+    public void testWriteExpectContinueNewConnectionWriteOnlyFolder() throws Exception {
+        this.closeConnections();
+        this.write(new Path(new DefaultHomeFinderService(session).find(), "dropbox", EnumSet.of(Path.Type.directory)), 2 * 1024 * 1024);
+    }
+
+    /**
+     * Repeated upload rejected after request to authenticate connection is rejected
+     */
+    @Test
+    public void testWriteExpectContinueNewConnectionInvalidCredentials() throws Exception {
+        session.getClient().setCredentials(new AuthScope(AuthScope.ANY_HOST, AuthScope.ANY_PORT, AuthScope.ANY_REALM, AuthSchemes.NTLM),
+                new NTCredentials("cyberduck", "invalid", null, "TEST"));
+        this.closeConnections();
+        assertThrows(LoginFailureException.class, () -> this.write(2 * 1024 * 1024));
+    }
+
+    /**
      * Discard authenticated connections from login to force the upload on a new connection
      */
     @SuppressWarnings("deprecation")
@@ -181,7 +207,11 @@ public class DAVNTLMWriteFeatureTest {
     }
 
     private void write(final int length) throws Exception {
-        final Path test = new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        this.write(new DefaultHomeFinderService(session).find(), length);
+    }
+
+    private void write(final Path directory, final int length) throws Exception {
+        final Path test = new Path(directory, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] content = RandomUtils.nextBytes(length);
         final TransferStatus status = new TransferStatus().setLength(content.length);
         final HttpResponseOutputStream<Void> out = new DAVWriteFeature(session).write(test, status, ConnectionCallback.noop);
