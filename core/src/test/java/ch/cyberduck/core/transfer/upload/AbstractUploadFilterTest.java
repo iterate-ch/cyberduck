@@ -16,21 +16,28 @@ package ch.cyberduck.core.transfer.upload;
  */
 
 
+import ch.cyberduck.core.AttributedList;
+import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.ListProgressListener;
 import ch.cyberduck.core.NullLocal;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.NullWriteFeature;
+import ch.cyberduck.core.PasswordCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.TestProtocol;
+import ch.cyberduck.core.VersioningConfiguration;
 import ch.cyberduck.core.exception.ChecksumException;
 import ch.cyberduck.core.features.AttributesFinder;
+import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.features.Move;
 import ch.cyberduck.core.features.Upload;
+import ch.cyberduck.core.features.Versioning;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.io.Checksum;
 import ch.cyberduck.core.io.HashAlgorithm;
@@ -48,6 +55,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -370,5 +379,76 @@ public class AbstractUploadFilterTest {
         assertEquals(Collections.singletonMap("k", "v"), status.getRemote().getMetadata());
         filter.complete(file, new NullLocal("f"), status.setComplete(), ProgressListener.noop);
         assertNull(written.get());
+    }
+
+    @Test
+    public void testApplyVersioningWithTemporaryFilename() throws Exception {
+        final AtomicReference<Path> saved = new AtomicReference<>();
+        final NullSession session = new NullSession(host) {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T _getFeature(final Class<T> type) {
+                if(type == Move.class) {
+                    return (T) new Move() {
+                        @Override
+                        public Path move(final Path source, final Path target, final TransferStatus status, final Delete.Callback delete, final ConnectionCallback prompt) {
+                            return target;
+                        }
+                    };
+                }
+                if(type == Versioning.class) {
+                    return (T) new Versioning() {
+                        @Override
+                        public VersioningConfiguration getConfiguration(final Path container) {
+                            return new VersioningConfiguration(true);
+                        }
+
+                        @Override
+                        public void setConfiguration(final Path container, final PasswordCallback prompt, final VersioningConfiguration configuration) {
+                            fail();
+                        }
+
+                        @Override
+                        public boolean save(final Path f) {
+                            saved.set(f);
+                            return true;
+                        }
+
+                        @Override
+                        public void revert(final Path f) {
+                            fail();
+                        }
+
+                        @Override
+                        public AttributedList<Path> list(final Path f, final ListProgressListener listener) {
+                            return AttributedList.emptyList();
+                        }
+                    };
+                }
+                return super._getFeature(type);
+            }
+        };
+        final OverwriteFilter filter = new OverwriteFilter(new DisabledUploadSymlinkResolver(), session, new Find() {
+            @Override
+            public boolean find(final Path f, final ListProgressListener listener) {
+                // Only target file exists
+                return f.equals(file);
+            }
+        }, new AttributesFinder() {
+            @Override
+            public PathAttributes find(final Path f, final ListProgressListener listener) {
+                return new DefaultPathAttributes();
+            }
+        }, new UploadFilterOptions(host).withTemporary(true).withVersioning(true));
+        final TransferStatus status = filter.prepare(file, new NullLocal("f"), new TransferStatus().setExists(true), ProgressListener.noop);
+        assertNotNull(status.getRename().remote);
+        assertNotEquals(file, status.getRename().remote);
+        assertEquals(file, status.getDisplayname().remote);
+        // Filter is applied with temporary filename
+        filter.apply(status.getRename().remote, new NullLocal("f"), status, ProgressListener.noop);
+        // Existing target file must be versioned
+        assertEquals(file, saved.get());
+        assertFalse(status.isExists());
+        assertFalse(status.getDisplayname().exists);
     }
 }
