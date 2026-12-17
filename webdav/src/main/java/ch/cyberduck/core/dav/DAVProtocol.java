@@ -26,6 +26,9 @@ import ch.cyberduck.core.WindowsIntegratedCredentialsConfigurator;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.impl.client.WinHttpClients;
 
+import java.util.Collections;
+import java.util.Map;
+
 import com.google.auto.service.AutoService;
 
 @AutoService(Protocol.class)
@@ -86,6 +89,12 @@ public class DAVProtocol extends AbstractProtocol {
             return WinHttpClients.isWinAuthAvailable();
         }
         return super.validate(credentials, options);
+    }
+
+    @Override
+    public Map<String, String> getProperties() {
+        // Authenticate connection without request body on NTLM challenge awaiting 100 Continue
+        return Collections.singletonMap("request.unauthorized.ntlm.preflight", String.valueOf(true));
     }
 
     @Override

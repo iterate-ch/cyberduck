@@ -16,6 +16,8 @@ package ch.cyberduck.core.http;
  */
 
 import ch.cyberduck.core.DisabledTranscriptListener;
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.TestProtocol;
 
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.http.HttpResponse;
@@ -96,20 +98,33 @@ public class CustomHttpRequestExecutorTest {
 
     @Test
     public void testNewConnectionAfterChallenge() throws Exception {
-        assertEquals(201, this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(false), new DisabledTranscriptListener())));
         assertEquals(2, connections.get());
+    }
+
+    @Test
+    public void testNTLMChallengePreflightDisabled() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: NTLM"};
+        // Challenge is returned to client
+        assertEquals(401, this.put(new CustomHttpRequestExecutor(this.host(false), new DisabledTranscriptListener())));
     }
 
     @Test
     public void testNTLMChallengeCaseInsensitive() throws Exception {
         challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: ntlm"};
-        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
     }
 
     @Test
     public void testNTLMProxyChallenge() throws Exception {
         challenge = new String[]{"407 Proxy Authentication Required", "Proxy-Authenticate: NTLM"};
-        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    private Host host(final boolean preflight) {
+        final Host host = new Host(new TestProtocol());
+        host.setProperty("request.unauthorized.ntlm.preflight", String.valueOf(preflight));
+        return host;
     }
 
     private int put(final HttpRequestExecutor executor) throws IOException {
