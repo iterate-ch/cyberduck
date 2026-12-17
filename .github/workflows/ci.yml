@@ -73,7 +73,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: maven
       - name: Build dependencies
         env:
           JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=${{ runner.temp }}
