@@ -116,21 +116,18 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
                             break;
                         }
                         for(Header header : challenges) {
-                            // Multiple challenges may be separated by comma in a single header
-                            for(String challenge : StringUtils.split(header.getValue(), ',')) {
-                                final String scheme = StringUtils.substringBefore(StringUtils.trim(challenge), StringUtils.SPACE);
-                                if(StringUtils.contains(scheme, '=')) {
-                                    // Parameter of previous challenge
-                                    continue;
-                                }
-                                // Lookup of scheme name is case-insensitive
-                                final AuthSchemeProvider provider = registry.lookup(scheme);
-                                // Connection based such as NTLM or Negotiate
-                                if(null != provider && provider.create(context).isConnectionBased()) {
-                                    // Handshake cannot be completed on this connection without sending the request body
-                                    throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
-                                            response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
-                                }
+                            // Only the first scheme of a header is selected for authentication by HttpClient
+                            final String[] tokens = StringUtils.split(header.getValue(), null, 2);
+                            if(tokens.length == 0) {
+                                continue;
+                            }
+                            // Lookup of scheme name is case-insensitive
+                            final AuthSchemeProvider provider = registry.lookup(tokens[0]);
+                            // Connection based such as NTLM or Negotiate
+                            if(null != provider && provider.create(context).isConnectionBased()) {
+                                // Handshake cannot be completed on this connection without sending the request body
+                                throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
+                                        response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
                             }
                         }
                 }

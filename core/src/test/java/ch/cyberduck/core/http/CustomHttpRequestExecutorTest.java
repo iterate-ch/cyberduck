@@ -128,14 +128,21 @@ public class CustomHttpRequestExecutorTest {
     }
 
     @Test
-    public void testMultipleChallengesInHeader() throws Exception {
-        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Basic realm=\"a, b\", NTLM"};
-        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    public void testSecondChallengeInHeader() throws Exception {
+        // Only first scheme in header is selected by HttpClient
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Basic realm=\"test\", NTLM"};
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testSchemeInQuotedParameter() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Basic realm=\"Intranet, Negotiate first\""};
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
     }
 
     @Test
     public void testDigestChallengeParameters() throws Exception {
-        // Not connection based. Parameters separated by comma are not parsed as scheme
+        // Not connection based
         challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Digest realm=\"test\", nonce=\"dcd98b7102dd2f0e\", qop=\"auth\""};
         assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
     }
