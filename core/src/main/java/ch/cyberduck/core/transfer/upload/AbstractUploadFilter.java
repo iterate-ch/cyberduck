@@ -350,10 +350,12 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
                                 final Versioning feature = session.getFeature(Versioning.class);
                                 if(feature != null) {
                                     log.debug("Use custom versioning {}", feature);
-                                    if(feature.getConfiguration(file).isEnabled()) {
-                                        log.debug("Enabled versioning for {}", file);
-                                        if(feature.save(file)) {
-                                            log.debug("Clear exist flag for file {}", file);
+                                    // Existing file when uploading with temporary filename
+                                    final Path target = status.getDisplayname().remote != null ? status.getDisplayname().remote : file;
+                                    if(feature.getConfiguration(target).isEnabled()) {
+                                        log.debug("Enabled versioning for {}", target);
+                                        if(feature.save(target)) {
+                                            log.debug("Clear exist flag for file {}", target);
                                             status.setExists(false).getDisplayname().exists(false);
                                         }
                                     }

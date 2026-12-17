@@ -70,18 +70,20 @@ public class RenameExistingFilter extends AbstractUploadFilter {
                       final ProgressListener listener) throws BackgroundException {
         // Rename existing file before putting new file in place
         if(status.isExists()) {
+            // Existing file when uploading with temporary filename
+            final Path target = status.getDisplayname().remote != null ? status.getDisplayname().remote : file;
             Path rename;
             do {
                 final String proposal = MessageFormat.format(PreferencesFactory.get().getProperty("queue.upload.file.rename.format"),
-                        FilenameUtils.getBaseName(file.getName()),
+                        FilenameUtils.getBaseName(target.getName()),
                         UserDateFormatterFactory.get().getMediumFormat(System.currentTimeMillis(), false).replace(Path.DELIMITER, '-').replace(':', '-'),
-                        StringUtils.isNotBlank(file.getExtension()) ? String.format(".%s", file.getExtension()) : StringUtils.EMPTY);
-                rename = new Path(file.getParent(), proposal, file.getType());
+                        StringUtils.isNotBlank(target.getExtension()) ? String.format(".%s", target.getExtension()) : StringUtils.EMPTY);
+                rename = new Path(target.getParent(), proposal, target.getType());
             }
             while(find.find(rename));
-            log.info("Rename existing file {} to {}", file, rename);
-            move.move(file, rename, new TransferStatus().setExists(false), new Delete.DisabledCallback(), ConnectionCallback.noop);
-            log.debug("Clear exist flag for file {}", file);
+            log.info("Rename existing file {} to {}", target, rename);
+            move.move(target, rename, new TransferStatus().setExists(false), new Delete.DisabledCallback(), ConnectionCallback.noop);
+            log.debug("Clear exist flag for file {}", target);
             status.setExists(false).getDisplayname().exists(false);
         }
         super.apply(file, local, status, listener);
