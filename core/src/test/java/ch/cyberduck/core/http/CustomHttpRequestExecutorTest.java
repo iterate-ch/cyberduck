@@ -121,6 +121,25 @@ public class CustomHttpRequestExecutorTest {
         assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
     }
 
+    @Test
+    public void testNegotiateChallenge() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Negotiate"};
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testMultipleChallengesInHeader() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Basic realm=\"a, b\", NTLM"};
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testDigestChallengeParameters() throws Exception {
+        // Not connection based. Parameters separated by comma are not parsed as scheme
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Digest realm=\"test\", nonce=\"dcd98b7102dd2f0e\", qop=\"auth\""};
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
     private Host host(final boolean preflight) {
         final Host host = new Host(new TestProtocol());
         host.setProperty("request.unauthorized.ntlm.preflight", String.valueOf(preflight));

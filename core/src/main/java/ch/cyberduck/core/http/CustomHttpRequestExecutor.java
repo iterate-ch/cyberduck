@@ -33,16 +33,17 @@ import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.auth.AUTH;
-import org.apache.http.client.config.AuthSchemes;
+import org.apache.http.auth.AuthSchemeProvider;
 import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpPut;
+import org.apache.http.client.protocol.HttpClientContext;
+import org.apache.http.config.Lookup;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.protocol.HttpRequestExecutor;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 public class CustomHttpRequestExecutor extends HttpRequestExecutor {
 
@@ -93,7 +94,7 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
             // Final response received while awaiting 100 Continue with request body not sent
             this.log(response);
             if(HostPreferencesFactory.get(host).getBoolean("request.unauthorized.ntlm.preflight")) {
-                // Unable to authenticate with NTLM for requests with non-zero entity
+                // Unable to authenticate with connection based scheme for requests with non-zero entity
                 final Header[] challenges;
                 switch(response.getStatusLine().getStatusCode()) {
                     case HttpStatus.SC_UNAUTHORIZED:
@@ -110,11 +111,27 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
                     case HttpPut.METHOD_NAME:
                     case HttpPost.METHOD_NAME:
                     case HttpPatch.METHOD_NAME:
-                        // Scheme names are case-insensitive
-                        if(Arrays.stream(challenges).anyMatch(header -> StringUtils.equalsIgnoreCase(StringUtils.trim(header.getValue()), AuthSchemes.NTLM))) {
-                            // Handshake cannot be completed on this connection without sending the request body
-                            throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
-                                    response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
+                        final Lookup<AuthSchemeProvider> registry = HttpClientContext.adapt(context).getAuthSchemeRegistry();
+                        if(null == registry) {
+                            break;
+                        }
+                        for(Header header : challenges) {
+                            // Multiple challenges may be separated by comma in a single header
+                            for(String challenge : StringUtils.split(header.getValue(), ',')) {
+                                final String scheme = StringUtils.substringBefore(StringUtils.trim(challenge), StringUtils.SPACE);
+                                if(StringUtils.contains(scheme, '=')) {
+                                    // Parameter of previous challenge
+                                    continue;
+                                }
+                                // Lookup of scheme name is case-insensitive
+                                final AuthSchemeProvider provider = registry.lookup(scheme);
+                                // Connection based such as NTLM or Negotiate
+                                if(null != provider && provider.create(context).isConnectionBased()) {
+                                    // Handshake cannot be completed on this connection without sending the request body
+                                    throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
+                                            response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
+                                }
+                            }
                         }
                 }
             }
