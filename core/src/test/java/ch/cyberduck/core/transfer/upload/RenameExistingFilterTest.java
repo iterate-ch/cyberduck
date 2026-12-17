@@ -25,6 +25,7 @@ import org.junit.Test;
 import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
 
@@ -94,6 +95,7 @@ public class RenameExistingFilterTest {
         final Path file = new Path("/t", EnumSet.of(Path.Type.file));
         final AtomicBoolean found = new AtomicBoolean();
         final AtomicInteger moved = new AtomicInteger();
+        final AtomicReference<Path> temporary = new AtomicReference<>();
         final Find find = new Find() {
             @Override
             public boolean find(final Path f, final ListProgressListener listener) {
@@ -125,6 +127,7 @@ public class RenameExistingFilterTest {
                             }
                             else if(moved.get() == 2) {
                                 // Move temporary renamed file in place
+                                assertEquals(temporary.get(), source);
                                 assertEquals(file, renamed);
                             }
                             else {
@@ -157,18 +160,18 @@ public class RenameExistingFilterTest {
             options);
         assertTrue(options.temporary);
         final TransferStatus status = f.prepare(file, new NullLocal("t"), new TransferStatus().setExists(true), ProgressListener.noop);
+        temporary.set(status.getRename().remote);
         // Filter is applied with temporary filename
-        f.apply(status.getRename().remote, new NullLocal("t"), status, ProgressListener.noop);
+        f.apply(temporary.get(), new NullLocal("t"), status, ProgressListener.noop);
         assertFalse(status.isExists());
         assertFalse(status.getDisplayname().exists);
         assertNotNull(status.getRename());
         assertNotNull(status.getRename().remote);
         assertEquals(file, status.getDisplayname().remote);
         assertNull(status.getRename().local);
-        f.apply(file, new NullLocal("t"), status, ProgressListener.noop);
-        // Complete
+        // Complete with temporary filename
         status.setComplete();
-        f.complete(file, new NullLocal("t"), status, ProgressListener.noop);
+        f.complete(temporary.get(), new NullLocal("t"), status, ProgressListener.noop);
         assertTrue(found.get());
         assertEquals(2, moved.get());
     }
