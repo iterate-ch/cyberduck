@@ -44,7 +44,9 @@ public class AbstractStoregateTest extends VaultTest {
 
     @After
     public void disconnect() throws Exception {
-        session.close();
+        if(session != null) {
+            session.close();
+        }
     }
 
     @Before

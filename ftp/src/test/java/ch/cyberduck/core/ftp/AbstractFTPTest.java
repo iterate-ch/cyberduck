@@ -106,7 +106,9 @@ public abstract class AbstractFTPTest {
     @After
     public void disconnect() {
         try {
-            session.close();
+            if(session != null) {
+                session.close();
+            }
         }
         catch(BackgroundException e) {
             // Ignore
