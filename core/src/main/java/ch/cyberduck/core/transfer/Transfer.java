@@ -37,6 +37,7 @@ import ch.cyberduck.core.io.BandwidthThrottle;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.serializer.Serializer;
 import ch.cyberduck.core.shared.DefaultUrlProvider;
+import ch.cyberduck.ui.browser.DownloadDirectoryFinder;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -327,7 +328,7 @@ public abstract class Transfer implements Serializable {
             try {
                 switch(this.getType()) {
                     case download:
-                        final Local directory = item.local.getParent();
+                        final Local directory = this.withBookmark(item.local.getParent());
                         locks.put(directory, directory.lock(true));
                         break;
                     case upload:
@@ -339,6 +340,25 @@ public abstract class Transfer implements Serializable {
                 log.warn("Failure obtaining lock for {}. {}", item.local, e);
             }
         }
+    }
+
+    /**
+     * The parent folder of a file to download carries no security scoped bookmark. Use the bookmark saved for
+     * the download folder suggested for the bookmark if it matches.
+     *
+     * @param directory Parent folder of file to download
+     * @return Folder with bookmark set if known
+     */
+    protected Local withBookmark(final Local directory) {
+        if(null != directory.getBookmark()) {
+            return directory;
+        }
+        final Local folder = new DownloadDirectoryFinder().find(host);
+        if(directory.equals(folder) && null != folder.getBookmark()) {
+            log.debug("Use bookmark of download folder {} for {}", folder, directory);
+            return directory.setBookmark(folder.getBookmark());
+        }
+        return directory;
     }
 
     /**
@@ -389,15 +409,8 @@ public abstract class Transfer implements Serializable {
                      final TransferErrorCallback error, final ProgressListener listener, final ConnectionCallback callback) throws BackgroundException {
         for(Iterator<Map.Entry<Local, Object>> iter = locks.entrySet().iterator(); iter.hasNext(); ) {
             final Map.Entry<Local, Object> entry = iter.next();
-            switch(this.getType()) {
-                case download:
-                    final Local directory = entry.getKey().getParent();
-                    directory.release(entry.getValue());
-                    break;
-                case upload:
-                    entry.getKey().release(entry.getValue());
-                    break;
-            }
+            // Lock is obtained for parent folder for downloads and file for uploads
+            entry.getKey().release(entry.getValue());
             iter.remove();
         }
     }
