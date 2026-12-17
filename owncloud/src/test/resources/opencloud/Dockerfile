@@ -1,1 +1,1 @@
-FROM opencloudeu/opencloud-rolling:9.2.0
+FROM opencloudeu/opencloud-rolling:9.3.0
