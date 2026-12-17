@@ -41,7 +41,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: maven
       - name: Disable Testcontainers for Windows and MacOS
         run: echo "args=-P=no-testcontainers" >> "$GITHUB_ENV"
         shell: bash
