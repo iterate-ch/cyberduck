@@ -155,7 +155,7 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    // Rejected request to authenticate connection
+                    // Rejection of last request to authenticate connection
                     SardineException unauthorized = null;
                     for(int attempt = 1; ; attempt++) {
                         try {
@@ -163,11 +163,11 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                             return null;
                         }
                         catch(UnauthenticatedConnectionException e) {
-                            if(unauthorized != null) {
-                                // Connection not authenticated with credentials
-                                throw unauthorized;
-                            }
                             if(attempt > AUTHENTICATION_RETRY) {
+                                if(unauthorized != null) {
+                                    // Connection not authenticated with credentials
+                                    throw unauthorized;
+                                }
                                 throw e;
                             }
                             // Request body not sent and can be repeated
