@@ -132,6 +132,8 @@
     <li><span class="label label-success">Feature</span> Support resuming uploads with partial update using PATCH
         (SabreDAV) (<a target="_blank" href="https://trac.cyberduck.io/ticket/13652">#13652</a>)
     </li>
+    <li><span class="label label-success">Feature</span> Only send <code>Expect: 100-continue</code> for uploads of at least 1 MiB (S3, WebDAV) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18923">#18923</a>)
+    </li>
     <li><span class="label label-success">Feature</span> Support services with one container per user in a shared
         account (OpenStack Swift)
     </li>
@@ -170,6 +172,8 @@
     <li><span class="label label-warning">Bugfix</span> Filename column can be hidden and column header menu out of sync
         (macOS) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18902">#18902</a>)
     </li>
+    <li><span class="label label-warning">Bugfix</span> Uploads with drag and drop or File → Upload do nothing when transfer list exceeds limit (macOS) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18785">#18785</a>)
+    </li>
     <li><span class="label label-warning">Bugfix</span> Unable to make changes to shared folders and files (Google
         Drive) (<a target="_blank" href="https://trac.cyberduck.io/ticket/17421">#17421</a>)
     </li>
@@ -184,6 +188,10 @@
     </li>
     <li><span class="label label-warning">Bugfix</span> Cleanup of previous versions deletes versions of other files
         with same name prefix (<a target="_blank" href="https://trac.cyberduck.io/ticket/18832">#18832</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Previous versions are never deleted when uploading with versioning enabled (<a target="_blank" href="https://trac.cyberduck.io/ticket/18937">#18937</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Upload with temporary filename and versioning fails for existing file (<a target="_blank" href="https://trac.cyberduck.io/ticket/18938">#18938</a>)
     </li>
     <li><span class="label label-warning">Bugfix</span> Encrypted filenames appear in directory listing with more than
         one page (Cryptomator) (<a target="_blank" href="https://trac.cyberduck.io/ticket/15118">#15118</a>)
@@ -240,6 +248,10 @@
     <li><span class="label label-warning">Bugfix</span> Metadata exceeding size limits of protocol fails upload (S3,
         Azure, Google Drive, Google Storage, OpenStack Swift, Backblaze B2)
     </li>
+    <li><span class="label label-warning">Bugfix</span> Additional metadata request after every upload overwriting a file (WebDAV, Google Drive, Nextcloud, ownCloud) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18916">#18916</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Read fails for file truncated on server while previous size is cached (<a target="_blank" href="https://trac.cyberduck.io/ticket/18921">#18921</a>)
+    </li>
     <li><span class="label label-warning">Bugfix</span> Option with path value in ssh_config is ignored when path
         contains escaped spaces (SFTP) (<a target="_blank" href="https://trac.cyberduck.io/ticket/17372">#17372</a>)
     </li>
@@ -288,6 +300,8 @@
     </li>
     <li><span class="label label-warning">Bugfix</span> ETag comparison does not follow RFC 9110 weak comparison
         (WebDAV) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18728">#18728</a>)
+    </li>
+    <li><span class="label label-warning">Bugfix</span> Upload fails with 400 Bad Request during NTLM authentication (WebDAV, SharePoint) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18909">#18909</a>)
     </li>
     <li><span class="label label-warning">Bugfix</span> Large object header not removed when overwriting file (OpenStack
         Swift) (<a target="_blank" href="https://trac.cyberduck.io/ticket/18698">#18698</a>)
