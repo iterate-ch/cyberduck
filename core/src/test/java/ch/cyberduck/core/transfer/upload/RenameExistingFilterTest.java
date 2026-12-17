@@ -157,7 +157,8 @@ public class RenameExistingFilterTest {
             options);
         assertTrue(options.temporary);
         final TransferStatus status = f.prepare(file, new NullLocal("t"), new TransferStatus().setExists(true), ProgressListener.noop);
-        f.apply(file, new NullLocal("t"), status, ProgressListener.noop);
+        // Filter is applied with temporary filename
+        f.apply(status.getRename().remote, new NullLocal("t"), status, ProgressListener.noop);
         assertFalse(status.isExists());
         assertFalse(status.getDisplayname().exists);
         assertNotNull(status.getRename());
