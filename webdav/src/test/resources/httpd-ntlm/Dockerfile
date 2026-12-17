@@ -5,7 +5,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends apache2 libapache2-mod-auth-gssapi gss-ntlmssp && \
     rm -rf /var/lib/apt/lists/* && \
     a2enmod auth_gssapi dav dav_fs && \
-    mkdir -p /data && chown www-data:www-data /data
+    mkdir -p /data/dropbox && chown -R www-data:www-data /data
 
 COPY ntlm.conf /etc/apache2/sites-available/000-default.conf
 COPY ntlm_users /etc/apache2/ntlm_users

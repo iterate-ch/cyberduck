@@ -16,6 +16,8 @@ package ch.cyberduck.core.http;
  */
 
 import ch.cyberduck.core.DisabledTranscriptListener;
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.TestProtocol;
 
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.http.HttpResponse;
@@ -96,20 +98,59 @@ public class CustomHttpRequestExecutorTest {
 
     @Test
     public void testNewConnectionAfterChallenge() throws Exception {
-        assertEquals(201, this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(false), new DisabledTranscriptListener())));
         assertEquals(2, connections.get());
+    }
+
+    @Test
+    public void testNTLMChallengePreflightDisabled() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: NTLM"};
+        // Challenge is returned to client
+        assertEquals(401, this.put(new CustomHttpRequestExecutor(this.host(false), new DisabledTranscriptListener())));
     }
 
     @Test
     public void testNTLMChallengeCaseInsensitive() throws Exception {
         challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: ntlm"};
-        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
     }
 
     @Test
     public void testNTLMProxyChallenge() throws Exception {
         challenge = new String[]{"407 Proxy Authentication Required", "Proxy-Authenticate: NTLM"};
-        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(new DisabledTranscriptListener())));
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testNegotiateChallenge() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Negotiate"};
+        assertThrows(UnauthenticatedConnectionException.class, () -> this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testSecondChallengeInHeader() throws Exception {
+        // Only first scheme in header is selected by HttpClient
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Basic realm=\"test\", NTLM"};
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testSchemeInQuotedParameter() throws Exception {
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Basic realm=\"Intranet, Negotiate first\""};
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    @Test
+    public void testDigestChallengeParameters() throws Exception {
+        // Not connection based
+        challenge = new String[]{"401 Unauthorized", "WWW-Authenticate: Digest realm=\"test\", nonce=\"dcd98b7102dd2f0e\", qop=\"auth\""};
+        assertEquals(201, this.put(new CustomHttpRequestExecutor(this.host(true), new DisabledTranscriptListener())));
+    }
+
+    private Host host(final boolean preflight) {
+        final Host host = new Host(new TestProtocol());
+        host.setProperty("request.unauthorized.ntlm.preflight", String.valueOf(preflight));
+        return host;
     }
 
     private int put(final HttpRequestExecutor executor) throws IOException {
@@ -118,6 +159,7 @@ public class CustomHttpRequestExecutorTest {
         try(CloseableHttpClient client = HttpClients.custom()
                 .setDefaultCredentialsProvider(credentials)
                 .setRequestExecutor(executor)
+                .setConnectionReuseStrategy(new ExpectContinueConnectionReuseStrategy())
                 .build()) {
             final HttpPut request = new HttpPut(String.format("http://%s:%d/f", server.getInetAddress().getHostAddress(), server.getLocalPort()));
             request.addHeader("Expect", "100-continue");
