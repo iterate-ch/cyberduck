@@ -15,9 +15,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
 import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSEvent;
 import ch.cyberduck.binding.application.NSOutlineView;
 import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableColumn;
@@ -28,7 +26,6 @@ import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.NSObjectPathReference;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.ui.cocoa.controller.BrowserController;
 
 import org.apache.logging.log4j.LogManager;
@@ -45,6 +42,18 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
 
     public BrowserOutlineViewDataSource(final BrowserController controller, final Cache<Path> cache) {
         super(controller, cache);
+    }
+
+    /**
+     * Set while this view is the destination of a dragging session
+     */
+    private boolean dropping;
+
+    /**
+     * @return True while files are dragged over the outline view
+     */
+    public boolean isDropping() {
+        return dropping;
     }
 
     @Override
@@ -104,23 +113,6 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             if(null == item) {
                 return new NSInteger(this.get(controller.workdir()).size());
             }
-            NSEvent event = NSApplication.sharedApplication().currentEvent();
-            if(event != null) {
-                log.debug("Current application event is {}", event.type());
-                if(NSEvent.NSLeftMouseDragged == event.type()) {
-                    final int draggingColumn = view.columnAtPoint(view.convertPoint_fromView(event.locationInWindow(), null)).intValue();
-                    if(draggingColumn != 0) {
-                        log.debug("Returning 0 to #outlineViewNumberOfChildrenOfItem for column:{}", draggingColumn);
-                        // See ticket #60
-                        return new NSInteger(0);
-                    }
-                    if(!PreferencesFactory.get().getBoolean("browser.view.autoexpand")) {
-                        log.debug("Returning 0 to #outlineViewNumberOfChildrenOfItem while dragging because browser.view.autoexpand == false");
-                        // See tickets #98 and #633
-                        return new NSInteger(0);
-                    }
-                }
-            }
             final Path lookup = cache.lookup(new NSObjectPathReference(item));
             if(null == lookup) {
                 return new NSInteger(0);
@@ -175,6 +167,7 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
     public NSUInteger outlineView_validateDrop_proposedItem_proposedChildIndex(final NSOutlineView view,
                                                                                final NSDraggingInfo draggingInfo,
                                                                                final NSObject item, final NSInteger row) {
+        dropping = true;
         if(controller.isMounted()) {
             Path destination = null;
             if(null != item) {
@@ -250,6 +243,14 @@ public class BrowserOutlineViewDataSource extends BrowserTableDataSource impleme
             selected.add(cache.lookup(new NSObjectPathReference(items.objectAtIndex(new NSUInteger(i)))));
         }
         this.draggingSessionWillBegin(selected);
+    }
+
+    /**
+     * Sent by CDOutlineView when the dragging session exits the view or the drop concludes
+     */
+    public void outlineViewDraggingDestinationEnded(final NSOutlineView view) {
+        log.debug("Dragging destination ended for {}", view);
+        dropping = false;
     }
 
     public void outlineView_draggingSession_endedAtPoint_operation(final NSOutlineView view, final NSObject session,
