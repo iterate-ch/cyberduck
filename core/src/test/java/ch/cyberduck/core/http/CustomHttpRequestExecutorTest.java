@@ -133,6 +133,7 @@ public class CustomHttpRequestExecutorTest {
         try(CloseableHttpClient client = HttpClients.custom()
                 .setDefaultCredentialsProvider(credentials)
                 .setRequestExecutor(executor)
+                .setConnectionReuseStrategy(new ExpectContinueConnectionReuseStrategy())
                 .build()) {
             final HttpPut request = new HttpPut(String.format("http://%s:%d/f", server.getInetAddress().getHostAddress(), server.getLocalPort()));
             request.addHeader("Expect", "100-continue");

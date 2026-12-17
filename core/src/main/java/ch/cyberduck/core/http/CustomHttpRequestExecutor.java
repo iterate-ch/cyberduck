@@ -38,7 +38,6 @@ import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpPut;
 import org.apache.http.message.BasicHeader;
-import org.apache.http.protocol.HTTP;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.protocol.HttpRequestExecutor;
 
@@ -87,6 +86,8 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
                 }
             }
         }
+        // Context is shared with requests repeated for authentication or retry
+        context.removeAttribute(ExpectContinueConnectionReuseStrategy.REQUEST_ENTITY_NOT_SENT);
         final HttpResponse response = super.doSendRequest(request, conn, context);
         if(null != response) {
             // Final response received while awaiting 100 Continue with request body not sent
@@ -118,7 +119,7 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
                 }
             }
             // Do not reuse connection as the server may read the announced length of the request body from it
-            response.setHeader(HTTP.CONN_DIRECTIVE, HTTP.CONN_CLOSE);
+            context.setAttribute(ExpectContinueConnectionReuseStrategy.REQUEST_ENTITY_NOT_SENT, Boolean.TRUE);
         }
         return response;
     }
