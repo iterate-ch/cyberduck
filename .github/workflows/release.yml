@@ -231,7 +231,7 @@ jobs:
           CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
         run: |
           Get-ChildItem "release\cyberduck.*.nupkg" | ForEach-Object {
-            choco push $_.FullName --api-key $env:CHOCOLATEY_API_KEY --verbose
+            choco push $_.FullName --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --verbose
           }
 
       - name: Chocolatey Push (Windows CLI)
@@ -239,5 +239,5 @@ jobs:
           CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
         run: |
           Get-ChildItem "release\duck.*.nupkg" | ForEach-Object {
-            choco push $_.FullName --api-key $env:CHOCOLATEY_API_KEY --verbose
+            choco push $_.FullName --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --verbose
           }
