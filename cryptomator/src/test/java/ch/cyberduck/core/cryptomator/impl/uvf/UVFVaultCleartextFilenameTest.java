@@ -59,7 +59,7 @@ public class UVFVaultCleartextFilenameTest {
             }
         };
         MethodUtils.invokeMethod(vault, true, "init", session, UvfUnlockedVault.create(FastSecureRandomProvider.get().provide(),
-                UvfKeyEncryptionKey.password("test"), UvfRecoveryKey.generate(FastSecureRandomProvider.get().provide()), NameShortener.DISABLED));
+                UvfKeyEncryptionKey.password("test"), UvfRecoveryKey.generate(FastSecureRandomProvider.get().provide()), NameShortener.DISABLED), false);
         try {
             final Path parent = vault.encrypt(session, HOME);
             final Path valid = new Path(parent, vault.getDirectoryProvider().toEncrypted(session, HOME, "valid", EnumSet.of(Path.Type.file)),

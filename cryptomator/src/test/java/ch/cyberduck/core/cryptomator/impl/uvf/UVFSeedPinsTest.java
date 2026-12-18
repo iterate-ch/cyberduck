@@ -58,6 +58,16 @@ public class UVFSeedPinsTest {
     }
 
     @Test
+    public void testReplace() throws Exception {
+        final UVFSeedPins pins = new UVFSeedPins(new InMemoryPasswordStore());
+        pins.add(BOOKMARK, HOME, Arrays.asList(digest(1), digest(2)));
+        // New vault created at same location
+        pins.replace(BOOKMARK, HOME, Collections.singletonList(digest(3)));
+        assertDigests(pins.get(BOOKMARK, HOME), digest(3));
+        assertTrue(pins.get(BOOKMARK, new Path("/other", EnumSet.of(Path.Type.directory))).isEmpty());
+    }
+
+    @Test
     public void testPersisted() throws Exception {
         final InMemoryPasswordStore keychain = new InMemoryPasswordStore();
         new UVFSeedPins(keychain).add(BOOKMARK, HOME, Collections.singletonList(digest(1)));

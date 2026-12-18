@@ -107,7 +107,7 @@ public class UVFVault extends AbstractVault {
             final UvfUnlockedVault created = provider.create();
             try {
                 this.uploadTemplate(session, region, created);
-                this.init(session, created);
+                this.init(session, created, true);
             }
             catch(BackgroundException e) {
                 created.destroy();
@@ -148,7 +148,7 @@ public class UVFVault extends AbstractVault {
                     throw new VaultException(String.format("Unsupported vault metadata in %s", masterkeyPath.getName())).withFile(masterkeyPath);
                 }
                 // Reject outdated or forged vault metadata missing seeds seen before
-                this.init(session, provider.unlock(((UvfLockedVault) locked).requireSeeds(pins.get(session.getHost(), home))));
+                this.init(session, provider.unlock(((UvfLockedVault) locked).requireSeeds(pins.get(session.getHost(), home))), false);
             }
             catch(VaultKeyInvalidException e) {
                 throw new VaultUnlockException("Failure to decrypt vault metadata", e);
@@ -173,10 +173,21 @@ public class UVFVault extends AbstractVault {
         return new ContentReader(session).readBytes(masterkeyPath);
     }
 
-    private void init(final Session<?> session, final UvfUnlockedVault unlocked) {
+    /**
+     * Use unlocked vault and save its seed digests to reject outdated or forged vault metadata when loading the vault
+     * later
+     *
+     * @param created New vault replacing seed pins of a vault previously created at the same location
+     */
+    private void init(final Session<?> session, final UvfUnlockedVault unlocked, final boolean created) {
         log.debug("Unlocked vault {} with seeds {}", home, unlocked.seedIds());
         try {
-            pins.add(session.getHost(), home, unlocked.seedDigests().values());
+            if(created) {
+                pins.replace(session.getHost(), home, unlocked.seedDigests().values());
+            }
+            else {
+                pins.add(session.getHost(), home, unlocked.seedDigests().values());
+            }
         }
         catch(AccessDeniedException e) {
             log.warn("Failure {} saving seed pins for {}", e.getMessage(), home);

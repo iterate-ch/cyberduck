@@ -37,7 +37,8 @@ import java.util.Set;
 
 /**
  * Seed digests observed for vaults in Universal Vault Format to reject outdated or forged vault metadata. Persisted in
- * the keychain outside of the vault storage. Pins are only ever added, never replaced or removed.
+ * the keychain outside of the vault storage. Pins are only ever added when loading a vault and replaced when a new vault is
+ * created at the same location.
  *
  * @see <a href="https://github.com/encryption-alliance/unified-vault-format/blob/develop/implementation-notes.md#seed-pinning">Seed Pinning</a>
  */
@@ -98,6 +99,24 @@ public class UVFSeedPins {
                 log.debug("Save {} seed pins for {}", pins.size(), home);
                 keychain.addPassword(service(bookmark), account(bookmark, home), String.join(DELIMITER, pins));
             }
+        }
+    }
+
+    /**
+     * Replace pins of vault. Discards pins of a previous vault at the same location.
+     *
+     * @param bookmark Connection
+     * @param home     Vault directory
+     * @param digests  Seed digests of newly created vault metadata
+     */
+    public void replace(final Host bookmark, final Path home, final Collection<byte[]> digests) throws AccessDeniedException {
+        synchronized(lock) {
+            final Set<String> pins = new LinkedHashSet<>();
+            for(byte[] digest : digests) {
+                pins.add(Base64.getEncoder().encodeToString(digest));
+            }
+            log.debug("Replace seed pins for {} with {} pins", home, pins.size());
+            keychain.addPassword(service(bookmark), account(bookmark, home), String.join(DELIMITER, pins));
         }
     }
 

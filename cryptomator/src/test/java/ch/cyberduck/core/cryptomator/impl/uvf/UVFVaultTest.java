@@ -157,6 +157,58 @@ public class UVFVaultTest {
     }
 
     @Test
+    public void testCreateReplacesPinsOfPreviousVault() throws Exception {
+        final Path home = new Path("/recreated", EnumSet.of(Path.Type.directory));
+        final AtomicReference<byte[]> metadata = new AtomicReference<>();
+        final NullSession session = new NullSession(new Host(new TestProtocol())) {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T _getFeature(final Class<T> type) {
+                if(type == Directory.class) {
+                    return (T) new Directory() {
+                        @Override
+                        public Path mkdir(final Write writer, final Path folder, final TransferStatus status) {
+                            return folder;
+                        }
+                    };
+                }
+                if(type == Read.class) {
+                    return (T) new Read() {
+                        @Override
+                        public InputStream read(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+                            if("vault.uvf".equals(file.getName())) {
+                                return new ByteArrayInputStream(metadata.get());
+                            }
+                            throw new NotfoundException(String.format("%s not found", file.getName()));
+                        }
+
+                        @Override
+                        public boolean offset(final Path file) {
+                            return false;
+                        }
+                    };
+                }
+                return super._getFeature(type);
+            }
+        };
+        final UVFSeedPinsTest.InMemoryPasswordStore keychain = new UVFSeedPinsTest.InMemoryPasswordStore();
+        // Pins of vault previously created at same location and since deleted
+        final UvfUnlockedVault previous = new DefaultUVFVaultMetadataProvider(new VaultCredentials("mypassphrase")).create();
+        new UVFSeedPins(keychain).add(session.getHost(), home, previous.seedDigests().values());
+        previous.destroy();
+        final UVFVault created = new UVFVault(home, new UVFSeedPins(keychain));
+        created.create(session, null, new DefaultUVFVaultMetadataProvider(new VaultCredentials("mypassphrase")));
+        final UvfUnlockedVault unlocked = (UvfUnlockedVault) created.getUnlockedVault();
+        metadata.set(unlocked.serializeConfig());
+        assertEquals(1, new UVFSeedPins(keychain).get(session.getHost(), home).size());
+        assertArrayEquals(unlocked.seedDigests().values().iterator().next(), new UVFSeedPins(keychain).get(session.getHost(), home).iterator().next());
+        created.close();
+        final UVFVault loaded = new UVFVault(home, new UVFSeedPins(keychain));
+        loaded.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials("mypassphrase")));
+        loaded.close();
+    }
+
+    @Test
     public void testLoadCanonicalMetadata() throws Exception {
         final UvfUnlockedVault fixture = new DefaultUVFVaultMetadataProvider(new VaultCredentials("mypassphrase")).create();
         final byte[] outdated = fixture.serializeConfig();

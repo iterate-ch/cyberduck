@@ -51,7 +51,7 @@ public class UVFVaultNameShorteningTest {
 
     private static UVFVault open(final NullSession session, final UvfUnlockedVault unlocked) throws Exception {
         final UVFVault vault = new UVFVault(new Path("/vault", EnumSet.of(Path.Type.directory)));
-        MethodUtils.invokeMethod(vault, true, "init", session, unlocked);
+        MethodUtils.invokeMethod(vault, true, "init", session, unlocked, false);
         return vault;
     }
 
