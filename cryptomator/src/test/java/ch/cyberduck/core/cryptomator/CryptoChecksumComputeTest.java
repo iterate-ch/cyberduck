@@ -21,7 +21,7 @@ import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.features.CryptoChecksumCompute;
-import ch.cyberduck.core.cryptomator.random.RotatingNonceGenerator;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
@@ -120,7 +120,7 @@ public class CryptoChecksumComputeTest extends AbstractCryptoTests {
                 compute.compute(new NullInputStream(1025L), new TransferStatus().setLength(1025L).setHeader(header).setNonces(nonces)));
         assertNotNull(compute.compute(new NullInputStream(0L), new TransferStatus().setLength(0L).setHeader(header).setNonces(nonces)).hash);
         // Trailing empty chunk for vault formats requiring it is encrypted with a nonce
-        final RotatingNonceGenerator empty = new RotatingNonceGenerator(cryptomator.getNonceSize(), cryptomator.numberOfChunks(0L));
+        final ChunkIndexNonceGenerator empty = new ChunkIndexNonceGenerator(cryptomator.getNonceSize());
         assertEquals(compute.compute(new NullInputStream(0L), new TransferStatus().setHeader(header).setNonces(empty)),
                 compute.compute(new NullInputStream(0L), new TransferStatus().setHeader(header).setNonces(empty)));
         assertNotEquals(compute.compute(new NullInputStream(0L), new TransferStatus().setHeader(header).setNonces(nonces)),

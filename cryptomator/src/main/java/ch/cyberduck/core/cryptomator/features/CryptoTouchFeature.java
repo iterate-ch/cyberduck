@@ -21,7 +21,7 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
-import ch.cyberduck.core.cryptomator.random.RotatingNonceGenerator;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InvalidFilenameException;
 import ch.cyberduck.core.features.Touch;
@@ -52,7 +52,7 @@ public class CryptoTouchFeature<Reply> implements Touch<Reply> {
         // Write header
         status.setHeader(vault.createHeader());
         // Same nonce for checksum calculation and upload of trailing empty chunk where required by vault format
-        status.setNonces(new RotatingNonceGenerator(vault.getNonceSize(), vault.numberOfChunks(0L)));
+        status.setNonces(new ChunkIndexNonceGenerator(vault.getNonceSize()));
         final Path target = proxy.touch(writer, vault.encrypt(session, file), new TransferStatus(status) {
             @Override
             public Checksum compute(final InputStream local, final HashAlgorithm algorithm, final TransferStatus segment) throws BackgroundException {

@@ -21,9 +21,11 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.impl.v8.CryptomatorVault;
 import ch.cyberduck.core.cryptomator.impl.v8.MasterkeyVaultMetadataProvider;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Write;
+import ch.cyberduck.core.random.NonceGenerator;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.VaultCredentials;
 
@@ -93,6 +95,34 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
         cryptoInputStream.close();
 
         assertArrayEquals(expected, read);
+    }
+
+    @Test
+    public void testRepeatEncryptionAfterFailure() throws Exception {
+        final AbstractVault vault = this.getVault();
+        final ByteBuffer header = vault.createHeader();
+        final NonceGenerator nonces = new ChunkIndexNonceGenerator(vault.getNonceSize());
+        final byte[] content = RandomUtils.nextBytes(3 * vault.getCleartextChunkSize() + 100);
+        // Encrypt for checksum prior upload
+        final ByteArrayOutputStream checksum = new ByteArrayOutputStream();
+        try(CryptoOutputStream stream = new CryptoOutputStream(checksum, vault, vault.openFile(header), nonces, 0)) {
+            stream.write(content);
+        }
+        // Upload failing after first chunks
+        final CryptoOutputStream failed = new CryptoOutputStream(new ByteArrayOutputStream(), vault, vault.openFile(header), nonces, 0);
+        failed.write(content, 0, vault.getCleartextChunkSize() + 100);
+        // Repeat upload with same transfer status
+        final ByteArrayOutputStream upload = new ByteArrayOutputStream();
+        try(CryptoOutputStream stream = new CryptoOutputStream(upload, vault, vault.openFile(header), nonces, 0)) {
+            stream.write(content);
+        }
+        // Same nonce for chunk with same index results in same ciphertext
+        assertArrayEquals(checksum.toByteArray(), upload.toByteArray());
+        final byte[] read = new byte[content.length];
+        try(CryptoInputStream in = new CryptoInputStream(new ByteArrayInputStream(upload.toByteArray()), vault, vault.openFile(header), 0)) {
+            assertEquals(content.length, IOUtils.read(in, read));
+        }
+        assertArrayEquals(content, read);
     }
 
     @Test

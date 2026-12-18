@@ -17,5 +17,9 @@ package ch.cyberduck.core.random;
 
 public interface NonceGenerator {
 
-    byte[] next();
+    /**
+     * @param chunkIndex Index of chunk in file
+     * @return Nonce to encrypt chunk with given index
+     */
+    byte[] nonce(long chunkIndex);
 }

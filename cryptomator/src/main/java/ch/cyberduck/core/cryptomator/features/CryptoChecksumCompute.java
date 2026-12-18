@@ -18,8 +18,8 @@ package ch.cyberduck.core.cryptomator.features;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.CryptoOutputStream;
 import ch.cyberduck.core.cryptomator.CryptoTransferStatus;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
-import ch.cyberduck.core.cryptomator.random.RotatingNonceGenerator;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ChecksumException;
 import ch.cyberduck.core.io.AbstractChecksumCompute;
@@ -84,10 +84,10 @@ public class CryptoChecksumCompute extends AbstractChecksumCompute {
             status.setHeader(cryptomator.createHeader());
         }
         if(null == status.getNonces()) {
-            // Same number of nonces as chunks encrypted for checksum and upload. No trailing empty chunk in segment followed by other segments
+            // Same nonces for chunks encrypted for checksum and upload
             status.setNonces(status.getLength() == TransferStatus.UNKNOWN_LENGTH ?
                     new RandomNonceGenerator(cryptomator.getNonceSize()) :
-                    new RotatingNonceGenerator(cryptomator.getNonceSize(), cryptomator.numberOfChunks(status.getLength(), CryptoTransferStatus.isLastSegment(status))));
+                    new ChunkIndexNonceGenerator(cryptomator.getNonceSize()));
         }
         return this.compute(this.normalize(in, status), status, status.getOffset(), status.getLength(), status.getHeader(), status.getNonces(),
                 CryptoTransferStatus.isLastSegment(status));

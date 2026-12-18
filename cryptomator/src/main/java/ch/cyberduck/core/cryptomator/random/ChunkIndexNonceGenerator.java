@@ -18,42 +18,37 @@ package ch.cyberduck.core.cryptomator.random;
 import ch.cyberduck.core.random.NonceGenerator;
 
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
-public final class RotatingNonceGenerator implements NonceGenerator {
+/**
+ * Same random nonce for every encryption of the chunk with the same index. Encrypting a chunk again with the same file
+ * key and cleartext results in the same ciphertext such as when computing a checksum prior upload or when repeating an
+ * upload after a failure.
+ */
+public final class ChunkIndexNonceGenerator implements NonceGenerator {
 
     private final int len;
-    private final List<byte[]> nonces;
+    private final Map<Long, byte[]> nonces = new HashMap<>();
     private final SecureRandom random = FastSecureRandomProvider.get().provide();
-    private final int capacity;
 
-    private int index = 0;
-
-    public RotatingNonceGenerator(final int len, final int capacity) {
+    public ChunkIndexNonceGenerator(final int len) {
         this.len = len;
-        this.capacity = capacity;
-        this.nonces = new ArrayList<>(capacity);
     }
 
     @Override
-    public byte[] next() {
-        if(index >= capacity) {
-            index = 0;
-        }
-        if(nonces.size() <= index) {
+    public byte[] nonce(final long chunkIndex) {
+        return nonces.computeIfAbsent(chunkIndex, index -> {
             final byte[] nonce = new byte[len];
             random.nextBytes(nonce);
-            nonces.add(nonce);
-        }
-        return nonces.get(index++);
+            return nonce;
+        });
     }
 
     @Override
     public String toString() {
-        final StringBuilder sb = new StringBuilder("RotatingNonceGenerator{");
-        sb.append("capacity=").append(capacity);
-        sb.append(", index=").append(index);
+        final StringBuilder sb = new StringBuilder("ChunkIndexNonceGenerator{");
+        sb.append("nonces=").append(nonces.size());
         sb.append('}');
         return sb.toString();
     }

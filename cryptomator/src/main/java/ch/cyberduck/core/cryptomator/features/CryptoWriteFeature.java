@@ -22,8 +22,8 @@ import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.CryptoOutputStream;
 import ch.cyberduck.core.cryptomator.CryptoTransferStatus;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
-import ch.cyberduck.core.cryptomator.random.RotatingNonceGenerator;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.io.Checksum;
@@ -67,7 +67,7 @@ public class CryptoWriteFeature<Reply> implements Write<Reply> {
             if(null == status.getNonces()) {
                 final NonceGenerator nonces = status.getLength() == TransferStatus.UNKNOWN_LENGTH ?
                         new RandomNonceGenerator(vault.getNonceSize()) :
-                        new RotatingNonceGenerator(vault.getNonceSize(), vault.numberOfChunks(status.getLength(), CryptoTransferStatus.isLastSegment(status)));
+                        new ChunkIndexNonceGenerator(vault.getNonceSize());
                 log.debug("Using {}", nonces);
                 status.setNonces(nonces);
             }
