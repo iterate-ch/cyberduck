@@ -23,7 +23,7 @@ import ch.cyberduck.core.cryptomator.ContentReader;
 import ch.cyberduck.core.cryptomator.ContentWriter;
 import ch.cyberduck.core.cryptomator.CryptoDirectory;
 import ch.cyberduck.core.cryptomator.CryptoFilename;
-import ch.cyberduck.core.cryptomator.impl.CryptoDirectoryUVFProvider;
+import ch.cyberduck.core.cryptomator.impl.CryptoDirectoryV8Provider;
 import ch.cyberduck.core.cryptomator.impl.CryptoFilenameV7Provider;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
@@ -198,7 +198,7 @@ public class UVFVault extends AbstractVault {
         //  never write names unshortened. Entries shortened by other clients are not listed.
         this.filenameProvider = new CryptoFilenameV7Provider(this, NameShortener.DISABLED == unlocked.nameShorteningThreshold() ?
                 Integer.MAX_VALUE : unlocked.nameShorteningThreshold());
-        this.directoryProvider = new CryptoDirectoryUVFProvider(this, filenameProvider);
+        this.directoryProvider = new CryptoDirectoryV8Provider(this, filenameProvider);
     }
 
 
