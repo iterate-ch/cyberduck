@@ -17,9 +17,9 @@ package ch.cyberduck.core.owncloud;
 
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.dav.DAVTouchFeature;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.nextcloud.NextcloudTouchFeature;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -29,7 +29,7 @@ import java.util.Optional;
 /**
  * Deny creating files in virtual folders
  */
-public class OwncloudTouchFeature extends DAVTouchFeature {
+public class OwncloudTouchFeature extends NextcloudTouchFeature {
 
     private final OwncloudPathContainerService containerService;
 

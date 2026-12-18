@@ -50,6 +50,7 @@ public class NextcloudListService extends DAVListService {
                                 NextcloudAttributesFinderFeature.OC_FILEID_CUSTOM_NAMESPACE,
                                 NextcloudAttributesFinderFeature.OC_CHECKSUMS_CUSTOM_NAMESPACE,
                                 NextcloudAttributesFinderFeature.OC_SIZE_CUSTOM_NAMESPACE,
+                                NextcloudAttributesFinderFeature.OC_PERMISSIONS_CUSTOM_NAMESPACE,
                                 DAVTimestampFeature.LAST_MODIFIED_CUSTOM_NAMESPACE,
                                 DAVTimestampFeature.LAST_MODIFIED_SERVER_CUSTOM_NAMESPACE,
                                 DAVMetadataFeature.METADATA_CUSTOM_NAMESPACE).

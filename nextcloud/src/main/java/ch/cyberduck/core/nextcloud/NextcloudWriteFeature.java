@@ -15,9 +15,13 @@ package ch.cyberduck.core.nextcloud;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.dav.DAVSession;
 import ch.cyberduck.core.dav.DAVWriteFeature;
+import ch.cyberduck.core.exception.AccessDeniedException;
+import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.io.Checksum;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -26,6 +30,7 @@ import org.apache.http.Header;
 import org.apache.http.HttpHeaders;
 import org.apache.http.message.BasicHeader;
 
+import java.text.MessageFormat;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -64,6 +69,27 @@ public class NextcloudWriteFeature extends DAVWriteFeature {
                 break;
         }
         return headers;
+    }
+
+    /**
+     * Deny updating files without write permission and creating new files in folders without permission to create files
+     */
+    @Override
+    public void preflight(final Path file) throws BackgroundException {
+        if(Acl.EMPTY == file.attributes().getAcl()) {
+            // New file or unknown permissions
+            if(!NextcloudPermissions.containsRole(file.getParent(), NextcloudPermissions.CREATE_FILE)) {
+                throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString("Upload {0} failed", "Error"),
+                        file.getName())).withFile(file.getParent());
+            }
+        }
+        else {
+            if(!NextcloudPermissions.containsRole(file, file.isDirectory() ? NextcloudPermissions.CREATE_FILE : NextcloudPermissions.WRITE)) {
+                throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString("Upload {0} failed", "Error"),
+                        file.getName())).withFile(file);
+            }
+        }
+        super.preflight(file);
     }
 
     @Override

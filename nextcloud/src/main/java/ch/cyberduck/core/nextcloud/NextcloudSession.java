@@ -24,12 +24,14 @@ import ch.cyberduck.core.UrlProvider;
 import ch.cyberduck.core.dav.DAVClient;
 import ch.cyberduck.core.dav.DAVLockFeature;
 import ch.cyberduck.core.dav.DAVSession;
-import ch.cyberduck.core.dav.DAVTouchFeature;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.AttributesFinder;
+import ch.cyberduck.core.features.Copy;
 import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Home;
 import ch.cyberduck.core.features.Lock;
+import ch.cyberduck.core.features.Move;
 import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.features.Share;
 import ch.cyberduck.core.features.Timestamp;
@@ -104,7 +106,16 @@ public class NextcloudSession extends DAVSession {
             return (T) new NextcloudListService(this);
         }
         if(type == Touch.class) {
-            return (T) new DAVTouchFeature(this);
+            return (T) new NextcloudTouchFeature(this);
+        }
+        if(type == Directory.class) {
+            return (T) new NextcloudDirectoryFeature(this);
+        }
+        if(type == Move.class) {
+            return (T) new NextcloudMoveFeature(this);
+        }
+        if(type == Copy.class) {
+            return (T) new NextcloudCopyFeature(this);
         }
         if(type == AttributesFinder.class) {
             return (T) new NextcloudAttributesFinderFeature(this);

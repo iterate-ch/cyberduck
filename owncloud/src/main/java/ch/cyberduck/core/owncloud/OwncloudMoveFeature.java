@@ -18,10 +18,10 @@ package ch.cyberduck.core.owncloud;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.SimplePathPredicate;
-import ch.cyberduck.core.dav.DAVMoveFeature;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
+import ch.cyberduck.core.nextcloud.NextcloudMoveFeature;
 
 import java.text.MessageFormat;
 import java.util.Optional;
@@ -29,7 +29,7 @@ import java.util.Optional;
 /**
  * Deny renaming virtual folders and root folder of spaces and shares. Server side move is not supported between spaces.
  */
-public class OwncloudMoveFeature extends DAVMoveFeature {
+public class OwncloudMoveFeature extends NextcloudMoveFeature {
 
     private final OwncloudPathContainerService containerService;
 
