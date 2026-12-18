@@ -27,18 +27,13 @@ import ch.cyberduck.core.cryptomator.impl.CryptoDirectoryV8Provider;
 import ch.cyberduck.core.cryptomator.impl.CryptoFilenameV7Provider;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
-import ch.cyberduck.core.features.Directory;
-import ch.cyberduck.core.features.Encryption;
 import ch.cyberduck.core.features.Vault;
-import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.preferences.PreferencesFactory;
-import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.VaultException;
 import ch.cyberduck.core.vault.VaultMetadataProvider;
 import ch.cyberduck.core.vault.VaultUnlockException;
 import ch.cyberduck.core.vault.VaultVersion;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.cryptomator.cryptolib.api.LockedVault;
@@ -105,7 +100,8 @@ public class UVFVault extends AbstractVault {
         try(final UVFVaultMetadataProvider provider = UVFVaultMetadataProvider.cast(metadata)) {
             final UvfUnlockedVault created = provider.create();
             try {
-                this.uploadTemplate(session, region, created);
+                this.createDirectories(session, region, created.rootDirectory());
+                new ContentWriter(session).write(this.getConfig(), created.serializeConfig());
                 this.init(session, created, true);
             }
             catch(BackgroundException e) {
@@ -113,28 +109,6 @@ public class UVFVault extends AbstractVault {
                 throw e;
             }
         }
-    }
-
-    private void uploadTemplate(final Session<?> session, final String region, final UvfUnlockedVault created) throws BackgroundException {
-        log.debug("Create vault root directory at {}", home);
-        final Directory<?> directory = session._getFeature(Directory.class);
-        final TransferStatus status = new TransferStatus().setRegion(region);
-        final Encryption encryption = session._getFeature(Encryption.class);
-        if(encryption != null) {
-            status.setEncryption(encryption.getDefault(home));
-        }
-        final Path vault = directory.mkdir(session._getFeature(Write.class), home, status);
-        final VaultDirectory root = created.rootDirectory();
-        // d/XX/YYYY
-        final String[] segments = StringUtils.split(root.dirPath(), '/');
-        final Path dataDir = new Path(vault, segments[0], EnumSet.of(Path.Type.directory));
-        final Path firstLevel = new Path(dataDir, segments[1], EnumSet.of(Path.Type.directory));
-        final Path secondLevel = new Path(firstLevel, segments[2], EnumSet.of(Path.Type.directory));
-        directory.mkdir(session._getFeature(Write.class), dataDir, status);
-        directory.mkdir(session._getFeature(Write.class), firstLevel, status);
-        directory.mkdir(session._getFeature(Write.class), secondLevel, status);
-        new ContentWriter(session).write(this.getConfig(), created.serializeConfig());
-        new ContentWriter(session).write(new Path(secondLevel, BACKUP_DIRECTORY_METADATA_FILENAME, EnumSet.of(Path.Type.file)), root.encryptedMetadataBackup());
     }
 
     @Override

@@ -18,6 +18,7 @@ package ch.cyberduck.core.cryptomator.impl.v8;
 import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.NullSession;
+import ch.cyberduck.core.NullWriteFeature;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.SerializerFactory;
 import ch.cyberduck.core.TestProtocol;
@@ -31,6 +32,7 @@ import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.features.Vault;
 import ch.cyberduck.core.features.Write;
+import ch.cyberduck.core.io.StatusOutputStream;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.serializer.PathDictionary;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -43,6 +45,7 @@ import org.cryptomator.cryptolib.api.CvfMasterkey;
 import org.cryptomator.cryptolib.common.MasterkeyFile;
 import org.cryptomator.cryptolib.common.MasterkeyFileAccess;
 import org.cryptomator.cryptolib.api.Cvf8UnlockedVault;
+import org.cryptomator.cryptolib.api.VaultDirectory;
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
@@ -53,6 +56,8 @@ import java.io.StringWriter;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -272,6 +277,7 @@ public class CryptomatorVaultTest {
     @Test
     public void testCreate() throws Exception {
         final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
+        final Set<String> created = new HashSet<>();
         final NullSession session = new NullSession(new Host(new TestProtocol())) {
             @Override
             @SuppressWarnings("unchecked")
@@ -282,7 +288,17 @@ public class CryptomatorVaultTest {
                         @Override
                         public Path mkdir(final Write writer, final Path folder, final TransferStatus status) {
                             assertTrue(folder.equals(home) || folder.isChild(home));
+                            created.add(folder.getAbsolute());
                             return folder;
+                        }
+                    };
+                }
+                if(type == Write.class) {
+                    return (T) new NullWriteFeature() {
+                        @Override
+                        public StatusOutputStream<Void> write(final Path file, final TransferStatus status, final ConnectionCallback callback) {
+                            created.add(file.getAbsolute());
+                            return super.write(file, status, callback);
                         }
                     };
                 }
@@ -291,6 +307,11 @@ public class CryptomatorVaultTest {
         };
         final CryptomatorVault vault = new CryptomatorVault(home);
         vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
+        final VaultDirectory root = vault.getRootDirectory();
+        assertTrue(created.contains(String.format("%s/%s", home.getAbsolute(), root.dirPath())));
+        // Backup of root directory metadata
+        assertTrue(created.contains(String.format("%s/%s", home.getAbsolute(), root.backupFilePath())));
+        assertTrue(created.contains(vault.getConfig().getAbsolute()));
     }
 
     @Test

@@ -32,6 +32,7 @@ import ch.cyberduck.core.shared.DefaultTouchFeature;
 import ch.cyberduck.core.shared.DefaultVersioningFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.cryptomator.cryptolib.api.AuthenticationFailedException;
@@ -375,6 +376,32 @@ public abstract class AbstractVault implements Vault {
     public abstract String getBackupDirectoryMetadataFilename();
 
     public abstract VaultDirectory getRootDirectory();
+
+    /**
+     * Create vault home and content directory of root directory with backup of its directory metadata
+     *
+     * @param region Region for new directories
+     * @param root   Root directory of new vault
+     */
+    protected void createDirectories(final Session<?> session, final String region, final VaultDirectory root) throws BackgroundException {
+        // Obtain non encrypted directory writer
+        final Directory<?> directory = session._getFeature(Directory.class);
+        final Write writer = session._getFeature(Write.class);
+        final TransferStatus status = new TransferStatus().setRegion(region);
+        final Encryption encryption = session._getFeature(Encryption.class);
+        if(encryption != null) {
+            status.setEncryption(encryption.getDefault(this.getHome()));
+        }
+        log.debug("Create vault home at {}", this.getHome());
+        Path folder = directory.mkdir(writer, this.getHome(), status);
+        // Content directory of root d/XX/YYYY
+        for(String segment : StringUtils.split(root.dirPath(), '/')) {
+            folder = directory.mkdir(writer, new Path(folder, segment, EnumSet.of(Path.Type.directory)), status);
+        }
+        final Path backup = new Path(folder, this.getBackupDirectoryMetadataFilename(), EnumSet.of(Path.Type.file));
+        log.debug("Write backup of root directory metadata to {}", backup);
+        new ContentWriter(session).write(backup, root.encryptedMetadataBackup());
+    }
 
     @Override
     public synchronized void close() {

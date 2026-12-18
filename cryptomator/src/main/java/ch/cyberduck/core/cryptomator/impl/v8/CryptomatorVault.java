@@ -29,12 +29,8 @@ import ch.cyberduck.core.cryptomator.impl.CryptoFilenameV7Provider;
 import ch.cyberduck.core.cryptomator.random.FastSecureRandomProvider;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
-import ch.cyberduck.core.features.Directory;
-import ch.cyberduck.core.features.Encryption;
 import ch.cyberduck.core.features.Vault;
-import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.preferences.PreferencesFactory;
-import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.CredentialsVaultMetadataProvider;
 import ch.cyberduck.core.vault.VaultCredentials;
 import ch.cyberduck.core.vault.VaultException;
@@ -203,15 +199,7 @@ public class CryptomatorVault extends AbstractVault {
                 throw new VaultException("Failure creating master key", e);
             }
             try {
-                // Obtain non encrypted directory writer
-                final Directory<?> directory = session._getFeature(Directory.class);
-                final TransferStatus status = new TransferStatus().setRegion(region);
-                final Encryption encryption = session._getFeature(Encryption.class);
-                if(encryption != null) {
-                    status.setEncryption(encryption.getDefault(home));
-                }
-                final Write writer = session._getFeature(Write.class);
-                directory.mkdir(writer, home, status);
+                this.createDirectories(session, region, created.rootDirectory());
                 // Write master key file to the location referenced by the key ID of the configuration
                 masterkeyPath = this.toMasterkeyPath(created.keyId());
                 log.debug("Write master key to {}", masterkeyPath);
@@ -219,13 +207,6 @@ public class CryptomatorVault extends AbstractVault {
                 log.debug("Write vault configuration to {}", config);
                 new ContentWriter(session).write(config, created.serializeConfig());
                 this.init(created);
-                final Path secondLevel = directoryProvider.toEncrypted(session, home);
-                final Path firstLevel = secondLevel.getParent();
-                final Path dataDir = firstLevel.getParent();
-                log.debug("Create vault root directory at {}", secondLevel);
-                directory.mkdir(writer, dataDir, status);
-                directory.mkdir(writer, firstLevel, status);
-                directory.mkdir(writer, secondLevel, status);
             }
             catch(BackgroundException e) {
                 this.close();
