@@ -320,6 +320,21 @@ public class FTPMlsdListResponseReaderTest {
         assertEquals("IMG_2625–JK.psd", children.get(0).getName());
     }
 
+    @Test
+    public void testParseTrailingWhitespaceInFilename() throws Exception {
+        final Path directory = new Path("/offline", EnumSet.of(Path.Type.directory));
+        final String[] replies = new String[]{
+                "type=dir;modify=20201126101041;perm=flcdmpe; 1731 ca hz ",
+                "type=file;size=5;modify=20201126101041;perm=adfrw;  leading and trailing  ",
+                "type=file;size=5;modify=20201126101041;perm=adfrw; tab\t"
+        };
+        final AttributedList<Path> children = new FTPMlsdListResponseReader().read(directory, Arrays.asList(replies));
+        assertEquals(3, children.size());
+        assertTrue(children.contains(new Path(directory, "1731 ca hz ", EnumSet.of(Path.Type.directory))));
+        assertTrue(children.contains(new Path(directory, " leading and trailing  ", EnumSet.of(Path.Type.file))));
+        assertTrue(children.contains(new Path(directory, "tab\t", EnumSet.of(Path.Type.file))));
+    }
+
     @Test(expected = FTPInvalidListException.class)
     public void test14333() throws Exception {
         Path path = new Path("/TEST", EnumSet.of(Path.Type.directory));

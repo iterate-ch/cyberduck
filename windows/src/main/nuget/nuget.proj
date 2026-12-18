@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.Net.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>Cyberduck.Core.Refresh</AssemblyName>
+    <NoBuild>true</NoBuild>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NuspecFile>Cyberduck.Core.Refresh.nuspec</NuspecFile>
+  </PropertyGroup>
+</Project>

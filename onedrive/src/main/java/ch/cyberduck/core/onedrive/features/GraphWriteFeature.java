@@ -42,10 +42,14 @@ import org.nuxeo.onedrive.client.OneDriveJsonObject;
 import org.nuxeo.onedrive.client.OneDriveRuntimeException;
 import org.nuxeo.onedrive.client.UploadSession;
 import org.nuxeo.onedrive.client.types.DriveItem;
+import org.nuxeo.onedrive.client.types.FileSystemInfo;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -74,7 +78,16 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
             else {
                 item = new DriveItem(folder, URIEncoder.encode(file.getName()));
             }
-            final UploadSession upload = Files.createUploadSession(item);
+            final FileSystemInfo info;
+            if(null != status.getCreated() || null != status.getModified()) {
+                info = new FileSystemInfo();
+                info.setCreatedDateTime(null != status.getCreated() ? Instant.ofEpochMilli(status.getCreated()).atOffset(ZoneOffset.UTC) : null);
+                info.setLastModifiedDateTime(null != status.getModified() ? Instant.ofEpochMilli(status.getModified()).atOffset(ZoneOffset.UTC) : null);
+            }
+            else {
+                info = null;
+            }
+            final UploadSession upload = Files.createUploadSession(item, info);
             final ChunkedOutputStream proxy = new ChunkedOutputStream(upload, file, status);
             final int partsize = HostPreferencesFactory.get(session.getHost()).getInteger("onedrive.upload.multipart.partsize.minimum")
                     * HostPreferencesFactory.get(session.getHost()).getInteger("onedrive.upload.multipart.partsize.factor");
@@ -94,6 +107,11 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
         catch(OneDriveRuntimeException e) {
             throw new GraphExceptionMappingService(fileid).map("Upload {0} failed", e.getCause(), file);
         }
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Path file) {
+        return EnumSet.of(Flags.timestamp);
     }
 
     private static final class UploadSessionOutputStream extends ProxyOutputStream {

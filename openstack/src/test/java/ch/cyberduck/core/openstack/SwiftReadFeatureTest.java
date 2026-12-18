@@ -10,6 +10,7 @@ import ch.cyberduck.core.http.HttpResponseOutputStream;
 import ch.cyberduck.core.io.StreamCopier;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.CountingInputStream;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.lang3.RandomUtils;
@@ -60,6 +61,35 @@ public class SwiftReadFeatureTest extends AbstractSwiftTest {
         final byte[] reference = new byte[content.length - 100];
         System.arraycopy(content, 100, reference, 0, content.length - 100);
         assertArrayEquals(reference, buffer.toByteArray());
+        in.close();
+        new SwiftDeleteFeature(session).delete(Collections.<Path>singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final Path container = new Path("test.cyberduck.ch", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path test = new Path(container, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
+        new SwiftTouchFeature(session, new SwiftRegionService(session)).touch(new SwiftWriteFeature(session, new SwiftRegionService(session)), test, new TransferStatus());
+        final byte[] content = RandomUtils.nextBytes(1023);
+        final SwiftRegionService regionService = new SwiftRegionService(session);
+        final HttpResponseOutputStream<StorageObject> out = new SwiftWriteFeature(session, regionService).write(test, new TransferStatus().setLength(content.length), ConnectionCallback.noop);
+        assertNotNull(out);
+        new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), out);
+        out.close();
+        assertNotNull(out.getStatus());
+        final TransferStatus status = new TransferStatus();
+        // Previous size of file still cached
+        status.setLength(1024L * 1024L - 2048L);
+        status.setAppend(true);
+        status.setOffset(2048L);
+        final InputStream in = new SwiftReadFeature(session, regionService).read(test, status, ConnectionCallback.noop);
+        assertNotNull(in);
+        // No failure but EOF for read with offset beyond length of file
+        assertEquals(IOUtils.EOF, in.read(new byte[1024]));
         in.close();
         new SwiftDeleteFeature(session).delete(Collections.<Path>singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }

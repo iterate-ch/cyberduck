@@ -166,6 +166,7 @@ namespace Ch.Cyberduck.Ui.Controller
         private void InitPrivateKeys(Credentials credentials)
         {
             _keys.Clear();
+            _keys.Add(LocaleFactory.localizedString("None"));
             foreach (
                 Local key in
                 Utils.ConvertFromJavaList<Local>(
@@ -247,9 +248,11 @@ namespace Ch.Cyberduck.Ui.Controller
         private void View_OpenPrivateKeyBrowserEvent()
         {
             string selectedKeyFile = PreferencesFactory.get().getProperty("local.user.home");
-            if (!LocaleFactory.localizedString("None").Equals(_loginView.SelectedPrivateKey))
+            string selectedPrivateKey = _loginView.SelectedPrivateKey;
+            if (!string.IsNullOrEmpty(selectedPrivateKey)
+                && !LocaleFactory.localizedString("None").Equals(selectedPrivateKey))
             {
-                selectedKeyFile = Path.GetDirectoryName(_loginView.SelectedPrivateKey);
+                selectedKeyFile = Path.GetDirectoryName(selectedPrivateKey);
             }
 
             _loginView.PasswordEnabled = true;
@@ -264,7 +267,9 @@ namespace Ch.Cyberduck.Ui.Controller
         private void View_ChangedPrivateKey(object sender, PrivateKeyArgs e, Credentials credentials,
             LoginOptions options)
         {
-            credentials.setIdentity(null == e.KeyFile ? null : LocalFactory.get(e.KeyFile));
+            credentials.setIdentity(null == e.KeyFile || e.KeyFile.Equals(LocaleFactory.localizedString("None"))
+                ? null
+                : LocalFactory.get(e.KeyFile));
             if (!_keys.Contains(e.KeyFile))
             {
                 _keys.Add(e.KeyFile);

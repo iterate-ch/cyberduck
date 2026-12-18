@@ -30,6 +30,7 @@ import java.util.EnumSet;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeTrue;
 
 public class SFTPWriteFeatureTest extends AbstractSFTPTest {
 
@@ -217,6 +218,8 @@ public class SFTPWriteFeatureTest extends AbstractSFTPTest {
 
     @Test
     public void testWriteRangeEndFirst() throws Exception {
+        // SFTPGo since 2.8.0 rejects closing an upload with holes not covered by written data and deletes the file
+        assumeTrue("No support for sparse uploads", server != SFTPTestServer.SFTPGO);
         final SFTPWriteFeature feature = new SFTPWriteFeature(session);
         final Path test = new Path(new SFTPHomeDirectoryService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] content = RandomUtils.nextBytes(2048);

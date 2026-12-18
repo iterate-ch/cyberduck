@@ -48,7 +48,9 @@ namespace Ch.Cyberduck.Ui
                         throw new TimeoutException();
                     }
 
-                    if (!newInstance)
+                    // Open new browser window only when launched again without arguments. Arguments such as
+                    // OAuth redirect URIs, bookmarks or connect URLs are handled by the running instance.
+                    if (!newInstance && args.Length == 0)
                     {
                         proxy.NewInstance();
                     }

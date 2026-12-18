@@ -1200,28 +1200,29 @@ namespace Ch.Cyberduck.Ui.Winforms
             PopulateCopyUrlMenuItemPopup(sender as MenuItem, GetCopyUrls());
         }
 
-        private void PopulateCopyUrlMenuItemPopup(MenuItem mainItem, IList<KeyValuePair<string, List<DescriptiveUrl>>> items)
+        private void PopulateCopyUrlMenuItemPopup(MenuItem mainItem, IList<UrlMenuEntry> items)
         {
             mainItem.MenuItems.Clear();
             int c = 0;
-            foreach (KeyValuePair<string, List<DescriptiveUrl>> pair in items)
+            foreach (UrlMenuEntry entry in items)
             {
                 if (c > 0)
                 {
                     //add separator
                     mainItem.MenuItems.Add("-");
                 }
-                MenuItem item = mainItem.MenuItems.Add(pair.Key);
-                if (pair.Value.Count > 0)
+                MenuItem item = mainItem.MenuItems.Add(entry.Title);
+                if (entry.Preview.Count > 0)
                 {
-                    KeyValuePair<string, List<DescriptiveUrl>> pair1 = pair;
+                    UrlMenuEntry entry1 = entry;
                     item.Click += delegate
                     {
+                        IList<DescriptiveUrl> urls = entry1.Resolve();
                         StringBuilder sb = new StringBuilder();
-                        for (int i = 0; i < pair1.Value.Count; i++)
+                        for (int i = 0; i < urls.Count; i++)
                         {
                             if (i > 0) sb.Append(Environment.NewLine);
-                            sb.Append(pair1.Value[i].getUrl());
+                            sb.Append(urls[i].getUrl());
                         }
                         try
                         {
@@ -1233,10 +1234,7 @@ namespace Ch.Cyberduck.Ui.Winforms
                             Log.error("Could not copy URL to clipboard", exception);
                         }
                     };
-                    foreach (DescriptiveUrl url in pair.Value)
-                    {
-                        mainItem.MenuItems.Add(url.getPreview()).Enabled = false;
-                    }
+                    AddUrlPreviewMenuItems(mainItem, entry);
                 }
                 else
                 {
@@ -1251,38 +1249,49 @@ namespace Ch.Cyberduck.Ui.Winforms
             PopulateOpenUrlMenuItemPopup(sender as MenuItem, GetOpenUrls());
         }
 
-        private void PopulateOpenUrlMenuItemPopup(MenuItem mainItem, IList<KeyValuePair<string, List<DescriptiveUrl>>> items)
+        private void PopulateOpenUrlMenuItemPopup(MenuItem mainItem, IList<UrlMenuEntry> items)
         {
             mainItem.MenuItems.Clear();
             int c = 0;
-            foreach (KeyValuePair<string, List<DescriptiveUrl>> pair in items)
+            foreach (UrlMenuEntry entry in items)
             {
                 if (c > 0)
                 {
                     //add separator
                     mainItem.MenuItems.Add("-");
                 }
-                MenuItem item = mainItem.MenuItems.Add(pair.Key);
-                if (pair.Value.Count > 0)
+                MenuItem item = mainItem.MenuItems.Add(entry.Title);
+                if (entry.Preview.Count > 0)
                 {
-                    KeyValuePair<string, List<DescriptiveUrl>> pair1 = pair;
+                    UrlMenuEntry entry1 = entry;
                     item.Click += delegate
                     {
-                        for (int i = 0; i < pair1.Value.Count; i++)
+                        IList<DescriptiveUrl> urls = entry1.Resolve();
+                        for (int i = 0; i < urls.Count; i++)
                         {
-                            BrowserLauncherFactory.get().open(pair1.Value[i].getUrl());
+                            BrowserLauncherFactory.get().open(urls[i].getUrl());
                         }
                     };
-                    foreach (DescriptiveUrl url in pair.Value)
-                    {
-                        mainItem.MenuItems.Add(url.getPreview()).Enabled = false;
-                    }
+                    AddUrlPreviewMenuItems(mainItem, entry);
                 }
                 else
                 {
                     item.Enabled = false;
                 }
                 c++;
+            }
+        }
+
+        private static void AddUrlPreviewMenuItems(MenuItem mainItem, UrlMenuEntry entry)
+        {
+            foreach (DescriptiveUrl url in entry.Preview)
+            {
+                mainItem.MenuItems.Add(url.getPreview()).Enabled = false;
+            }
+            if (entry.Truncated)
+            {
+                // More files selected than previewed
+                mainItem.MenuItems.Add("\u2026").Enabled = false;
             }
         }
 

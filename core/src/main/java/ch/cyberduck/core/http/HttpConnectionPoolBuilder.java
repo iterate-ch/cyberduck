@@ -55,7 +55,6 @@ import org.apache.http.impl.auth.KerberosSchemeFactory;
 import org.apache.http.impl.auth.NTLMSchemeFactory;
 import org.apache.http.impl.auth.SPNegoSchemeFactory;
 import org.apache.http.impl.client.AIMDBackoffManager;
-import org.apache.http.impl.client.DefaultClientConnectionReuseStrategy;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.client.WinHttpClients;
 import org.apache.http.impl.conn.DefaultRoutePlanner;
@@ -177,7 +176,7 @@ public class HttpConnectionPoolBuilder {
                 .setCharset(Charset.forName(host.getEncoding()))
                 .build());
         if(HostPreferencesFactory.get(host).getBoolean("http.connections.reuse")) {
-            configuration.setConnectionReuseStrategy(new DefaultClientConnectionReuseStrategy());
+            configuration.setConnectionReuseStrategy(new ExpectContinueConnectionReuseStrategy());
         }
         else {
             configuration.setConnectionReuseStrategy(new NoConnectionReuseStrategy());

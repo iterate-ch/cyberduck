@@ -18,9 +18,11 @@ package ch.cyberduck.core;
 import org.junit.Test;
 
 import java.io.File;
+import java.nio.file.FileSystems;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
+import static org.junit.Assume.assumeFalse;
 
 public class LocalAttributesTest {
 
@@ -80,6 +82,24 @@ public class LocalAttributesTest {
     public void testIsBundle() {
         LocalAttributes a = new LocalAttributes(UUID.randomUUID().toString());
         assertFalse(a.isBundle());
+    }
+
+    @Test
+    public void testGetPermissionWithoutPosix() throws Exception {
+        assumeFalse(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
+        final File f = new File(UUID.randomUUID().toString());
+        assertTrue(f.createNewFile());
+        final Permission permission = new LocalAttributes(f.getAbsolutePath()).getPermission();
+        assertTrue(permission.getUser().implies(Permission.Action.read));
+        assertTrue(permission.getUser().implies(Permission.Action.write));
+        // Flags derived from user action match access checks
+        final StaticPermission copy = new StaticPermission(permission);
+        assertEquals(permission.isReadable(), copy.isReadable());
+        assertEquals(permission.isWritable(), copy.isWritable());
+        assertTrue(f.setReadOnly());
+        assertFalse(new LocalAttributes(f.getAbsolutePath()).getPermission().getUser().implies(Permission.Action.write));
+        f.setWritable(true);
+        f.delete();
     }
 
     @Test

@@ -144,13 +144,15 @@ public class TransferTableDataSource extends ListDataSource {
     public NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                                                final NSInteger row, final NSUInteger operation) {
         log.debug("tableViewValidateDrop:row:{},operation:{}", row, operation);
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.StringPboardType)) != null) {
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
             view.setDropRow(row, NSTableView.NSTableViewDropAbove);
             return NSDraggingInfo.NSDragOperationCopy;
         }
-        if(!PathPasteboardFactory.allPasteboards().isEmpty()) {
-            view.setDropRow(row, NSTableView.NSTableViewDropAbove);
-            return NSDraggingInfo.NSDragOperationCopy;
+        for(PathPasteboard pasteboard : PathPasteboardFactory.allDraggingPasteboards()) {
+            if(!pasteboard.isEmpty()) {
+                view.setDropRow(row, NSTableView.NSTableViewDropAbove);
+                return NSDraggingInfo.NSDragOperationCopy;
+            }
         }
         log.debug("tableViewValidateDrop:DragOperationNone");
         return NSDraggingInfo.NSDragOperationNone;
@@ -165,17 +167,17 @@ public class TransferTableDataSource extends ListDataSource {
     @Override
     public boolean tableView_acceptDrop_row_dropOperation(final NSTableView view, final NSDraggingInfo draggingInfo,
                                                           final NSInteger row, final NSUInteger operation) {
-        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.StringPboardType)) != null) {
-            String droppedText = draggingInfo.draggingPasteboard().stringForType(NSPasteboard.StringPboardType);// get the data from paste board
+        if(draggingInfo.draggingPasteboard().availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+            String droppedText = draggingInfo.draggingPasteboard().stringForType(NSPasteboard.NSPasteboardTypeString);// get the data from paste board
             if(StringUtils.isNotBlank(droppedText)) {
-                log.info("NSPasteboard.StringPboardType:{}", droppedText);
+                log.info("Dropped text {}", droppedText);
                 final DownloadController c = new DownloadController(droppedText);
                 TransferControllerFactory.get().alert(c);
                 return true;
             }
             return false;
         }
-        final List<PathPasteboard> pasteboards = PathPasteboardFactory.allPasteboards();
+        final List<PathPasteboard> pasteboards = PathPasteboardFactory.allDraggingPasteboards();
         if(pasteboards.isEmpty()) {
             return false;
         }
@@ -193,8 +195,8 @@ public class TransferTableDataSource extends ListDataSource {
             view.reloadData();
             view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), false);
             view.scrollRowToVisible(row);
+            pasteboard.clear();
         }
-        pasteboards.clear();
         return true;
     }
 

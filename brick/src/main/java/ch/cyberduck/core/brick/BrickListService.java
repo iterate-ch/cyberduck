@@ -29,7 +29,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Optional;
 
 public class BrickListService implements ListService {
 
@@ -59,13 +58,7 @@ public class BrickListService implements ListService {
                     children.add(new Path(directory, entity.getDisplayName(), EnumSet.of("directory".equals(entity.getType()) ? Path.Type.directory : Path.Type.file),
                             attributes.toAttributes(entity)));
                 }
-                if(client.getResponseHeaders().containsKey("X-Files-Cursor")) {
-                    final Optional<String> header = client.getResponseHeaders().get("X-Files-Cursor").stream().findFirst();
-                    cursor = header.orElse(null);
-                }
-                else {
-                    cursor = null;
-                }
+                cursor = BrickExceptionMappingService.getHeader(client.getResponseHeaders(), "X-Files-Cursor").stream().findFirst().orElse(null);
                 listener.chunk(directory, children);
             }
             while(cursor != null);

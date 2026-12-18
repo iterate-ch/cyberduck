@@ -68,4 +68,13 @@ public class SharedFileListApplicationLoginRegistry implements ApplicationLoginR
             return false;
         }
     }
+
+    @Override
+    public Status getStatus(final Application application) {
+        if(finder.isInstalled(application)) {
+            return service.contains(new FinderLocal(workspace.absolutePathForAppBundleWithIdentifier(application.getIdentifier())))
+                    ? Status.enabled : Status.disabled;
+        }
+        return Status.unknown;
+    }
 }

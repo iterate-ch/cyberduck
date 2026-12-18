@@ -212,6 +212,11 @@ namespace Ch.Cyberduck.Ui.Winforms
             ChangedAnonymousCheckboxEvent();
         }
 
+        private void comboBoxPrivateKey_SelectionChangeCommitted(object sender, EventArgs e)
+        {
+            ChangedPrivateKey(this, new PrivateKeyArgs(SelectedPrivateKey));
+        }
+
         private void choosePkButton_Click(object sender, EventArgs e)
         {
             OpenPrivateKeyBrowserEvent();

@@ -28,6 +28,7 @@ import ch.cyberduck.core.io.StreamCopier;
 import ch.cyberduck.core.shared.DefaultTouchFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.junit.Test;
 
@@ -155,5 +156,32 @@ public class FTPReadFeatureTest extends AbstractFTPTest {
         // Read timeout
         in.close();
         new FTPDeleteFeature(session).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final Path home = new FTPWorkdirService(session).find();
+        final Path test = new Path(home, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
+        new FTPTouchFeature(session).touch(new FTPWriteFeature(session), test, new TransferStatus());
+        final int length = 1024;
+        final byte[] content = RandomUtils.nextBytes(length);
+        {
+            final TransferStatus status = new TransferStatus().setLength(content.length);
+            final OutputStream out = new FTPWriteFeature(session).write(test, status, ConnectionCallback.noop);
+            assertNotNull(out);
+            new StreamCopier(status, status).withLimit((long) content.length).transfer(new ByteArrayInputStream(content), out);
+            out.close();
+        }
+        {
+            // Previous size of file still cached
+            final TransferStatus status = new TransferStatus().setLength(1024L * 1024L - 2048L)
+                    .setAppend(true).setOffset(2048L);
+            final InputStream in = new FTPReadFeature(session).read(test, status, ConnectionCallback.noop);
+            assertNotNull(in);
+            // No failure but EOF for read with offset beyond length of file
+            assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+            in.close();
+        }
+        new FTPDeleteFeature(session).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

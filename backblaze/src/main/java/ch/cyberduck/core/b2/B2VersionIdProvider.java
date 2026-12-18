@@ -49,13 +49,8 @@ public class B2VersionIdProvider extends CachingVersionIdProvider implements Ver
 
     @Override
     public String getVersionId(final Path file) throws BackgroundException {
-        if(StringUtils.isNotBlank(file.attributes().getVersionId())) {
-            log.debug("Return version {} from attributes for file {}", file.attributes().getVersionId(), file);
-            return file.attributes().getVersionId();
-        }
         final String cached = super.getVersionId(file);
         if(cached != null) {
-            log.debug("Return cached versionid {} for file {}", cached, file);
             return cached;
         }
         try {
@@ -67,9 +62,14 @@ public class B2VersionIdProvider extends CachingVersionIdProvider implements Ver
                 // Cache in file attributes
                 return this.cache(file, info.getBucketId());
             }
+            final Path container = containerService.getContainer(file);
+            if(container.isRoot()) {
+                // Files can only be stored inside a bucket
+                throw new NotfoundException(file.getAbsolute());
+            }
             // Files that have been hidden will not be returned
             final B2ListFilesResponse response = session.getClient().listFileNames(
-                    this.getVersionId(containerService.getContainer(file)), containerService.getKey(file), 1,
+                    this.getVersionId(container), containerService.getKey(file), 1,
                     new DirectoryDelimiterPathContainerService().getKey(file.getParent()),
                     null);
             // Find for exact filename match (.bzEmpty file for directories)

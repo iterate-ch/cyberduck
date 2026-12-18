@@ -15,15 +15,16 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.LoginOptions;
 import ch.cyberduck.core.StringAppender;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 import ch.cyberduck.core.sftp.SFTPExceptionMappingService;
 import ch.cyberduck.core.threading.CancelCallback;
@@ -40,11 +41,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import net.schmizz.sshj.SSHClient;
+import net.schmizz.sshj.common.Buffer;
+import net.schmizz.sshj.common.Message;
+import net.schmizz.sshj.common.SSHPacket;
+import net.schmizz.sshj.transport.TransportException;
+import net.schmizz.sshj.userauth.UserAuthException;
 import net.schmizz.sshj.userauth.method.AuthKeyboardInteractive;
 import net.schmizz.sshj.userauth.method.ChallengeResponseProvider;
 import net.schmizz.sshj.userauth.password.Resource;
 
-public class SFTPChallengeResponseAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPChallengeResponseAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPChallengeResponseAuthentication.class);
 
     private static final Pattern DEFAULT_PROMPT_PATTERN = Pattern.compile(".*[pP]assword.*", Pattern.DOTALL);
@@ -79,12 +85,9 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                 @Override
                 public void init(final Resource resource, final String name, final String instruction) {
                     log.debug("Initialize with name '{}' and instruction '{}'", name, instruction);
-                    if(StringUtils.isNotBlank(instruction)) {
-                        this.instruction = instruction;
-                    }
-                    if(StringUtils.isNotBlank(name)) {
-                        this.name = name;
-                    }
+                    // Values are specific to a single information request
+                    this.instruction = StringUtils.trimToEmpty(instruction);
+                    this.name = StringUtils.trimToEmpty(name);
                 }
 
                 @Override
@@ -106,9 +109,14 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                                     new LoginOptions(bookmark.getProtocol()).user(false));
                             if(input.isPublicKeyAuthentication()) {
                                 credentials.setIdentity(input.getIdentity());
-                                publickey.set(true);
-                                // Return null to cancel if user wants to use public key auth
-                                return StringUtils.EMPTY.toCharArray();
+                                if(!input.isPasswordAuthentication()) {
+                                    publickey.set(true);
+                                    // Return null to cancel if user wants to use public key auth
+                                    return StringUtils.EMPTY.toCharArray();
+                                }
+                                // Both password and key are required when the server is configured with
+                                // AuthenticationMethods publickey,keyboard-interactive. Reply with password and
+                                // attempt public key authentication later
                             }
                             flag.set(true);
                             return credentials
@@ -154,11 +162,36 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
                 public boolean shouldRetry() {
                     return false;
                 }
-            }));
+            }) {
+                @Override
+                public void handle(final Message cmd, final SSHPacket buf) throws UserAuthException, TransportException {
+                    if(cmd == Message.USERAUTH_60) {
+                        final InformationRequest request = InformationRequest.parse(buf);
+                        if(request.isInformational()) {
+                            // Information request without prompts must still display name and instruction to the user
+                            log.debug("Display name '{}' and instruction '{}' for information request without prompts", request.name, request.instruction);
+                            try {
+                                callback.warn(bookmark,
+                                        LocaleFactory.localizedString("Provide additional login credentials", "Credentials"),
+                                        new StringAppender().append(request.name).append(request.instruction).toString(),
+                                        LocaleFactory.localizedString("Continue", "Credentials"),
+                                        LocaleFactory.localizedString("Cancel", "Localizable"),
+                                        null);
+                            }
+                            catch(ConnectionCanceledException e) {
+                                canceled.set(true);
+                                throw new UserAuthException(e);
+                            }
+                        }
+                    }
+                    super.handle(cmd, buf);
+                }
+            });
         }
         catch(IOException e) {
             if(publickey.get()) {
-                return new SFTPPublicKeyAuthentication(client).authenticate(bookmark, callback, cancel);
+                // Selected key is attempted with public key authentication in next pass over authentication methods
+                return false;
             }
             if(canceled.get()) {
                 throw new LoginCanceledException();
@@ -166,6 +199,53 @@ public class SFTPChallengeResponseAuthentication implements AuthenticationProvid
             throw new SFTPExceptionMappingService().map(e);
         }
         return client.isAuthenticated();
+    }
+
+    /**
+     * Name, instruction and number of prompts of SSH_MSG_USERAUTH_INFO_REQUEST
+     */
+    static final class InformationRequest {
+        final String name;
+        final String instruction;
+        final int prompts;
+
+        private InformationRequest(final String name, final String instruction, final int prompts) {
+            this.name = name;
+            this.instruction = instruction;
+            this.prompts = prompts;
+        }
+
+        /**
+         * @return True if request has no prompts but name or instruction to display to the user
+         */
+        boolean isInformational() {
+            return 0 == prompts && (StringUtils.isNotBlank(name) || StringUtils.isNotBlank(instruction));
+        }
+
+        /**
+         * Read header of information request without consuming buffer
+         */
+        static InformationRequest parse(final Buffer<?> buf) throws UserAuthException {
+            final int rpos = buf.rpos();
+            try {
+                final String name = buf.readString();
+                final String instruction = buf.readString();
+                buf.readString(); // lang-tag
+                return new InformationRequest(name, instruction, buf.readUInt32AsInt());
+            }
+            catch(Buffer.BufferException e) {
+                throw new UserAuthException(e);
+            }
+            finally {
+                buf.rpos(rpos);
+            }
+        }
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        // Authenticate with password. Selected private key is used with public key authentication
+        return false;
     }
 
     @Override

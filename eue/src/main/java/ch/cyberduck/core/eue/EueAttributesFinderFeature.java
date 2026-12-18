@@ -100,7 +100,7 @@ public class EueAttributesFinderFeature implements AttributesFinder {
                     log.debug("No changes for file {} with ETag {}", file, file.attributes().getETag());
                     return file.attributes();
             }
-            throw new EueExceptionMappingService().map("Failure to read attributes of {0}", e, file);
+            throw new EueExceptionMappingService(fileid).map("Failure to read attributes of {0}", e, file);
         }
     }
 

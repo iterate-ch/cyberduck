@@ -15,10 +15,11 @@ package ch.cyberduck.core.sparkle.bindings;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.foundation.NSError;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
-import org.rococoa.cocoa.foundation.NSError;
 
 /**
  * Provides delegation methods to control the behavior of an SPUUpdater object.

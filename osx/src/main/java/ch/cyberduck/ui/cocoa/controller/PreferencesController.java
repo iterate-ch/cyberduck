@@ -1298,6 +1298,38 @@ public class PreferencesController extends ToolbarWindowController {
     }
 
     @Outlet
+    private NSButton incrementalDownloadCheckbox;
+
+    public void setIncrementalDownloadCheckbox(NSButton b) {
+        this.incrementalDownloadCheckbox = b;
+        this.incrementalDownloadCheckbox.setTarget(this.id());
+        this.incrementalDownloadCheckbox.setAction(Foundation.selector("incrementalDownloadCheckboxClicked:"));
+        this.incrementalDownloadCheckbox.setState(preferences.getBoolean("queue.download.incremental") ? NSCell.NSOnState : NSCell.NSOffState);
+    }
+
+    @Action
+    public void incrementalDownloadCheckboxClicked(final NSButton sender) {
+        boolean enabled = sender.state() == NSCell.NSOnState;
+        preferences.setProperty("queue.download.incremental", enabled);
+    }
+
+    @Outlet
+    private NSButton incrementalUploadCheckbox;
+
+    public void setIncrementalUploadCheckbox(NSButton b) {
+        this.incrementalUploadCheckbox = b;
+        this.incrementalUploadCheckbox.setTarget(this.id());
+        this.incrementalUploadCheckbox.setAction(Foundation.selector("incrementalUploadCheckboxClicked:"));
+        this.incrementalUploadCheckbox.setState(preferences.getBoolean("queue.upload.incremental") ? NSCell.NSOnState : NSCell.NSOffState);
+    }
+
+    @Action
+    public void incrementalUploadCheckboxClicked(final NSButton sender) {
+        boolean enabled = sender.state() == NSCell.NSOnState;
+        preferences.setProperty("queue.upload.incremental", enabled);
+    }
+
+    @Outlet
     private NSButton horizontalLinesCheckbox;
 
     public void setHorizontalLinesCheckbox(NSButton b) {

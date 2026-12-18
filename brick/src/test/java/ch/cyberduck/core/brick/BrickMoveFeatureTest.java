@@ -117,8 +117,19 @@ public class BrickMoveFeatureTest extends AbstractBrickTest {
         new BrickMoveFeature(session).move(test, target, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
         assertFalse(new BrickFindFeature(session).find(test));
         assertTrue(new BrickFindFeature(session).find(target));
-        assertTrue(new BrickFindFeature(session).find(targetFile));
+        // Contents of moved folder may not be visible immediately
+        assertTrue(this.await(targetFile));
         new BrickDeleteFeature(session).delete(Collections.singletonList(target), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    private boolean await(final Path file) throws Exception {
+        for(int i = 0; i < 20; i++) {
+            if(new BrickFindFeature(session).find(file)) {
+                return true;
+            }
+            Thread.sleep(500L);
+        }
+        return false;
     }
 
     @Test

@@ -144,7 +144,9 @@ public class BoxWriteFeature extends AbstractHttpWriteFeature<File> {
                 log.debug("Received response {} for upload of {}", files, file);
                 if(files.getEntries().stream().findFirst().isPresent()) {
                     // Metadata is set with additional request in upload filter
-                    return files.getEntries().stream().findFirst().get();
+                    final File f = files.getEntries().stream().findFirst().get();
+                    fileid.cache(file, f.getId());
+                    return f;
                 }
                 throw new NotfoundException(file.getAbsolute());
             }

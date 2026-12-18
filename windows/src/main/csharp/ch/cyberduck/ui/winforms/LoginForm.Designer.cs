@@ -225,6 +225,7 @@ namespace Ch.Cyberduck.Ui.Winforms
             this.comboBoxPrivateKey.Name = "comboBoxPrivateKey";
             this.comboBoxPrivateKey.Size = new System.Drawing.Size(221, 23);
             this.comboBoxPrivateKey.TabIndex = 6;
+            this.comboBoxPrivateKey.SelectionChangeCommitted += new System.EventHandler(this.comboBoxPrivateKey_SelectionChangeCommitted);
             // 
             // choosePkButton
             // 

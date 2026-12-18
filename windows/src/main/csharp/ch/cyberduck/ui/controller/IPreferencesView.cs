@@ -49,6 +49,8 @@ namespace Ch.Cyberduck.Ui.Controller
         bool RemoveFromTransfers { set; get; }
         bool OpenAfterDownload { set; get; }
         bool SegmentedDownloads { set; get; }
+        bool IncrementalDownload { set; get; }
+        bool IncrementalUpload { set; get; }
         string DownloadFolder { set; get; }
         string DuplicateDownloadAction { set; get; }
         string DuplicateUploadAction { set; get; }
@@ -150,6 +152,8 @@ namespace Ch.Cyberduck.Ui.Controller
         event VoidHandler RemoveFromTransfersChangedEvent;
         event VoidHandler OpenAfterDownloadChangedEvent;
         event VoidHandler SegmentedDownloadsChangedEvent;
+        event VoidHandler IncrementalDownloadChangedEvent;
+        event VoidHandler IncrementalUploadChangedEvent;
         event VoidHandler DownloadFolderChangedEvent;
         event VoidHandler DuplicateDownloadActionChangedEvent;
         event VoidHandler DuplicateUploadActionChangedEvent;

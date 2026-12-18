@@ -27,14 +27,19 @@ import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.http.AbstractHttpWriteFeature;
 import ch.cyberduck.core.http.DelayedHttpEntityCallable;
+import ch.cyberduck.core.http.ExpectContinueStrategy;
 import ch.cyberduck.core.http.HttpExceptionMappingService;
 import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
+import ch.cyberduck.core.http.UnauthenticatedConnectionException;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHeaders;
+import org.apache.http.HttpStatus;
+import org.apache.http.client.methods.HttpHead;
+import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HTTP;
 import org.apache.logging.log4j.LogManager;
@@ -51,6 +56,18 @@ import com.github.sardine.impl.handler.ETagResponseHandler;
 public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements Write<Void> {
     private static final Logger log = LogManager.getLogger(DAVWriteFeature.class);
 
+    /**
+     * Byte range to update with PATCH request in SabreDAV partial update
+     */
+    private static final String X_UPDATE_RANGE = "X-Update-Range";
+    private static final String PARTIAL_UPDATE_CONTENT_TYPE = "application/x-sabredav-partialupdate";
+
+    /**
+     * Number of times to authenticate a connection and repeat the upload. Concurrent uploads share the connection
+     * pool and may lease the authenticated connection before the repeated upload.
+     */
+    private static final int AUTHENTICATION_RETRY = 3;
+
     private final DAVSession session;
 
     /**
@@ -58,33 +75,38 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
      */
     private final DAVSession.HttpCapabilities capabilities;
 
+    private final ExpectContinueStrategy expect;
+
     public DAVWriteFeature(final DAVSession session) {
-        this(session, new DAVSession.HttpCapabilities(session.getHost()));
+        this(session, session.getCapabilities());
     }
 
     public DAVWriteFeature(final DAVSession session, final DAVSession.HttpCapabilities capabilities) {
         super(session.getHost(), new VoidAttributesAdapter());
         this.session = session;
         this.capabilities = capabilities;
+        this.expect = new ExpectContinueStrategy(session.getHost());
     }
 
     @Override
     public HttpResponseOutputStream<Void> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+        // Failure response is only received before the output stream is returned when waiting for 100 Continue
+        final boolean expectdirective = capabilities.expectcontinue && expect.isEnabled(status.getLength());
         try {
-            return this.write(file, this.toHeaders(file, status, capabilities.expectcontinue), status);
+            return this.write(file, this.toHeaders(file, status, expectdirective), status);
         }
         catch(ConflictException e) {
-            if(capabilities.expectcontinue) {
+            if(expectdirective) {
                 if(null != status.getLockId()) {
                     // Handle 412 Precondition Failed with expired token
                     log.warn("Retry failure {} with lock id {} removed", e, status.getLockId());
-                    return this.write(file, this.toHeaders(file, status.setLockId(null), capabilities.expectcontinue), status);
+                    return this.write(file, this.toHeaders(file, status.setLockId(null), expectdirective), status);
                 }
             }
             throw e;
         }
         catch(InteroperabilityException e) {
-            if(capabilities.expectcontinue) {
+            if(expectdirective) {
                 // Handle 417 Expectation Failed
                 log.warn("Retry failure {} with Expect: Continue removed", e.getMessage());
                 return this.write(file, this.toHeaders(file, status.setLockId(null), false), status);
@@ -100,17 +122,24 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                 throw new UnsupportedException("Content-Range with unknown file size is not supported");
             }
             final HttpRange range = HttpRange.withStatus(status);
-            // Content-Range entity-header is sent with a partial entity-body to specify where
-            // in the full entity-body the partial body should be applied.
-            final String header = String.format("bytes %d-%d/%d", range.getStart(), range.getEnd(),
-                    status.getOffset() + status.getLength());
-            log.debug("Add range header {} for file {}", header, file);
-            headers.add(new BasicHeader(HttpHeaders.CONTENT_RANGE, header));
+            if(capabilities.partialupdate) {
+                // PATCH request with byte range to update in existing file
+                final String header = String.format("bytes=%d-%d", range.getStart(), range.getEnd());
+                log.debug("Add update range header {} for file {}", header, file);
+                headers.add(new BasicHeader(X_UPDATE_RANGE, header));
+                headers.add(new BasicHeader(HttpHeaders.CONTENT_TYPE, PARTIAL_UPDATE_CONTENT_TYPE));
+            }
+            else {
+                // Content-Range entity-header is sent with a partial entity-body to specify where
+                // in the full entity-body the partial body should be applied.
+                final String header = String.format("bytes %d-%d/%d", range.getStart(), range.getEnd(),
+                        status.getOffset() + status.getLength());
+                log.debug("Add range header {} for file {}", header, file);
+                headers.add(new BasicHeader(HttpHeaders.CONTENT_RANGE, header));
+            }
         }
         if(expectdirective) {
-            if(status.getLength() > 0L) {
-                headers.add(new BasicHeader(HTTP.EXPECT_DIRECTIVE, HTTP.EXPECT_CONTINUE));
-            }
+            headers.add(new BasicHeader(HTTP.EXPECT_DIRECTIVE, HTTP.EXPECT_CONTINUE));
         }
         DAVLockFeature.toHeaders(session, file, status).forEach((name, value) -> headers.add(new BasicHeader(name, value)));
         return headers;
@@ -126,9 +155,26 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
             @Override
             public Void call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
-                            headers, new ETagResponseHandler());
-                    return null;
+                    // Rejection of last request to authenticate connection
+                    SardineException unauthorized = null;
+                    for(int attempt = 1; ; attempt++) {
+                        try {
+                            this.upload(entity);
+                            return null;
+                        }
+                        catch(UnauthenticatedConnectionException e) {
+                            if(attempt > AUTHENTICATION_RETRY) {
+                                if(unauthorized != null) {
+                                    // Connection not authenticated with credentials
+                                    throw unauthorized;
+                                }
+                                throw e;
+                            }
+                            // Request body not sent and can be repeated
+                            log.warn("Authenticate connection with request without body after failure {}", e.toString());
+                            unauthorized = this.authenticate();
+                        }
+                    }
                 }
                 catch(SardineException e) {
                     throw new DAVExceptionMappingService().map("Upload {0} failed", e, file);
@@ -136,6 +182,40 @@ public class DAVWriteFeature extends AbstractHttpWriteFeature<Void> implements W
                 catch(IOException e) {
                     throw new HttpExceptionMappingService().map("Upload {0} failed", e, file);
                 }
+            }
+
+            private void upload(final HttpEntity entity) throws IOException {
+                if(status.isAppend() && capabilities.partialupdate) {
+                    final HttpPatch request = new HttpPatch(new DAVPathEncoder(session).encode(file));
+                    request.setEntity(entity);
+                    headers.forEach(request::addHeader);
+                    session.getClient().execute(request, new ETagResponseHandler());
+                }
+                else {
+                    session.getClient().put(new DAVPathEncoder(session).encode(file), entity,
+                            headers, new ETagResponseHandler());
+                }
+            }
+
+            /**
+             * Complete the connection based authentication handshake with a request without body. The authenticated
+             * connection is released to the pool and usually leased again for the repeated upload.
+             *
+             * @return Failure for request rejected with 401 or 407. Not thrown as the response may also be sent for an
+             * authenticated connection when the user is not allowed to read the parent folder such as with 401.3 from IIS.
+             */
+            private SardineException authenticate() throws IOException {
+                return session.getClient().execute(new HttpHead(new DAVPathEncoder(session).encode(file.getParent())), response -> {
+                    switch(response.getStatusLine().getStatusCode()) {
+                        case HttpStatus.SC_UNAUTHORIZED:
+                        case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
+                            log.warn("Request to authenticate connection rejected with {}", response.getStatusLine());
+                            return new SardineException("Unexpected response", response.getStatusLine().getStatusCode(),
+                                    response.getStatusLine().getReasonPhrase());
+                    }
+                    // Ignore other response status of parent folder
+                    return null;
+                });
             }
 
             @Override

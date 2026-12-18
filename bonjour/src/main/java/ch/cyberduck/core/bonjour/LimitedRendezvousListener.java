@@ -84,18 +84,19 @@ public class LimitedRendezvousListener implements RendezvousListener {
         }
     }
 
+    /**
+     * @return False if limit of notifications in time period is exceeded
+     */
     private boolean acquire() {
-        if(limit.getAvailablePermits() > 0) {
-            try {
-                // Blocking if limit is exceeded
-                limit.acquire();
-                log.debug("Acquired lock for {}", limit);
-                return true;
-            }
-            catch(InterruptedException e) {
-                log.warn("Failure acquiring lock {}", e.getMessage());
-            }
+        if(limit.getLimit() <= TimedSemaphore.NO_LIMIT) {
+            return true;
         }
+        // Non-blocking. Drop notification if limit is exceeded
+        if(limit.tryAcquire()) {
+            log.debug("Acquired lock for {}", limit);
+            return true;
+        }
+        log.warn("Limit {} for notifications exceeded", limit);
         return false;
     }
 }

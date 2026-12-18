@@ -21,4 +21,16 @@ public abstract class NSSearchToolbarItem extends NSToolbarItem {
     public static NSToolbarItem itemWithIdentifier(String itemIdentifier) {
         return CLASS.alloc().initWithItemIdentifier(itemIdentifier);
     }
+
+    /**
+     * @return The search field displayed in the toolbar item
+     */
+    public abstract NSSearchField searchField();
+
+    /**
+     * Replace the default search field of the toolbar item. Use instead of setView:
+     *
+     * @param searchField Search field to display
+     */
+    public abstract void setSearchField(NSSearchField searchField);
 }

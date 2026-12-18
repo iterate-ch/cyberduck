@@ -17,6 +17,7 @@ package ch.cyberduck.core.sds;
 
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -138,5 +139,54 @@ public class SDSNodeIdProviderTest extends AbstractSDSTest {
             //
         }
         new SDSDeleteFeature(session, nodeid).delete(Collections.singletonList(room), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again with the same name. Parent reference of subfolder still has the file id of
+     * the deleted folder (MD-23606).
+     */
+    @Test
+    public void testMkdirInReplacedFolder() throws Exception {
+        final SDSNodeIdProvider fileid = new SDSNodeIdProvider(session);
+        final Path home = new SDSDirectoryFeature(session, fileid).mkdir(new SDSDirectS3MultipartWriteFeature(session, fileid), new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new SDSDirectoryFeature(session, fileid).mkdir(new SDSDirectS3MultipartWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getVersionId();
+        assertNotNull(deletedFileId);
+        new SDSDeleteFeature(session, fileid).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new SDSDirectoryFeature(session, fileid).mkdir(new SDSDirectS3MultipartWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getVersionId());
+        // Parent reference with stale file id of deleted folder
+        assertEquals(deletedFileId, folder.attributes().getVersionId());
+        assertEquals(replaced.attributes().getVersionId(), fileid.getVersionId(folder));
+        final Path child = new SDSDirectoryFeature(session, fileid).mkdir(new SDSDirectS3MultipartWriteFeature(session, fileid), new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotNull(child.attributes().getVersionId());
+        assertEquals(child.attributes().getVersionId(), new SDSNodeIdProvider(session).getVersionId(new Path(new Path(home, name, EnumSet.of(Path.Type.directory)), child.getName(), EnumSet.of(Path.Type.directory))));
+        new SDSDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+        new SDSDeleteFeature(session, fileid).delete(Collections.singletonList(home), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing must replace previously cached file id.
+     */
+    @Test
+    public void testListUpdatesCachedFileId() throws Exception {
+        final SDSNodeIdProvider fileid = new SDSNodeIdProvider(session);
+        final Path home = new SDSDirectoryFeature(session, fileid).mkdir(new SDSDirectS3MultipartWriteFeature(session, fileid), new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new SDSDirectoryFeature(session, fileid).mkdir(new SDSDirectS3MultipartWriteFeature(session, fileid), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getVersionId();
+        assertEquals(deletedFileId, fileid.getVersionId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Other client with separate cache
+        final SDSNodeIdProvider other = new SDSNodeIdProvider(session);
+        new SDSDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new SDSDirectoryFeature(session, other).mkdir(new SDSDirectS3MultipartWriteFeature(session, other), new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getVersionId());
+        // Stale cache until listing
+        assertEquals(deletedFileId, fileid.getVersionId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new SDSListService(session, fileid).list(home, new DisabledListProgressListener());
+        assertEquals(replaced.attributes().getVersionId(), fileid.getVersionId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new SDSDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
+        new SDSDeleteFeature(session, fileid).delete(Collections.singletonList(home), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

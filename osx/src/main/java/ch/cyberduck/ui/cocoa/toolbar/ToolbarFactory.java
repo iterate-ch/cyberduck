@@ -19,7 +19,13 @@ import ch.cyberduck.binding.application.NSToolbarItem;
 import ch.cyberduck.binding.foundation.NSArray;
 
 public interface ToolbarFactory {
-    NSToolbarItem create(String itemIdentifier);
+    /**
+     * @param itemIdentifier Toolbar item identifier
+     * @param inserted       False if the item is requested for the customization palette only and must not share
+     *                       views or state with the item displayed in the window toolbar
+     * @return Toolbar item
+     */
+    NSToolbarItem create(String itemIdentifier, boolean inserted);
 
     NSArray getDefault();
 

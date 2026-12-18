@@ -73,7 +73,6 @@ public class BackgroundCallable<T> implements Callable<T> {
     @Override
     public T call() {
         log.debug("Running background action {}", action);
-        final ActionOperationBatcher autorelease = ActionOperationBatcherFactory.get();
         if(action.isCanceled()) {
             // Canceled action yields no result
             return null;
@@ -98,7 +97,6 @@ public class BackgroundCallable<T> implements Callable<T> {
             // Invoke the cleanup on the main thread to let the action synchronize the user interface
             this.cleanup(result, failure);
             log.debug("Releasing lock for background runnable {}", action);
-            autorelease.operate();
         }
     }
 

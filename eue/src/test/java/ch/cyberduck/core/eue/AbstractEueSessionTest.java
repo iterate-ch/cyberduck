@@ -97,7 +97,9 @@ public class AbstractEueSessionTest extends VaultTest {
 
     @After
     public void disconnect() throws Exception {
-        session.close();
+        if(session != null) {
+            session.close();
+        }
     }
 
     protected Path createFile(final EueResourceIdProvider fileid, Path file, final byte[] content) throws Exception {

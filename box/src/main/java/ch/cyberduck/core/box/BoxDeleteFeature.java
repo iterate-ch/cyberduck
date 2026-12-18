@@ -47,6 +47,7 @@ public class BoxDeleteFeature implements Delete {
                 else {
                     new FilesApi(new BoxApiClient(session.getClient())).deleteFilesId(fileid.getFileId(f), null);
                 }
+                fileid.cache(f, null);
             }
             catch(ApiException e) {
                 throw new BoxExceptionMappingService(fileid).map("Cannot delete {0}", e, f);

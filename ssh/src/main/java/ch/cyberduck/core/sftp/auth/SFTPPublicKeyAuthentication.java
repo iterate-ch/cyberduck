@@ -15,7 +15,6 @@ package ch.cyberduck.core.sftp.auth;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.AuthenticationProvider;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Host;
@@ -27,7 +26,7 @@ import ch.cyberduck.core.LoginOptions;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 import ch.cyberduck.core.exception.LoginFailureException;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.sftp.SFTPExceptionMappingService;
 import ch.cyberduck.core.sftp.openssh.OpenSSHSecurityKeyProviderConfigurator;
 import ch.cyberduck.core.threading.CancelCallback;
@@ -57,7 +56,7 @@ import net.schmizz.sshj.userauth.method.AuthPublickey;
 import net.schmizz.sshj.userauth.password.PasswordFinder;
 import net.schmizz.sshj.userauth.password.Resource;
 
-public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boolean> {
+public class SFTPPublicKeyAuthentication implements IdentityAuthenticationProvider {
     private static final Logger log = LogManager.getLogger(SFTPPublicKeyAuthentication.class);
 
     private static final int MAX_PASSPHRASE_ATTEMPTS = 2;
@@ -78,6 +77,9 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
             final FileKeyProvider provider;
             final AtomicBoolean canceled = new AtomicBoolean();
             final AtomicInteger attempts = new AtomicInteger();
+            // Attached to the key file before reading the private key that captures the signer when parsed
+            final SecurityKeyMiddlewareSigner signer = new SecurityKeyMiddlewareSigner(() -> this.middleware(bookmark),
+                    bookmark, prompt, canceled);
             try {
                 final KeyFormat format = KeyProviderUtil.detectKeyFileFormat(
                         new InputStreamReader(privKey.getInputStream(), StandardCharsets.UTF_8), true);
@@ -99,7 +101,9 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
                         break;
                     }
                     case OpenSSHv1: {
-                        provider = new OpenSSHKeyV1KeyFile.Factory().create();
+                        final OpenSSHKeyV1KeyFile v1 = new OpenSSHKeyV1KeyFile();
+                        v1.setSecurityKeySigner(signer);
+                        provider = v1;
                         final File f = OpenSSHKeyFileUtil.getPublicKeyFile(new File(privKey.getAbsolute()));
                         if(f != null) {
                             pubKey = LocalFactory.get(f.getAbsolutePath());
@@ -165,17 +169,14 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
                     case SK_ED25519: {
                         // The private key is on the authenticator and not in the key file. Signing is delegated to the
                         // middleware of the security key, the equivalent of SecurityKeyProvider in ssh_config
-                        final SecurityKeyMiddleware middleware;
                         try {
-                            middleware = this.middleware(bookmark);
+                            // Fail before authenticating when the middleware cannot be loaded
+                            signer.middleware();
                         }
                         catch(IOException e) {
                             log.warn("Failure {} loading middleware for security key {}", e, privKey);
                             throw new LoginFailureException(e.getMessage(), e);
                         }
-                        client.auth(credentials.getUsername(),
-                                new AuthSecurityKeyPublickey(provider, middleware, bookmark, prompt, canceled));
-                        return client.isAuthenticated();
                     }
                 }
                 client.auth(credentials.getUsername(), new AuthPublickey(provider));
@@ -189,6 +190,12 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean accepts(final Host bookmark, final Local identity) {
+        // Authenticate with selected private key file
+        return true;
     }
 
     @Override
@@ -230,7 +237,8 @@ public class SFTPPublicKeyAuthentication implements AuthenticationProvider<Boole
             log.debug("Determined security key provider {} from environment", environment);
             return environment;
         }
-        return HostPreferencesFactory.get(bookmark).getProperty("ssh.authentication.securitykey.provider");
+        // Never read from bookmark or connection profile as this would allow to load an arbitrary library
+        return PreferencesFactory.get().getProperty("ssh.authentication.securitykey.provider");
     }
 
 }

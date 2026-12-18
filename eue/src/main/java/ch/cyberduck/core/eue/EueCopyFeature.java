@@ -130,7 +130,7 @@ public class EueCopyFeature implements Copy {
             return target;
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Cannot copy {0}", e, file);
+            throw new EueExceptionMappingService(fileid).map("Cannot copy {0}", e, file);
         }
     }
 

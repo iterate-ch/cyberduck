@@ -86,6 +86,8 @@ namespace Ch.Cyberduck.Ui.Controller
             View.RemoveFromTransfersChangedEvent += View_RemoveFromTransfersChangedEvent;
             View.OpenAfterDownloadChangedEvent += View_OpenAfterDownloadChangedEvent;
             View.SegmentedDownloadsChangedEvent += View_SegmentedDownloadsChangedEvent;
+            View.IncrementalDownloadChangedEvent += View_IncrementalDownloadChangedEvent;
+            View.IncrementalUploadChangedEvent += View_IncrementalUploadChangedEvent;
             View.DownloadFolderChangedEvent += View_DownloadFolderChangedEvent;
             View.DuplicateDownloadActionChangedEvent += View_DuplicateDownloadActionChangedEvent;
             View.DuplicateUploadActionChangedEvent += View_DuplicateUploadActionChangedEvent;
@@ -207,6 +209,16 @@ namespace Ch.Cyberduck.Ui.Controller
         private void View_SegmentedDownloadsChangedEvent()
         {
             PreferencesFactory.get().setProperty("queue.download.segments", View.SegmentedDownloads);
+        }
+
+        private void View_IncrementalDownloadChangedEvent()
+        {
+            PreferencesFactory.get().setProperty("queue.download.incremental", View.IncrementalDownload);
+        }
+
+        private void View_IncrementalUploadChangedEvent()
+        {
+            PreferencesFactory.get().setProperty("queue.upload.incremental", View.IncrementalUpload);
         }
 
         private void View_VerifyChecksumUploadChangedEvent()
@@ -965,6 +977,7 @@ namespace Ch.Cyberduck.Ui.Controller
             View.TransfersToBack = PreferencesFactory.get().getBoolean("queue.window.open.transfer.stop");
             View.RemoveFromTransfers = PreferencesFactory.get().getBoolean("queue.removeItemWhenComplete");
             View.SegmentedDownloads = PreferencesFactory.get().getBoolean("queue.download.segments");
+            View.IncrementalDownload = PreferencesFactory.get().getBoolean("queue.download.incremental");
             View.OpenAfterDownload = PreferencesFactory.get().getBoolean("queue.download.complete.open");
             View.DownloadFolder = PreferencesFactory.get().getProperty("queue.download.folder");
             PopulateDuplicateActions();
@@ -983,6 +996,7 @@ namespace Ch.Cyberduck.Ui.Controller
                     ? true
                     : false;
             View.UploadWithTemporaryFilename = PreferencesFactory.get().getBoolean("queue.upload.file.temporary");
+            View.IncrementalUpload = PreferencesFactory.get().getBoolean("queue.upload.incremental");
 
             #endregion
 

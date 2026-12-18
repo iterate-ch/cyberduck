@@ -24,10 +24,14 @@ import org.junit.Test;
 
 import java.util.UUID;
 
+import static org.junit.Assume.assumeTrue;
+
 public class WorkspaceApplicationLauncherTest {
 
     @Test
     public void testOpen() throws Exception {
+        // Opens application windows on the build host
+        assumeTrue(null == System.getenv("CI"));
         new WorkspaceApplicationLauncher().open(new NullLocal("t"));
         final NullLocal file = new NullLocal(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
         LocalTouchFactory.get().touch(file);

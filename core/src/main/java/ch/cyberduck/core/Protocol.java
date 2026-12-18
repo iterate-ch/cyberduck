@@ -81,6 +81,8 @@ public interface Protocol extends FeatureFactory, Comparable<Protocol>, Serializ
 
     boolean isPrivateKeyConfigurable();
 
+    boolean isKerberosConfigurable();
+
     boolean isRoleConfigurable();
 
     boolean isMultiFactorConfigurable();
@@ -324,7 +326,6 @@ public interface Protocol extends FeatureFactory, Comparable<Protocol>, Serializ
         brick,
         nextcloud,
         owncloud,
-        manta,
         eue,
         freenet,
         ctera,

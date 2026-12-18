@@ -98,19 +98,21 @@ public class DeepboxWriteFeature extends AbstractHttpWriteFeature<Node> {
                         multipart.addBinaryBody("file", out.toByteArray(),
                                 null == status.getMime() ? ContentType.APPLICATION_OCTET_STREAM : ContentType.create(status.getMime()), file.getName());
                         request.setEntity(multipart.build());
-                        return session.getClient().getClient().execute(request, new AbstractResponseHandler<Node>() {
+                        final Node node = session.getClient().getClient().execute(request, new AbstractResponseHandler<Node>() {
                             @Override
                             public Node handleEntity(final HttpEntity entity) throws IOException {
                                 final ObjectReader reader = new JSON().getContext(null).reader(Node.class);
                                 return reader.readValue(entity.getContent());
                             }
                         });
+                        fileid.cache(file, node.getNodeId());
+                        return node;
                     }
                     else {
                         multipart.addBinaryBody("files", out.toByteArray(),
                                 null == status.getMime() ? ContentType.APPLICATION_OCTET_STREAM : ContentType.create(status.getMime()), file.getName());
                         request.setEntity(multipart.build());
-                        return session.getClient().getClient().execute(request, new AbstractResponseHandler<Node>() {
+                        final Node node = session.getClient().getClient().execute(request, new AbstractResponseHandler<Node>() {
                             @Override
                             public Node handleEntity(final HttpEntity entity) throws IOException {
                                 final ObjectReader reader = new JSON().getContext(null).readerForArrayOf(Node.class);
@@ -118,6 +120,8 @@ public class DeepboxWriteFeature extends AbstractHttpWriteFeature<Node> {
                                 return node[0];
                             }
                         });
+                        fileid.cache(file, node.getNodeId());
+                        return node;
                     }
                 }
                 catch(HttpResponseException e) {

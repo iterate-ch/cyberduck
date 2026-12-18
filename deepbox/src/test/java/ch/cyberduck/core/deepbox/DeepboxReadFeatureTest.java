@@ -98,6 +98,41 @@ public class DeepboxReadFeatureTest extends AbstractDeepboxTest {
         new DeepboxDeleteFeature(session, nodeid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final DeepboxIdProvider nodeid = new DeepboxIdProvider(session);
+        final Path documents = new Path("/ORG 4 - DeepBox Desktop App/ORG 4 - DeepBox Desktop App/ORG3:Box1/Documents/", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path file = new Path(documents, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final byte[] content = RandomUtils.nextBytes(2047);
+        {
+            final HttpResponseOutputStream<Node> out = new DeepboxWriteFeature(session, nodeid).write(file, new TransferStatus(), ConnectionCallback.noop);
+            final ByteArrayInputStream in = new ByteArrayInputStream(content);
+            final TransferStatus progress = new TransferStatus();
+            final BytecountStreamListener count = new BytecountStreamListener();
+            new StreamCopier(progress, progress).withListener(count).transfer(in, out);
+            assertEquals(content.length, count.getSent());
+            in.close();
+            out.close();
+            assertTrue(new DefaultFindFeature(session).find(file));
+            assertTrue(new DeepboxFindFeature(session, nodeid).find(file));
+        }
+        final TransferStatus status = new TransferStatus();
+        // Previous size of file still cached
+        status.setLength(1024L * 1024L - 2048L);
+        status.setAppend(true);
+        status.setOffset(2048L);
+        final InputStream in = new DeepboxReadFeature(session, nodeid).read(file, status, ConnectionCallback.noop);
+        assertNotNull(in);
+        // No failure but EOF for read with offset beyond length of file
+        assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+        in.close();
+        new DeepboxDeleteFeature(session, nodeid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
     @Test
     public void testReadRangeUnknownLength() throws Exception {
         final DeepboxIdProvider nodeid = new DeepboxIdProvider(session);

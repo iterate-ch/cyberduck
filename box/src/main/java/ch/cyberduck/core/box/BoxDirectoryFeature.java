@@ -17,6 +17,7 @@ package ch.cyberduck.core.box;
 
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.box.io.swagger.client.ApiException;
 import ch.cyberduck.core.box.io.swagger.client.api.FoldersApi;
 import ch.cyberduck.core.box.io.swagger.client.model.File;
@@ -45,10 +46,12 @@ public class BoxDirectoryFeature implements Directory<File> {
     @Override
     public Path mkdir(final Write<File> writer, final Path folder, final TransferStatus status) throws BackgroundException {
         try {
-            return new Path(folder).withAttributes(new BoxAttributesFinderFeature(session, fileid).toAttributes(
+            final PathAttributes attributes = new BoxAttributesFinderFeature(session, fileid).toAttributes(
                     new FoldersApi(new BoxApiClient(session.getClient())).postFolders(new FoldersBody()
                             .parent(new FoldersParent().id(fileid.getFileId(folder.getParent())))
-                            .name(folder.getName()), Collections.emptyList())));
+                            .name(folder.getName()), Collections.emptyList()));
+            fileid.cache(folder, attributes.getFileId());
+            return new Path(folder).withAttributes(attributes);
         }
         catch(ApiException e) {
             throw new BoxExceptionMappingService(fileid).map("Cannot create folder {0}", e, folder);

@@ -20,12 +20,30 @@ import ch.cyberduck.binding.foundation.NSObject;
 import org.rococoa.ObjCClass;
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSInteger;
 
 /**
  * macOS 13.0+
  */
 public abstract class SMAppService extends NSObject {
     private static final _Class CLASS = Rococoa.createClass("SMAppService", _Class.class);
+
+    /**
+     * The service hasn’t registered with the Service Management framework, or the service attempted to reregister after it was already registered.
+     */
+    public static final int SMAppServiceStatusNotRegistered = 0;
+    /**
+     * The service has been successfully registered and is eligible to run.
+     */
+    public static final int SMAppServiceStatusEnabled = 1;
+    /**
+     * The service has been successfully registered, but the user needs to take action in System Settings.
+     */
+    public static final int SMAppServiceStatusRequiresApproval = 2;
+    /**
+     * An error occurred and the framework couldn’t find this service.
+     */
+    public static final int SMAppServiceStatusNotFound = 3;
 
     public interface _Class extends ObjCClass {
         SMAppService loginItemServiceWithIdentifier(String identifier);
@@ -76,4 +94,11 @@ public abstract class SMAppService extends NSObject {
      * @return Returns YES if the service was successfully unregistered; otherwise, NO.
      */
     public abstract boolean unregisterAndReturnError(ObjCObjectByReference error);
+
+    /**
+     * The status of the service.
+     *
+     * @return One of SMAppServiceStatusNotRegistered, SMAppServiceStatusEnabled, SMAppServiceStatusRequiresApproval or SMAppServiceStatusNotFound
+     */
+    public abstract NSInteger status();
 }

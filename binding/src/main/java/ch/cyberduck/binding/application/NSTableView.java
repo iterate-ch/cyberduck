@@ -24,7 +24,6 @@ import ch.cyberduck.binding.foundation.NSEnumerator;
 import ch.cyberduck.binding.foundation.NSIndexSet;
 import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
 
 import org.rococoa.ID;
 import org.rococoa.Selector;
@@ -82,13 +81,9 @@ public abstract class NSTableView extends NSControl {
 
         void tableView_setObjectValue_forTableColumn_row(NSTableView view, NSObject value, NSTableColumn tableColumn, NSInteger row);
 
-        boolean tableView_writeRowsWithIndexes_toPasteboard(NSTableView view, NSIndexSet rowIndexes, NSPasteboard pboard);
-
         NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(NSTableView view, NSDraggingInfo info, NSInteger row, NSUInteger operation);
 
         boolean tableView_acceptDrop_row_dropOperation(NSTableView view, NSDraggingInfo draggingInfo, NSInteger row, NSUInteger operation);
-
-        NSArray tableView_namesOfPromisedFilesDroppedAtDestination_forDraggedRowsWithIndexes(NSTableView view, final NSURL dropDestination, NSIndexSet rowIndexes);
     }
 
     public interface Delegate {
@@ -488,13 +483,14 @@ public abstract class NSTableView extends NSControl {
      * - (NSImage*)dragImageForRowsWithIndexes:(NSIndexSet*)dragRows tableColumns:(NSArray*)tableColumns event:(NSEvent*)dragEvent offset:(null)dragImageOffset; (Argument dragImageOffset cannot be converted)
      */
     /**
-     * <i>native declaration : :216</i><br>
-     * Conversion Error : /**<br>
-     *  * Configures the default value returned from -draggingSourceOperationMaskForLocal:.  An isLocal value of YES indicates that 'mask' applies when the destination object is in the same application.  A isLocal value of NO indicates that 'mask' applies when the destination object in an application outside the receiver's application.  NSTableView will archive the values you set for each isLocal setting.<br>
-     *  * Original signature : <code>void setDraggingSourceOperationMask(null, BOOL)</code><br>
-     *  * /<br>
-     * - (void)setDraggingSourceOperationMask:(null)mask forLocal:(BOOL)isLocal; (Argument mask cannot be converted)
+     * Configures the default value returned from -draggingSourceOperationMaskForLocal:.  An isLocal value of YES
+     * indicates that 'mask' applies when the destination object is in the same application.  A isLocal value of NO
+     * indicates that 'mask' applies when the destination object in an application outside the receiver's application.
+     * <p>
+     * Original signature : <code>- (void)setDraggingSourceOperationMask:(NSDragOperation)mask forLocal:(BOOL)isLocal</code>
      */
+    public abstract void setDraggingSourceOperationMask_forLocal(NSUInteger mask, boolean isLocal);
+
     /**
      * To be used from validateDrop: if you wish to "re-target" the proposed drop. To specify a drop on the second row,
      * one would specify row=2, and op=NSTableViewDropOn. To specify a drop below the last row, one would specify

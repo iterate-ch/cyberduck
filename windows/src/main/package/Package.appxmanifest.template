@@ -2,6 +2,7 @@
 
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
   xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
@@ -12,7 +13,7 @@
   xmlns:uap4="http://schemas.microsoft.com/appx/manifest/uap/windows10/4"
   xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
-  IgnorableNamespaces="desktop2 desktop6 rescap rescap3 uap uap2 uap3 uap4 uap5 virtualization">
+  IgnorableNamespaces="desktop desktop2 desktop6 rescap rescap3 uap uap2 uap3 uap4 uap5 virtualization">
 
     <Identity Name="iterate.37637C3DE32E5"
               Publisher="CN=F20B9811-19FC-4FBE-A8F6-A39E82A4FDE4"
@@ -112,6 +113,10 @@
                         <uap:DisplayName>Cyberduck OAuth</uap:DisplayName>
                     </uap:Protocol>
                 </uap:Extension>
+                <desktop:Extension Category="windows.startupTask" Executable="Cyberduck.exe"
+                  EntryPoint="Windows.FullTrustApplication">
+                    <desktop:StartupTask TaskId="AppAutoStart" Enabled="false" DisplayName="Cyberduck" />
+                </desktop:Extension>
                 <uap5:Extension Category="windows.appExecutionAlias" Executable="Cyberduck.exe"
                   EntryPoint="Windows.FullTrustApplication">
                     <uap5:AppExecutionAlias>

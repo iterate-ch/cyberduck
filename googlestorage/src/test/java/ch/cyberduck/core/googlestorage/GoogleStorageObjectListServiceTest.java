@@ -22,6 +22,7 @@ import ch.cyberduck.core.IndexedListProgressListener;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.VersioningConfiguration;
+import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -87,6 +88,54 @@ public class GoogleStorageObjectListServiceTest extends AbstractGoogleStorageTes
             assertEquals(files.get(i), list.get(i).getName());
             new GoogleStorageDeleteFeature(session).delete(Collections.singletonList(list.get(i)), LoginCallback.noop, new Delete.DisabledCallback());
         }
+        new GoogleStorageDeleteFeature(session).delete(Collections.singletonList(directory), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testListChunkedPreservesIndexOfPreviousChunks() throws Exception {
+        final Path container = new Path("cyberduck-test-eu", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path directory = new GoogleStorageDirectoryFeature(session).mkdir(
+                new GoogleStorageWriteFeature(session), new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final List<String> files = Arrays.asList("0a", "AAA", "B", "Z", "a", "aa", "~$a", ".c");
+        for(String f : files) {
+            new GoogleStorageTouchFeature(session).touch(new GoogleStorageWriteFeature(session), new Path(directory, f, EnumSet.of(Path.Type.file)), new TransferStatus());
+        }
+        final List<String> folders = Arrays.asList("b", "BB");
+        for(String f : folders) {
+            new GoogleStorageDirectoryFeature(session).mkdir(new GoogleStorageWriteFeature(session), new Path(directory, f, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        }
+        // Replace visited items with renamed file in place like DecryptingListProgressListener
+        final String marker = "\u00ff";
+        final AttributedList<Path> list = new GoogleStorageObjectListService(session).list(directory, new IndexedListProgressListener() {
+            private int visited = 0;
+
+            @Override
+            public void chunk(final Path folder, final AttributedList<Path> chunk) throws ConnectionCanceledException {
+                // Items from previous chunks must not be reordered
+                for(int i = 0; i < visited; i++) {
+                    assertTrue(chunk.get(i).getName().startsWith(marker));
+                }
+                super.chunk(folder, chunk);
+                visited = chunk.size();
+            }
+
+            @Override
+            public void visit(final AttributedList<Path> chunk, final int index, final Path file) {
+                assertFalse(file.getName().startsWith(marker));
+                chunk.set(index, new Path(file.getParent(), marker + file.getName(), file.getType(), file.attributes()));
+            }
+
+            @Override
+            public void message(final String message) {
+                //
+            }
+        }, String.valueOf(Path.DELIMITER), 2, VersioningConfiguration.empty());
+        assertEquals(files.size() + folders.size(), list.size());
+        for(Path f : list) {
+            assertTrue(f.getName().startsWith(marker));
+        }
+        new GoogleStorageDeleteFeature(session).delete(new GoogleStorageObjectListService(session).list(directory, new DisabledListProgressListener()).toList(),
+                LoginCallback.noop, new Delete.DisabledCallback());
         new GoogleStorageDeleteFeature(session).delete(Collections.singletonList(directory), LoginCallback.noop, new Delete.DisabledCallback());
     }
 

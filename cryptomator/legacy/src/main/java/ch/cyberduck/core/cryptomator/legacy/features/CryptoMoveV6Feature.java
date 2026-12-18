@@ -45,11 +45,19 @@ public class CryptoMoveV6Feature implements Move {
     @Override
     public Path move(final Path file, final Path renamed, final TransferStatus status, final Delete.Callback callback, final ConnectionCallback connectionCallback) throws BackgroundException {
         // Move inside vault moves actual files and only metadata files for directories but not the actual directories
-        final Path target = proxy.move(
-                cryptomator.encrypt(session, file, file.isDirectory()),
-                cryptomator.encrypt(session, renamed, file.isDirectory()), status, callback, connectionCallback);
-        if(file.isDirectory()) {
-            cryptomator.getDirectoryProvider().delete(file);
+        final Path target;
+        try {
+            target = proxy.move(
+                    cryptomator.encrypt(session, file, file.isDirectory()),
+                    cryptomator.encrypt(session, renamed, file.isDirectory()), status, callback, connectionCallback);
+        }
+        finally {
+            if(file.isDirectory()) {
+                // Remove cached directory IDs for source including subfolders now referenced with different path
+                cryptomator.getDirectoryProvider().delete(file);
+                // Remove previously cached directory ID or missing directory for target
+                cryptomator.getDirectoryProvider().delete(renamed);
+            }
         }
         if(cryptomator.contains(target)) {
             return cryptomator.decrypt(session, target);

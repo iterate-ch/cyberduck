@@ -16,6 +16,7 @@ package ch.cyberduck.core.vault.registry;
  */
 
 import ch.cyberduck.core.AttributedList;
+import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.ListProgressListener;
 import ch.cyberduck.core.PasswordCallback;
 import ch.cyberduck.core.Path;
@@ -77,6 +78,11 @@ public class VaultRegistryVersioningFeature implements Versioning {
     @Override
     public AttributedList<Path> list(final Path file, final ListProgressListener listener) throws BackgroundException {
         return registry.find(session, file).getFeature(session, Versioning.class, proxy).list(file, listener);
+    }
+
+    @Override
+    public void cleanup(final Path file, final ConnectionCallback callback) throws BackgroundException {
+        registry.find(session, file).getFeature(session, Versioning.class, proxy).cleanup(file, callback);
     }
 
     @Override

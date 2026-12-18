@@ -30,6 +30,8 @@ import ch.cyberduck.core.http.HttpRange;
 import ch.cyberduck.core.io.HashAlgorithm;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.input.NullInputStream;
+import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -85,6 +87,11 @@ public class SwiftReadFeature implements Read {
             return new HttpMethodReleaseInputStream(response.getResponse(), status);
         }
         catch(GenericException e) {
+            if(e.getHttpStatusCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new SwiftExceptionMappingService().map("Download {0} failed", e, file);
         }
         catch(IOException e) {

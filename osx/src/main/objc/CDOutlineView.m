@@ -37,7 +37,7 @@ static NSTableColumn *localSelectionColumn;
 	if(! [[NSUserDefaults standardUserDefaults] boolForKey:@"browser.view.autoexpand"]) {
 		return;
 	}
-	if(NSLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
+	if(NSEventTypeLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
 		if([[NSUserDefaults standardUserDefaults] boolForKey:@"browser.view.autoexpand.delay.enable"]) {
 			if(nil == autoexpand_timer) {
 				autoexpand_timer = [[NSTimer scheduledTimerWithTimeInterval:[[NSUserDefaults standardUserDefaults] floatForKey:@"browser.view.autoexpand.delay"]
@@ -58,7 +58,7 @@ static NSTableColumn *localSelectionColumn;
 
 - (void)_scheduleAutoExpandTimerForItemDelayed:(NSTimer *)sender
 {
-	if(NSLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
+	if(NSEventTypeLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
         NSInteger previousRow = [self rowAtPoint:[[sender userInfo] pointValue]];
 		if(previousRow == [self rowAtPoint:[self convertPoint:[[NSApp currentEvent] locationInWindow] fromView:nil]]) {
 			// Still dragging onto the same row; finally expand the item
@@ -145,7 +145,7 @@ static NSTableColumn *localSelectionColumn;
 		if([[path string] isEqualToString:[url lastPathComponent]]) {
 			frame           = [self rectOfRow:row];
 			frame.origin    = [self convertPoint:frame.origin toView:nil];
-			frame.origin    = [[self window] convertBaseToScreen:frame.origin];
+			frame.origin    = [[self window] convertPointToScreen:frame.origin];
 			frame.origin.y -= frame.size.height;
 			break;
 		}
@@ -242,20 +242,34 @@ static NSTableColumn *localSelectionColumn;
 	return localSelectionColumn;
 }
 
-- (NSImage *)dragImageForRows:(NSArray *)dragRows
-						event:(NSEvent *)dragEvent
-			  dragImageOffset:(NSPointPointer)dragImageOffset
+/**
+ * Show the icon of the promised file type for each dragged row instead of the rendered row. The icon of the row under
+ * the cursor is centered at the mouse location with other rows keeping their vertical offset. Set before the dragging
+ * session begins as frames of dragging items are no longer in the coordinate system of the view in
+ * draggingSession:willBeginAtPoint: and changes to a running session are animated.
+ */
+- (NSDraggingSession *)beginDraggingSessionWithItems:(NSArray<NSDraggingItem *> *)items event:(NSEvent *)event source:(id<NSDraggingSource>)source
 {
-	NSImage *img = [NSImage imageNamed: @"transparent.tiff"];
-	return img;
+	const NSPoint location = [self convertPoint:[event locationInWindow] fromView:nil];
+	// Vertical offset of mouse location to the middle of the row under the cursor
+	CGFloat offset = 0;
+	for(NSDraggingItem *draggingItem in items) {
+		if(NSPointInRect(location, [draggingItem draggingFrame])) {
+			offset = location.y - NSMidY([draggingItem draggingFrame]);
+			break;
+		}
+	}
+	for(NSDraggingItem *draggingItem in items) {
+		if(![[draggingItem item] isKindOfClass:[NSFilePromiseProvider class]]) {
+			continue;
+		}
+		NSString *fileType = [(NSFilePromiseProvider *)[draggingItem item] fileType];
+		// Accepts uniform type identifier. Not using iconForContentType: to avoid linking UniformTypeIdentifiers
+		NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFileType:fileType];
+		const NSRect row = [draggingItem draggingFrame];
+		[draggingItem setDraggingFrame:NSMakeRect(location.x - 16, NSMidY(row) + offset - 16, 32, 32) contents:icon];
+	}
+	return [super beginDraggingSessionWithItems:items event:event source:source];
 }
 
-- (NSImage *)dragImageForRowsWithIndexes:(NSIndexSet *)dragRows
-							tableColumns:(NSArray *)tableColumns
-								   event:(NSEvent*)dragEvent
-								  offset:(NSPointPointer)dragImageOffset
-{
-	NSImage *img = [NSImage imageNamed: @"transparent.tiff"];
-	return img;
-}
 @end

@@ -49,7 +49,8 @@ namespace ch.cyberduck.ui.Model
             else
             {
                 Completed = progress.isComplete();
-                Progress = !Completed && progress.getSize().longValue() is long size and > 0
+                // Indeterminate while listing directories with total size not yet determined
+                Progress = !Completed && !transfer.isListing() && progress.getSize().longValue() is long size and > 0
                     ? progress.getTransferred().longValue() * 100.0 / size
                     : null;
                 Text = progress.getProgress();

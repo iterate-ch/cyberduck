@@ -89,6 +89,7 @@ public class DAVAttributesFinderFeatureTest extends AbstractDAVTest {
     public void testFindDirectory() throws Exception {
         this.assumeNot(DAVTestServer.SFTPGO, "No ETag for collections");
         this.assumeNot(DAVTestServer.NGINX, "No ETag in PROPFIND response");
+        this.assumeNot(DAVTestServer.SABREDAV, "No ETag for collections");
         final Path test = new DAVDirectoryFeature(session).mkdir(new DAVWriteFeature(session), new Path(new DefaultHomeFinderService(session).find(),
                 new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
         final DAVAttributesFinderFeature f = new DAVAttributesFinderFeature(session);

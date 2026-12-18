@@ -16,6 +16,7 @@ package ch.cyberduck.core.vault.registry;
  */
 
 import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.exception.BackgroundException;
@@ -32,6 +33,7 @@ import ch.cyberduck.core.vault.VaultUnlockCancelException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.text.MessageFormat;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Optional;
@@ -53,6 +55,20 @@ public class VaultRegistryMoveFeature implements Move {
 
     @Override
     public Path move(final Path source, final Path target, final TransferStatus status, final Delete.Callback delete, final ConnectionCallback callback) throws BackgroundException {
+        if(this.isVault(source) && Vault.DISABLED.equals(registry.find(session, target, false))) {
+            log.debug("Rename vault {} to {}", source, target);
+            // Rename vault directory on server keeping contents encrypted
+            final Path renamed = proxy.move(source, target, status, delete, callback);
+            // Vault home is no longer valid
+            if(registry.close(source)) {
+                // Do not autoload vault from previous location
+                final EnumSet<Path.Type> type = source.getType();
+                type.remove(Path.Type.vault);
+                source.setType(type);
+                source.attributes().setVaultVersion(null);
+            }
+            return renamed;
+        }
         final Vault vault = registry.find(session, source);
         if(vault.equals(registry.find(session, target, false))) {
             log.debug("Move {} to {} inside vault {}", source, target, vault);
@@ -71,6 +87,9 @@ public class VaultRegistryMoveFeature implements Move {
     @Override
     public EnumSet<Flags> features(final Path source, final Path target) {
         try {
+            if(this.isVault(source) && Vault.DISABLED.equals(registry.find(session, target, false))) {
+                return proxy.features(source, target);
+            }
             if(registry.find(session, source, false).equals(registry.find(session, target, false))) {
                 return registry.find(session, source, false).getFeature(session, Move.class, proxy).features(source, target);
             }
@@ -92,6 +111,15 @@ public class VaultRegistryMoveFeature implements Move {
         if(optional.isPresent()) {
             try {
                 final Path target = optional.get();
+                if(this.isVault(source) && Vault.DISABLED.equals(registry.find(session, target, false))) {
+                    // Moving contents one by one would decrypt files from the vault to the target
+                    if(!proxy.isRecursive(source, target)) {
+                        throw new UnsupportedException(MessageFormat.format(LocaleFactory.localizedString("Cannot rename {0}", "Error"),
+                                source.getName())).withFile(source);
+                    }
+                    proxy.preflight(source, optional);
+                    return;
+                }
                 if(registry.find(session, source, false).equals(registry.find(session, target, false))) {
                     registry.find(session, source, false).getFeature(session, Move.class, proxy).preflight(source, optional);
                 }
@@ -112,12 +140,32 @@ public class VaultRegistryMoveFeature implements Move {
         }
         else {
             try {
+                if(this.isVault(source)) {
+                    // Moving contents one by one would decrypt files from the vault to the target
+                    if(!proxy.isRecursive(source, source)) {
+                        throw new UnsupportedException(MessageFormat.format(LocaleFactory.localizedString("Cannot rename {0}", "Error"),
+                                source.getName())).withFile(source);
+                    }
+                    proxy.preflight(source, optional);
+                    return;
+                }
                 registry.find(session, source, false).getFeature(session, Move.class, proxy).preflight(source, optional);
             }
             catch(VaultUnlockCancelException e) {
                 proxy.preflight(source, optional);
             }
         }
+    }
+
+    /**
+     * @param directory Folder
+     * @return True if directory is the home of a vault
+     */
+    private boolean isVault(final Path directory) {
+        if(!directory.isDirectory()) {
+            return false;
+        }
+        return registry.contains(directory, false) || directory.getType().contains(Path.Type.vault);
     }
 
     @Override

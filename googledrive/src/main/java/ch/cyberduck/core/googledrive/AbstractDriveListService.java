@@ -118,6 +118,8 @@ public abstract class AbstractDriveListService implements ListService {
                         return super.test(f) && !f.attributes().isTrashed();
                     }
                 }).size() > 1));
+                // Cache before callback that may cancel listing
+                fileid.cache(children);
                 listener.chunk(directory, children);
                 page = list.getNextPageToken();
                 log.debug("Continue with next page token {}", page);

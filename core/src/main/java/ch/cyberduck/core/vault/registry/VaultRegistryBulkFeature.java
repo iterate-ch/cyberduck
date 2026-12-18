@@ -25,6 +25,8 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.vault.VaultRegistry;
 
 import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 
 public class VaultRegistryBulkFeature<R> implements Bulk<R> {
@@ -46,6 +48,22 @@ public class VaultRegistryBulkFeature<R> implements Bulk<R> {
             return feature.pre(type, files, callback);
         }
         return null;
+    }
+
+    @Override
+    public void prepare(final Transfer.Type type, final TransferItem file, final TransferStatus status, final TransferStatus parent,
+            final ConnectionCallback callback) throws BackgroundException {
+        registry.find(session, file.remote).getFeature(session, Bulk.class, proxy).prepare(type, file, status, parent, callback);
+    }
+
+    @Override
+    public EnumSet<Flags> features(final Transfer.Type type, final List<TransferItem> roots) throws BackgroundException {
+        final EnumSet<Flags> features = EnumSet.allOf(Flags.class);
+        for(TransferItem root : roots) {
+            // Only flags supported for all roots
+            features.retainAll(registry.find(session, root.remote).getFeature(session, Bulk.class, proxy).features(type, roots));
+        }
+        return roots.isEmpty() ? proxy.features(type, roots) : features;
     }
 
     @Override

@@ -20,6 +20,7 @@ package ch.cyberduck.core.transfer.upload;
 import ch.cyberduck.core.Acl;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Filter;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocaleFactory;
@@ -66,6 +67,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.text.MessageFormat;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Optional;
 
 public abstract class AbstractUploadFilter implements TransferPathFilter {
@@ -172,8 +174,13 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
             final UnixPermission feature = session.getFeature(UnixPermission.class);
             if(feature != null) {
                 if(status.isExists()) {
-                    // Already set when reading attributes of file
-                    status.setPermission(status.getRemote().getPermission());
+                    if(Permission.EMPTY == status.getRemote().getPermission()) {
+                        status.setPermission(feature.getUnixPermission(file));
+                    }
+                    else {
+                        // Already set when reading attributes of file
+                        status.setPermission(status.getRemote().getPermission());
+                    }
                 }
                 else {
                     if(HostPreferencesFactory.get(session.getHost()).getBoolean("queue.upload.permissions.default")) {
@@ -194,13 +201,18 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
             final AclPermission feature = session.getFeature(AclPermission.class);
             if(feature != null) {
                 if(status.isExists()) {
-                    progress.message(MessageFormat.format(LocaleFactory.localizedString("Getting permission of {0}", "Status"),
-                            file.getName()));
-                    try {
-                        status.setAcl(feature.getPermission(file));
+                    if(Acl.EMPTY == status.getRemote().getAcl()) {
+                        progress.message(MessageFormat.format(LocaleFactory.localizedString("Getting permission of {0}", "Status"),
+                                file.getName()));
+                        try {
+                            status.setAcl(feature.getPermission(file));
+                        }
+                        catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
+                            status.setAcl(feature.getDefault(file));
+                        }
                     }
-                    catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
-                        status.setAcl(feature.getDefault(file));
+                    else {
+                        status.setAcl(status.getRemote().getAcl());
                     }
                 }
                 else {
@@ -226,11 +238,19 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
                 if(status.isExists()) {
                     progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
                             file.getName()));
-                    try {
-                        status.setMetadata(feature.getMetadata(file));
+                    if(Metadata.EMPTY == status.getRemote().getMetadata()) {
+                        try {
+                            final Map<String, String> metadata = feature.getMetadata(file);
+                            status.setMetadata(metadata);
+                            // Keep with remote attributes to compare with metadata to write when completing upload
+                            status.setRemote(new DefaultPathAttributes(status.getRemote()).setMetadata(metadata));
+                        }
+                        catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
+                            status.setMetadata(feature.getDefault(file));
+                        }
                     }
-                    catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
-                        status.setMetadata(feature.getDefault(file));
+                    else {
+                        status.setMetadata(status.getRemote().getMetadata());
                     }
                 }
                 else {
@@ -242,13 +262,18 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
             final Encryption feature = session.getFeature(Encryption.class);
             if(feature != null) {
                 if(status.isExists()) {
-                    progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
-                            file.getName()));
-                    try {
-                        status.setEncryption(feature.getEncryption(file));
+                    if(Encryption.Algorithm.NONE == status.getRemote().getEncryption()) {
+                        progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
+                                file.getName()));
+                        try {
+                            status.setEncryption(feature.getEncryption(file));
+                        }
+                        catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
+                            status.setEncryption(feature.getDefault(file));
+                        }
                     }
-                    catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
-                        status.setEncryption(feature.getDefault(file));
+                    else {
+                        status.setEncryption(status.getRemote().getEncryption());
                     }
                 }
                 else {
@@ -261,13 +286,18 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
                 final Redundancy feature = session.getFeature(Redundancy.class);
                 if(feature != null) {
                     if(status.isExists()) {
-                        progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
-                                file.getName()));
-                        try {
-                            status.setStorageClass(feature.getClass(file));
+                        if(null == status.getRemote().getStorageClass()) {
+                            progress.message(MessageFormat.format(LocaleFactory.localizedString("Reading metadata of {0}", "Status"),
+                                    file.getName()));
+                            try {
+                                status.setStorageClass(feature.getClass(file));
+                            }
+                            catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
+                                status.setStorageClass(feature.getDefault(file));
+                            }
                         }
-                        catch(NotfoundException | AccessDeniedException | InteroperabilityException e) {
-                            status.setStorageClass(feature.getDefault(file));
+                        else {
+                            status.setStorageClass(status.getRemote().getStorageClass());
                         }
                     }
                     else {
@@ -320,10 +350,12 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
                                 final Versioning feature = session.getFeature(Versioning.class);
                                 if(feature != null) {
                                     log.debug("Use custom versioning {}", feature);
-                                    if(feature.getConfiguration(file).isEnabled()) {
-                                        log.debug("Enabled versioning for {}", file);
-                                        if(feature.save(file)) {
-                                            log.debug("Clear exist flag for file {}", file);
+                                    // Existing file when uploading with temporary filename
+                                    final Path target = status.getDisplayname().remote != null ? status.getDisplayname().remote : file;
+                                    if(feature.getConfiguration(target).isEnabled()) {
+                                        log.debug("Enabled versioning for {}", target);
+                                        if(feature.save(target)) {
+                                            log.debug("Clear exist flag for file {}", target);
                                             status.setExists(false).getDisplayname().exists(false);
                                         }
                                     }
@@ -400,8 +432,13 @@ public abstract class AbstractUploadFilter implements TransferPathFilter {
                     }
                 }
             }
-            if(!status.getMetadata().isEmpty()) {
-                if(!session.getFeature(Write.class).features(file).contains(Write.Flags.metadata)) {
+            if(Metadata.EMPTY != status.getMetadata()) {
+                if(status.isExists() && Metadata.EMPTY != status.getRemote().getMetadata()
+                        && status.getMetadata().equals(status.getRemote().getMetadata())) {
+                    // Kept by server when overwriting file
+                    log.debug("Skip writing unchanged metadata {} for {}", status.getMetadata(), file);
+                }
+                else if(!session.getFeature(Write.class).features(file).contains(Write.Flags.metadata)) {
                     // Set with additional request when not set with upload
                     final Metadata feature = session.getFeature(Metadata.class);
                     if(feature != null) {

@@ -106,6 +106,10 @@ public final class StreamCopier {
                 cancel.validate();
                 final int read = in.read(buffer, 0, len);
                 if(-1 == read) {
+                    if(limit > 0 && total < limit) {
+                        // Stream shorter than expected. File may be shorter on server than expected
+                        throw new IOResumeException(String.format("Unexpected end of stream after %d bytes instead of %d", total, limit));
+                    }
                     log.debug("End of file reached with {} bytes read from stream", total);
                     progress.setComplete();
                     break;

@@ -12,7 +12,6 @@
   </Target>
   <Target Name="ComputeSignPayload" DependsOnTargets="BindPathPayloadExecutable;SignToolExecutableName" Outputs="%(BindPathPayloadExecutable.Identity)">
     <Exec Command="%22$(SignToolExecutableName)%22 verify /q /pa %22%(BindPathPayloadExecutable.Identity)%22"
-      EnvironmentVariables="@(SignToolPath)"
       IgnoreStandardErrorWarningFormat="true"
       IgnoreExitCode="true"
       Condition="'@(BindPathPayloadExecutable)'!=''">
@@ -27,16 +26,16 @@
     <ItemGroup>
       <_SignPayload Include="@(BindPathPayloadExecutable->WithoutMetadataValue('Sign', '0'))" />
     </ItemGroup>
-    <Exec Command="$(SignToolArgs) @(_SignPayload->'%22%(Identity)%22', ' ')" EnvironmentVariables="@(SignToolPath)" Condition="'@(_SignPayload)'!=''" />
+    <Exec Command="$(SignToolArgs) @(_SignPayload->'%22%(Identity)%22', ' ')" Condition="'@(_SignPayload)'!=''" />
   </Target>
   <Target Name="SignMsi" DependsOnTargets="SignToolArgs" Condition="'$(SignOutput)'=='true'">
-    <Exec Command="$(SignToolArgs) &quot;%(SignMsi.FullPath)&quot;" EnvironmentVariables="@(SignToolPath)" />
+    <Exec Command="$(SignToolArgs) &quot;%(SignMsi.FullPath)&quot;" />
   </Target>
   <Target Name="SignBundle" DependsOnTargets="SignToolArgs" Condition="'$(SignOutput)'=='true'">
-    <Exec Command="$(SignToolArgs) &quot;%(SignBundle.FullPath)&quot;" EnvironmentVariables="@(SignToolPath)" />
+    <Exec Command="$(SignToolArgs) &quot;%(SignBundle.FullPath)&quot;" />
   </Target>
   <Target Name="SignBundleEngine" DependsOnTargets="SignToolArgs" Condition="'$(SignOutput)'=='true'">
-    <Exec Command="$(SignToolArgs) &quot;%(SignBundleEngine.FullPath)&quot;" EnvironmentVariables="@(SignToolPath)" />
+    <Exec Command="$(SignToolArgs) &quot;%(SignBundleEngine.FullPath)&quot;" />
   </Target>
 
 </Project>

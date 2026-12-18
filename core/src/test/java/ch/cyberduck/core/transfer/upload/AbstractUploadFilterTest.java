@@ -16,17 +16,28 @@ package ch.cyberduck.core.transfer.upload;
  */
 
 
+import ch.cyberduck.core.AttributedList;
+import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.ListProgressListener;
 import ch.cyberduck.core.NullLocal;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.NullWriteFeature;
+import ch.cyberduck.core.PasswordCallback;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.TestProtocol;
+import ch.cyberduck.core.VersioningConfiguration;
 import ch.cyberduck.core.exception.ChecksumException;
+import ch.cyberduck.core.features.AttributesFinder;
+import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.features.Metadata;
+import ch.cyberduck.core.features.Move;
 import ch.cyberduck.core.features.Upload;
+import ch.cyberduck.core.features.Versioning;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.io.Checksum;
 import ch.cyberduck.core.io.HashAlgorithm;
@@ -40,10 +51,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -232,8 +246,12 @@ public class AbstractUploadFilterTest {
         }
     }
 
-    private OverwriteFilter metadata(final AtomicBoolean set, final Write.Flags... flags) {
-        return new OverwriteFilter(new DisabledUploadSymlinkResolver(), new NullSession(host) {
+    /**
+     * @param written Metadata written with additional request or null if not written
+     * @param server  Metadata of existing file returned by metadata feature
+     */
+    private OverwriteFilter metadata(final AtomicReference<Map<String, String>> written, final Map<String, String> server, final Write.Flags... flags) {
+        final NullSession session = new NullSession(host) {
             @Override
             @SuppressWarnings("unchecked")
             public <T> T _getFeature(final Class<T> type) {
@@ -249,39 +267,188 @@ public class AbstractUploadFilterTest {
                     return (T) new Metadata() {
                         @Override
                         public Map<String, String> getDefault(final Path file) {
-                            return Collections.emptyMap();
+                            return Metadata.EMPTY;
                         }
 
                         @Override
                         public Map<String, String> getMetadata(final Path file) {
-                            return Collections.emptyMap();
+                            return server;
                         }
 
                         @Override
                         public void setMetadata(final Path file, final TransferStatus status) {
-                            assertEquals(Collections.singletonMap("k", "v"), status.getMetadata());
-                            set.set(true);
+                            written.set(status.getMetadata());
                         }
                     };
                 }
                 return super._getFeature(type);
             }
+        };
+        return new OverwriteFilter(new DisabledUploadSymlinkResolver(), session, new Find() {
+            @Override
+            public boolean find(final Path file, final ListProgressListener listener) {
+                return true;
+            }
+        }, new AttributesFinder() {
+            @Override
+            public PathAttributes find(final Path file, final ListProgressListener listener) {
+                // Metadata not retrieved
+                return new DefaultPathAttributes();
+            }
         }, new UploadFilterOptions(host));
+    }
+
+    private TransferStatus existing(final Map<String, String> server, final Map<String, String> metadata) {
+        return new TransferStatus().setExists(true).setRemote(new DefaultPathAttributes().setMetadata(server))
+                .setMetadata(metadata).setComplete();
     }
 
     @Test
     public void testCompleteSetMetadata() throws Exception {
-        final AtomicBoolean set = new AtomicBoolean();
-        this.metadata(set).complete(file, new NullLocal("f"),
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
                 new TransferStatus().setMetadata(Collections.singletonMap("k", "v")).setComplete(), ProgressListener.noop);
-        assertTrue(set.get());
+        assertEquals(Collections.singletonMap("k", "v"), written.get());
     }
 
     @Test
     public void testCompleteMetadataSetByWrite() throws Exception {
-        final AtomicBoolean set = new AtomicBoolean();
-        this.metadata(set, Write.Flags.metadata).complete(file, new NullLocal("f"),
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        this.metadata(written, Collections.emptyMap(), Write.Flags.metadata).complete(file, new NullLocal("f"),
                 new TransferStatus().setMetadata(Collections.singletonMap("k", "v")).setComplete(), ProgressListener.noop);
-        assertFalse(set.get());
+        assertNull(written.get());
+    }
+
+    @Test
+    public void testCompleteSkipMetadataNotRetrieved() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
+                new TransferStatus().setMetadata(Metadata.EMPTY).setComplete(), ProgressListener.noop);
+        assertNull(written.get());
+    }
+
+    @Test
+    public void testCompleteSkipUnchangedMetadata() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
+                this.existing(Collections.singletonMap("k", "v"), Collections.singletonMap("k", "v")), ProgressListener.noop);
+        assertNull(written.get());
+    }
+
+    @Test
+    public void testCompleteSkipUnchangedEmptyMetadata() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        // Existing file without metadata on server
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
+                this.existing(Collections.emptyMap(), Collections.emptyMap()), ProgressListener.noop);
+        assertNull(written.get());
+    }
+
+    @Test
+    public void testCompleteSetChangedMetadata() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
+                this.existing(Collections.singletonMap("k", "v"), Collections.singletonMap("k", "w")), ProgressListener.noop);
+        assertEquals(Collections.singletonMap("k", "w"), written.get());
+    }
+
+    @Test
+    public void testCompleteRemoveAllMetadata() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
+                this.existing(Collections.singletonMap("k", "v"), Collections.emptyMap()), ProgressListener.noop);
+        assertEquals(Collections.emptyMap(), written.get());
+    }
+
+    @Test
+    public void testCompleteSetMetadataNotRetrievedFromServer() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        // Compare by identity as marker for metadata not retrieved equals empty map
+        this.metadata(written, Collections.emptyMap()).complete(file, new NullLocal("f"),
+                this.existing(Metadata.EMPTY, Collections.emptyMap()), ProgressListener.noop);
+        assertEquals(Collections.emptyMap(), written.get());
+    }
+
+    @Test
+    public void testPrepareKeepMetadataReadFromServer() throws Exception {
+        final AtomicReference<Map<String, String>> written = new AtomicReference<>();
+        final OverwriteFilter filter = this.metadata(written, Collections.singletonMap("k", "v"));
+        final TransferStatus status = filter.prepare(file, new NullLocal("f"), new TransferStatus().setExists(true), ProgressListener.noop);
+        assertTrue(status.isExists());
+        assertEquals(Collections.singletonMap("k", "v"), status.getMetadata());
+        assertEquals(Collections.singletonMap("k", "v"), status.getRemote().getMetadata());
+        filter.complete(file, new NullLocal("f"), status.setComplete(), ProgressListener.noop);
+        assertNull(written.get());
+    }
+
+    @Test
+    public void testApplyVersioningWithTemporaryFilename() throws Exception {
+        final AtomicReference<Path> saved = new AtomicReference<>();
+        final NullSession session = new NullSession(host) {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T _getFeature(final Class<T> type) {
+                if(type == Move.class) {
+                    return (T) new Move() {
+                        @Override
+                        public Path move(final Path source, final Path target, final TransferStatus status, final Delete.Callback delete, final ConnectionCallback prompt) {
+                            return target;
+                        }
+                    };
+                }
+                if(type == Versioning.class) {
+                    return (T) new Versioning() {
+                        @Override
+                        public VersioningConfiguration getConfiguration(final Path container) {
+                            return new VersioningConfiguration(true);
+                        }
+
+                        @Override
+                        public void setConfiguration(final Path container, final PasswordCallback prompt, final VersioningConfiguration configuration) {
+                            fail();
+                        }
+
+                        @Override
+                        public boolean save(final Path f) {
+                            saved.set(f);
+                            return true;
+                        }
+
+                        @Override
+                        public void revert(final Path f) {
+                            fail();
+                        }
+
+                        @Override
+                        public AttributedList<Path> list(final Path f, final ListProgressListener listener) {
+                            return AttributedList.emptyList();
+                        }
+                    };
+                }
+                return super._getFeature(type);
+            }
+        };
+        final OverwriteFilter filter = new OverwriteFilter(new DisabledUploadSymlinkResolver(), session, new Find() {
+            @Override
+            public boolean find(final Path f, final ListProgressListener listener) {
+                // Only target file exists
+                return f.equals(file);
+            }
+        }, new AttributesFinder() {
+            @Override
+            public PathAttributes find(final Path f, final ListProgressListener listener) {
+                return new DefaultPathAttributes();
+            }
+        }, new UploadFilterOptions(host).withTemporary(true).withVersioning(true));
+        final TransferStatus status = filter.prepare(file, new NullLocal("f"), new TransferStatus().setExists(true), ProgressListener.noop);
+        assertNotNull(status.getRename().remote);
+        assertNotEquals(file, status.getRename().remote);
+        assertEquals(file, status.getDisplayname().remote);
+        // Filter is applied with temporary filename
+        filter.apply(status.getRename().remote, new NullLocal("f"), status, ProgressListener.noop);
+        // Existing target file must be versioned
+        assertEquals(file, saved.get());
+        assertFalse(status.isExists());
+        assertFalse(status.getDisplayname().exists);
     }
 }

@@ -1,6 +1,7 @@
 package ch.cyberduck.core.onedrive;
 
 import ch.cyberduck.core.AlphanumericRandomStringService;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.DisabledPasswordCallback;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
@@ -84,5 +85,29 @@ public class GraphFileIdProviderTest extends AbstractOneDriveTest {
             // Expected
         }
         new GraphDeleteFeature(session, nodeid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    /**
+     * Folder deleted and created again by another client. Listing must replace previously cached file id.
+     */
+    @Test
+    public void testListUpdatesCachedFileId() throws Exception {
+        final Path home = new OneDriveHomeFinderService().find();
+        final String name = new AlphanumericRandomStringService().random();
+        final Path folder = new GraphDirectoryFeature(session, fileid).mkdir(new GraphWriteFeature(session, fileid),
+                new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final String deletedFileId = folder.attributes().getFileId();
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        // Other client with separate cache
+        final GraphFileIdProvider other = new GraphFileIdProvider(session);
+        new GraphDeleteFeature(session, other).delete(Collections.singletonList(new Path(folder)), LoginCallback.noop, new Delete.DisabledCallback());
+        final Path replaced = new GraphDirectoryFeature(session, other).mkdir(new GraphWriteFeature(session, other),
+                new Path(home, name, EnumSet.of(Path.Type.directory)), new TransferStatus());
+        assertNotEquals(deletedFileId, replaced.attributes().getFileId());
+        // Stale cache until listing
+        assertEquals(deletedFileId, fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new GraphItemListService(session, fileid).list(home, new DisabledListProgressListener());
+        assertEquals(replaced.attributes().getFileId(), fileid.getFileId(new Path(home, name, EnumSet.of(Path.Type.directory))));
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(replaced), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

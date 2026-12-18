@@ -18,6 +18,7 @@ package ch.cyberduck.core.owncloud;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.nextcloud.NextcloudHomeFeature;
 import ch.cyberduck.core.ocs.OcsCapabilities;
 
 import org.junit.Before;
@@ -58,6 +59,19 @@ public class OwncloudHomeFeatureTest extends AbstractOwncloudTest {
         assertEquals(new Path(OwncloudPathContainerService.PERSONAL_FOLDER, "d", EnumSet.of(Path.Type.directory)).getAbsolute(), this.find("d").getAbsolute());
         assertEquals(OwncloudPathContainerService.SHARES_FOLDER.getAbsolute(), this.find(OwncloudPathContainerService.SHARES_FOLDER.getAbsolute()).getAbsolute());
         assertEquals("/", this.find("/unknown").getAbsolute());
+    }
+
+    @Test
+    public void testFindWithUserIdentifier() throws Exception {
+        final Credentials credentials = new Credentials("jane");
+        credentials.setProperty(NextcloudHomeFeature.USER_ID_PROPERTY, "00000000-1111-2222-3333-444444444444");
+        final Host host = new Host(new OwncloudProtocol(), "example.com", credentials);
+        // Default path saved with login name or user identifier
+        for(String path : new String[]{"/remote.php/dav/files/jane/d", "/remote.php/dav/files/00000000-1111-2222-3333-444444444444/d"}) {
+            host.setDefaultPath(path);
+            assertEquals(new Path(OwncloudPathContainerService.PERSONAL_FOLDER, "d", EnumSet.of(Path.Type.directory)).getAbsolute(),
+                    new OwncloudHomeFeature(host, ocs, mapper).find().getAbsolute());
+        }
     }
 
     @Test

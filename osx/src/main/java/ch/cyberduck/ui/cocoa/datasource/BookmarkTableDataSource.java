@@ -16,19 +16,18 @@ package ch.cyberduck.ui.cocoa.datasource;
  */
 
 import ch.cyberduck.binding.ListDataSource;
-import ch.cyberduck.binding.application.NSApplication;
+import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSDraggingSource;
-import ch.cyberduck.binding.application.NSEvent;
-import ch.cyberduck.binding.application.NSImage;
+import ch.cyberduck.binding.application.NSFilePromiseProvider;
 import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableColumn;
 import ch.cyberduck.binding.application.NSTableView;
+import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSIndexSet;
-import ch.cyberduck.binding.foundation.NSMutableArray;
 import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.binding.foundation.NSURL;
+import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.*;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.HostParserException;
@@ -47,11 +46,9 @@ import ch.cyberduck.ui.cocoa.controller.TransferControllerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.rococoa.Rococoa;
+import org.rococoa.ID;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSPoint;
-import org.rococoa.cocoa.foundation.NSRect;
-import org.rococoa.cocoa.foundation.NSSize;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.ArrayList;
@@ -62,6 +59,19 @@ import java.util.Map;
 
 public class BookmarkTableDataSource extends ListDataSource {
     private static final Logger log = LogManager.getLogger(BookmarkTableDataSource.class);
+
+    private static final String BOOKMARK_FILE_EXTENSION = "duck";
+
+    /**
+     * Move or copy within the bookmark table
+     */
+    public static final NSUInteger DRAG_OPERATION_MASK_LOCAL = new NSUInteger(
+            NSDraggingInfo.NSDragOperationMove.intValue() | NSDraggingInfo.NSDragOperationCopy.intValue());
+    /**
+     * Copy bookmark file to a thirdparty application or drag to trash to delete
+     */
+    public static final NSUInteger DRAG_OPERATION_MASK_EXTERNAL = new NSUInteger(
+            NSDraggingInfo.NSDragOperationCopy.intValue() | NSDraggingInfo.NSDragOperationDelete.intValue());
 
     private final Map<Host, HostController> controllers
             = new HashMap<>();
@@ -149,19 +159,6 @@ public class BookmarkTableDataSource extends ListDataSource {
         return null;
     }
 
-    /**
-     * Sets whether the use of modifier keys should have an effect on the type of operation performed.
-     *
-     * @return Always false
-     * @see NSDraggingSource
-     */
-    @Override
-    public boolean ignoreModifierKeysWhileDragging() {
-        // If this method is not implemented or returns false, the user can tailor the drag operation by
-        // holding down a modifier key during the drag.
-        return false;
-    }
-
     @Override
     public NSUInteger tableView_validateDrop_proposedRow_proposedDropOperation(final NSTableView view, final NSDraggingInfo info,
                                                                                final NSInteger row, final NSUInteger operation) {
@@ -170,8 +167,8 @@ public class BookmarkTableDataSource extends ListDataSource {
             // Do not allow drags for non writable collections
             return NSDraggingInfo.NSDragOperationNone;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.StringPboardType)) != null) {
-            String o = draggingPasteboard.stringForType(NSPasteboard.StringPboardType);
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+            String o = draggingPasteboard.stringForType(NSPasteboard.NSPasteboardTypeString);
             if(o != null) {
                 if(Scheme.isURL(o)) {
                     view.setDropRow(row, NSTableView.NSTableViewDropAbove);
@@ -180,37 +177,30 @@ public class BookmarkTableDataSource extends ListDataSource {
             }
             return NSDraggingInfo.NSDragOperationNone;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-            final NSObject o = draggingPasteboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        String file = elements.objectAtIndex(new NSUInteger(i)).toString();
-                        if(file.endsWith(".duck")) {
-                            // Allow drag if at least one file is a serialized bookmark
-                            view.setDropRow(row, NSTableView.NSTableViewDropAbove);
-                            return NSDraggingInfo.NSDragOperationCopy;
-                        }
-                    }
-                    //only allow other files if there is at least one bookmark
-                    view.setDropRow(row, NSTableView.NSTableViewDropOn);
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
+            final List<String> filenames = draggingPasteboard.filenames();
+            if(filenames.isEmpty()) {
+                return NSDraggingInfo.NSDragOperationNone;
+            }
+            for(String file : filenames) {
+                if(file.endsWith(".duck")) {
+                    // Allow drag if at least one file is a serialized bookmark
+                    view.setDropRow(row, NSTableView.NSTableViewDropAbove);
                     return NSDraggingInfo.NSDragOperationCopy;
                 }
             }
-            return NSDraggingInfo.NSDragOperationNone;
+            // Other files are uploaded to the bookmark dropped onto
+            if(row.intValue() < 0 || row.intValue() >= this.getSource().size()) {
+                return NSDraggingInfo.NSDragOperationNone;
+            }
+            view.setDropRow(row, NSTableView.NSTableViewDropOn);
+            return NSDraggingInfo.NSDragOperationCopy;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
-            final NSObject o = draggingPasteboard.propertyListForType(NSPasteboard.URLPboardType);
-            if(o != null) {
-                if(o.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(o, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        if(Scheme.isURL(elements.objectAtIndex(new NSUInteger(i)).toString())) {
-                            view.setDropRow(row, NSTableView.NSTableViewDropAbove);
-                            return NSDraggingInfo.NSDragOperationCopy;
-                        }
-                    }
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            for(String url : draggingPasteboard.stringsForType(NSPasteboard.NSPasteboardTypeURL)) {
+                if(Scheme.isURL(url)) {
+                    view.setDropRow(row, NSTableView.NSTableViewDropAbove);
+                    return NSDraggingInfo.NSDragOperationCopy;
                 }
             }
             return NSDraggingInfo.NSDragOperationNone;
@@ -241,8 +231,8 @@ public class BookmarkTableDataSource extends ListDataSource {
         log.debug("Accept drop at row {}", row);
         view.deselectAll(null);
         final AbstractHostCollection source = this.getSource();
-        if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.StringPboardType)) != null) {
-            String o = draggingPasteboard.stringForType(NSPasteboard.StringPboardType);
+        if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeString)) != null) {
+            String o = draggingPasteboard.stringForType(NSPasteboard.NSPasteboardTypeString);
             if(null == o) {
                 return false;
             }
@@ -258,77 +248,72 @@ public class BookmarkTableDataSource extends ListDataSource {
             view.scrollRowToVisible(row);
             return true;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null) {
             // We get a drag from another application e.g. Finder.app proposing some files
-            final NSObject object = draggingPasteboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-            if(object != null) {
-                if(object.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(object, NSArray.class);
-                    // If regular files are dropped, these will be uploaded to the dropped bookmark location
-                    final List<TransferItem> uploads = new ArrayList<TransferItem>();
-                    Host host = null;
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        final String filename = elements.objectAtIndex(new NSUInteger(i)).toString();
-                        final Local f = LocalFactory.get(filename);
-                        if(filename.endsWith(".duck")) {
-                            // Adding a previously exported bookmark file from the Finder
-                            try {
-                                source.add(row.intValue(), HostReaderFactory.get().read(f));
-                                view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), true);
-                                view.scrollRowToVisible(row);
-                            }
-                            catch(AccessDeniedException e) {
-                                log.error("Failure reading bookmark from {}. {}", f, e.getMessage());
-                                continue;
-                            }
-                        }
-                        else {
-                            // The bookmark this file has been dropped onto
-                            final Host h = source.get(row.intValue());
-                            if(null == host) {
-                                host = h;
-                            }
-                            // Upload to the remote host this bookmark points to
-                            uploads.add(new TransferItem(
-                                new Path(new Path(PathNormalizer.normalize(h.getDefaultPath()), EnumSet.of(Path.Type.directory)),
-                                    f.getName(), EnumSet.of(Path.Type.file)), f)
-                            );
-                        }
+            final List<String> filenames = draggingPasteboard.filenames();
+            if(filenames.isEmpty()) {
+                return false;
+            }
+            // If regular files are dropped, these will be uploaded to the dropped bookmark location
+            final List<TransferItem> uploads = new ArrayList<TransferItem>();
+            Host host = null;
+            for(String filename : filenames) {
+                final Local f = LocalFactory.get(filename);
+                if(filename.endsWith(".duck")) {
+                    // Adding a previously exported bookmark file from the Finder
+                    try {
+                        source.add(row.intValue(), HostReaderFactory.get().read(f));
+                        view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), true);
+                        view.scrollRowToVisible(row);
                     }
-                    if(!uploads.isEmpty()) {
-                        // If anything has been added to the queue, then process the queue
-                        final Transfer t = new UploadTransfer(host, uploads);
-                        TransferControllerFactory.get().start(t, new TransferOptions());
+                    catch(AccessDeniedException e) {
+                        log.error("Failure reading bookmark from {}. {}", f, e.getMessage());
+                        continue;
                     }
-                    return true;
+                }
+                else {
+                    if(row.intValue() < 0 || row.intValue() >= source.size()) {
+                        log.warn("No bookmark at row {} to upload {}", row, f);
+                        continue;
+                    }
+                    // The bookmark this file has been dropped onto
+                    final Host h = source.get(row.intValue());
+                    if(null == host) {
+                        host = h;
+                    }
+                    // Upload to the remote host this bookmark points to
+                    uploads.add(new TransferItem(
+                        new Path(new Path(PathNormalizer.normalize(h.getDefaultPath()), EnumSet.of(Path.Type.directory)),
+                            f.getName(), EnumSet.of(Path.Type.file)), f)
+                    );
                 }
             }
+            if(!uploads.isEmpty()) {
+                // If anything has been added to the queue, then process the queue
+                final Transfer t = new UploadTransfer(host, uploads);
+                TransferControllerFactory.get().start(t, new TransferOptions());
+            }
+            return true;
         }
-        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.URLPboardType)) != null) {
-            final NSObject object = draggingPasteboard.propertyListForType(NSPasteboard.URLPboardType);
-            if(object != null) {
-                if(object.isKindOfClass(NSArray.CLASS)) {
-                    final NSArray elements = Rococoa.cast(object, NSArray.class);
-                    for(int i = 0; i < elements.count().intValue(); i++) {
-                        final String url = elements.objectAtIndex(new NSUInteger(i)).toString();
-                        if(StringUtils.isNotBlank(url)) {
-                            final Host h;
-                            try {
-                                h = HostParser.parse(url);
-                            }
-                            catch(HostParserException e) {
-                                log.warn(e);
-                                continue;
-                            }
-                            source.add(row.intValue(), h);
-                            view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), true);
-                            view.scrollRowToVisible(row);
-                        }
-                    }
-                    return true;
-                }
+        else if(draggingPasteboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeURL)) != null) {
+            final List<String> urls = draggingPasteboard.stringsForType(NSPasteboard.NSPasteboardTypeURL);
+            if(urls.isEmpty()) {
+                return false;
             }
-            return false;
+            for(String url : urls) {
+                final Host h;
+                try {
+                    h = HostParser.parse(url);
+                }
+                catch(HostParserException e) {
+                    log.warn(e);
+                    continue;
+                }
+                source.add(row.intValue(), h);
+                view.selectRowIndexes(NSIndexSet.indexSetWithIndex(row), true);
+                view.scrollRowToVisible(row);
+            }
+            return true;
         }
         else if(!pasteboard.isEmpty()) {
             if(info.draggingSourceOperationMask().intValue() == NSDraggingInfo.NSDragOperationCopy.intValue()) {
@@ -369,91 +354,103 @@ public class BookmarkTableDataSource extends ListDataSource {
     }
 
     /**
-     * @see NSDraggingSource
-     * @see "http://www.cocoabuilder.com/archive/message/2005/10/5/118857"
+     * Bookmark files of the drag session in progress
      */
-    @Override
-    public void draggedImage_endedAt_operation(final NSImage image, final NSPoint point, final NSUInteger operation) {
-        log.debug("Drop finished with operation {}", operation);
+    private List<FilePromiseProviderDelegate> promised = new ArrayList<>();
+    /**
+     * File promises of the previous drag session. Kept until the next drag session ends as a drop target may request
+     * the promised files after the drag session has ended. Never read but only holds a strong reference to prevent
+     * delegates from being garbage collected while still referenced by the file promise provider.
+     */
+    private List<FilePromiseProviderDelegate> ended = new ArrayList<>();
+
+    /**
+     * Implemented to support dragging multiple bookmarks with a file promise for each row.
+     *
+     * @param row Dragged row
+     * @return File promise to write bookmark file or null to exclude row from drag
+     */
+    public NSObject tableView_pasteboardWriterForRow(final NSTableView view, final NSInteger row) {
+        if(row.intValue() < this.getSource().size()) {
+            final FilePromiseProviderDelegate delegate = new FilePromiseProviderDelegate(this.getSource().get(row.intValue()));
+            promised.add(delegate);
+            return delegate.provider;
+        }
+        return null;
+    }
+
+    public void tableView_draggingSession_willBeginAtPoint_forRowIndexes(final NSTableView view, final NSObject session,
+                                                                         final NSPoint screenPoint, final NSIndexSet rowIndexes) {
+        log.debug("Dragging session will begin for rows {}", rowIndexes);
+        final AbstractHostCollection source = this.getSource();
+        // Reorder only in editable collection. Copy to add to bookmarks when dropped on the bookmark tab
+        view.setDraggingSourceOperationMask_forLocal(source.allowsEdit() ? DRAG_OPERATION_MASK_LOCAL : NSDraggingInfo.NSDragOperationCopy, true);
+        // Drag to trash only to delete from collection allowing removal of items
+        view.setDraggingSourceOperationMask_forLocal(source.allowsDelete() ? DRAG_OPERATION_MASK_EXTERNAL : NSDraggingInfo.NSDragOperationCopy, false);
+        // Writing data for private use when the bookmark is dragged within the bookmark table or to the browser window
+        for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = rowIndexes.indexGreaterThanIndex(index)) {
+            pasteboard.add(this.getSource().get(index.intValue()));
+        }
+    }
+
+    public void tableView_draggingSession_endedAtPoint_operation(final NSTableView view, final NSObject session,
+                                                                 final NSPoint screenPoint, final NSUInteger operation) {
+        log.debug("Dragging session ended with operation {}", operation);
+        ended = promised;
+        promised = new ArrayList<>();
         if(NSDraggingInfo.NSDragOperationDelete.intValue() == operation.intValue()) {
+            if(!this.getSource().allowsDelete()) {
+                log.warn("Ignore delete operation for collection {}", this.getSource());
+                pasteboard.clear();
+                return;
+            }
             controller.deleteBookmarkButtonClicked(null);
         }
         pasteboard.clear();
     }
 
     /**
-     * @param local indicates that the candidate destination object (the window or view over which the dragged image is
-     *              currently poised) is in the same application as the source, while a NO value indicates that the
-     *              destination object is in a different application
-     * @return A mask, created by combining the dragging operations listed in the NSDragOperation section of
-     * NSDraggingInfo protocol reference using the C bitwise OR operator.If the source does not permit any dragging
-     * operations, it should return NSDragOperationNone.
-     * @see NSDraggingSource
+     * @return Uniform type identifier of bookmark file
      */
-    @Override
-    public NSUInteger draggingSourceOperationMaskForLocal(final boolean local) {
-        if(local) {
-            return new NSUInteger(NSDraggingInfo.NSDragOperationMove.intValue() | NSDraggingInfo.NSDragOperationCopy.intValue());
+    private static String toFileType() {
+        final UTType type = UTType.typeWithFilenameExtension(BOOKMARK_FILE_EXTENSION);
+        if(type != null) {
+            return type.identifier();
         }
-        return new NSUInteger(NSDraggingInfo.NSDragOperationCopy.intValue() | NSDraggingInfo.NSDragOperationDelete.intValue());
+        return UTType.UTTypeData;
     }
 
     /**
-     * @param rowIndexes is the list of row numbers that will be participating in the drag.
-     * @return To refuse the drag, return false. To start a drag, return true and place the drag data onto pboard (data,
-     * owner, and so on).
-     * @see NSTableView.DataSource Invoked by view after it has been determined that a drag should begin, but before the
-     * drag has been started. The drag image and other drag-related information will be set up and provided by the table
-     * view once this call returns with true.
+     * Delegate for a single file promise writing the bookmark file when requested by the drop target
      */
-    @Override
-    public boolean tableView_writeRowsWithIndexes_toPasteboard(final NSTableView view, final NSIndexSet rowIndexes,
-                                                               final NSPasteboard pboard) {
-        for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = rowIndexes.indexGreaterThanIndex(index)) {
-            pasteboard.add(this.getSource().get(index.intValue()));
-        }
-        NSEvent event = NSApplication.sharedApplication().currentEvent();
-        if(event != null) {
-            NSPoint dragPosition = view.convertPoint_fromView(event.locationInWindow(), null);
-            NSRect imageRect = new NSRect(new NSPoint(dragPosition.x.doubleValue() - 16, dragPosition.y.doubleValue() - 16), new NSSize(32, 32));
-            // Writing a promised file of the host as a bookmark file to the clipboard
-            if(!view.dragPromisedFilesOfTypes(NSArray.arrayWithObject("duck"), imageRect, this.id(), true, event)) {
-                log.warn("Failure for drag promise operation of {}", event);
-                return false;
-            }
-            return true;
-        }
-        return false;
-    }
+    private static final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+        private final Host bookmark;
+        private final NSFilePromiseProvider provider;
 
-    /**
-     * @return the names (not full paths) of the files that the receiver promises to create at dropDestination. This
-     * method is invoked when the drop has been accepted by the destination and the destination, in the case of another
-     * Cocoa application, invokes the NSDraggingInfo method namesOfPromisedFilesDroppedAtDestination. For long
-     * operations, you can cache dropDestination and defer the creation of the files until the finishedDraggingImage
-     * method to avoid blocking the destination application.
-     * @see NSTableView.DataSource
-     */
-    @Override
-    public NSArray namesOfPromisedFilesDroppedAtDestination(final NSURL dropDestination) {
-        log.debug("Query promised files dropped dat destination {}", dropDestination.path());
-        final NSMutableArray promisedDragNames = NSMutableArray.array();
-        if(null != dropDestination) {
-            for(Host bookmark : pasteboard) {
-                final Local file = LocalFactory.get(dropDestination.path(),
-                    String.format("%s.duck", StringUtils.replace(BookmarkNameProvider.toString(bookmark), "/", ":")));
-                try {
-                    HostWriterFactory.get().write(bookmark, file);
-                }
-                catch(AccessDeniedException e) {
-                    log.warn(e.getMessage());
-                }
-                // Adding the filename that is promised to be created at the dropDestination
-                promisedDragNames.addObject(file.getName());
-            }
-            pasteboard.clear();
+        public FilePromiseProviderDelegate(final Host bookmark) {
+            this.bookmark = bookmark;
+            this.provider = NSFilePromiseProvider.create(toFileType(), this.id());
         }
-        return promisedDragNames;
+
+        @Override
+        public String filePromiseProvider_fileNameForType(final NSFilePromiseProvider provider, final String fileType) {
+            return String.format("%s.%s", StringUtils.replace(BookmarkNameProvider.toString(bookmark), "/", ":"), BOOKMARK_FILE_EXTENSION);
+        }
+
+        @Override
+        public void filePromiseProvider_writePromiseToURL_completionHandler(final NSFilePromiseProvider provider, final NSURL url, final ID completionHandler) {
+            final ErrorCompletionHandler handler = new ErrorCompletionHandler(completionHandler);
+            final Local file = LocalFactory.get(url.path());
+            log.debug("Write bookmark {} to {}", bookmark, file);
+            try {
+                HostWriterFactory.get().write(bookmark, file);
+                handler.success();
+            }
+            catch(AccessDeniedException e) {
+                log.warn("Failure writing bookmark {} to {}. {}", bookmark, file, e.getMessage());
+                handler.failure(e.getDetail());
+            }
+        }
     }
 
     private final class BookmarkReloadListener implements CollectionListener<Host> {

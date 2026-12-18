@@ -34,7 +34,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: maven
       - name: Add msbuild to PATH
         if: runner.os == 'windows'
         uses: microsoft/setup-msbuild@v3

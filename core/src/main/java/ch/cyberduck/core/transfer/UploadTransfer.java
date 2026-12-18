@@ -231,23 +231,11 @@ public class UploadTransfer extends Transfer {
                                 StringUtils.countMatches(o2.getKey().remote.getAbsolute(), Path.DELIMITER));
                     }
                 }).collect(Collectors.toList());
-        final Directory mkdir = source.getFeature(Directory.class);
         for(Map.Entry<TransferItem, TransferStatus> entry : directories) {
-            final Path file = entry.getKey().remote;
             final TransferStatus status = entry.getValue();
-            if(status.isExists()) {
-                log.warn("Skip existing directory {}", file);
-                continue;
-            }
             status.validate();
-            progress.message(MessageFormat.format(LocaleFactory.localizedString("Making directory {0}", "Status"), file.getName()));
             try {
-                mkdir.mkdir(source.getFeature(Write.class), file, status);
-                // Post process of file
-                filter.complete(
-                        status.getRename().remote != null ? status.getRename().remote : entry.getKey().remote,
-                        status.getRename().local != null ? status.getRename().local : entry.getKey().local,
-                        status.setComplete(), progress);
+                this.mkdir(source, destination, entry.getKey(), status, filter, progress);
             }
             catch(BackgroundException e) {
                 if(error.prompt(entry.getKey(), status, e, files.size())) {
@@ -259,6 +247,26 @@ public class UploadTransfer extends Transfer {
                 }
             }
         }
+    }
+
+    @Override
+    public void mkdir(final Session<?> source, final Session<?> destination, final TransferItem item, final TransferStatus status,
+                      final TransferPathFilter filter, final ProgressListener progress) throws BackgroundException {
+        if(!item.remote.isDirectory()) {
+            return;
+        }
+        if(status.isExists()) {
+            log.warn("Skip existing directory {}", item.remote);
+            return;
+        }
+        status.validate();
+        progress.message(MessageFormat.format(LocaleFactory.localizedString("Making directory {0}", "Status"), item.remote.getName()));
+        source.getFeature(Directory.class).mkdir(source.getFeature(Write.class), item.remote, status);
+        // Post process of file
+        filter.complete(
+                status.getRename().remote != null ? status.getRename().remote : item.remote,
+                status.getRename().local != null ? status.getRename().local : item.local,
+                status.setComplete(), progress);
     }
 
     @Override

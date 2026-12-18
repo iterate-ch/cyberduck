@@ -72,6 +72,8 @@
                 <outlet property="editorVersioningCheckbox" destination="kmk-j9-rmj" id="yeHae2oh"/>
                 <outlet property="encodingCombobox" destination="282" id="470"/>
                 <outlet property="horizontalLinesCheckbox" destination="74" id="471"/>
+                <outlet property="incrementalDownloadCheckbox" destination="iNc-Dl-L0d" id="eiPh7ooTh4ah"/>
+                <outlet property="incrementalUploadCheckbox" destination="iNc-Up-L0d" id="Aej9ohCh0phu"/>
                 <outlet property="infoWindowAsInspectorCheckbox" destination="83" id="472"/>
                 <outlet property="keychainCheckbox" destination="53" id="473"/>
                 <outlet property="languagePopup" destination="412" id="474"/>
@@ -476,21 +478,21 @@
             <point key="canvasLocation" x="-6.5" y="715"/>
         </customView>
         <customView id="99" userLabel="Panel Transfers">
-            <rect key="frame" x="0.0" y="0.0" width="507" height="412"/>
+            <rect key="frame" x="0.0" y="0.0" width="507" height="456"/>
             <autoresizingMask key="autoresizingMask"/>
             <subviews>
                 <tabView fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="100">
-                    <rect key="frame" x="13" y="10" width="481" height="388"/>
+                    <rect key="frame" x="13" y="10" width="481" height="432"/>
                     <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                     <font key="font" metaFont="system"/>
                     <tabViewItems>
                         <tabViewItem label="General" identifier="1" id="101">
                             <view key="view" id="102">
-                                <rect key="frame" x="10" y="33" width="461" height="342"/>
+                                <rect key="frame" x="10" y="33" width="461" height="386"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                 <subviews>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="105">
-                                        <rect key="frame" x="10" y="248" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="292" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Remove when transfer completes" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="106">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -498,7 +500,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="115">
-                                        <rect key="frame" x="10" y="288" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="332" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Bring window to front when transfer starts" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="116">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -506,7 +508,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="117">
-                                        <rect key="frame" x="10" y="268" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="312" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Close window when transfer completes" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="118">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -514,11 +516,11 @@
                                         </buttonCell>
                                     </button>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator" translatesAutoresizingMaskIntoConstraints="NO" id="122">
-                                        <rect key="frame" x="12" y="225" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="269" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="123">
-                                        <rect key="frame" x="9" y="228" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="272" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Downloads" id="124">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -527,7 +529,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="139">
-                                        <rect key="frame" x="9" y="312" width="153" height="17"/>
+                                        <rect key="frame" x="9" y="356" width="153" height="17"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="right" title="Transfer Files:" id="140">
                                             <font key="font" metaFont="system"/>
@@ -536,7 +538,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="141">
-                                        <rect key="frame" x="164" y="306" width="200" height="26"/>
+                                        <rect key="frame" x="164" y="350" width="200" height="26"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <popUpButtonCell key="cell" type="push" title="Open new connection" bezelStyle="rounded" alignment="left" lineBreakMode="clipping" state="on" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" selectedItem="144" id="142">
                                             <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -550,7 +552,7 @@
                                         </popUpButtonCell>
                                     </popUpButton>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="103">
-                                        <rect key="frame" x="11" y="181" width="441" height="18"/>
+                                        <rect key="frame" x="11" y="203" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Open downloaded files with default application" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="104">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -558,7 +560,7 @@
                                         </buttonCell>
                                     </button>
                                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="107">
-                                        <rect key="frame" x="10" y="132" width="153" height="17"/>
+                                        <rect key="frame" x="10" y="154" width="153" height="17"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="right" title="Existing Files:" id="108">
                                             <font key="font" metaFont="system"/>
@@ -567,7 +569,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="109">
-                                        <rect key="frame" x="10" y="158" width="153" height="17"/>
+                                        <rect key="frame" x="10" y="180" width="153" height="17"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" sendsActionOnEndEditing="YES" alignment="right" title="Download Folder:" id="110">
                                             <font key="font" metaFont="system"/>
@@ -576,7 +578,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="111">
-                                        <rect key="frame" x="165" y="126" width="200" height="26"/>
+                                        <rect key="frame" x="165" y="148" width="200" height="26"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <popUpButtonCell key="cell" type="push" title=" " bezelStyle="rounded" alignment="left" lineBreakMode="clipping" state="on" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" selectedItem="114" id="112">
                                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -589,11 +591,11 @@
                                         </popUpButtonCell>
                                     </popUpButton>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator" translatesAutoresizingMaskIntoConstraints="NO" id="119">
-                                        <rect key="frame" x="13" y="85" width="437" height="5"/>
+                                        <rect key="frame" x="13" y="107" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="120">
-                                        <rect key="frame" x="10" y="88" width="443" height="14"/>
+                                        <rect key="frame" x="10" y="110" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Uploads" id="121">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -624,7 +626,7 @@
                                         </popUpButtonCell>
                                     </popUpButton>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="131">
-                                        <rect key="frame" x="166" y="108" width="286" height="18"/>
+                                        <rect key="frame" x="166" y="130" width="286" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Always overwrite when reloading" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="132">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -640,7 +642,7 @@
                                         </buttonCell>
                                     </button>
                                     <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="135">
-                                        <rect key="frame" x="165" y="151" width="200" height="26"/>
+                                        <rect key="frame" x="165" y="173" width="200" height="26"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <popUpButtonCell key="cell" type="push" title=" " bezelStyle="rounded" alignment="left" lineBreakMode="clipping" state="on" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" selectedItem="138" id="136">
                                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -653,15 +655,31 @@
                                         </popUpButtonCell>
                                     </popUpButton>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="146">
-                                        <rect key="frame" x="11" y="64" width="441" height="18"/>
+                                        <rect key="frame" x="11" y="86" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Upload with temporary filename" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="147">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                             <font key="font" metaFont="system"/>
                                         </buttonCell>
                                     </button>
+                                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="iNc-Up-L0d">
+                                        <rect key="frame" x="10" y="64" width="441" height="18"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                        <buttonCell key="cell" type="check" title="Transfer files while listing folders" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="iNc-Up-C3l">
+                                            <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                            <font key="font" metaFont="system"/>
+                                        </buttonCell>
+                                    </button>
+                                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="iNc-Dl-L0d">
+                                        <rect key="frame" x="10" y="225" width="441" height="18"/>
+                                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                        <buttonCell key="cell" type="check" title="Transfer files while listing folders" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="iNc-Dl-C3l">
+                                            <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                            <font key="font" metaFont="system"/>
+                                        </buttonCell>
+                                    </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="U8B-Wt-dfT">
-                                        <rect key="frame" x="10" y="203" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="247" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Segmented downloads with multiple connections per file" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="Dvz-7i-NUp">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -673,11 +691,11 @@
                         </tabViewItem>
                         <tabViewItem label="Permissions" identifier="2" id="148">
                             <view key="view" id="149">
-                                <rect key="frame" x="10" y="33" width="461" height="342"/>
+                                <rect key="frame" x="10" y="33" width="461" height="386"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                 <subviews>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="150">
-                                        <rect key="frame" x="10" y="158" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="202" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Change permissions" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="151">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -685,7 +703,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="152">
-                                        <rect key="frame" x="10" y="300" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="344" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Change permissions" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="153">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -693,7 +711,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="154">
-                                        <rect key="frame" x="220" y="96" width="80" height="18"/>
+                                        <rect key="frame" x="220" y="140" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Write" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="155">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -701,7 +719,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="156">
-                                        <rect key="frame" x="303" y="96" width="80" height="18"/>
+                                        <rect key="frame" x="303" y="140" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Execute" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="157">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -711,7 +729,7 @@
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="158">
-                                        <rect key="frame" x="9" y="62" width="123" height="14"/>
+                                        <rect key="frame" x="9" y="106" width="123" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" alignment="right" title="Others" id="159">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -720,7 +738,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="160">
-                                        <rect key="frame" x="220" y="78" width="80" height="18"/>
+                                        <rect key="frame" x="220" y="122" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Write" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="161">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -730,7 +748,7 @@
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="162">
-                                        <rect key="frame" x="9" y="80" width="123" height="14"/>
+                                        <rect key="frame" x="9" y="124" width="123" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" alignment="right" title="Group" id="163">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -739,7 +757,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="164">
-                                        <rect key="frame" x="303" y="60" width="80" height="18"/>
+                                        <rect key="frame" x="303" y="104" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Execute" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="165">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -747,7 +765,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="166">
-                                        <rect key="frame" x="303" y="78" width="80" height="18"/>
+                                        <rect key="frame" x="303" y="122" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Execute" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="167">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -755,7 +773,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="168">
-                                        <rect key="frame" x="137" y="60" width="80" height="18"/>
+                                        <rect key="frame" x="137" y="104" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Read" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="169">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -763,7 +781,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="170">
-                                        <rect key="frame" x="137" y="96" width="80" height="18"/>
+                                        <rect key="frame" x="137" y="140" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Read" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="171">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -771,7 +789,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="172">
-                                        <rect key="frame" x="137" y="78" width="80" height="18"/>
+                                        <rect key="frame" x="137" y="122" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Read" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="173">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -781,7 +799,7 @@
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="174">
-                                        <rect key="frame" x="9" y="97" width="123" height="14"/>
+                                        <rect key="frame" x="9" y="141" width="123" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" alignment="right" title="Owner" id="175">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -790,7 +808,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="176">
-                                        <rect key="frame" x="220" y="60" width="80" height="18"/>
+                                        <rect key="frame" x="220" y="104" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Write" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="177">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -798,7 +816,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="178">
-                                        <rect key="frame" x="137" y="238" width="80" height="18"/>
+                                        <rect key="frame" x="137" y="282" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Read" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="179">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -806,7 +824,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="180">
-                                        <rect key="frame" x="303" y="202" width="80" height="18"/>
+                                        <rect key="frame" x="303" y="246" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Execute" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="181">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -816,7 +834,7 @@
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="182">
-                                        <rect key="frame" x="9" y="222" width="123" height="14"/>
+                                        <rect key="frame" x="9" y="266" width="123" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" alignment="right" title="Group" id="183">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -825,7 +843,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="184">
-                                        <rect key="frame" x="303" y="220" width="80" height="18"/>
+                                        <rect key="frame" x="303" y="264" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Execute" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="185">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -833,7 +851,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="186">
-                                        <rect key="frame" x="137" y="202" width="80" height="18"/>
+                                        <rect key="frame" x="137" y="246" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Read" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="187">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -841,7 +859,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="188">
-                                        <rect key="frame" x="137" y="220" width="80" height="18"/>
+                                        <rect key="frame" x="137" y="264" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Read" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="189">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -849,7 +867,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="190">
-                                        <rect key="frame" x="303" y="238" width="80" height="18"/>
+                                        <rect key="frame" x="303" y="282" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Execute" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="191">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -857,7 +875,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="192">
-                                        <rect key="frame" x="220" y="220" width="80" height="18"/>
+                                        <rect key="frame" x="220" y="264" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Write" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="193">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -865,7 +883,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="194">
-                                        <rect key="frame" x="220" y="202" width="80" height="18"/>
+                                        <rect key="frame" x="220" y="246" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Write" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="195">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -873,7 +891,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="196">
-                                        <rect key="frame" x="220" y="238" width="80" height="18"/>
+                                        <rect key="frame" x="220" y="282" width="80" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Write" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="197">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -883,7 +901,7 @@
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="198">
-                                        <rect key="frame" x="9" y="204" width="123" height="14"/>
+                                        <rect key="frame" x="9" y="248" width="123" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" alignment="right" title="Others" id="199">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -894,7 +912,7 @@
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="200">
-                                        <rect key="frame" x="9" y="239" width="123" height="14"/>
+                                        <rect key="frame" x="9" y="283" width="123" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" alignment="right" title="Owner" id="201">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -903,7 +921,7 @@
                                         </textFieldCell>
                                     </textField>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="202">
-                                        <rect key="frame" x="48" y="134.5" width="402" height="18"/>
+                                        <rect key="frame" x="48" y="178.5" width="402" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="radio" title="to the permissions of the local file or folder" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="203">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -911,7 +929,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="204">
-                                        <rect key="frame" x="48" y="117.5" width="137" height="18"/>
+                                        <rect key="frame" x="48" y="161.5" width="137" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="radio" title="to these permissions:" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="205">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -919,7 +937,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="206">
-                                        <rect key="frame" x="48" y="276.5" width="402" height="18"/>
+                                        <rect key="frame" x="48" y="320.5" width="402" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="radio" title="to the permissions of the remote file or folder" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="207">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -927,7 +945,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="208">
-                                        <rect key="frame" x="48" y="259.5" width="137" height="18"/>
+                                        <rect key="frame" x="48" y="303.5" width="137" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="radio" title="to these permissions:" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="209">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -936,13 +954,13 @@
                                     </button>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="210">
-                                        <rect key="frame" x="12" y="322" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="366" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="211">
-                                        <rect key="frame" x="9" y="325" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="369" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Downloads" id="212">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -952,13 +970,13 @@
                                     </textField>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="213">
-                                        <rect key="frame" x="12" y="180" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="224" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="214">
-                                        <rect key="frame" x="9" y="183" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="227" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Uploads" id="215">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -968,7 +986,7 @@
                                     </textField>
                                     <popUpButton verticalHuggingPriority="750" fixedFrame="YES"
                                                  translatesAutoresizingMaskIntoConstraints="NO" id="216">
-                                        <rect key="frame" x="191" y="119" width="107" height="15"/>
+                                        <rect key="frame" x="191" y="163" width="107" height="15"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <popUpButtonCell key="cell" type="push" title="for Files" bezelStyle="rounded" alignment="left" controlSize="mini" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" selectedItem="219" id="217">
                                             <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -983,7 +1001,7 @@
                                     </popUpButton>
                                     <popUpButton verticalHuggingPriority="750" fixedFrame="YES"
                                                  translatesAutoresizingMaskIntoConstraints="NO" id="221">
-                                        <rect key="frame" x="191" y="261" width="107" height="15"/>
+                                        <rect key="frame" x="191" y="305" width="107" height="15"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <popUpButtonCell key="cell" type="push" title="for Files" bezelStyle="rounded" alignment="left" controlSize="mini" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" selectedItem="224" id="222">
                                             <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -1001,11 +1019,11 @@
                         </tabViewItem>
                         <tabViewItem label="Timestamps" identifier="3" id="226">
                             <view key="view" id="227">
-                                <rect key="frame" x="10" y="33" width="461" height="342"/>
+                                <rect key="frame" x="10" y="33" width="461" height="386"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                 <subviews>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="228">
-                                        <rect key="frame" x="10" y="243" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="287" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Preserve modification date" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="229">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -1013,7 +1031,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="230">
-                                        <rect key="frame" x="10" y="300" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="344" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Preserve modification date" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="231">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -1022,13 +1040,13 @@
                                     </button>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="232">
-                                        <rect key="frame" x="12" y="322" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="366" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="233">
-                                        <rect key="frame" x="9" y="325" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="369" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Downloads" id="234">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -1038,13 +1056,13 @@
                                     </textField>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="235">
-                                        <rect key="frame" x="12" y="265" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="309" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="236">
-                                        <rect key="frame" x="9" y="268" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="312" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Uploads" id="237">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -1057,12 +1075,12 @@
                         </tabViewItem>
                         <tabViewItem label="Checksum" identifier="" id="VK5-4m-22V">
                             <view key="view" id="Sgm-g4-6Sg">
-                                <rect key="frame" x="10" y="33" width="461" height="342"/>
+                                <rect key="frame" x="10" y="33" width="461" height="386"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                 <subviews>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO"
                                             id="Buu-j0-hMk">
-                                        <rect key="frame" x="10" y="243" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="287" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Verify checksum" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="JQr-Vn-9Xj">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -1071,7 +1089,7 @@
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO"
                                             id="jvf-VY-vT3">
-                                        <rect key="frame" x="10" y="300" width="441" height="18"/>
+                                        <rect key="frame" x="10" y="344" width="441" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Verify checksum" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="ksK-EV-u9o">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -1080,13 +1098,13 @@
                                     </button>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="ztf-zi-J0f">
-                                        <rect key="frame" x="12" y="322" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="366" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="Pdu-UD-1af">
-                                        <rect key="frame" x="9" y="325" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="369" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Downloads" id="jMp-5G-M0R">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -1096,13 +1114,13 @@
                                     </textField>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="UKO-fJ-LRI">
-                                        <rect key="frame" x="12" y="265" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="309" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="oCu-3p-Hmv">
-                                        <rect key="frame" x="9" y="268" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="312" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Uploads" id="OF7-e3-pIZ">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -1115,18 +1133,18 @@
                         </tabViewItem>
                         <tabViewItem label="Filter" identifier="4" id="238">
                             <view key="view" id="239">
-                                <rect key="frame" x="10" y="33" width="461" height="342"/>
+                                <rect key="frame" x="10" y="33" width="461" height="386"/>
                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                 <subviews>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="240">
-                                        <rect key="frame" x="12" y="322" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="366" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="241">
-                                        <rect key="frame" x="9" y="325" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="369" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Downloads" id="242">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -1136,13 +1154,13 @@
                                     </textField>
                                     <box verticalHuggingPriority="750" fixedFrame="YES" boxType="separator"
                                          translatesAutoresizingMaskIntoConstraints="NO" id="243">
-                                        <rect key="frame" x="12" y="192" width="437" height="5"/>
+                                        <rect key="frame" x="12" y="236" width="437" height="5"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     </box>
                                     <textField verticalHuggingPriority="750"
                                                horizontalCompressionResistancePriority="250" fixedFrame="YES"
                                                translatesAutoresizingMaskIntoConstraints="NO" id="244">
-                                        <rect key="frame" x="9" y="195" width="443" height="14"/>
+                                        <rect key="frame" x="9" y="239" width="443" height="14"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" title="Uploads" id="245">
                                             <font key="font" metaFont="smallSystemBold"/>
@@ -1155,7 +1173,7 @@
                                                 verticalPageScroll="10" hasHorizontalScroller="NO"
                                                 usesPredominantAxisScrolling="NO"
                                                 translatesAutoresizingMaskIntoConstraints="NO" id="246">
-                                        <rect key="frame" x="11" y="217" width="437" height="76"/>
+                                        <rect key="frame" x="11" y="261" width="437" height="76"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                         <clipView key="contentView" drawsBackground="NO" id="vAD-UH-Zk7">
                                             <rect key="frame" x="1" y="1" width="435" height="74"/>
@@ -1183,7 +1201,7 @@
                                         </scroller>
                                     </scrollView>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="256">
-                                        <rect key="frame" x="9" y="301" width="364" height="18"/>
+                                        <rect key="frame" x="9" y="345" width="364" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Skip files matching the regular expression:" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="257">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -1191,7 +1209,7 @@
                                         </buttonCell>
                                     </button>
                                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="258">
-                                        <rect key="frame" x="9" y="171" width="364" height="18"/>
+                                        <rect key="frame" x="9" y="215" width="364" height="18"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="check" title="Skip files matching the regular expression:" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" inset="2" id="259">
                                             <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -1200,7 +1218,7 @@
                                     </button>
                                     <button verticalHuggingPriority="750" fixedFrame="YES"
                                             translatesAutoresizingMaskIntoConstraints="NO" id="260">
-                                        <rect key="frame" x="378" y="300" width="72" height="16"/>
+                                        <rect key="frame" x="378" y="344" width="72" height="16"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="push" title="Default" bezelStyle="rounded" alignment="center" controlSize="mini" borderStyle="border" inset="2" id="261">
                                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -1209,7 +1227,7 @@
                                     </button>
                                     <button verticalHuggingPriority="750" fixedFrame="YES"
                                             translatesAutoresizingMaskIntoConstraints="NO" id="262">
-                                        <rect key="frame" x="377" y="171" width="72" height="16"/>
+                                        <rect key="frame" x="377" y="215" width="72" height="16"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
                                         <buttonCell key="cell" type="push" title="Default" bezelStyle="rounded" alignment="center" controlSize="mini" borderStyle="border" inset="2" id="263">
                                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -1221,7 +1239,7 @@
                                                 verticalPageScroll="10" hasHorizontalScroller="NO"
                                                 usesPredominantAxisScrolling="NO"
                                                 translatesAutoresizingMaskIntoConstraints="NO" id="251">
-                                        <rect key="frame" x="11" y="88" width="437" height="76"/>
+                                        <rect key="frame" x="11" y="132" width="437" height="76"/>
                                         <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
                                         <clipView key="contentView" drawsBackground="NO" id="jKQ-pd-auB">
                                             <rect key="frame" x="1" y="1" width="435" height="74"/>

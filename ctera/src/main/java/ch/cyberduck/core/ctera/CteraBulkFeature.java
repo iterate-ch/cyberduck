@@ -59,16 +59,33 @@ public class CteraBulkFeature extends DisabledBulkFeature {
                 break;
             case download:
                 for(Map.Entry<TransferItem, TransferStatus> file : files.entrySet()) {
-                    final DirectIO metadata = this.getMetadata(file.getKey().remote);
-                    log.debug("DirectIO metadata {} retrieved for {}", metadata, file.getKey().remote);
-                    final TransferStatus status = file.getValue();
-                    for(TransferStatus segment : status.getSegments()) {
-                        segment.setParameters(Collections.singletonMap(DIRECTIO_PARAMETER, metadata));
-                    }
+                    this.setMetadata(file.getKey(), file.getValue());
                 }
                 break;
         }
         return files;
+    }
+
+    @Override
+    public void prepare(final Transfer.Type type, final TransferItem file, final TransferStatus status, final TransferStatus parent,
+            final ConnectionCallback callback) throws BackgroundException {
+        switch(type) {
+            case download:
+                // File found while listing directory when transferring incrementally
+                this.setMetadata(file, status);
+                break;
+        }
+    }
+
+    /**
+     * Set DirectIO metadata as parameter for all segments of file to download
+     */
+    private void setMetadata(final TransferItem file, final TransferStatus status) throws BackgroundException {
+        final DirectIO metadata = this.getMetadata(file.remote);
+        log.debug("DirectIO metadata {} retrieved for {}", metadata, file.remote);
+        for(TransferStatus segment : status.getSegments()) {
+            segment.setParameters(Collections.singletonMap(DIRECTIO_PARAMETER, metadata));
+        }
     }
 
     private DirectIO getMetadata(final Path file) throws BackgroundException {

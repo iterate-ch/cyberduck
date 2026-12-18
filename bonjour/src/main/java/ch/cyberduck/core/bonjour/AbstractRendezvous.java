@@ -19,6 +19,7 @@ package ch.cyberduck.core.bonjour;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
@@ -213,14 +214,24 @@ public abstract class AbstractRendezvous implements Rendezvous {
      * @param fullname Service name
      * @param host     Bookmark
      */
-    protected void add(final String fullname, final Host host) {
+    protected synchronized void add(final String fullname, final Host host) {
         log.debug("Add resolved host {} for full name {}", host, fullname);
-        if(null == services.put(fullname, host)) {
-            notifier.serviceResolved(fullname, host);
+        final Host previous = services.get(fullname);
+        if(null != previous && new AbstractHostCollection.HostComparePredicate(host).test(previous)) {
+            // Service resolved again on another interface or with unchanged details
+            log.debug("Skip adding unchanged host {} for full name {}", host, fullname);
+            return;
         }
+        services.put(fullname, host);
+        if(null != previous) {
+            // Listeners identify hosts by UUID. Notify removal of previously published host before replacing.
+            log.debug("Replace host {} with {} for full name {}", previous, host, fullname);
+            notifier.serviceLost(previous);
+        }
+        notifier.serviceResolved(fullname, host);
     }
 
-    protected void remove(final String identifier) {
+    protected synchronized void remove(final String identifier) {
         log.debug("Remove host with identifier {}", identifier);
         final Host host = services.remove(identifier);
         if(null == host) {

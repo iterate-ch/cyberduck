@@ -109,6 +109,7 @@ public class DAVWriteFeatureTest extends AbstractDAVTest {
     public void testReplaceContent() throws Exception {
         this.assumeNot(DAVTestServer.SFTPGO, "No support for partial uploads");
         this.assumeNot(DAVTestServer.NGINX, "No support for partial uploads");
+        this.assumeNot(DAVTestServer.SABREDAV, "No ETag for collections");
         final Local local = new Local(System.getProperty("java.io.tmpdir"), new AlphanumericRandomStringService().random());
         final Path folder = new DAVDirectoryFeature(session).mkdir(new DAVWriteFeature(session), new Path(new DefaultHomeFinderService(session).find(), new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
         final Path test = new Path(folder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));

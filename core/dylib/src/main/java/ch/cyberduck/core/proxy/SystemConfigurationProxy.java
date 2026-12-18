@@ -42,6 +42,42 @@ public final class SystemConfigurationProxy extends AbstractProxyFinder implemen
             // Direct
             return Proxy.DIRECT;
         }
+        return this.toProxy(route);
+    }
+
+    /**
+     * Evaluate proxy auto configuration script downloaded from location
+     *
+     * @param location URL of proxy auto configuration script
+     * @param target   The URL the application intends to access
+     * @return Proxy from first result of script or direct connection on failure
+     */
+    Proxy findAutoConfigurationURL(final String location, final String target) {
+        final String route = this.findAutoConfigurationURLNative(location, target);
+        if(null == route) {
+            log.info("No proxy configuration found for target {} in auto configuration script {}", target, location);
+            return Proxy.DIRECT;
+        }
+        return this.toProxy(route);
+    }
+
+    /**
+     * Evaluate proxy auto configuration script
+     *
+     * @param script JavaScript source of proxy auto configuration
+     * @param target The URL the application intends to access
+     * @return Proxy from first result of script or direct connection on failure
+     */
+    Proxy findAutoConfigurationScript(final String script, final String target) {
+        final String route = this.findAutoConfigurationScriptNative(script, target);
+        if(null == route) {
+            log.info("No proxy configuration found for target {} in auto configuration script", target);
+            return Proxy.DIRECT;
+        }
+        return this.toProxy(route);
+    }
+
+    private Proxy toProxy(final String route) {
         final URI proxy;
         try {
             proxy = new URI(route);
@@ -67,4 +103,8 @@ public final class SystemConfigurationProxy extends AbstractProxyFinder implemen
      * @return Proxy URL or null if direct connection
      */
     public native String findNative(String target);
+
+    native String findAutoConfigurationURLNative(String location, String target);
+
+    native String findAutoConfigurationScriptNative(String script, String target);
 }

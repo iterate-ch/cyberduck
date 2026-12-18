@@ -50,7 +50,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-    runs-on: macos
+    runs-on: [ self-hosted, macos, arm64 ]
     steps:
       - name: Clean
         run: rm -rf release

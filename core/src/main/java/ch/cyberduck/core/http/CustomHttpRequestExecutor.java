@@ -22,7 +22,6 @@ import ch.cyberduck.core.Host;
 import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.TranscriptListener;
 import ch.cyberduck.core.UseragentProvider;
-import ch.cyberduck.core.exception.RetriableAccessDeniedException;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
@@ -33,16 +32,18 @@ import org.apache.http.HttpHeaders;
 import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
-import org.apache.http.client.HttpResponseException;
+import org.apache.http.auth.AUTH;
+import org.apache.http.auth.AuthSchemeProvider;
 import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpPut;
+import org.apache.http.client.protocol.HttpClientContext;
+import org.apache.http.config.Lookup;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.protocol.HttpRequestExecutor;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 public class CustomHttpRequestExecutor extends HttpRequestExecutor {
 
@@ -86,31 +87,53 @@ public class CustomHttpRequestExecutor extends HttpRequestExecutor {
                 }
             }
         }
+        // Context is shared with requests repeated for authentication or retry
+        context.removeAttribute(ExpectContinueConnectionReuseStrategy.REQUEST_ENTITY_NOT_SENT);
         final HttpResponse response = super.doSendRequest(request, conn, context);
         if(null != response) {
-            // Response received as part of an expect-continue handshake
+            // Final response received while awaiting 100 Continue with request body not sent
             this.log(response);
             if(HostPreferencesFactory.get(host).getBoolean("request.unauthorized.ntlm.preflight")) {
-                // Unable to authenticate with NTLM for requests with non-zero entity
-                if(HttpStatus.SC_UNAUTHORIZED == response.getStatusLine().getStatusCode()) {
-                    if(response.containsHeader(HttpHeaders.WWW_AUTHENTICATE)) {
-                        switch(request.getRequestLine().getMethod()) {
-                            case HttpPut.METHOD_NAME:
-                            case HttpPost.METHOD_NAME:
-                            case HttpPatch.METHOD_NAME:
-                                if(Arrays.stream(response.getAllHeaders())
-                                        .filter(header -> HttpHeaders.WWW_AUTHENTICATE.equals(header.getName()))
-                                        .anyMatch(header -> "NTLM".equals(header.getValue()))) {
-                                    // Unauthenticated connection cannot proceed with PUT
-                                    final HttpResponseException preflight = new HttpResponseException(response.getStatusLine().getStatusCode(), response.getStatusLine().getReasonPhrase());
-                                    preflight.initCause(new RetriableAccessDeniedException(String.format("Authentication cannot proceed for %s",
-                                            request.getRequestLine().getMethod())));
-                                    throw preflight;
-                                }
+                // Unable to authenticate with connection based scheme for requests with non-zero entity
+                final Header[] challenges;
+                switch(response.getStatusLine().getStatusCode()) {
+                    case HttpStatus.SC_UNAUTHORIZED:
+                        challenges = response.getHeaders(AUTH.WWW_AUTH);
+                        break;
+                    case HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED:
+                        challenges = response.getHeaders(AUTH.PROXY_AUTH);
+                        break;
+                    default:
+                        challenges = new Header[0];
+                        break;
+                }
+                switch(request.getRequestLine().getMethod()) {
+                    case HttpPut.METHOD_NAME:
+                    case HttpPost.METHOD_NAME:
+                    case HttpPatch.METHOD_NAME:
+                        final Lookup<AuthSchemeProvider> registry = HttpClientContext.adapt(context).getAuthSchemeRegistry();
+                        if(null == registry) {
+                            break;
                         }
-                    }
+                        for(Header header : challenges) {
+                            // Only the first scheme of a header is selected for authentication by HttpClient
+                            final String[] tokens = StringUtils.split(header.getValue(), null, 2);
+                            if(tokens.length == 0) {
+                                continue;
+                            }
+                            // Lookup of scheme name is case-insensitive
+                            final AuthSchemeProvider provider = registry.lookup(tokens[0]);
+                            // Connection based such as NTLM or Negotiate
+                            if(null != provider && provider.create(context).isConnectionBased()) {
+                                // Handshake cannot be completed on this connection without sending the request body
+                                throw new UnauthenticatedConnectionException(response.getStatusLine().getStatusCode(),
+                                        response.getStatusLine().getReasonPhrase(), request.getRequestLine().getMethod());
+                            }
+                        }
                 }
             }
+            // Do not reuse connection as the server may read the announced length of the request body from it
+            context.setAttribute(ExpectContinueConnectionReuseStrategy.REQUEST_ENTITY_NOT_SENT, Boolean.TRUE);
         }
         return response;
     }

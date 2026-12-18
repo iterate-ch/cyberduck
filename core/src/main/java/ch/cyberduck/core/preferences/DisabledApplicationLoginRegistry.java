@@ -28,4 +28,9 @@ public class DisabledApplicationLoginRegistry implements ApplicationLoginRegistr
     public boolean unregister(final Application application) {
         return false;
     }
+
+    @Override
+    public Status getStatus(final Application application) {
+        return Status.unknown;
+    }
 }

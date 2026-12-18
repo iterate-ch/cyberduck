@@ -37,6 +37,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.hierynomus.smbj.common.SMBRuntimeException;
 import com.hierynomus.smbj.session.Session;
 import com.rapid7.client.dcerpc.mssrvs.ServerService;
 import com.rapid7.client.dcerpc.mssrvs.dto.NetShareInfo;
@@ -98,6 +99,9 @@ public class SMBRootListService implements ListService {
             }
             catch(IOException e) {
                 throw new SMBTransportExceptionMappingService().map("Cannot read container configuration", e);
+            }
+            catch(SMBRuntimeException e) {
+                throw new SMBExceptionMappingService().map("Cannot read container configuration", e);
             }
         }
         return new SMBListService(session).list(directory, listener);

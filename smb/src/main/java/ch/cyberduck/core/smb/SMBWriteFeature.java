@@ -30,6 +30,7 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collections;
+import java.util.EnumSet;
 
 import com.hierynomus.msdtyp.AccessMask;
 import com.hierynomus.msfscc.FileAttributes;
@@ -86,6 +87,11 @@ public class SMBWriteFeature implements Write<Void> {
         }
     }
 
+    @Override
+    public EnumSet<Flags> features(final Path file) {
+        return EnumSet.of(Flags.random);
+    }
+
     private final class SMBOutputStream extends ProxyOutputStream {
         private final Path file;
         private final File handle;
@@ -127,7 +133,7 @@ public class SMBWriteFeature implements Write<Void> {
                 session.releaseShare(share);
             }
             catch(BackgroundException r) {
-                r.addSuppressed(e);
+                e.addSuppressed(r);
                 throw e;
             }
             finally {
@@ -168,18 +174,48 @@ public class SMBWriteFeature implements Write<Void> {
 
         @Override
         public void close() throws IOException {
+            IOException failure = null;
             try {
-                try {
-                    super.close();
-                }
-                finally {
-                    handle.flush();
-                    handle.close();
-                }
+                super.close();
+            }
+            catch(IOException e) {
+                failure = e;
             }
             catch(SMBRuntimeException e) {
-                throw new IOException(e);
+                failure = this.failure(null, e);
             }
+            try {
+                handle.flush();
+            }
+            catch(SMBRuntimeException e) {
+                failure = this.failure(failure, e);
+            }
+            finally {
+                try {
+                    // Always close handle to not leave file locked on server
+                    handle.close();
+                }
+                catch(SMBRuntimeException e) {
+                    failure = this.failure(failure, e);
+                }
+            }
+            if(failure != null) {
+                throw failure;
+            }
+        }
+
+        /**
+         * @param failure Previous failure or null
+         * @param e       Failure to map
+         * @return Previous failure with mapped failure added as suppressed or mapped failure if no previous failure
+         */
+        private IOException failure(final IOException failure, final SMBRuntimeException e) {
+            final IOException mapped = new IOException(new SMBExceptionMappingService().map("Upload {0} failed", e, file));
+            if(null == failure) {
+                return mapped;
+            }
+            failure.addSuppressed(mapped);
+            return failure;
         }
     }
 }

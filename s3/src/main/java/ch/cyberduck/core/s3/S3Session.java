@@ -41,6 +41,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.http.CustomServiceUnavailableRetryStrategy;
+import ch.cyberduck.core.http.ExpectContinueStrategy;
 import ch.cyberduck.core.http.HttpSession;
 import ch.cyberduck.core.kms.KMSEncryptionFeature;
 import ch.cyberduck.core.oauth.OAuth2AuthorizationService;
@@ -51,8 +52,6 @@ import ch.cyberduck.core.shared.DefaultPathHomeFeature;
 import ch.cyberduck.core.shared.DelegatingHomeFeature;
 import ch.cyberduck.core.shared.DisabledBulkFeature;
 import ch.cyberduck.core.signin.AWSConsoleLoginCredentialsStrategy;
-import ch.cyberduck.core.ssl.DefaultX509KeyManager;
-import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 import ch.cyberduck.core.ssl.X509KeyManager;
 import ch.cyberduck.core.ssl.X509TrustManager;
 import ch.cyberduck.core.sso.IdentityCenterAuthorizationService;
@@ -66,6 +65,8 @@ import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.core.xml.SecureXMLReaderFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.HttpEntity;
+import org.apache.http.HttpEntityEnclosingRequest;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
@@ -147,10 +148,6 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
     private final S3Protocol.AuthenticationHeaderSignatureVersion authenticationHeaderSignatureVersion
             = S3Protocol.AuthenticationHeaderSignatureVersion.getDefault(host.getProtocol());
 
-    public S3Session(final Host host) {
-        super(host, new S3BucketHostnameTrustManager(new DisabledX509TrustManager(), host.getHostname()), new DefaultX509KeyManager());
-    }
-
     public S3Session(final Host host, final X509TrustManager trust, final X509KeyManager key) {
         super(host, new S3BucketHostnameTrustManager(trust, host.getHostname()), key);
     }
@@ -224,12 +221,18 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         if(preferences.getBoolean("s3.upload.expect-continue")) {
             final String header = HTTP.EXPECT_DIRECTIVE;
             log.debug("Add request handler for {}", header);
+            final ExpectContinueStrategy expect = new ExpectContinueStrategy(host);
             configuration.addInterceptorLast(new HttpRequestInterceptor() {
                 @Override
                 public void process(final HttpRequest request, final HttpContext context) {
                     if(HttpPut.METHOD_NAME.equals(request.getRequestLine().getMethod())) {
-                        // #7621
-                        request.addHeader(header, HTTP.EXPECT_CONTINUE);
+                        if(request instanceof HttpEntityEnclosingRequest) {
+                            final HttpEntity entity = ((HttpEntityEnclosingRequest) request).getEntity();
+                            if(null != entity && expect.isEnabled(entity.getContentLength())) {
+                                // #7621
+                                request.addHeader(header, HTTP.EXPECT_CONTINUE);
+                            }
+                        }
                     }
                 }
             });
@@ -559,7 +562,9 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         }
         if(type == Scheduler.class) {
             if(preferences.getBoolean("s3.cloudfront.preload.enable")) {
-                return (T) scheduler;
+                if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(host))) {
+                    return (T) scheduler;
+                }
             }
         }
         if(type == Restore.class) {
@@ -567,7 +572,7 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         }
         if(type == Timestamp.class) {
             if(preferences.getBoolean("s3.timestamp.enable")) {
-                return (T) new S3TimestampFeature(this);
+                return (T) new S3TimestampFeature(this, acl);
             }
             return null;
         }

@@ -22,9 +22,16 @@ package ch.cyberduck.binding.application;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSData;
 import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.foundation.NSURL;
 
+import org.apache.commons.lang3.StringUtils;
 import org.rococoa.ObjCClass;
+import org.rococoa.Rococoa;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /// <i>native declaration : :52</i>
 public abstract class NSPasteboard extends NSObject {
@@ -177,6 +184,63 @@ public abstract class NSPasteboard extends NSObject {
     public abstract String stringForType(String dataType);
 
     /**
+     * Clears the existing contents of the pasteboard. Must be called before writing objects.
+     *
+     * @return Change count of the receiver
+     */
+    public abstract NSInteger clearContents();
+
+    /**
+     * @param objects Objects implementing NSPasteboardWriting such as NSURL or NSString. Written as one item each.
+     * @return False if any of the objects could not be written
+     */
+    public abstract boolean writeObjects(NSArray objects);
+
+    /**
+     * @return Items on the pasteboard. One item for each dragged file or URL.
+     */
+    public abstract NSArray pasteboardItems();
+
+    /**
+     * @param type Uniform type identifier
+     * @return String value of type for every pasteboard item providing it
+     */
+    public List<String> stringsForType(final String type) {
+        final List<String> values = new ArrayList<>();
+        final NSArray items = this.pasteboardItems();
+        if(null == items) {
+            return values;
+        }
+        for(int i = 0; i < items.count().intValue(); i++) {
+            final String value = Rococoa.cast(items.objectAtIndex(new NSUInteger(i)), NSPasteboardItem.class).stringForType(type);
+            if(StringUtils.isNotBlank(value)) {
+                values.add(value);
+            }
+        }
+        return values;
+    }
+
+    /**
+     * @return Absolute paths of all file URLs on the pasteboard. Replaces reading the property list for the
+     * deprecated {@link #FilenamesPboardType}.
+     */
+    public List<String> filenames() {
+        final List<String> filenames = new ArrayList<>();
+        for(String value : this.stringsForType(NSPasteboardTypeFileURL)) {
+            final NSURL url = NSURL.URLWithString(value);
+            if(null == url) {
+                continue;
+            }
+            // Resolves file reference URLs
+            final String path = url.path();
+            if(StringUtils.isNotBlank(path)) {
+                filenames.add(path);
+            }
+        }
+        return filenames;
+    }
+
+    /**
      * Original signature : <code>BOOL writeFileContents(NSString*)</code><br>
      * <i>from NSFileContents native declaration : :98</i>
      */
@@ -200,8 +264,29 @@ public abstract class NSPasteboard extends NSObject {
      */
     public abstract com.sun.jna.Pointer readFileWrapper();
 
+    /**
+     * Plain text
+     */
+    public static final String NSPasteboardTypeString = "public.utf8-plain-text";
+    /**
+     * URL. One item per URL
+     */
+    public static final String NSPasteboardTypeURL = "public.url";
+    /**
+     * File URL. One item per file. Read with {@link #filenames()}
+     */
+    public static final String NSPasteboardTypeFileURL = "public.file-url";
+    /**
+     * Uniform type identifier of promised file written by NSFilePromiseProvider
+     */
+    public static final String kPasteboardTypeFilePromiseContent = "com.apple.pasteboard.promised-file-content-type";
+
     public static final String ColorPboardType = "NSColor pasteboard type";
     public static final String FileContentsPboardType = "NXFileContentsPboardType";
+    /**
+     * @deprecated Use {@link #NSPasteboardTypeFileURL}
+     */
+    @Deprecated
     public static final String FilenamesPboardType = "NSFilenamesPboardType";
     public static final String FontPboardType = "NeXT font pasteboard type";
     public static final String PostScriptPboardType = "NeXT Encapsulated PostScript v1.2 pasteboard type";
@@ -209,13 +294,25 @@ public abstract class NSPasteboard extends NSObject {
     public static final String RTFPboardType = "NeXT Rich Text Format v1.0 pasteboard type";
     public static final String RTFDPboardType = "NeXT RTFD pasteboard type";
     public static final String PICTPboardType = "Apple PICT pasteboard type";
+    /**
+     * @deprecated Use {@link #NSPasteboardTypeString}
+     */
+    @Deprecated
     public static final String StringPboardType = "NSStringPboardType";
     public static final String TabularTextPboardType = "NeXT tabular text pasteboard type";
     public static final String TIFFPboardType = "NeXT TIFF v4.0 pasteboard type";
+    /**
+     * @deprecated Use {@link #NSPasteboardTypeURL}
+     */
+    @Deprecated
     public static final String URLPboardType = "Apple URL pasteboard type";
     public static final String PDFPboardType = "Apple PDF pasteboard type";
     public static final String HTMLPboardType = "Apple HTML pasteboard type";
     public static final String VCardPboardType = "Apple VCard pasteboard type";
+    /**
+     * @deprecated Use {@link #kPasteboardTypeFilePromiseContent}
+     */
+    @Deprecated
     public static final String FilesPromisePboardType = "Apple files promise pasteboard type";
     public static final String GeneralPboard = "Apple CFPasteboard general";
     public static final String FontPboard = "Apple CFPasteboard font";

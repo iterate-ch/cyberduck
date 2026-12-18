@@ -23,7 +23,9 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.Copy;
 import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Move;
+import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.transfer.TransferStatus;
 
@@ -49,7 +51,15 @@ public class B2MoveFeature implements Move {
 
     @Override
     public Path move(final Path source, final Path target, final TransferStatus status, final Delete.Callback delete, final ConnectionCallback callback) throws BackgroundException {
-        final Path copy = proxy.copy(source, target, status, callback, StreamListener.noop);
+        final Path copy;
+        if(source.isPlaceholder()) {
+            // Common prefix may have no .bzEmpty placeholder file to copy. Create new placeholder at target instead
+            copy = session._getFeature(Directory.class).mkdir(session._getFeature(Write.class), target, new TransferStatus().setLength(0L));
+        }
+        else {
+            copy = proxy.copy(source, target, status, callback, StreamListener.noop);
+        }
+        // Deleting directory removes .bzEmpty placeholder file if any
         new B2DeleteFeature(session, fileid).delete(Collections.singletonList(new Path(source)), callback, delete);
         return copy;
     }

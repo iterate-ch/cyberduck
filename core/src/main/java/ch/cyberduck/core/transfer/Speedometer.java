@@ -134,6 +134,20 @@ public class Speedometer {
      * @return 500.0 KB (500,000 bytes) of 1.0 MB (50%, 500.0 KB/sec, 2 seconds remaining)
      */
     public String getProgress(final boolean running, final long size, final long transferred, boolean plain, final Double speed) {
+        return this.getProgress(running, size, transferred, plain, speed, true);
+    }
+
+    /**
+     * @param running     Show speed and progress in percent
+     * @param size        Transfer length
+     * @param transferred Current
+     * @param plain       Include transferred size in bytes
+     * @param speed       Bytes transferred in period
+     * @param determined  Transfer length is final. Otherwise omit progress in percent and remaining time
+     * @return 500.0 KB (500,000 bytes) of 1.0 MB (50%, 500.0 KB/sec, 2 seconds remaining)
+     */
+    public String getProgress(final boolean running, final long size, final long transferred, boolean plain, final Double speed,
+                              final boolean determined) {
         final StringBuilder b = new StringBuilder(
             MessageFormat.format(LocaleFactory.localizedString("{0} of {1}"),
                 sizeFormatter.format(transferred, plain),
@@ -142,13 +156,15 @@ public class Speedometer {
         if(running && transferred > 0) {
             if(size > 0) {
                 b.append(" (");
-                b.append((int) ((double) transferred / size * 100));
-                b.append("%");
-                b.append(", ");
+                if(determined) {
+                    b.append((int) ((double) transferred / size * 100));
+                    b.append("%");
+                    b.append(", ");
+                }
                 b.append(SizeFormatterFactory.get(true).format(
                     new BigDecimal(speed * 1000).setScale(0, RoundingMode.UP).longValue()));
                 b.append("/sec");
-                if(speed > 0) {
+                if(determined && speed > 0) {
                     if(transferred < size) {
                         b.append(", ");
                         // Remaining time in milliseconds

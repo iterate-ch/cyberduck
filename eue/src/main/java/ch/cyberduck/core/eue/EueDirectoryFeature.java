@@ -85,7 +85,7 @@ public class EueDirectoryFeature implements Directory<EueWriteFeature.Chunk> {
             }
         }
         catch(ApiException e) {
-            throw new EueExceptionMappingService().map("Cannot create folder {0}", e, folder);
+            throw new EueExceptionMappingService(fileid).map("Cannot create folder {0}", e, folder);
         }
     }
 

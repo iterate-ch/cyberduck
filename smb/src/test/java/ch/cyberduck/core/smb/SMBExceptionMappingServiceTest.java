@@ -15,7 +15,9 @@ package ch.cyberduck.core.smb;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.exception.ConnectionRefusedException;
 import ch.cyberduck.core.exception.ConnectionTimeoutException;
+import ch.cyberduck.core.exception.InteroperabilityException;
 
 import org.junit.Test;
 
@@ -44,5 +46,23 @@ public class SMBExceptionMappingServiceTest {
                 new SMBExceptionMappingService().map(
                         new SMBApiException(NtStatus.STATUS_OTHER.getValue(), SMB2_CREATE, new DFSException(new TransportException(new ExecutionException(new SMBRuntimeException(new TimeoutException())))))
                 ).getClass());
+    }
+
+    @Test
+    public void mapShareClosed() {
+        assertEquals(ConnectionRefusedException.class,
+                new SMBExceptionMappingService().map(new SMBRuntimeException("PipeShare has already been closed")).getClass());
+        assertEquals(ConnectionRefusedException.class,
+                new SMBExceptionMappingService().map(new SMBRuntimeException("DiskShare has already been closed")).getClass());
+        assertEquals(InteroperabilityException.class,
+                new SMBExceptionMappingService().map(new SMBRuntimeException("Unknown ShareType returned in the TREE_CONNECT Response")).getClass());
+    }
+
+    @Test
+    public void mapSessionDeleted() {
+        assertEquals(ConnectionRefusedException.class,
+                new SMBExceptionMappingService().map(new SMBApiException(NtStatus.STATUS_USER_SESSION_DELETED.getValue(), SMB2_CREATE, null)).getClass());
+        assertEquals(ConnectionRefusedException.class,
+                new SMBExceptionMappingService().map(new SMBApiException(NtStatus.STATUS_NETWORK_NAME_DELETED.getValue(), SMB2_CREATE, null)).getClass());
     }
 }

@@ -20,6 +20,7 @@ package ch.cyberduck.core.local;
 import ch.cyberduck.binding.application.NSWorkspace;
 import ch.cyberduck.binding.foundation.NSDate;
 import ch.cyberduck.binding.foundation.NSDictionary;
+import ch.cyberduck.binding.foundation.NSError;
 import ch.cyberduck.binding.foundation.NSFileManager;
 import ch.cyberduck.binding.foundation.NSNumber;
 import ch.cyberduck.binding.foundation.NSObject;
@@ -32,7 +33,6 @@ import ch.cyberduck.core.exception.NotfoundException;
 
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.Rococoa;
-import org.rococoa.cocoa.foundation.NSError;
 
 /**
  * Extending attributes with <code>NSFileManager</code>.

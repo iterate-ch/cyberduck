@@ -1,19 +1,25 @@
 <Project>
 
   <PropertyGroup>
+    <_WindowsSdkDir>$([Microsoft.Build.Utilities.ToolLocationHelper]::GetPlatformSDKLocation(Windows, 10.0))</_WindowsSdkDir>
+    <_WindowsSdkBinVersion>$([Microsoft.Build.Utilities.ToolLocationHelper]::GetLatestSDKTargetPlatformVersion(Windows, 10.0))</_WindowsSdkBinVersion>
+    <_WindowsSdkSignTool>$(_WindowsSdkDir)bin\$(_WindowsSdkBinVersion)\x64\signtool.exe</_WindowsSdkSignTool>
+    <_SignToolFromBuildToolsPackage Condition="'$(SignToolExecutableName)'=='' And !Exists('$(_WindowsSdkSignTool)')">true</_SignToolFromBuildToolsPackage>
+    <SignToolExecutableName Condition="'$(SignToolExecutableName)'=='' And '$(_SignToolFromBuildToolsPackage)'=='true'">$(WindowsSDKBuildToolsBinVersionedFolder)\x64\signtool.exe</SignToolExecutableName>
+    <SignToolExecutableName Condition="'$(SignToolExecutableName)'==''">$(_WindowsSdkSignTool)</SignToolExecutableName>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_SignToolFromBuildToolsPackage)'=='true'">
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Exclude="@(PackageReference)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
     <_SignToolArgsTarget Condition="'$(_SignToolArgsTarget)'=='' And '$(SignTool)'=='cng'">_SignToolArgsCNG</_SignToolArgsTarget>
     <_SignToolArgsTarget Condition="'$(_SignToolArgsTarget)'==''">_SignToolArgsCertificateStore</_SignToolArgsTarget>
     <SignToolArgsDependsOn>$(_SignToolArgsTarget);SignToolExecutableName</SignToolArgsDependsOn>
   </PropertyGroup>
 
-  <Target Name="SignToolExecutableName" Returns="$(SignToolExecutableName)">
-    <PropertyGroup>
-      <SignToolExecutableName Condition="'$(SignToolExecutableName)'==''">SignTool.exe</SignToolExecutableName>
-    </PropertyGroup>
-    <ItemGroup>
-      <SignToolPath Include="PATH=$([MSBuild]::Escape('$(CommonExecutablePath)'))" />
-    </ItemGroup>
-  </Target>
+  <Target Name="SignToolExecutableName" Returns="$(SignToolExecutableName)" />
 
   <Target Name="_SignToolArgsBase" Returns="$(SignToolArgsBase)">
     <PropertyGroup>

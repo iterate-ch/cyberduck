@@ -219,7 +219,10 @@ public enum S3TestServer {
                 .withNetwork(network)
                 .withNetworkAliases("seaweedfs")
                 .withCopyToContainer(MountableFile.forClasspathResource("seaweedfs/s3.json"), "/etc/seaweedfs/s3.json")
-                .withCommand("server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data")
+                // Each bucket is a collection with its own volumes. Raise the default limit of 8 volumes to not fail
+                // writes with "failed to find writable volumes" when more buckets are used
+                .withCommand("server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data",
+                        "-volume.max=500", "-master.volumeSizeLimitMB=100")
                 .withExposedPorts(SEAWEEDFS_PORT)
                 // Unauthenticated request is rejected once the S3 gateway is ready
                 .waitingFor(Wait.forHttp("/").forPort(SEAWEEDFS_PORT).forStatusCode(403).withStartupTimeout(Duration.ofMinutes(5)));
@@ -230,8 +233,10 @@ public enum S3TestServer {
         final GenericContainer<?> created = image("CLOUDSERVER_IMAGE", "cloudserver")
                 .withEnv("S3BACKEND", "mem")
                 .withEnv("REMOTE_MANAGEMENT_DISABLE", "1")
-                .withEnv("SCALITY_ACCESS_KEY_ID", ACCESS_KEY)
-                .withEnv("SCALITY_SECRET_ACCESS_KEY", SECRET_KEY)
+                // Account with credentials ACCESS_KEY and SECRET_KEY. Not configured with SCALITY_ACCESS_KEY_ID as the
+                // account created has a canonical ID that is rejected in ACL grants
+                .withCopyToContainer(MountableFile.forClasspathResource("cloudserver/authdata.json"), "/etc/cloudserver/authdata.json")
+                .withEnv("S3AUTH_CONFIG", "/etc/cloudserver/authdata.json")
                 .withExposedPorts(CLOUDSERVER_PORT)
                 // Unauthenticated request is rejected once ready
                 .waitingFor(Wait.forHttp("/").forPort(CLOUDSERVER_PORT).forStatusCode(403).withStartupTimeout(Duration.ofMinutes(5)));

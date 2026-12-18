@@ -93,6 +93,7 @@ public class S3ListService implements ListService {
             objects = new S3ObjectListService(session, acl).list(directory, listener);
         }
         if(HostPreferencesFactory.get(session.getHost()).getBoolean("s3.upload.multipart.lookup")) {
+            final int size = objects.size();
             try {
                 for(MultipartUpload upload : new S3DefaultMultipartService(session).find(directory)) {
                     final PathAttributes attributes = new DefaultPathAttributes();
@@ -104,6 +105,10 @@ public class S3ListService implements ListService {
             }
             catch(AccessDeniedException | InteroperabilityException e) {
                 log.warn("Ignore failure {} listing incomplete multipart uploads", e.toString());
+            }
+            if(objects.size() > size) {
+                // Notify listener with uploads appended to listing such as for decrypting in vault
+                listener.chunk(directory, objects);
             }
         }
         return objects;

@@ -114,11 +114,13 @@ namespace Ch.Cyberduck.Ui.Core.Preferences
             {
                 this.setDefault("factory.rendezvous.class", typeof(DisabledRendezvous).AssemblyQualifiedName);
                 this.setDefault("factory.licensefactory.class", typeof(WindowsStoreLicenseFactory).AssemblyQualifiedName);
+                this.setDefault("factory.applicationloginregistry.class", typeof(StartupTaskApplicationLoginRegistry).AssemblyQualifiedName);
             }
             else
             {
                 this.setDefault("factory.rendezvous.class", typeof(Rendezvous).AssemblyQualifiedName);
                 this.setDefault("factory.updater.class", typeof(WinSparklePeriodicUpdateChecker).AssemblyQualifiedName);
+                this.setDefault("factory.applicationloginregistry.class", typeof(WindowsApplicationLoginRegistry).AssemblyQualifiedName);
             }
             this.setDefault("factory.vaultprovider.class", typeof(DefaultVaultProvider).AssemblyQualifiedName);
             this.setDefault("factory.securerandom.class", typeof(FastSecureRandomProvider).AssemblyQualifiedName);

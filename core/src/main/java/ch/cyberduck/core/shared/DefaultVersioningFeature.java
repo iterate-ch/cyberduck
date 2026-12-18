@@ -23,6 +23,7 @@ import ch.cyberduck.core.ListService;
 import ch.cyberduck.core.PasswordCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
+import ch.cyberduck.core.SimplePathPredicate;
 import ch.cyberduck.core.VersioningConfiguration;
 import ch.cyberduck.core.date.DateFormatter;
 import ch.cyberduck.core.date.InvalidDateException;
@@ -79,6 +80,11 @@ public class DefaultVersioningFeature implements Versioning {
             return VersioningConfiguration.empty();
         }
         if(file.isDirectory()) {
+            final Path directory = provider.provide(file);
+            if(new SimplePathPredicate(directory).test(file) || directory.isChild(file)) {
+                // No versioning for directory containing previous versions
+                return VersioningConfiguration.empty();
+            }
             return new VersioningConfiguration(true);
         }
         if(include.matcher(file.getName()).matches()) {
@@ -97,10 +103,6 @@ public class DefaultVersioningFeature implements Versioning {
     public boolean save(final Path file) throws BackgroundException {
         final Path version = new Path(provider.provide(file), formatter.toVersion(file.getName()), file.getType());
         final Move feature = session.getFeature(Move.class);
-        if(!feature.isSupported(file, Optional.of(version))) {
-            log.warn("Skip saving version for {}", file);
-            return false;
-        }
         if(file.isDirectory()) {
             if(!feature.isRecursive(file, version)) {
                 log.warn("Skip saving version for directory {}", file);
@@ -110,7 +112,12 @@ public class DefaultVersioningFeature implements Versioning {
         final Path directory = version.getParent();
         if(!session.getFeature(Find.class).find(directory)) {
             log.debug("Create directory {} for versions", directory);
+            // Create before preflight as resolving the target in an encrypted vault requires the parent directory to exist
             session.getFeature(Directory.class).mkdir(session.getFeature(Write.class), directory, new TransferStatus());
+        }
+        if(!feature.isSupported(file, Optional.of(version))) {
+            log.warn("Skip saving version for {}", file);
+            return false;
         }
         log.debug("Rename existing file {} to {}", file, version);
         feature.move(file, version,
@@ -141,7 +148,9 @@ public class DefaultVersioningFeature implements Versioning {
         final Path directory = provider.provide(file);
         if(session.getFeature(Find.class).find(directory)) {
             for(Path version : session.getFeature(ListService.class).list(directory, listener).toStream()
-                    .filter(f -> f.getName().startsWith(FilenameUtils.getBaseName(file.getName()))).collect(Collectors.toList())) {
+                    // Exact match of name and type with timestamp removed
+                    .filter(f -> f.isDirectory() == file.isDirectory())
+                    .filter(f -> StringUtils.equals(file.getName(), formatter.fromVersion(f.getName()))).collect(Collectors.toList())) {
                 version.attributes().setDuplicate(true);
                 versions.add(version);
             }

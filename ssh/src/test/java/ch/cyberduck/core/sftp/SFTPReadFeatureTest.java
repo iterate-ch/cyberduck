@@ -26,6 +26,7 @@ import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.io.StreamCopier;
 import ch.cyberduck.core.transfer.TransferStatus;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.junit.Test;
 
@@ -104,6 +105,37 @@ public class SFTPReadFeatureTest extends AbstractSFTPTest {
         }
         new SFTPDeleteFeature(session).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
 
+    }
+
+    /**
+     * Read with offset beyond the length of the file, e.g. when the file was truncated on the server with the
+     * previous size still cached
+     */
+    @Test
+    public void testReadRangeBeyondLength() throws Exception {
+        final Path home = new SFTPHomeDirectoryService(session).find();
+        final Path test = new Path(home, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
+        new SFTPTouchFeature(session).touch(new SFTPWriteFeature(session), test, new TransferStatus());
+        final int length = 1024;
+        final byte[] content = RandomUtils.nextBytes(length);
+        {
+            final TransferStatus status = new TransferStatus().setLength(content.length);
+            final OutputStream out = new SFTPWriteFeature(session).write(test, status, ConnectionCallback.noop);
+            assertNotNull(out);
+            new StreamCopier(status, status).withLimit((long) content.length).transfer(new ByteArrayInputStream(content), out);
+            out.close();
+        }
+        {
+            // Previous size of file still cached
+            final TransferStatus status = new TransferStatus().setLength(1024L * 1024L - 2048L)
+                    .setAppend(true).setOffset(2048L);
+            final InputStream in = new SFTPReadFeature(session).read(test, status, ConnectionCallback.noop);
+            assertNotNull(in);
+            // No failure but EOF for read with offset beyond length of file
+            assertEquals(IOUtils.EOF, in.read(new byte[1024]));
+            in.close();
+        }
+        new SFTPDeleteFeature(session).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
     @Test

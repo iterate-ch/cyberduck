@@ -67,29 +67,42 @@ public final class QuartzQuickLook implements QuickLook {
         }
     };
 
+    /**
+     * @return True when the shared panel is visible and showing previews of this instance
+     */
     @Override
     public boolean isOpen() {
-        return QLPreviewPanel.sharedPreviewPanelExists()
-            && QLPreviewPanel.sharedPreviewPanel().isVisible();
+        if(QLPreviewPanel.sharedPreviewPanelExists()) {
+            final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
+            return panel.isVisible() && model.id().equals(panel.dataSource());
+        }
+        return false;
     }
 
     @Override
     public void open() {
         final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
+        // Look up controller in responder chain of key window prior changing the state of the panel
+        panel.updateController();
+        log.debug("Set data source {} for panel {} with controller {}", model, panel, panel.currentController());
+        // Set data source prior ordering front as the panel reloads data from its current data source when opened
+        panel.setDataSource(model.id());
         log.debug("Order front panel {}", panel);
         panel.makeKeyAndOrderFront(null);
-        panel.setDataSource(model.id());
         log.debug("Reload data for panel {}", panel);
         panel.reloadData();
     }
 
     @Override
     public void close() {
-        final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
-        if(null != panel.currentController()) {
-            log.debug("Order out panel {}", panel);
-            panel.setDataSource(null);
-            panel.orderOut(null);
+        if(QLPreviewPanel.sharedPreviewPanelExists()) {
+            final QLPreviewPanel panel = QLPreviewPanel.sharedPreviewPanel();
+            // Only reset panel when our data source is set and not when controlled by another instance
+            if(model.id().equals(panel.dataSource())) {
+                log.debug("Order out panel {}", panel);
+                panel.orderOut(null);
+                panel.setDataSource(null);
+            }
         }
         log.debug("Clear previews");
         previews.clear();

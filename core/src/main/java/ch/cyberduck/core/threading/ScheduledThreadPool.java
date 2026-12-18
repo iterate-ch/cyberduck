@@ -52,7 +52,26 @@ public class ScheduledThreadPool {
 
     public ScheduledThreadPool(final Thread.UncaughtExceptionHandler handler, final String threadNamePrefix) {
         this.pool = new ScheduledThreadPoolExecutor(1, new NamedThreadFactory(threadNamePrefix, handler),
-                new DefaultThreadPool.CustomCallerPolicy());
+                new DefaultThreadPool.CustomCallerPolicy()) {
+
+            /**
+             * Worker thread is never terminated. Objects autoreleased by a task with no pool in place
+             * are only released when the thread exits.
+             */
+            private final ThreadLocal<ActionOperationBatcher> autorelease = ThreadLocal.withInitial(ActionOperationBatcherFactory::get);
+
+            @Override
+            protected void beforeExecute(final Thread t, final Runnable r) {
+                // Make sure there is a pool in place before running the task
+                autorelease.get();
+            }
+
+            @Override
+            protected void afterExecute(final Runnable r, final Throwable t) {
+                // Release objects autoreleased by the task
+                autorelease.get().operate();
+            }
+        };
         // no execute after shutdown
         this.pool.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
         // cancel periodic tasks on shutdown

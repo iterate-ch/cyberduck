@@ -18,6 +18,7 @@ package ch.cyberduck.core.sparkle;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.foundation.NSBundle;
+import ch.cyberduck.binding.foundation.NSError;
 import ch.cyberduck.core.Controller;
 import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.library.Native;
@@ -35,7 +36,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ID;
 import org.rococoa.ObjCObjectByReference;
-import org.rococoa.cocoa.foundation.NSError;
 
 public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker {
     private static final Logger log = LogManager.getLogger(SparklePeriodicUpdateChecker.class);
@@ -99,6 +99,7 @@ public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker 
 
     private final class SparklePeriodicUpdateCheckerDelegate extends ProxyController implements SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
         private final Logger log = LogManager.getLogger(SparklePeriodicUpdateCheckerDelegate.class);
+        private boolean quit;
 
         @Override
         public boolean supportsGentleScheduledUpdateReminders() {
@@ -128,6 +129,18 @@ public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker 
         }
 
         @Override
+        public void updater_didAbortWithError(final SPUUpdater updater, final NSError error) {
+            log.debug("Did abort with error {}", error);
+            if(quit) {
+                quit = false;
+                for(Handler handler : handlers) {
+                    log.debug("Notify handler {} for aborted update", handler);
+                    handler.abort();
+                }
+            }
+        }
+
+        @Override
         public void updater_didFindValidUpdate(final SPUUpdater updater, final SUAppcastItem item) {
             if(updater.automaticallyDownloadsUpdates()) {
                 for(Handler handler : handlers) {
@@ -141,6 +154,7 @@ public class SparklePeriodicUpdateChecker extends AbstractPeriodicUpdateChecker 
 
         @Override
         public void updaterWillRelaunchApplication(final SPUUpdater updater) {
+            quit = true;
             for(Handler handler : handlers) {
                 log.debug("Notify handler {} for application relaunch", handler);
                 handler.quit();

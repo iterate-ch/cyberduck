@@ -29,10 +29,13 @@ import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.LoginCanceledException;
 import ch.cyberduck.core.exception.LoginFailureException;
 import ch.cyberduck.core.features.*;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.proxy.ProxyFinder;
 import ch.cyberduck.core.proxy.ProxySocketFactory;
+import ch.cyberduck.core.sftp.auth.IdentityAuthenticationProvider;
 import ch.cyberduck.core.sftp.auth.SFTPAgentAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPChallengeResponseAuthentication;
+import ch.cyberduck.core.sftp.auth.SFTPGssApiAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPNoneAuthentication;
 import ch.cyberduck.core.sftp.auth.SFTPPKCS11Authentication;
 import ch.cyberduck.core.sftp.auth.SFTPPasswordAuthentication;
@@ -53,6 +56,8 @@ import ch.cyberduck.core.ssl.X509KeyManager;
 import ch.cyberduck.core.ssl.X509TrustManager;
 import ch.cyberduck.core.threading.CancelCallback;
 
+import net.schmizz.sshj.SecurityProfile;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -65,12 +70,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
-import com.hierynomus.sshj.key.KeyAlgorithm;
-import com.hierynomus.sshj.key.KeyAlgorithms;
 import net.schmizz.concurrent.Promise;
 import net.schmizz.keepalive.KeepAlive;
 import net.schmizz.keepalive.KeepAliveProvider;
@@ -79,15 +85,12 @@ import net.schmizz.sshj.DefaultConfig;
 import net.schmizz.sshj.SSHClient;
 import net.schmizz.sshj.common.DisconnectReason;
 import net.schmizz.sshj.common.Factory.Named;
-import net.schmizz.sshj.common.KeyType;
 import net.schmizz.sshj.common.SSHException;
 import net.schmizz.sshj.connection.channel.direct.DirectConnection;
 import net.schmizz.sshj.sftp.Request;
 import net.schmizz.sshj.sftp.Response;
 import net.schmizz.sshj.sftp.SFTPEngine;
 import net.schmizz.sshj.sftp.SFTPException;
-import net.schmizz.sshj.signature.Signature;
-import net.schmizz.sshj.signature.SignatureRSA;
 import net.schmizz.sshj.transport.DisconnectListener;
 import net.schmizz.sshj.transport.NegotiatedAlgorithms;
 import net.schmizz.sshj.transport.Transport;
@@ -123,7 +126,7 @@ public class SFTPSession extends Session<SSHClient> {
 
     @Override
     protected SSHClient connect(final ProxyFinder proxy, final HostKeyCallback key, final LoginCallback prompt, final CancelCallback cancel) throws BackgroundException {
-        final DefaultConfig configuration = new DefaultConfig();
+        final DefaultConfig configuration = new DefaultConfig(SecurityProfile.LEGACY);
         if("zlib".equals(preferences.getProperty("ssh.compression"))) {
             configuration.setCompressionFactories(Arrays.asList(
                     new JcraftDelayedZlibCompression.Factory(),
@@ -143,7 +146,6 @@ public class SFTPSession extends Session<SSHClient> {
         }
         configuration.setKeepAliveProvider(heartbeat);
         configuration.setCipherFactories(this.lowestPriorityForCBC(configuration.getCipherFactories()));
-        configuration.setKeyAlgorithms(withRsaSha2Certificates(configuration.getKeyAlgorithms()));
         return this.connect(key, prompt, configuration);
     }
 
@@ -166,12 +168,10 @@ public class SFTPSession extends Session<SSHClient> {
             }
             else {
                 // Look for proxy command configuration (OpenSSH ProxyCommand)
-                final String command = JumpHostConfiguratorFactory.get(host.getProtocol()).getProxyCommand(host.getHostname());
+                final String command = JumpHostConfiguratorFactory.get(host.getProtocol()).getProxyCommand(host);
                 if(null != command) {
                     log.info("Connect using proxy command {}", command);
-                    proxycommand = new OpenSSHProxyCommandConnector().connect(command,
-                            new OpenSSHHostnameConfigurator().getHostname(host.getHostname()), host.getPort(),
-                            host.getCredentials().getUsername());
+                    proxycommand = new OpenSSHProxyCommandConnector().connect(command);
                     // Tunnel the transport through the standard streams of the helper process
                     connection.connectVia(proxycommand.getInputStream(), proxycommand.getOutputStream());
                 }
@@ -293,7 +293,7 @@ public class SFTPSession extends Session<SSHClient> {
             // Expected. The main purpose of sending this request is to get the list of supported methods from the server
         }
         // Ordered list of preferred authentication methods
-        final List<AuthenticationProvider<Boolean>> defaultMethods = new ArrayList<>();
+        final List<IdentityAuthenticationProvider> defaultMethods = new ArrayList<>();
         if(preferences.getBoolean("ssh.authentication.agent.enable")) {
             final String configuration = new OpenSSHIdentityAgentConfigurator().getIdentityAgent(host.getHostname());
             if(configuration != null) {
@@ -313,7 +313,8 @@ public class SFTPSession extends Session<SSHClient> {
             // Equivalent to PKCS11Provider in ssh_config respectively ssh -I
             String library = new OpenSSHPKCS11ProviderConfigurator().getProvider(host.getHostname());
             if(null == library) {
-                library = preferences.getProperty("connection.keystore.pkcs11.library");
+                // Never read from bookmark or connection profile as this would allow to load an arbitrary library
+                library = PreferencesFactory.get().getProperty("connection.keystore.pkcs11.library");
             }
             if(StringUtils.isNotBlank(library)) {
                 log.debug("Determined PKCS11 library {} for {}", library, host.getHostname());
@@ -321,6 +322,9 @@ public class SFTPSession extends Session<SSHClient> {
             }
         }
         defaultMethods.add(new SFTPPublicKeyAuthentication(client));
+        if(preferences.getBoolean("ssh.authentication.gssapi.enable")) {
+            defaultMethods.add(new SFTPGssApiAuthentication(client));
+        }
         if(credentials.isPasswordAuthentication()) {
             defaultMethods.add(0, new SFTPPasswordAuthentication(client));
             defaultMethods.add(0, new SFTPChallengeResponseAuthentication(client));
@@ -329,14 +333,14 @@ public class SFTPSession extends Session<SSHClient> {
             defaultMethods.add(new SFTPChallengeResponseAuthentication(client));
             defaultMethods.add(new SFTPPasswordAuthentication(client));
         }
-        final LinkedHashMap<String, List<AuthenticationProvider<Boolean>>> methodsMap = new LinkedHashMap<>();
+        final LinkedHashMap<String, List<IdentityAuthenticationProvider>> methodsMap = new LinkedHashMap<>();
         defaultMethods.forEach(m -> methodsMap.computeIfAbsent(m.getMethod(), k -> new ArrayList<>()).add(m));
-        final List<AuthenticationProvider<Boolean>> methods = new ArrayList<>();
+        final List<IdentityAuthenticationProvider> methods = new ArrayList<>();
         final String[] preferred = new OpenSSHPreferredAuthenticationsConfigurator().getPreferred(host.getHostname());
         if(preferred != null) {
             log.debug("Filter authentication methods with {}", Arrays.toString(preferred));
             for(String p : preferred) {
-                final List<AuthenticationProvider<Boolean>> providers = methodsMap.remove(p);
+                final List<IdentityAuthenticationProvider> providers = methodsMap.remove(p);
                 if(providers != null) {
                     methods.addAll(providers);
                 }
@@ -345,61 +349,104 @@ public class SFTPSession extends Session<SSHClient> {
         methodsMap.values().forEach(methods::addAll);
         log.debug("Attempt login with {} authentication methods {}", methods.size(), Arrays.toString(methods.toArray()));
         BackgroundException lastFailure = null;
-        for(AuthenticationProvider<Boolean> auth : methods) {
-            cancel.verify();
-            try {
-                // Obtain latest list of allowed methods
-                final Collection<String> allowed = client.getUserAuth().getAllowedMethods();
-                log.debug("Remaining authentication methods {}", Arrays.toString(allowed.toArray()));
-                if(!allowed.contains(auth.getMethod())) {
-                    log.warn("Skip authentication method {} not allowed", auth);
+        // A method not allowed initially may be allowed after partial success with another method, as with
+        // AuthenticationMethods publickey,password in sshd_config. Repeat with methods not yet attempted or with
+        // private key selected in login prompt since last attempt until no further attempt is possible
+        // Private key identity of credentials after last attempt for each method. Empty when attempted without key
+        final Map<IdentityAuthenticationProvider, Optional<Local>> attempted = new HashMap<>();
+        // Set when any method was attempted in a pass. Without attempt no further pass is required as the list of
+        // allowed methods on the server and the credentials have not changed since
+        boolean progress;
+        do {
+            progress = false;
+            for(IdentityAuthenticationProvider auth : methods) {
+                final Optional<Local> identity = Optional.ofNullable(credentials.getIdentity());
+                // Skip method already attempted with same private key. Matches when attempted with no key and still
+                // no key in credentials. Never matches for method not yet attempted as null is not equal to any Optional
+                if(identity.equals(attempted.get(auth))) {
                     continue;
                 }
-                log.info("Attempt authentication with credentials {} and authentication method {}", credentials, auth);
-                try {
-                    if(auth.authenticate(host, prompt, cancel)) {
-                        log.info("Authentication succeeded with credentials {} and authentication method {}", credentials, auth);
-                        // Success
-                        break;
+                if(attempted.containsKey(auth)) {
+                    // Private key changed since last attempt, e.g. selected in login prompt of another method. Only
+                    // attempt again with public key authentication using the selected key. Otherwise, agent would offer
+                    // all its keys again exceeding MaxAuthTries before the selected key is tried
+                    if(!identity.filter(key -> auth.accepts(host, key)).isPresent()) {
+                        log.debug("Skip authentication method {} not using private key {}", auth, identity);
+                        // Mark as done with selected key
+                        attempted.put(auth, identity);
+                        continue;
                     }
-                    else {
-                        // Check if authentication is partial
-                        if(client.getUserAuth().hadPartialSuccess()) {
-                            log.info("Partial login success with credentials {} and authentication method {}", credentials, auth);
+                }
+                cancel.verify();
+                try {
+                    // Obtain latest list of allowed methods
+                    final Collection<String> allowed = client.getUserAuth().getAllowedMethods();
+                    log.debug("Remaining authentication methods {}", Arrays.toString(allowed.toArray()));
+                    if(!allowed.contains(auth.getMethod())) {
+                        log.warn("Skip authentication method {} not allowed", auth);
+                        continue;
+                    }
+                    // Method is attempted in this pass. Its result may change allowed methods with partial success or
+                    // set a private key in credentials from login prompt requiring another pass
+                    progress = true;
+                    log.info("Attempt authentication with credentials {} and authentication method {}", credentials, auth);
+                    try {
+                        if(auth.authenticate(host, prompt, cancel)) {
+                            log.info("Authentication succeeded with credentials {} and authentication method {}", credentials, auth);
+                            // Success
+                            break;
                         }
                         else {
-                            log.warn("Login refused with credentials {} and authentication method {}", credentials, auth);
+                            // Check if authentication is partial
+                            if(client.getUserAuth().hadPartialSuccess()) {
+                                log.info("Partial login success with credentials {} and authentication method {}", credentials, auth);
+                            }
+                            else {
+                                log.warn("Login refused with credentials {} and authentication method {}", credentials, auth);
+                            }
+                            // Continue trying next authentication method
                         }
-                        // Continue trying next authentication method
+                    }
+                    catch(LoginFailureException e) {
+                        log.warn("Login failed with credentials {} and authentication method {}", credentials, auth);
+                        if(!client.isConnected()) {
+                            log.warn("Server disconnected after failed authentication attempt with method {}", auth);
+                            // No more connected. When changing the username the connection is closed by the server.
+                            throw e;
+                        }
+                        lastFailure = e;
+                    }
+                    finally {
+                        // Identity possibly set in login prompt of this method
+                        attempted.put(auth, Optional.ofNullable(credentials.getIdentity()));
                     }
                 }
-                catch(LoginFailureException e) {
-                    log.warn("Login failed with credentials {} and authentication method {}", credentials, auth);
-                    if(!client.isConnected()) {
-                        log.warn("Server disconnected after failed authentication attempt with method {}", auth);
-                        // No more connected. When changing the username the connection is closed by the server.
-                        throw e;
+                catch(IllegalStateException ignored) {
+                    log.warn("Server disconnected with {} while trying authentication method {}", disconnectListener.getFailure(), auth);
+                    try {
+                        if(null == disconnectListener.getFailure()) {
+                            throw new ConnectionRefusedException(LocaleFactory.localizedString("Login failed", "Credentials"), ignored);
+                        }
+                        throw new SFTPExceptionMappingService().map(LocaleFactory.localizedString("Login failed", "Credentials"),
+                                disconnectListener.getFailure());
                     }
-                    lastFailure = e;
-                }
-            }
-            catch(IllegalStateException ignored) {
-                log.warn("Server disconnected with {} while trying authentication method {}", disconnectListener.getFailure(), auth);
-                try {
-                    if(null == disconnectListener.getFailure()) {
-                        throw new ConnectionRefusedException(LocaleFactory.localizedString("Login failed", "Credentials"), ignored);
+                    catch(InteroperabilityException e) {
+                        throw new LoginFailureException(e.getDetail(false), e);
                     }
-                    throw new SFTPExceptionMappingService().map(LocaleFactory.localizedString("Login failed", "Credentials"),
-                            disconnectListener.getFailure());
                 }
                 catch(InteroperabilityException e) {
                     throw new LoginFailureException(e.getDetail(false), e);
                 }
-            }
-            catch(InteroperabilityException e) {
-                throw new LoginFailureException(e.getDetail(false), e);
+                if(!identity.equals(Optional.ofNullable(credentials.getIdentity()))) {
+                    // Private key selected in login prompt of this method. Restart with first method to attempt public
+                    // key authentication with selected key before the next method prompts again
+                    log.debug("Restart with private key {} selected in authentication method {}", credentials.getIdentity(), auth);
+                    break;
+                }
             }
         }
+        // Repeat until authenticated or a pass completes with no method attempted
+        while(progress && !client.isAuthenticated());
         if(!client.isAuthenticated()) {
             if(null == lastFailure) {
                 throw new LoginFailureException(MessageFormat.format(LocaleFactory.localizedString(
@@ -449,60 +496,6 @@ public class SFTPSession extends Session<SSHClient> {
             proxycommand.close();
         }
         super.disconnect();
-    }
-
-    /**
-     * Offer RSA certificates with a SHA-2 signature which are not part of the default configuration. Required for
-     * servers refusing the SHA-1 signature of ssh-rsa-cert-v01@openssh.com such as Azure Blob Storage.
-     *
-     * @see <a href="https://github.com/hierynomus/sshj/issues/1069">sshj#1069</a>
-     */
-    static List<Named<KeyAlgorithm>> withRsaSha2Certificates(final List<Named<KeyAlgorithm>> factories) {
-        final List<String> names = factories.stream().map(Named::getName).collect(Collectors.toList());
-        final List<Named<KeyAlgorithm>> missing = new ArrayList<>();
-        if(!names.contains("rsa-sha2-512-cert-v01@openssh.com")) {
-            missing.add(new KeyAlgorithms.Factory("rsa-sha2-512-cert-v01@openssh.com",
-                    new RsaCertificateSignatureFactory("rsa-sha2-512-cert-v01@openssh.com", "SHA512withRSA", "rsa-sha2-512"),
-                    KeyType.RSA_CERT));
-        }
-        if(!names.contains("rsa-sha2-256-cert-v01@openssh.com")) {
-            missing.add(new KeyAlgorithms.Factory("rsa-sha2-256-cert-v01@openssh.com",
-                    new RsaCertificateSignatureFactory("rsa-sha2-256-cert-v01@openssh.com", "SHA256withRSA", "rsa-sha2-256"),
-                    KeyType.RSA_CERT));
-        }
-        if(missing.isEmpty()) {
-            return factories;
-        }
-        // Ahead of legacy SHA-1 certificate
-        int index = names.indexOf(KeyType.RSA_CERT.toString());
-        if(index < 0) {
-            index = factories.size();
-        }
-        final List<Named<KeyAlgorithm>> result = new ArrayList<>(factories);
-        result.addAll(index, missing);
-        return result;
-    }
-
-    private static final class RsaCertificateSignatureFactory implements Named<Signature> {
-        private final String name;
-        private final String algorithm;
-        private final String signature;
-
-        private RsaCertificateSignatureFactory(final String name, final String algorithm, final String signature) {
-            this.name = name;
-            this.algorithm = algorithm;
-            this.signature = signature;
-        }
-
-        @Override
-        public Signature create() {
-            return new SignatureRSA(algorithm, KeyType.RSA_CERT, signature);
-        }
-
-        @Override
-        public String getName() {
-            return name;
-        }
     }
 
     private List<Named<Cipher>> lowestPriorityForCBC(final List<Named<Cipher>> factories) {

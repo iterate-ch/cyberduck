@@ -16,23 +16,14 @@ package ch.cyberduck.binding;
  */
 
 import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSDraggingSource;
-import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSOutlineView;
-import ch.cyberduck.binding.application.NSPasteboard;
 import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.rococoa.cocoa.foundation.NSInteger;
-import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public abstract class OutlineDataSource extends ProxyController implements NSOutlineView.DataSource, NSDraggingSource {
-    private static final Logger log = LogManager.getLogger(OutlineDataSource.class);
+public abstract class OutlineDataSource extends ProxyController implements NSOutlineView.DataSource {
 
     @Override
     public void outlineView_setObjectValue_forTableColumn_byItem(final NSOutlineView outlineView, NSObject value,
@@ -48,45 +39,5 @@ public abstract class OutlineDataSource extends ProxyController implements NSOut
     @Override
     public boolean outlineView_acceptDrop_item_childIndex(final NSOutlineView outlineView, final NSDraggingInfo info, NSObject item, NSInteger row) {
         return false;
-    }
-
-    @Override
-    public boolean outlineView_writeItems_toPasteboard(final NSOutlineView outlineView, final NSArray items, final NSPasteboard pboard) {
-        return false;
-    }
-
-    @Override
-    public NSArray outlineView_namesOfPromisedFilesDroppedAtDestination_forDraggedItems(NSURL dropDestination, NSArray items) {
-        return this.namesOfPromisedFilesDroppedAtDestination(dropDestination);
-    }
-
-    @Override
-    public NSUInteger draggingSourceOperationMaskForLocal(boolean flag) {
-        return new NSUInteger(NSDraggingInfo.NSDragOperationMove.intValue() | NSDraggingInfo.NSDragOperationCopy.intValue());
-    }
-
-    @Override
-    public void draggedImage_beganAt(NSImage image, NSPoint point) {
-        log.trace("draggedImage_beganAt");
-    }
-
-    @Override
-    public void draggedImage_endedAt_operation(NSImage image, NSPoint point, NSUInteger operation) {
-        log.trace("draggedImage_endedAt_operation");
-    }
-
-    @Override
-    public void draggedImage_movedTo(NSImage image, NSPoint point) {
-        log.trace("draggedImage_movedTo");
-    }
-
-    @Override
-    public boolean ignoreModifierKeysWhileDragging() {
-        return false;
-    }
-
-    @Override
-    public NSArray namesOfPromisedFilesDroppedAtDestination(final NSURL dropDestination) {
-        return NSArray.array();
     }
 }

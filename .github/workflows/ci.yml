@@ -23,14 +23,12 @@ on:
           - backblaze
           - dropbox
           - nio
-          - hubic
           - onedrive
           - dracoon
           - storegate
           - brick
           - nextcloud
           - owncloud
-          - manta
           - box
           - ctera
           - eue
@@ -41,7 +39,7 @@ on:
 
 jobs:
   protocols:
-    runs-on: ubuntu-latest
+    runs-on: linux-self-hosted
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
@@ -50,7 +48,7 @@ jobs:
           PROTOCOL: ${{ inputs.protocol }}
         run: |
           if [ -z "$PROTOCOL" ] || [ "$PROTOCOL" = "all" ]; then
-            echo 'matrix=["irods","spectra","s3","smb","googlestorage","openstack","webdav","azure","ssh","ftp","googledrive","backblaze","dropbox","nio","hubic","onedrive","dracoon","storegate","brick","nextcloud","owncloud","manta","box","ctera","eue","freenet","deepbox"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["irods","spectra","s3","smb","googlestorage","openstack","webdav","azure","ssh","ftp","googledrive","backblaze","dropbox","nio","onedrive","dracoon","storegate","brick","nextcloud","owncloud","box","ctera","eue","freenet","deepbox"]' >> "$GITHUB_OUTPUT"
           else
             echo "matrix=[\"$PROTOCOL\"]" >> "$GITHUB_OUTPUT"
           fi
@@ -75,7 +73,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: maven
       - name: Build dependencies
         env:
           JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=${{ runner.temp }}

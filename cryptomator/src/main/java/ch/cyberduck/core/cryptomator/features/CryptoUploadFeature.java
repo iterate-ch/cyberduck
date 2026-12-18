@@ -68,11 +68,15 @@ public class CryptoUploadFeature<Reply> implements Upload<Reply> {
         }), callback);
     }
 
+    /**
+     * Resuming an upload is not supported. The content of the existing file is encrypted with the key of its file
+     * header, which is not known to a new transfer, and appending requires offsets aligned to chunk boundaries.
+     *
+     * @return Always override existing file
+     */
     @Override
     public Write.Append append(final Path file, final TransferStatus status) throws BackgroundException {
-        // Resume is not supported. The file header with the file key of the content already uploaded is not available
-        // and the offset reported for the existing content is in ciphertext
-        return new Write.Append(false).withStatus(status);
+        return Upload.super.append(file, status);
     }
 
     @Override

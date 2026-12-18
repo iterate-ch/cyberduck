@@ -17,7 +17,6 @@ package ch.cyberduck.ui.cocoa.toolbar;
 
 import ch.cyberduck.binding.application.NSImage;
 import ch.cyberduck.binding.application.NSPasteboard;
-import ch.cyberduck.binding.application.NSPopUpButton;
 import ch.cyberduck.binding.application.NSToolbarItem;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.core.Archive;
@@ -46,7 +45,6 @@ import ch.cyberduck.ui.browser.UploadTargetFinder;
 import ch.cyberduck.ui.cocoa.controller.BrowserController;
 
 import org.rococoa.Foundation;
-import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 
 import java.util.Optional;
@@ -96,11 +94,6 @@ public class BrowserToolbarValidator implements ToolbarValidator {
                 }
                 break;
             }
-            case encoding: {
-                final NSPopUpButton popup = Rococoa.cast(item.view(), NSPopUpButton.class);
-                popup.selectItemAtIndex(popup.indexOfItemWithRepresentedObject(controller.isMounted() ?
-                        controller.getSession().getHost().getEncoding() : PreferencesFactory.get().getProperty("browser.charset.encoding")));
-            }
             case cryptomator: {
                 final Path selected = new UploadTargetFinder(controller.workdir()).find(controller.getSelectedPath());
                 final VaultRegistry registry = controller.getSession().getVaultRegistry();
@@ -112,7 +105,11 @@ public class BrowserToolbarValidator implements ToolbarValidator {
                 }
             }
         }
-        return this.validate(item.action());
+        final Selector action = item.action();
+        if(null == action) {
+            return true;
+        }
+        return this.validate(action);
     }
 
     /**
@@ -131,20 +128,15 @@ public class BrowserToolbarValidator implements ToolbarValidator {
             if(this.isBrowser() && controller.isMounted()) {
                 if(controller.getPasteboard().isEmpty()) {
                     NSPasteboard pboard = NSPasteboard.generalPasteboard();
-                    if(pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.FilenamesPboardType)) != null) {
-                        Object o = pboard.propertyListForType(NSPasteboard.FilenamesPboardType);
-                        if(o != null) {
-                            return true;
-                        }
-                    }
-                    return false;
+                    return pboard.availableTypeFromArray(NSArray.arrayWithObject(NSPasteboard.NSPasteboardTypeFileURL)) != null;
                 }
                 return true;
             }
             return false;
         }
         else if(action.equals(encoding.action())) {
-            return this.isBrowser();
+            return this.isBrowser() && controller.isMounted()
+                    && controller.getSession().getHost().getProtocol().isEncodingConfigurable();
         }
         else if(action.equals(Foundation.selector("connectBookmarkButtonClicked:"))) {
             if(this.isBookmarks()) {

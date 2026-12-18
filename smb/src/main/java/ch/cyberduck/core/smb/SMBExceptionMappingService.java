@@ -28,6 +28,7 @@ import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.exception.QuotaException;
 import ch.cyberduck.core.exception.UnsupportedException;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -41,6 +42,11 @@ import com.hierynomus.smbj.common.SMBRuntimeException;
 
 public class SMBExceptionMappingService extends AbstractExceptionMappingService<SMBRuntimeException> {
     private static final Logger log = LogManager.getLogger(SMBExceptionMappingService.class);
+
+    /**
+     * Message of failure thrown by smbj for operations on a share that has been disconnected
+     */
+    private static final String SHARE_CLOSED_MESSAGE_SUFFIX = "has already been closed";
 
     @Override
     public BackgroundException map(final SMBRuntimeException failure) {
@@ -83,8 +89,14 @@ public class SMBExceptionMappingService extends AbstractExceptionMappingService<
                 case STATUS_CONNECTION_DISCONNECTED:
                 case STATUS_CONNECTION_RESET:
                 case STATUS_DFS_UNAVAILABLE:
+                case STATUS_USER_SESSION_DELETED:
+                case STATUS_NETWORK_NAME_DELETED:
                     return new ConnectionRefusedException(buffer.toString(), failure.getCause());
             }
+        }
+        else if(StringUtils.endsWith(failure.getMessage(), SHARE_CLOSED_MESSAGE_SUFFIX)) {
+            // Tree connect closed after the connection was dropped
+            return new ConnectionRefusedException(failure.getMessage(), failure);
         }
         for(Throwable cause : ExceptionUtils.getThrowableList(failure)) {
             if(cause instanceof TransportException) {

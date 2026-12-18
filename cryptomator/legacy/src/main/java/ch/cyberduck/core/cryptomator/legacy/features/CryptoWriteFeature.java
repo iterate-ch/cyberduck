@@ -109,9 +109,15 @@ public class CryptoWriteFeature<Reply> implements Write<Reply> {
         }
     }
 
+    /**
+     * @return Features of proxy without support for random writes, which requires the file header of the existing
+     * file and offsets aligned to chunk boundaries
+     */
     @Override
     public EnumSet<Flags> features(final Path file) {
-        return proxy.features(file);
+        final EnumSet<Flags> features = EnumSet.copyOf(proxy.features(file));
+        features.remove(Flags.random);
+        return features;
     }
 
     @Override

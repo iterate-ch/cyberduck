@@ -26,16 +26,25 @@ public final class TransferProgress {
 
     private final String progress;
     private final Double speed;
+    /**
+     * Total size is final and not growing while listing directories
+     */
+    private final boolean determined;
 
     public TransferProgress(final Long size, final Long transferred) {
         this(size, transferred, StringUtils.EMPTY, -1d);
     }
 
     public TransferProgress(final Long size, final Long transferred, final String progress, final Double speed) {
+        this(size, transferred, progress, speed, true);
+    }
+
+    public TransferProgress(final Long size, final Long transferred, final String progress, final Double speed, final boolean determined) {
         this.size = size;
         this.transferred = transferred;
         this.progress = progress;
         this.speed = speed;
+        this.determined = determined;
     }
 
     public Long getSize() {
@@ -54,6 +63,13 @@ public final class TransferProgress {
         return speed;
     }
 
+    /**
+     * @return False while listing directories with total size still growing
+     */
+    public boolean isDetermined() {
+        return determined;
+    }
+
     public boolean isComplete() {
         return transferred.longValue() == size.longValue();
     }
@@ -65,6 +81,7 @@ public final class TransferProgress {
         sb.append(", transferred=").append(transferred);
         sb.append(", progress='").append(progress).append('\'');
         sb.append(", speed=").append(speed);
+        sb.append(", determined=").append(determined);
         sb.append('}');
         return sb.toString();
     }

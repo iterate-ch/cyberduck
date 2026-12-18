@@ -41,6 +41,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class FTPStatListServiceTest extends AbstractFTPTest {
@@ -62,6 +63,32 @@ public class FTPStatListServiceTest extends AbstractFTPTest {
         final List<String> list = new FTPStatListService(null, null).parse(
             212, new String[]{" drwxr-xr-x  11 root     root          8192 Dec 14 23:44 DK_BookStore"});
         assertEquals(1, list.size());
+    }
+
+    @Test
+    public void testParseTrailingWhitespace() throws Exception {
+        final List<String> lines = Arrays.asList(
+            "213-Status follows:",
+            " drwxr-xr-x    2 1000     1000         4096 Nov 26 11:10 1731 ca hz ",
+            "213-drwxr-xr-x    2 1000     1000         4096 Nov 26 11:10 trailing  ",
+            "213 -rw-r--r--    1 1000     1000            5 Nov 26 11:10 file\t",
+            "213 End of status");
+        final FTPFileEntryParser parser = new UnixFTPEntryParser();
+        final List<String> list = new FTPStatListService(null, parser).parse(
+            213, lines.toArray(new String[0]));
+        assertEquals(Arrays.asList(
+            "Status follows:",
+            "drwxr-xr-x    2 1000     1000         4096 Nov 26 11:10 1731 ca hz ",
+            "drwxr-xr-x    2 1000     1000         4096 Nov 26 11:10 trailing  ",
+            "-rw-r--r--    1 1000     1000            5 Nov 26 11:10 file\t",
+            "End of status"), list);
+        final Path parent = new Path("/offline", EnumSet.of(Path.Type.directory));
+        final AttributedList<Path> parsed = new FTPListResponseReader(parser, true).read(parent, list);
+        assertEquals(3, parsed.size());
+        assertTrue(parsed.contains(new Path(parent, "1731 ca hz ", EnumSet.of(Path.Type.directory))));
+        assertTrue(parsed.contains(new Path(parent, "trailing  ", EnumSet.of(Path.Type.directory))));
+        assertTrue(parsed.contains(new Path(parent, "file\t", EnumSet.of(Path.Type.file))));
+        assertFalse(parsed.contains(new Path(parent, "1731 ca hz", EnumSet.of(Path.Type.directory))));
     }
 
     @Test
@@ -122,5 +149,11 @@ public class FTPStatListServiceTest extends AbstractFTPTest {
 
             });
         assertEquals(12, list.size());
+    }
+
+    @Test
+    public void testListTrailingWhitespace() throws Exception {
+        this.assertListTrailingWhitespace(new FTPStatListService(session,
+            new CompositeFileEntryParser(Collections.singletonList(new UnixFTPEntryParser()))));
     }
 }

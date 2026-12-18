@@ -27,6 +27,7 @@ import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.io.input.NullInputStream;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -34,6 +35,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import com.google.api.client.http.HttpHeaders;
+import com.google.api.client.http.HttpResponseException;
 import com.google.api.services.storage.Storage;
 
 public class GoogleStorageReadFeature implements Read {
@@ -84,6 +86,11 @@ public class GoogleStorageReadFeature implements Read {
             return request.executeMediaAsInputStream();
         }
         catch(IOException e) {
+            if(e instanceof HttpResponseException && ((HttpResponseException) e).getStatusCode() == HttpStatus.SC_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                // Offset beyond length of file. File may be shorter on server than expected
+                log.warn("Return EOF for range not satisfiable with offset {} for file {}", status.getOffset(), file);
+                return new NullInputStream(0L);
+            }
             throw new GoogleStorageExceptionMappingService().map("Download {0} failed", e, file);
         }
     }

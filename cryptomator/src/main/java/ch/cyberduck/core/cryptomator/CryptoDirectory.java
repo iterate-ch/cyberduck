@@ -45,7 +45,9 @@ public interface CryptoDirectory {
     Path toEncrypted(Session<?> session, Path directory) throws BackgroundException;
 
     /**
-     * Remove from cache
+     * Remove cached directory ID for folder and all its subfolders
+     *
+     * @param directory Clear text folder
      */
     void delete(Path directory);
 
