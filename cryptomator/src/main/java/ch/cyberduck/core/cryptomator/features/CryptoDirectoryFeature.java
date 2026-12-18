@@ -15,11 +15,13 @@ package ch.cyberduck.core.cryptomator.features;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.ContentWriter;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.InvalidFilenameException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
@@ -30,6 +32,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.cryptomator.cryptolib.api.VaultDirectory;
 
+import java.text.MessageFormat;
 import java.util.EnumSet;
 import java.util.Optional;
 
@@ -96,7 +99,12 @@ public class CryptoDirectoryFeature<Reply> implements Directory<Reply> {
 
     @Override
     public void preflight(final Path workdir, final Optional<String> filename) throws BackgroundException {
-        filename.ifPresent(s -> vault.getDirectoryProvider().createDirectory(new Path(workdir, s, EnumSet.of(Path.Type.directory))));
+        if(filename.isPresent()) {
+            if(!vault.getFilenameProvider().isValid(filename.get())) {
+                throw new InvalidFilenameException(MessageFormat.format(LocaleFactory.localizedString("Cannot create folder {0}", "Error"), filename.get())).withFile(workdir);
+            }
+            vault.getDirectoryProvider().createDirectory(new Path(workdir, filename.get(), EnumSet.of(Path.Type.directory)));
+        }
         delegate.preflight(vault.encrypt(session, workdir), filename);
     }
 
