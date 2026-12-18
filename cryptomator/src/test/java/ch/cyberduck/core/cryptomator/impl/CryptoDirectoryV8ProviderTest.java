@@ -138,10 +138,10 @@ public class CryptoDirectoryV8ProviderTest {
                                 return IOUtils.toInputStream(masterKey, Charset.defaultCharset());
                             }
                             if("vault.cryptomator".equals(file.getName())) {
-                                return IOUtils.toInputStream(CryptomatorVaultTest.createJWT(masterKey, CryptomatorVault.VAULT_VERSION, CryptorProvider.Scheme.SIV_GCM, "vault123"), Charset.defaultCharset());
+                                return IOUtils.toInputStream(CryptomatorVaultTest.createJWT(masterKey, CryptomatorVault.VAULT_VERSION, CipherCombo.SIV_GCM, "vault123"), Charset.defaultCharset());
                             }
                             if("dir.c9r".equals(file.getName()) && found.get()) {
-                                return new NullInputStream();
+                                return IOUtils.toInputStream("1d4e1b46-7b31-4a5e-9e3a-6c7d2b8f0a11", StandardCharsets.UTF_8);
                             }
                             throw new NotfoundException(String.format("%s not found", file.getName()));
                         }
@@ -164,14 +164,14 @@ public class CryptoDirectoryV8ProviderTest {
         final Path home = new Path("/vault", EnumSet.of((Path.Type.directory)));
         final CryptomatorVault vault = new CryptomatorVault(home);
         vault.load(session, new MasterkeyVaultMetadataProvider(new VaultCredentials("vault123")));
-        final CryptoDirectory provider = new CryptoDirectoryV8Provider(vault, new CryptoFilenameV7Provider());
+        final CryptoDirectory provider = new CryptoDirectoryV8Provider(vault, new CryptoFilenameV7Provider(vault));
         final Path f = new Path("/vault/f", EnumSet.of(Path.Type.directory));
-        assertThrows(NotfoundException.class, () -> provider.getDirectoryId(session, f));
+        assertThrows(NotfoundException.class, () -> provider.getDirectory(session, f));
         found.set(true);
         // Cached not found
-        assertThrows(NotfoundException.class, () -> provider.getDirectoryId(session, new Path(f)));
+        assertThrows(NotfoundException.class, () -> provider.getDirectory(session, new Path(f)));
         provider.delete(f);
-        assertNotNull(provider.getDirectoryId(session, new Path(f)));
+        assertNotNull(provider.getDirectory(session, new Path(f)));
     }
 
     @Test
@@ -180,18 +180,18 @@ public class CryptoDirectoryV8ProviderTest {
         final Path home = new Path("/vault", EnumSet.of((Path.Type.directory)));
         final CryptomatorVault vault = new CryptomatorVault(home);
         vault.load(session, new MasterkeyVaultMetadataProvider(new VaultCredentials("vault123")));
-        final CryptoDirectory provider = new CryptoDirectoryV8Provider(vault, new CryptoFilenameV7Provider());
+        final CryptoDirectory provider = new CryptoDirectoryV8Provider(vault, new CryptoFilenameV7Provider(vault));
         final Path folder = new Path("/vault/a", EnumSet.of(Path.Type.directory));
         final Path child = new Path("/vault/a/b", EnumSet.of(Path.Type.directory));
         final Path sibling = new Path("/vault/ab", EnumSet.of(Path.Type.directory));
-        final String childDirPath = vault.getCryptor().directoryContentCryptor().dirPath(provider.createDirectoryId(child));
-        final String siblingDirPath = vault.getCryptor().directoryContentCryptor().dirPath(provider.createDirectoryId(sibling));
-        provider.createDirectoryId(folder);
-        assertEquals(childDirPath, vault.getCryptor().directoryContentCryptor().dirPath(provider.createDirectoryId(new Path(child))));
+        final String childDirPath = provider.createDirectory(child).dirPath();
+        final String siblingDirPath = provider.createDirectory(sibling).dirPath();
+        provider.createDirectory(folder);
+        assertEquals(childDirPath, provider.createDirectory(new Path(child)).dirPath());
         provider.delete(folder);
         // New directory ID for former child path
-        assertNotEquals(childDirPath, vault.getCryptor().directoryContentCryptor().dirPath(provider.createDirectoryId(new Path(child))));
+        assertNotEquals(childDirPath, provider.createDirectory(new Path(child)).dirPath());
         // Unrelated sibling with same prefix kept
-        assertEquals(siblingDirPath, vault.getCryptor().directoryContentCryptor().dirPath(provider.createDirectoryId(new Path(sibling))));
+        assertEquals(siblingDirPath, provider.createDirectory(new Path(sibling)).dirPath());
     }
 }
