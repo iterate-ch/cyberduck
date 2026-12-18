@@ -79,7 +79,13 @@ public class CryptoTransferStatus extends ProxyTransferStatus implements StreamC
     @Override
     public TransferStatus setResponse(final PathAttributes attributes) {
         try {
-            attributes.setSize(vault.toCleartextSize(0L, attributes.getSize()));
+            if(this.isSegment()) {
+                // Response for a segment only has ciphertext of a part of the file without header and trailing chunk
+                attributes.setSize(TransferStatus.UNKNOWN_LENGTH);
+            }
+            else {
+                attributes.setSize(vault.toCleartextSize(0L, attributes.getSize()));
+            }
             attributes.setDisplayname(null);
             if(file.getType().contains(Path.Type.vault)) {
                 attributes.setVaultVersion(vault.getVersion());
