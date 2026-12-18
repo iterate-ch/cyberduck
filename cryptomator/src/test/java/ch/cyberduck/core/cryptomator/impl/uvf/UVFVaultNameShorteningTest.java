@@ -22,9 +22,9 @@ import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.CryptoInvalidFilenameException;
 import ch.cyberduck.core.cryptomator.random.FastSecureRandomProvider;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+import ch.cyberduck.core.vault.VaultCredentials;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.reflect.MethodUtils;
 import org.cryptomator.cryptolib.api.NameShortener;
 import org.cryptomator.cryptolib.api.ShortenedVaultNode;
 import org.cryptomator.cryptolib.api.UvfKeyEncryptionKey;
@@ -49,16 +49,16 @@ public class UVFVaultNameShorteningTest {
                 UvfKeyEncryptionKey.password("test"), UvfRecoveryKey.generate(FastSecureRandomProvider.get().provide()), threshold);
     }
 
-    private static UVFVault open(final NullSession session, final UvfUnlockedVault unlocked) throws Exception {
-        final UVFVault vault = new UVFVault(new Path("/vault", EnumSet.of(Path.Type.directory)));
-        MethodUtils.invokeMethod(vault, true, "init", session, unlocked, false);
+    private static UVFVault open(final NullSession session, final int threshold) throws Exception {
+        final UVFVault vault = new MemoryUVFVault(new Path("/vault", EnumSet.of(Path.Type.directory)), MemoryUVFVault.metadata(threshold));
+        vault.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials(MemoryUVFVault.PASSPHRASE)));
         return vault;
     }
 
     @Test(expected = CryptoInvalidFilenameException.class)
     public void testRejectLongNameWithShorteningEnabled() throws Exception {
         final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final UVFVault vault = open(session, create(220));
+        final UVFVault vault = open(session, 220);
         assertTrue(vault.getFilenameProvider().isValid("f"));
         assertNotNull(vault.getDirectoryProvider().toEncrypted(session, vault.getHome(), "f", EnumSet.of(Path.Type.file)));
         // Would be stored shortened by other clients
@@ -74,10 +74,9 @@ public class UVFVaultNameShorteningTest {
     @Test
     public void testLongNameWithShorteningDisabled() throws Exception {
         final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final UvfUnlockedVault unlocked = create(NameShortener.DISABLED);
-        final UVFVault vault = open(session, unlocked);
+        final UVFVault vault = open(session, NameShortener.DISABLED);
         assertTrue(vault.getFilenameProvider().isValid(LONG_NAME));
-        assertEquals(unlocked.rootDirectory().encryptName(LONG_NAME).name(),
+        assertEquals(vault.getRootDirectory().encryptName(LONG_NAME).name(),
                 vault.getDirectoryProvider().toEncrypted(session, vault.getHome(), LONG_NAME, EnumSet.of(Path.Type.file)));
         vault.close();
     }

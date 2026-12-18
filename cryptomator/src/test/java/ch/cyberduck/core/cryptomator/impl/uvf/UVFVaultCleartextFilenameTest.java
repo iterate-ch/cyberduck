@@ -20,13 +20,9 @@ import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.CryptoInvalidFilenameException;
-import ch.cyberduck.core.cryptomator.random.FastSecureRandomProvider;
+import ch.cyberduck.core.vault.VaultCredentials;
 
-import org.apache.commons.lang3.reflect.MethodUtils;
 import org.cryptomator.cryptolib.api.NameShortener;
-import org.cryptomator.cryptolib.api.UvfKeyEncryptionKey;
-import org.cryptomator.cryptolib.api.UvfRecoveryKey;
-import org.cryptomator.cryptolib.api.UvfUnlockedVault;
 import org.junit.Test;
 
 import java.util.EnumSet;
@@ -43,14 +39,13 @@ public class UVFVaultCleartextFilenameTest {
     @Test
     public void testDecrypt() throws Exception {
         final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final UVFVault vault = new UVFVault(HOME) {
+        final UVFVault vault = new MemoryUVFVault(HOME, MemoryUVFVault.metadata(NameShortener.DISABLED)) {
             @Override
             protected boolean isValidCleartextFilename(final String filename) {
                 return super.isValidCleartextFilename(filename) && !"invalid".equals(filename);
             }
         };
-        MethodUtils.invokeMethod(vault, true, "init", session, UvfUnlockedVault.create(FastSecureRandomProvider.get().provide(),
-                UvfKeyEncryptionKey.password("test"), UvfRecoveryKey.generate(FastSecureRandomProvider.get().provide()), NameShortener.DISABLED), false);
+        vault.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials(MemoryUVFVault.PASSPHRASE)));
         try {
             final Path parent = vault.encrypt(session, HOME);
             final Path valid = new Path(parent, vault.getDirectoryProvider().toEncrypted(session, HOME, "valid", EnumSet.of(Path.Type.file)),

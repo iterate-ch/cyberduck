@@ -15,19 +15,9 @@ package ch.cyberduck.core.cryptomator;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.Host;
-import ch.cyberduck.core.NullSession;
-import ch.cyberduck.core.Path;
-import ch.cyberduck.core.TestProtocol;
-import ch.cyberduck.core.cryptomator.impl.v8.CryptomatorVault;
-import ch.cyberduck.core.cryptomator.impl.v8.MasterkeyVaultMetadataProvider;
 import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
-import ch.cyberduck.core.features.Directory;
-import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.random.NonceGenerator;
-import ch.cyberduck.core.transfer.TransferStatus;
-import ch.cyberduck.core.vault.VaultCredentials;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.ProxyOutputStream;
@@ -42,7 +32,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
-import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.*;
@@ -50,33 +39,9 @@ import static org.junit.Assert.*;
 @RunWith(value = Parameterized.class)
 public class CryptoOutputStreamTest extends AbstractCryptoTests {
 
-    private AbstractVault getVault() throws Exception {
-        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
-        final NullSession session = new NullSession(new Host(new TestProtocol())) {
-            @Override
-            @SuppressWarnings("unchecked")
-            public <T> T _getFeature(final Class<T> type) {
-                if(type == Directory.class) {
-                    return (T) new Directory() {
-
-                        @Override
-                        public Path mkdir(final Write writer, final Path folder, final TransferStatus status) {
-                            assertTrue(folder.equals(home) || folder.isChild(home));
-                            return folder;
-                        }
-                    };
-                }
-                return super._getFeature(type);
-            }
-        };
-        final AbstractVault vault = new CryptomatorVault(home);
-        vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
-        return vault;
-    }
-
     @Test
     public void testSmallChunksToWrite() throws Exception {
-        final AbstractVault vault = this.getVault();
+        final AbstractVault vault = this.unlockedVault();
         final ByteArrayOutputStream cipherText = new ByteArrayOutputStream();
         final ByteBuffer header = vault.createHeader();
         final CryptoOutputStream stream = new CryptoOutputStream(
@@ -99,7 +64,7 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
 
     @Test
     public void testRepeatEncryptionAfterFailure() throws Exception {
-        final AbstractVault vault = this.getVault();
+        final AbstractVault vault = this.unlockedVault();
         final ByteBuffer header = vault.createHeader();
         final NonceGenerator nonces = new ChunkIndexNonceGenerator(vault.getNonceSize());
         final byte[] content = RandomUtils.nextBytes(3 * vault.getCleartextChunkSize() + 100);
@@ -127,7 +92,7 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
 
     @Test
     public void testCloseOnFailureWritingFinalChunk() throws Exception {
-        final AbstractVault vault = this.getVault();
+        final AbstractVault vault = this.unlockedVault();
         final AtomicBoolean closed = new AtomicBoolean();
         final OutputStream failing = new OutputStream() {
             @Override
@@ -162,7 +127,7 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
 
     @Test
     public void testWriteWithChunkSize() throws Exception {
-        final AbstractVault vault = this.getVault();
+        final AbstractVault vault = this.unlockedVault();
         final ByteArrayOutputStream cipherText = new ByteArrayOutputStream();
         final ByteBuffer header = vault.createHeader();
         final CryptoOutputStream stream = new CryptoOutputStream(
@@ -182,7 +147,7 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
 
     @Test
     public void testWriteLargeChunk() throws Exception {
-        final AbstractVault vault = this.getVault();
+        final AbstractVault vault = this.unlockedVault();
         final ByteArrayOutputStream cipherText = new ByteArrayOutputStream();
         final ByteBuffer header = vault.createHeader();
         final CryptoOutputStream stream = new CryptoOutputStream(

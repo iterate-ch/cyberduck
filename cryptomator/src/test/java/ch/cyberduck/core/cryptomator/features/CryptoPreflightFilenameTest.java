@@ -15,23 +15,17 @@ package ch.cyberduck.core.cryptomator.features;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.DisabledPasswordStore;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.Session;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.cryptomator.impl.uvf.DefaultUVFVaultMetadataProvider;
-import ch.cyberduck.core.cryptomator.impl.uvf.UVFSeedPins;
+import ch.cyberduck.core.cryptomator.impl.uvf.MemoryUVFVault;
 import ch.cyberduck.core.cryptomator.impl.uvf.UVFVault;
-import ch.cyberduck.core.cryptomator.random.FastSecureRandomProvider;
 import ch.cyberduck.core.exception.InvalidFilenameException;
 import ch.cyberduck.core.vault.VaultCredentials;
 
 import org.apache.commons.lang3.StringUtils;
-import org.cryptomator.cryptolib.api.UvfKeyEncryptionKey;
-import org.cryptomator.cryptolib.api.UvfRecoveryKey;
-import org.cryptomator.cryptolib.api.UvfUnlockedVault;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -54,17 +48,8 @@ public class CryptoPreflightFilenameTest {
     @Before
     public void unlock() throws Exception {
         // Name shortening enabled to reject names exceeding the threshold
-        final UvfUnlockedVault fixture = UvfUnlockedVault.create(FastSecureRandomProvider.get().provide(),
-                UvfKeyEncryptionKey.password("test"), UvfRecoveryKey.generate(FastSecureRandomProvider.get().provide()), 220);
-        final byte[] metadata = fixture.serializeConfig();
-        fixture.destroy();
-        vault = new UVFVault(home, new UVFSeedPins(new DisabledPasswordStore())) {
-            @Override
-            protected byte[] readMetadata(final Session<?> session) {
-                return metadata;
-            }
-        };
-        vault.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials("test")));
+        vault = new MemoryUVFVault(home, MemoryUVFVault.metadata(220));
+        vault.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials(MemoryUVFVault.PASSPHRASE)));
     }
 
     @After

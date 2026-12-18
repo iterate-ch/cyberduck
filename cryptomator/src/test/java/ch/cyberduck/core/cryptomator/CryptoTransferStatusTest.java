@@ -15,14 +15,8 @@ package ch.cyberduck.core.cryptomator;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.Host;
-import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.TestProtocol;
-import ch.cyberduck.core.cryptomator.impl.v8.CryptomatorVault;
-import ch.cyberduck.core.cryptomator.impl.v8.MasterkeyVaultMetadataProvider;
 import ch.cyberduck.core.transfer.TransferStatus;
-import ch.cyberduck.core.vault.VaultCredentials;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -39,11 +33,8 @@ public class CryptoTransferStatusTest extends AbstractCryptoTests {
 
     @Test
     public void testGetParentOfWrappedSegmentReturnsPlaintextLength() throws Exception {
-        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
-        final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final AbstractVault vault = new CryptomatorVault(home);
-        vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
-        final Path file = new Path(home, "f", EnumSet.of(Path.Type.file));
+        final AbstractVault vault = this.unlockedVault();
+        final Path file = new Path(vault.getHome(), "f", EnumSet.of(Path.Type.file));
 
         final int clearLengthPerChunk = vault.getCleartextChunkSize();
         final long clearLength = clearLengthPerChunk + 100L;
@@ -75,11 +66,8 @@ public class CryptoTransferStatusTest extends AbstractCryptoTests {
 
     @Test
     public void testGetParentOfWrappedStatusWithoutParentReturnsCiphertextLength() throws Exception {
-        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
-        final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final AbstractVault vault = new CryptomatorVault(home);
-        vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
-        final Path file = new Path(home, "f", EnumSet.of(Path.Type.file));
+        final AbstractVault vault = this.unlockedVault();
+        final Path file = new Path(vault.getHome(), "f", EnumSet.of(Path.Type.file));
 
         // Simulate CryptoWriteFeature#write wrapping status without parent such as when creating empty file
         final TransferStatus status = new TransferStatus().setLength(0L);
@@ -90,11 +78,8 @@ public class CryptoTransferStatusTest extends AbstractCryptoTests {
 
     @Test
     public void testGetParentOfWrappedOverallStatusReturnsCiphertextLength() throws Exception {
-        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
-        final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final AbstractVault vault = new CryptomatorVault(home);
-        vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
-        final Path file = new Path(home, "f", EnumSet.of(Path.Type.file));
+        final AbstractVault vault = this.unlockedVault();
+        final Path file = new Path(vault.getHome(), "f", EnumSet.of(Path.Type.file));
 
         final long clearLength = vault.getCleartextChunkSize() + 100L;
         final long cipherLength = vault.toCiphertextSize(0L, clearLength);
@@ -114,11 +99,8 @@ public class CryptoTransferStatusTest extends AbstractCryptoTests {
 
     @Test
     public void testSegmentAlignment() throws Exception {
-        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
-        final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final AbstractVault vault = new CryptomatorVault(home);
-        vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
-        final Path file = new Path(home, "f", EnumSet.of(Path.Type.file));
+        final AbstractVault vault = this.unlockedVault();
+        final Path file = new Path(vault.getHome(), "f", EnumSet.of(Path.Type.file));
         final int chunk = vault.getCleartextChunkSize();
         final TransferStatus overall = new TransferStatus().setLength(3L * chunk + 100L);
         overall.setParent(new CryptoTransferStatus(vault, file, overall));
