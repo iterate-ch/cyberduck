@@ -237,22 +237,24 @@ public class CryptomatorVault extends AbstractVault {
 
     @Override
     public void load(final Session<?> session, final VaultMetadataProvider metadata) throws BackgroundException {
-        byte[] vaultConfig;
-        try {
-            vaultConfig = new ContentReader(session).readBytes(config);
-            masterkeyPath = this.toMasterkeyPath(vaultConfig);
-        }
-        catch(NotfoundException e) {
-            // Vault format 7 with master key file configured in preferences
-            log.debug("Missing vault configuration {}", config);
-            vaultConfig = null;
-        }
-        final byte[] masterkeyFile = readMasterkeyFile(session, masterkeyPath);
-        try(CvfMasterkey masterkey = loadMasterkey(masterkeyFile, CredentialsVaultMetadataProvider.cast(metadata).getCredentials().getPassword())) {
-            if(null == vaultConfig) {
-                vaultConfig = this.toVaultConfig(masterkeyFile, masterkey);
+        try(final CredentialsVaultMetadataProvider provider = CredentialsVaultMetadataProvider.cast(metadata)) {
+            byte[] vaultConfig;
+            try {
+                vaultConfig = new ContentReader(session).readBytes(config);
+                masterkeyPath = this.toMasterkeyPath(vaultConfig);
             }
-            this.open(vaultConfig, masterkey);
+            catch(NotfoundException e) {
+                // Vault format 7 with master key file configured in preferences
+                log.debug("Missing vault configuration {}", config);
+                vaultConfig = null;
+            }
+            final byte[] masterkeyFile = readMasterkeyFile(session, masterkeyPath);
+            try(CvfMasterkey masterkey = loadMasterkey(masterkeyFile, provider.getCredentials().getPassword())) {
+                if(null == vaultConfig) {
+                    vaultConfig = this.toVaultConfig(masterkeyFile, masterkey);
+                }
+                this.open(vaultConfig, masterkey);
+            }
         }
     }
 
