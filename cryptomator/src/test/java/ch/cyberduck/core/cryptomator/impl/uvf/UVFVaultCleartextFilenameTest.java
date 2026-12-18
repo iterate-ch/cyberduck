@@ -41,15 +41,6 @@ public class UVFVaultCleartextFilenameTest {
     private static final Path HOME = new Path("/vault", EnumSet.of(Path.Type.directory));
 
     @Test
-    public void testNormalizationForm() {
-        final UVFVault vault = new UVFVault(HOME);
-        assertTrue(vault.isValidCleartextFilename("ä"));
-        // Decomposed form is never looked up as names are encrypted in NFC
-        assertFalse(vault.isValidCleartextFilename("ä"));
-        assertFalse(vault.isValidCleartextFilename(".."));
-    }
-
-    @Test
     public void testDecrypt() throws Exception {
         final NullSession session = new NullSession(new Host(new TestProtocol()));
         final UVFVault vault = new UVFVault(HOME) {

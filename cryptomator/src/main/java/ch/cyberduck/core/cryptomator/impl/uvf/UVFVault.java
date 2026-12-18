@@ -52,7 +52,6 @@ import org.cryptomator.cryptolib.api.VaultDirectory;
 import org.cryptomator.cryptolib.api.VaultKeyInvalidException;
 import org.cryptomator.cryptolib.api.VaultRollbackException;
 
-import java.text.Normalizer;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -69,7 +68,7 @@ public class UVFVault extends AbstractVault {
     private static final String BACKUP_FILENAME_DIRECTORYID = FILENAME_DIRECTORYID;
     private static final String BACKUP_DIRECTORY_METADATA_FILENAME = String.format("%s%s", BACKUP_FILENAME_DIRECTORYID, REGULAR_FILE_EXTENSION);
 
-    private static final Pattern FILENAME_PATTERN = Pattern.compile("^([A-Za-z0-9_=-]+)" + REGULAR_FILE_EXTENSION);
+    private static final Pattern FILENAME_PATTERN = Pattern.compile("^([A-Za-z0-9_=-]+)" + Pattern.quote(REGULAR_FILE_EXTENSION));
 
     /**
      * Length of AES-GCM chunk nonces
@@ -201,17 +200,6 @@ public class UVFVault extends AbstractVault {
         this.directoryProvider = new CryptoDirectoryV8Provider(this, filenameProvider);
     }
 
-
-    /**
-     * Names are normalized to NFC before encryption. A name stored in another normalization form can never be looked
-     * up, created over, renamed or deleted.
-     *
-     * @see <a href="https://github.com/encryption-alliance/unified-vault-format/blob/develop/implementation-notes.md#decrypted-names">Decrypted Names</a>
-     */
-    @Override
-    protected boolean isValidCleartextFilename(final String filename) {
-        return super.isValidCleartextFilename(filename) && Normalizer.isNormalized(filename, Normalizer.Form.NFC);
-    }
 
     @Override
     public synchronized void close() {
