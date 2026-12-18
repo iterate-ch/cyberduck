@@ -1,0 +1,17 @@
+{
+  "accounts": [
+    {
+      "name": "Cyberduck",
+      "email": "test@cyberduck.io",
+      "arn": "arn:aws:iam::123456789012:root",
+      "canonicalID": "12349df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be",
+      "shortid": "123456789012",
+      "keys": [
+        {
+          "access": "test",
+          "secret": "testtest"
+        }
+      ]
+    }
+  ]
+}
