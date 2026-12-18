@@ -39,6 +39,7 @@ public class CryptoTransferStatus extends ProxyTransferStatus implements StreamC
         this.file = file;
         if(vault instanceof AbstractVault) {
             final AbstractVault cryptomator = (AbstractVault) vault;
+            validateSegment(cryptomator, proxy);
             // Segments must start at the beginning of a chunk. Trailing empty chunk only for last segment
             this.setLength(cryptomator.toCiphertextSize(proxy.getOffset(), proxy.getLength(), isLastSegment(proxy)))
                     .setOffset(cryptomator.toCiphertextOffset(proxy.getOffset()));
@@ -74,6 +75,27 @@ public class CryptoTransferStatus extends ProxyTransferStatus implements StreamC
             return true;
         }
         return status.getOffset() + status.getLength() >= overall.getOffset() + overall.getLength();
+    }
+
+    /**
+     * Chunks are encrypted independently for each segment
+     *
+     * @param vault  Vault with chunk size
+     * @param status Cleartext status
+     * @throws IllegalArgumentException Segment does not start at the beginning of a chunk or segment other than last
+     *                                  segment does not end at the end of a chunk
+     */
+    private static void validateSegment(final AbstractVault vault, final TransferStatus status) {
+        if(!status.isSegment()) {
+            return;
+        }
+        final int chunk = vault.getCleartextChunkSize();
+        if(status.getOffset() % chunk != 0) {
+            throw new IllegalArgumentException(String.format("Offset %d of segment not aligned to chunk size %d", status.getOffset(), chunk));
+        }
+        if(!isLastSegment(status) && status.getLength() % chunk != 0) {
+            throw new IllegalArgumentException(String.format("Length %d of segment not aligned to chunk size %d", status.getLength(), chunk));
+        }
     }
 
     @Override

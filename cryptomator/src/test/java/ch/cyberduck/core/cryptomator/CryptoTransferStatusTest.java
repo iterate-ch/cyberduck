@@ -32,6 +32,7 @@ import java.util.EnumSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 
 @RunWith(value = Parameterized.class)
 public class CryptoTransferStatusTest extends AbstractCryptoTests {
@@ -109,5 +110,26 @@ public class CryptoTransferStatusTest extends AbstractCryptoTests {
         final CryptoTransferStatus cipher = new CryptoTransferStatus(vault, file, overall);
         assertSame(cipher, cipher.getParent());
         assertEquals(cipherLength, cipher.getParent().getLength());
+    }
+
+    @Test
+    public void testSegmentAlignment() throws Exception {
+        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
+        final NullSession session = new NullSession(new Host(new TestProtocol()));
+        final AbstractVault vault = new CryptomatorVault(home);
+        vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
+        final Path file = new Path(home, "f", EnumSet.of(Path.Type.file));
+        final int chunk = vault.getCleartextChunkSize();
+        final TransferStatus overall = new TransferStatus().setLength(3L * chunk + 100L);
+        overall.setParent(new CryptoTransferStatus(vault, file, overall));
+        // Aligned segments with last segment of any length
+        new CryptoTransferStatus(vault, file, new TransferStatus().setSegment(true).setParent(overall).setOffset(0L).setLength(chunk));
+        new CryptoTransferStatus(vault, file, new TransferStatus().setSegment(true).setParent(overall).setOffset(chunk).setLength(2L * chunk + 100L));
+        // Offset not at beginning of chunk
+        assertThrows(IllegalArgumentException.class, () -> new CryptoTransferStatus(vault, file,
+                new TransferStatus().setSegment(true).setParent(overall).setOffset(chunk - 1L).setLength(chunk)));
+        // Segment followed by other segments ending within chunk
+        assertThrows(IllegalArgumentException.class, () -> new CryptoTransferStatus(vault, file,
+                new TransferStatus().setSegment(true).setParent(overall).setOffset(0L).setLength(chunk + 1L)));
     }
 }
