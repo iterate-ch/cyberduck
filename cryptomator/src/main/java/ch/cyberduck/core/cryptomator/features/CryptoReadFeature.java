@@ -54,16 +54,40 @@ public class CryptoReadFeature implements Read {
             final InputStream in = proxy.read(vault.encrypt(session, file), headerStatus.setLength(status.isAppend() ?
                 vault.getHeaderSize() :
                 vault.toCiphertextSize(0L, status.getLength())), callback);
-            final ByteBuffer headerBuffer = ByteBuffer.allocate(vault.getHeaderSize());
-            IOUtils.read(in, headerBuffer.array());
-            final VaultFile header = vault.openFile(headerBuffer);
+            final VaultFile header;
+            try {
+                final ByteBuffer headerBuffer = ByteBuffer.allocate(vault.getHeaderSize());
+                IOUtils.read(in, headerBuffer.array());
+                header = vault.openFile(headerBuffer);
+            }
+            catch(IOException | BackgroundException e) {
+                // Release connection when failing to read or decrypt file header
+                IOUtils.closeQuietly(in);
+                throw e;
+            }
             if(status.isAppend()) {
                 IOUtils.closeQuietly(in);
                 final TransferStatus s = new TransferStatus(status).setLength(-1L);
                 s.setOffset(this.align(status.getOffset()));
-                final CryptoInputStream crypto = new CryptoInputStream(proxy.read(vault.encrypt(session, file), s, callback), vault, header, this.chunk(status.getOffset()),
+                final InputStream ciphertext;
+                try {
+                    ciphertext = proxy.read(vault.encrypt(session, file), s, callback);
+                }
+                catch(BackgroundException e) {
+                    // Destroy file key
+                    header.close();
+                    throw e;
+                }
+                final CryptoInputStream crypto = new CryptoInputStream(ciphertext, vault, header, this.chunk(status.getOffset()),
                         this.end(status, this.position(status.getOffset())));
-                crypto.skip(this.position(status.getOffset()));
+                try {
+                    crypto.skip(this.position(status.getOffset()));
+                }
+                catch(IOException e) {
+                    // Closes ciphertext and file
+                    IOUtils.closeQuietly(crypto);
+                    throw e;
+                }
                 return crypto;
             }
             else {
