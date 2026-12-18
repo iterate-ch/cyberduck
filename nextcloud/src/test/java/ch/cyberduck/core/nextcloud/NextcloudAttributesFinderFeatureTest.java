@@ -75,6 +75,8 @@ public class NextcloudAttributesFinderFeatureTest extends AbstractNextcloudTest 
         assertEquals(checksum, attributes.getChecksum());
         assertNotNull(attributes.getETag());
         assertNotNull(attributes.getFileId());
+        assertTrue(NextcloudPermissions.containsRole(new Path(test).withAttributes(attributes), NextcloudPermissions.WRITE));
+        assertTrue(NextcloudPermissions.containsRole(new Path(test).withAttributes(attributes), NextcloudPermissions.DELETE));
         // Test wrong type
         try {
             f.find(new Path(test.getAbsolute(), EnumSet.of(Path.Type.directory)));
@@ -97,6 +99,8 @@ public class NextcloudAttributesFinderFeatureTest extends AbstractNextcloudTest 
         final PathAttributes attributes = f.find(directory);
         assertNotNull(attributes.getFileId());
         assertEquals(0L, attributes.getSize());
+        assertTrue(NextcloudPermissions.containsRole(new Path(directory).withAttributes(attributes), NextcloudPermissions.CREATE_FILE));
+        assertTrue(NextcloudPermissions.containsRole(new Path(directory).withAttributes(attributes), NextcloudPermissions.CREATE_FOLDER));
         assertNotEquals(-1L, attributes.getModificationDate());
         assertNotNull(attributes.getETag());
         // Test wrong type
