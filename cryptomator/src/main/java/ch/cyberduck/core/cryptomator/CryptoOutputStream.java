@@ -53,7 +53,7 @@ public class CryptoOutputStream extends ProxyOutputStream {
     public CryptoOutputStream(final OutputStream proxy, final AbstractVault vault, final VaultFile file,
                               final NonceGenerator nonces, final long chunkIndexOffset, final boolean last) {
         super(new MemorySegementingOutputStream(new EncryptingOutputStream(proxy, file, nonces, chunkIndexOffset,
-                vault.getCleartextChunkSize(), vault.getCiphertextChunkSize(), last && vault.numberOfChunks(0L) > 0),
+                vault.getCleartextChunkSize(), vault.getCiphertextChunkSize(), last && vault.requiresTrailingEmptyChunk()),
                 vault.getCleartextChunkSize()));
         this.proxy = proxy;
         this.file = file;

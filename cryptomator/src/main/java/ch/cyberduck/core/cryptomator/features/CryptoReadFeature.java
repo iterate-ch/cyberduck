@@ -67,8 +67,11 @@ public class CryptoReadFeature implements Read {
             }
             if(status.isAppend()) {
                 IOUtils.closeQuietly(in);
+                final long chunk = header.chunkIndex(status.getOffset());
+                final int position = header.offsetInChunk(status.getOffset());
                 final TransferStatus s = new TransferStatus(status).setLength(-1L);
-                s.setOffset(this.align(status.getOffset()));
+                // Read from beginning of chunk containing offset
+                s.setOffset(header.ciphertextChunkOffset(chunk));
                 final InputStream ciphertext;
                 try {
                     ciphertext = proxy.read(vault.encrypt(session, file), s, callback);
@@ -78,10 +81,9 @@ public class CryptoReadFeature implements Read {
                     header.close();
                     throw e;
                 }
-                final CryptoInputStream crypto = new CryptoInputStream(ciphertext, vault, header, this.chunk(status.getOffset()),
-                        this.end(status, this.position(status.getOffset())));
+                final CryptoInputStream crypto = new CryptoInputStream(ciphertext, vault, header, chunk, this.end(status, position));
                 try {
-                    crypto.skip(this.position(status.getOffset()));
+                    crypto.skip(position);
                 }
                 catch(IOException e) {
                     // Closes ciphertext and file
@@ -91,7 +93,7 @@ public class CryptoReadFeature implements Read {
                 return crypto;
             }
             else {
-                return new CryptoInputStream(in, vault, header, vault.chunkIndex(status.getOffset()), this.end(status, 0L));
+                return new CryptoInputStream(in, vault, header, header.chunkIndex(status.getOffset()), this.end(status, 0L));
             }
         }
         catch(IOException e) {
@@ -113,18 +115,6 @@ public class CryptoReadFeature implements Read {
             return TransferStatus.UNKNOWN_LENGTH;
         }
         return position + status.getLength();
-    }
-
-    protected long chunk(final long offset) {
-        return vault.chunkIndex(offset);
-    }
-
-    protected long align(final long offset) {
-        return vault.getHeaderSize() + this.chunk(offset) * vault.getCiphertextChunkSize();
-    }
-
-    protected long position(final long offset) {
-        return offset % vault.getCleartextChunkSize();
     }
 
     @Override

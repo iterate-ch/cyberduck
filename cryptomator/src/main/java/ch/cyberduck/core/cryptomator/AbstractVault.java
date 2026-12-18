@@ -137,6 +137,15 @@ public abstract class AbstractVault implements Vault {
     }
 
     /**
+     * @return True if the vault format requires a trailing empty chunk for files with a size that is a multiple of the
+     * chunk size including empty files to authenticate the file size
+     */
+    public boolean requiresTrailingEmptyChunk() {
+        // Empty file consists of a single empty chunk
+        return this.numberOfChunks(0L) > 0;
+    }
+
+    /**
      * Number of chunks of a segment of a file
      *
      * @param cleartextSize Length of segment

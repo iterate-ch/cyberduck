@@ -91,7 +91,7 @@ public class CryptoInputStream extends ProxyInputStream {
         this.file = file;
         this.ciphertextChunkSize = vault.getCiphertextChunkSize();
         this.cleartextChunkSize = vault.getCleartextChunkSize();
-        this.eofChunk = vault.numberOfChunks(0L) > 0;
+        this.eofChunk = vault.requiresTrailingEmptyChunk();
         this.chunkIndex = chunkIndexOffset;
         this.end = end;
     }

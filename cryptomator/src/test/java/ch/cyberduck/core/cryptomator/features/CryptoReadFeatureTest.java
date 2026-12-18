@@ -33,6 +33,7 @@ import ch.cyberduck.core.vault.VaultCredentials;
 import org.apache.commons.io.IOUtils;
 import org.cryptomator.cryptolib.api.CipherCombo;
 import org.cryptomator.cryptolib.api.UvfUnlockedVault;
+import org.cryptomator.cryptolib.api.VaultFile;
 import org.junit.Test;
 
 import java.io.InputStream;
@@ -83,31 +84,33 @@ public class CryptoReadFeatureTest {
         final CryptomatorVault vault = new CryptomatorVault(home);
 
         vault.load(session, new MasterkeyVaultMetadataProvider(new VaultCredentials("vault")));
-        CryptoReadFeature read = new CryptoReadFeature(session, null, vault);
+        // Chunk layout of files in vault
+        final VaultFile file = vault.openFile(vault.createHeader());
 
         {
-            assertEquals(0, read.chunk(0));
-            assertEquals(0, read.chunk(1));
-            assertEquals(1, read.chunk(32768));
-            assertEquals(1, read.chunk(32769));
+            assertEquals(0, file.chunkIndex(0));
+            assertEquals(0, file.chunkIndex(1));
+            assertEquals(1, file.chunkIndex(32768));
+            assertEquals(1, file.chunkIndex(32769));
         }
 
         {
-            assertEquals(vault.getHeaderSize(), read.align(1));
-            assertEquals(vault.getHeaderSize(), read.align(88));
-            assertEquals(vault.getHeaderSize(), read.align(89));
-            assertEquals(vault.getHeaderSize(), read.align(15342));
-            assertEquals(vault.getHeaderSize(), read.align(32767));
-            assertEquals(vault.getHeaderSize() + 48 + 32768, read.align(32768));
-            assertEquals(vault.getHeaderSize() + 48 + 32768, read.align(32769));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(1)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(88)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(89)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(15342)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(32767)));
+            assertEquals(vault.getHeaderSize() + 48 + 32768, file.ciphertextChunkOffset(file.chunkIndex(32768)));
+            assertEquals(vault.getHeaderSize() + 48 + 32768, file.ciphertextChunkOffset(file.chunkIndex(32769)));
         }
 
         {
-            assertEquals(24, read.position(24));
-            assertEquals(0, read.position(0));
-            assertEquals(0, read.position(32768));
-            assertEquals(1, read.position(32769));
+            assertEquals(24, file.offsetInChunk(24));
+            assertEquals(0, file.offsetInChunk(0));
+            assertEquals(0, file.offsetInChunk(32768));
+            assertEquals(1, file.offsetInChunk(32769));
         }
+        file.close();
         vault.close();
     }
 
@@ -151,28 +154,30 @@ public class CryptoReadFeatureTest {
         final Path home = new Path("/", EnumSet.of((Path.Type.directory)));
         final CryptomatorVault vault = new CryptomatorVault(home);
         vault.load(session, new MasterkeyVaultMetadataProvider(new VaultCredentials("vault")));
-        CryptoReadFeature read = new CryptoReadFeature(null, null, vault);
+        // Chunk layout of files in vault
+        final VaultFile file = vault.openFile(vault.createHeader());
         {
-            assertEquals(0, read.chunk(0));
-            assertEquals(0, read.chunk(1));
-            assertEquals(1, read.chunk(32768));
-            assertEquals(1, read.chunk(32769));
+            assertEquals(0, file.chunkIndex(0));
+            assertEquals(0, file.chunkIndex(1));
+            assertEquals(1, file.chunkIndex(32768));
+            assertEquals(1, file.chunkIndex(32769));
         }
         {
-            assertEquals(vault.getHeaderSize(), read.align(1));
-            assertEquals(vault.getHeaderSize(), read.align(88));
-            assertEquals(vault.getHeaderSize(), read.align(89));
-            assertEquals(vault.getHeaderSize(), read.align(15342));
-            assertEquals(vault.getHeaderSize(), read.align(32767));
-            assertEquals(vault.getHeaderSize() + 28 + 32768, read.align(32768));
-            assertEquals(vault.getHeaderSize() + 28 + 32768, read.align(32769));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(1)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(88)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(89)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(15342)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(32767)));
+            assertEquals(vault.getHeaderSize() + 28 + 32768, file.ciphertextChunkOffset(file.chunkIndex(32768)));
+            assertEquals(vault.getHeaderSize() + 28 + 32768, file.ciphertextChunkOffset(file.chunkIndex(32769)));
         }
         {
-            assertEquals(24, read.position(24));
-            assertEquals(0, read.position(0));
-            assertEquals(0, read.position(32768));
-            assertEquals(1, read.position(32769));
+            assertEquals(24, file.offsetInChunk(24));
+            assertEquals(0, file.offsetInChunk(0));
+            assertEquals(0, file.offsetInChunk(32768));
+            assertEquals(1, file.offsetInChunk(32769));
         }
+        file.close();
         vault.close();
     }
 
@@ -208,28 +213,30 @@ public class CryptoReadFeatureTest {
         final Path home = new Path("/", EnumSet.of((Path.Type.directory)));
         final UVFVault vault = new UVFVault(home);
         vault.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials("mypassphrase")));
-        CryptoReadFeature read = new CryptoReadFeature(null, null, vault);
+        // Chunk layout of files in vault
+        final VaultFile file = vault.openFile(vault.createHeader());
         // AES-256-GCM-32k with 32740 bytes payload per chunk
         {
-            assertEquals(0, read.chunk(0));
-            assertEquals(0, read.chunk(1));
-            assertEquals(0, read.chunk(32739));
-            assertEquals(1, read.chunk(32740));
-            assertEquals(1, read.chunk(32741));
+            assertEquals(0, file.chunkIndex(0));
+            assertEquals(0, file.chunkIndex(1));
+            assertEquals(0, file.chunkIndex(32739));
+            assertEquals(1, file.chunkIndex(32740));
+            assertEquals(1, file.chunkIndex(32741));
         }
         {
-            assertEquals(vault.getHeaderSize(), read.align(1));
-            assertEquals(vault.getHeaderSize(), read.align(88));
-            assertEquals(vault.getHeaderSize(), read.align(32739));
-            assertEquals(vault.getHeaderSize() + 28 + 32740, read.align(32740));
-            assertEquals(vault.getHeaderSize() + 28 + 32740, read.align(32741));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(1)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(88)));
+            assertEquals(vault.getHeaderSize(), file.ciphertextChunkOffset(file.chunkIndex(32739)));
+            assertEquals(vault.getHeaderSize() + 28 + 32740, file.ciphertextChunkOffset(file.chunkIndex(32740)));
+            assertEquals(vault.getHeaderSize() + 28 + 32740, file.ciphertextChunkOffset(file.chunkIndex(32741)));
         }
         {
-            assertEquals(24, read.position(24));
-            assertEquals(0, read.position(0));
-            assertEquals(0, read.position(32740));
-            assertEquals(1, read.position(32741));
+            assertEquals(24, file.offsetInChunk(24));
+            assertEquals(0, file.offsetInChunk(0));
+            assertEquals(0, file.offsetInChunk(32740));
+            assertEquals(1, file.offsetInChunk(32741));
         }
+        file.close();
         vault.close();
     }
 }
