@@ -30,14 +30,18 @@ import ch.cyberduck.core.vault.VaultCredentials;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.ProxyOutputStream;
 import org.apache.commons.lang3.RandomUtils;
+import org.cryptomator.cryptolib.api.VaultFile;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.EnumSet;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.*;
 
@@ -89,6 +93,41 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
         cryptoInputStream.close();
 
         assertArrayEquals(expected, read);
+    }
+
+    @Test
+    public void testCloseOnFailureWritingFinalChunk() throws Exception {
+        final AbstractVault vault = this.getVault();
+        final AtomicBoolean closed = new AtomicBoolean();
+        final OutputStream failing = new OutputStream() {
+            @Override
+            public void write(final int b) throws IOException {
+                throw new IOException("Connection reset");
+            }
+
+            @Override
+            public void write(final byte[] b, final int off, final int len) throws IOException {
+                throw new IOException("Connection reset");
+            }
+
+            @Override
+            public void close() {
+                closed.set(true);
+            }
+        };
+        final VaultFile file = vault.openFile(vault.createHeader());
+        final CryptoOutputStream stream = new CryptoOutputStream(failing, vault, file, new RandomNonceGenerator(vault.getNonceSize()), 0);
+        // Buffered until closed
+        stream.write(RandomUtils.nextBytes(10));
+        try {
+            stream.close();
+            fail();
+        }
+        catch(IOException e) {
+            assertEquals("Connection reset", e.getMessage());
+        }
+        assertTrue(closed.get());
+        assertTrue(file.isDestroyed());
     }
 
     @Test

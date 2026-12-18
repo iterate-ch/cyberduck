@@ -18,6 +18,7 @@ package ch.cyberduck.core.cryptomator;
 import ch.cyberduck.core.io.MemorySegementingOutputStream;
 import ch.cyberduck.core.random.NonceGenerator;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.ProxyOutputStream;
 import org.cryptomator.cryptolib.api.CryptoException;
 import org.cryptomator.cryptolib.api.VaultFile;
@@ -30,6 +31,9 @@ import java.nio.ByteBuffer;
  * Encrypts cleartext written in chunks of the vault's cleartext chunk size. Does not write the file header.
  */
 public class CryptoOutputStream extends ProxyOutputStream {
+
+    private final OutputStream proxy;
+    private final VaultFile file;
 
     /**
      * @param proxy            Ciphertext output
@@ -51,6 +55,21 @@ public class CryptoOutputStream extends ProxyOutputStream {
         super(new MemorySegementingOutputStream(new EncryptingOutputStream(proxy, file, nonces, chunkIndexOffset,
                 vault.getCleartextChunkSize(), vault.getCiphertextChunkSize(), last && vault.numberOfChunks(0L) > 0),
                 vault.getCleartextChunkSize()));
+        this.proxy = proxy;
+        this.file = file;
+    }
+
+    @Override
+    public void close() throws IOException {
+        try {
+            super.close();
+        }
+        catch(IOException e) {
+            // Release ciphertext output and destroy file key when failing to write the final chunks
+            IOUtils.closeQuietly(proxy);
+            file.close();
+            throw e;
+        }
     }
 
     @Override
