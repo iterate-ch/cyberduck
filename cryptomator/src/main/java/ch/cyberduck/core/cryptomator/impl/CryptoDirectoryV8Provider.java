@@ -37,6 +37,7 @@ import org.cryptomator.cryptolib.api.AuthenticationFailedException;
 import org.cryptomator.cryptolib.api.VaultDirectory;
 
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
@@ -50,10 +51,11 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
     private final Path home;
     private final CryptoFilename filenameProvider;
 
-    private static final byte[] NOT_FOUND = new byte[0];
-
     protected final ReadWriteLock lock = new ReentrantReadWriteLock();
-    protected final LRUCache<SimplePathPredicate, byte[]> cache = LRUCache.build(
+    /**
+     * Directories of folders or empty for folders not found
+     */
+    protected final LRUCache<SimplePathPredicate, Optional<VaultDirectory>> cache = LRUCache.build(
             PreferencesFactory.get().getInteger("cryptomator.cache.size"));
 
 
@@ -108,11 +110,7 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
         lock.readLock().lock();
         try {
             if(cache.contains(new SimplePathPredicate(directory))) {
-                final byte[] cached = cache.get(new SimplePathPredicate(directory));
-                if(cached == NOT_FOUND) {
-                    throw new NotfoundException(directory.getAbsolute());
-                }
-                return this.toDirectory(cached);
+                return cache.get(new SimplePathPredicate(directory)).orElseThrow(() -> new NotfoundException(directory.getAbsolute()));
             }
         }
         finally {
@@ -123,11 +121,11 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
             lock.writeLock().lock();
             try {
                 final VaultDirectory id = this.load(session, directory);
-                cache.put(new SimplePathPredicate(directory), id.encryptedMetadata());
+                cache.put(new SimplePathPredicate(directory), Optional.of(id));
                 return id;
             }
             catch(NotfoundException e) {
-                cache.put(new SimplePathPredicate(directory), NOT_FOUND);
+                cache.put(new SimplePathPredicate(directory), Optional.empty());
                 throw e;
             }
         }
@@ -188,14 +186,13 @@ public class CryptoDirectoryV8Provider implements CryptoDirectory {
         lock.writeLock().lock();
         try {
             if(cache.contains(new SimplePathPredicate(directory))) {
-                final byte[] cached = cache.get(new SimplePathPredicate(directory));
-                if(cached != NOT_FOUND) {
-                    return vault.getUnlockedVault().directory(cached);
+                final Optional<VaultDirectory> cached = cache.get(new SimplePathPredicate(directory));
+                if(cached.isPresent()) {
+                    return cached.get();
                 }
             }
             final VaultDirectory metadata = vault.getUnlockedVault().newDirectory();
-            final byte[] encrypted = metadata.encryptedMetadata();
-            cache.put(new SimplePathPredicate(directory), encrypted);
+            cache.put(new SimplePathPredicate(directory), Optional.of(metadata));
             return metadata;
         }
         finally {

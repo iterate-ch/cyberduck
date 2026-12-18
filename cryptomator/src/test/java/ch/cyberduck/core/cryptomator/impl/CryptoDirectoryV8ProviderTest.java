@@ -32,6 +32,7 @@ import ch.cyberduck.core.vault.VaultCredentials;
 
 import org.apache.commons.io.IOUtils;
 import org.cryptomator.cryptolib.api.CipherCombo;
+import org.cryptomator.cryptolib.api.VaultDirectory;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -40,6 +41,7 @@ import java.nio.charset.Charset;
 import java.security.SecureRandom;
 import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
 
@@ -117,6 +119,13 @@ public class CryptoDirectoryV8ProviderTest {
     }
 
     private static NullSession session(final AtomicBoolean found) {
+        return session(found, new AtomicInteger());
+    }
+
+    /**
+     * @param reads Number of directory metadata files read
+     */
+    private static NullSession session(final AtomicBoolean found, final AtomicInteger reads) {
         return new NullSession(new Host(new TestProtocol())) {
             @Override
             @SuppressWarnings("unchecked")
@@ -141,6 +150,7 @@ public class CryptoDirectoryV8ProviderTest {
                                 return IOUtils.toInputStream(CryptomatorVaultTest.createJWT(masterKey, CryptomatorVault.VAULT_VERSION, CipherCombo.SIV_GCM, "vault123"), Charset.defaultCharset());
                             }
                             if("dir.c9r".equals(file.getName()) && found.get()) {
+                                reads.incrementAndGet();
                                 return IOUtils.toInputStream("1d4e1b46-7b31-4a5e-9e3a-6c7d2b8f0a11", StandardCharsets.UTF_8);
                             }
                             throw new NotfoundException(String.format("%s not found", file.getName()));
@@ -172,6 +182,33 @@ public class CryptoDirectoryV8ProviderTest {
         assertThrows(NotfoundException.class, () -> provider.getDirectory(session, new Path(f)));
         provider.delete(f);
         assertNotNull(provider.getDirectory(session, new Path(f)));
+    }
+
+    @Test
+    public void testCacheDirectory() throws Exception {
+        final AtomicInteger reads = new AtomicInteger();
+        final NullSession session = session(new AtomicBoolean(true), reads);
+        final Path home = new Path("/vault", EnumSet.of((Path.Type.directory)));
+        final CryptomatorVault vault = new CryptomatorVault(home);
+        vault.load(session, new MasterkeyVaultMetadataProvider(new VaultCredentials("vault123")));
+        final CryptoDirectory provider = new CryptoDirectoryV8Provider(vault, new CryptoFilenameV7Provider(vault));
+        final Path folder = new Path("/vault/f", EnumSet.of(Path.Type.directory));
+        final VaultDirectory directory = provider.getDirectory(session, folder);
+        assertEquals(1, reads.get());
+        // Cached without reading metadata file again
+        assertSame(directory, provider.getDirectory(session, new Path(folder)));
+        assertSame(directory, provider.createDirectory(new Path(folder)));
+        assertEquals(1, reads.get());
+        // New directory cached without reading metadata file
+        final Path created = new Path("/vault/c", EnumSet.of(Path.Type.directory));
+        final VaultDirectory createdDirectory = provider.createDirectory(created);
+        assertSame(createdDirectory, provider.getDirectory(session, new Path(created)));
+        assertEquals(1, reads.get());
+        provider.destroy();
+        final VaultDirectory reloaded = provider.getDirectory(session, new Path(folder));
+        assertEquals(2, reads.get());
+        assertNotSame(directory, reloaded);
+        assertEquals(directory, reloaded);
     }
 
     @Test
