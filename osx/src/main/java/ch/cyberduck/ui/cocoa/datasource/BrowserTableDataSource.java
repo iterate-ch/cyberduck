@@ -637,7 +637,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
          */
         public synchronized void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
             log.debug("Write promised file {} to {}", file, local);
-            requests.put(new TransferItem(file, local), handler);
+            requests.put(new TransferItem(file, this.resolve(file, local)), handler);
             pending--;
             if(scheduled != null) {
                 scheduled.cancel(false);
@@ -655,6 +655,30 @@ public abstract class BrowserTableDataSource extends ProxyController {
             else {
                 this.transfer();
             }
+        }
+
+        /**
+         * The drop target picks a unique name when a file with the same name already exists at the destination.
+         * Download to the existing file instead to apply the transfer action for existing files.
+         *
+         * @param file  Remote file
+         * @param local Destination chosen by drop target
+         * @return Existing file with name of remote file in the same folder or destination chosen by drop target
+         */
+        private Local resolve(final Path file, final Local local) {
+            if(StringUtils.equals(file.getName(), local.getName())) {
+                return local;
+            }
+            final Local parent = local.getParent();
+            if(null == parent) {
+                return local;
+            }
+            final Local existing = LocalFactory.get(parent, file.getName());
+            if(!existing.exists()) {
+                return local;
+            }
+            log.debug("Redirect promised file {} from {} to existing {}", file, local, existing);
+            return existing;
         }
 
         /**
