@@ -25,7 +25,9 @@ import ch.cyberduck.binding.application.NSTableView;
 import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSAttributedString;
+import ch.cyberduck.binding.foundation.NSMutableAttributedString;
 import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.foundation.NSRange;
 import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
@@ -44,9 +46,11 @@ import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.UserDateFormatterFactory;
 import ch.cyberduck.core.cache.LRUCache;
 import ch.cyberduck.core.date.AbstractUserDateFormatter;
+import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.HostParserException;
 import ch.cyberduck.core.features.Copy;
 import ch.cyberduck.core.features.Move;
+import ch.cyberduck.core.features.Tags;
 import ch.cyberduck.core.features.Touch;
 import ch.cyberduck.core.formatter.SizeFormatter;
 import ch.cyberduck.core.formatter.SizeFormatterFactory;
@@ -61,6 +65,8 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.preferences.TemporarySupportDirectoryFinder;
 import ch.cyberduck.core.resources.IconCache;
 import ch.cyberduck.core.resources.IconCacheFactory;
+import ch.cyberduck.core.tags.Tag;
+import ch.cyberduck.core.tags.TagCatalog;
 import ch.cyberduck.core.threading.ControllerMainAction;
 import ch.cyberduck.core.threading.ScheduledThreadPool;
 import ch.cyberduck.core.transfer.CopyTransfer;
@@ -71,6 +77,7 @@ import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.UploadTransfer;
 import ch.cyberduck.core.transfer.download.DownloadFilterOptions;
 import ch.cyberduck.ui.browser.BrowserColumn;
+import ch.cyberduck.ui.cocoa.TagColorFactory;
 import ch.cyberduck.ui.cocoa.controller.BrowserController;
 import ch.cyberduck.ui.cocoa.controller.CopyController;
 import ch.cyberduck.ui.cocoa.controller.DeleteController;
@@ -309,11 +316,70 @@ public abstract class BrowserTableDataSource extends ProxyController {
                             LocaleFactory.localizedString("None"),
                     TableCellAttributes.browserFontLeftAlignment());
         }
+        else if(identifier.equals(BrowserColumn.tags.name())) {
+            value = this.tagValue(item);
+        }
         else {
             throw new IllegalArgumentException(String.format("Unknown identifier %s", identifier));
         }
         attributed.put(key, value);
         return value;
+    }
+
+    private NSAttributedString tagValue(final Path item) {
+        if(!Tags.isSupported(item)) {
+            return NSAttributedString.attributedStringWithAttributes(StringUtils.EMPTY,
+                    TableCellAttributes.browserFontLeftAlignment());
+        }
+        final Tags feature = controller.getSession().getFeature(Tags.class);
+        if(null == feature) {
+            return NSAttributedString.attributedStringWithAttributes(StringUtils.EMPTY,
+                    TableCellAttributes.browserFontLeftAlignment());
+        }
+        final Set<String> assigned;
+        try {
+            assigned = feature.get(item);
+        }
+        catch(BackgroundException e) {
+            log.warn("Failure reading tags for {}", item, e);
+            return NSAttributedString.attributedStringWithAttributes(StringUtils.EMPTY,
+                    TableCellAttributes.browserFontLeftAlignment());
+        }
+        if(assigned.isEmpty()) {
+            return NSAttributedString.attributedStringWithAttributes(StringUtils.EMPTY,
+                    TableCellAttributes.browserFontLeftAlignment());
+        }
+        final TagCatalog catalog = TagCatalog.defaultCatalog();
+        final List<Tag> ordered = new ArrayList<>();
+        for(Tag tag : catalog.list()) {
+            if(assigned.stream().anyMatch(t -> t.equalsIgnoreCase(tag.getName()))) {
+                ordered.add(tag);
+            }
+        }
+        for(String name : assigned) {
+            if(null == catalog.find(name)) {
+                ordered.add(new Tag(name));
+            }
+        }
+        final StringBuilder value = new StringBuilder();
+        final List<Integer> offsets = new ArrayList<>();
+        final List<Tag.Color> colors = new ArrayList<>();
+        for(Tag tag : ordered) {
+            if(value.length() > 0) {
+                value.append(", ");
+            }
+            offsets.add(value.length());
+            colors.add(tag.getColor());
+            value.append(TagColorFactory.getSymbol(tag.getColor())).append(' ').append(tag.getName());
+        }
+        final NSMutableAttributedString attributed = NSMutableAttributedString.create(value.toString(),
+                TableCellAttributes.browserFontLeftAlignment());
+        for(int i = 0; i < offsets.size(); i++) {
+            attributed.addAttributeInRange(NSAttributedString.ForegroundColorAttributeName,
+                    TagColorFactory.get(colors.get(i)),
+                    NSRange.NSMakeRange(new NSUInteger(offsets.get(i)), new NSUInteger(1)));
+        }
+        return attributed;
     }
 
     /**

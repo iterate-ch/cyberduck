@@ -99,5 +99,11 @@ public enum BrowserColumn {
         public String toString() {
             return LocaleFactory.localizedString("Checksum", "Info");
         }
+    },
+    tags {
+        @Override
+        public String toString() {
+            return LocaleFactory.localizedString("Tags");
+        }
     }
 }
