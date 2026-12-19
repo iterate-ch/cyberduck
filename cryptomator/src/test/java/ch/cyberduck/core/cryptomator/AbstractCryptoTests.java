@@ -15,9 +15,22 @@ package ch.cyberduck.core.cryptomator;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.DisabledPasswordStore;
+import ch.cyberduck.core.Host;
+import ch.cyberduck.core.NullSession;
+import ch.cyberduck.core.Path;
+import ch.cyberduck.core.TestProtocol;
+import ch.cyberduck.core.cryptomator.impl.uvf.DefaultUVFVaultMetadataProvider;
+import ch.cyberduck.core.cryptomator.impl.uvf.UVFSeedPins;
+import ch.cyberduck.core.cryptomator.impl.uvf.UVFVault;
+import ch.cyberduck.core.cryptomator.impl.v8.CryptomatorVault;
+import ch.cyberduck.core.cryptomator.impl.v8.MasterkeyVaultMetadataProvider;
+import ch.cyberduck.core.vault.VaultCredentials;
 import ch.cyberduck.core.vault.VaultVersion;
 
 import org.junit.runners.Parameterized;
+
+import java.util.EnumSet;
 
 public abstract class AbstractCryptoTests {
 
@@ -29,4 +42,24 @@ public abstract class AbstractCryptoTests {
     @Parameterized.Parameter
     public VaultVersion.Type vaultVersion;
 
+    /**
+     * @return New vault of the parameterized version created in memory without storage. Seed pins of vaults in
+     * Universal Vault Format are not saved.
+     */
+    protected AbstractVault unlockedVault() throws Exception {
+        final Path home = new Path("/vault", EnumSet.of(Path.Type.directory));
+        final NullSession session = new NullSession(new Host(new TestProtocol()));
+        switch(vaultVersion) {
+            case UVF: {
+                final AbstractVault vault = new UVFVault(home, new UVFSeedPins(new DisabledPasswordStore()));
+                vault.create(session, null, new DefaultUVFVaultMetadataProvider(new VaultCredentials("test")));
+                return vault;
+            }
+            default: {
+                final AbstractVault vault = new CryptomatorVault(home);
+                vault.create(session, null, new MasterkeyVaultMetadataProvider(new VaultCredentials("test")));
+                return vault;
+            }
+        }
+    }
 }

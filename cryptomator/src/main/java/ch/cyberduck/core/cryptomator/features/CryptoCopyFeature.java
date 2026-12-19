@@ -17,20 +17,21 @@ package ch.cyberduck.core.cryptomator.features;
 
 import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultPathAttributes;
+import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
-import ch.cyberduck.core.cryptomator.random.RotatingNonceGenerator;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.InvalidFilenameException;
 import ch.cyberduck.core.features.Copy;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.shared.DefaultCopyFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.cryptomator.cryptolib.api.FileHeader;
-
+import java.text.MessageFormat;
 import java.util.EnumSet;
 import java.util.Optional;
 
@@ -53,11 +54,10 @@ public class CryptoCopyFeature implements Copy {
     public Path copy(final Path source, final Path copy, final TransferStatus status, final ConnectionCallback callback, final StreamListener listener) throws BackgroundException {
         if(vault.contains(copy)) {
             // Write header to be reused in writer
-            final FileHeader header = vault.getFileHeaderCryptor().create();
-            status.setHeader(vault.getFileHeaderCryptor().encryptHeader(header));
+            status.setHeader(vault.createHeader());
             status.setNonces(status.getLength() == TransferStatus.UNKNOWN_LENGTH ?
                     new RandomNonceGenerator(vault.getNonceSize()) :
-                    new RotatingNonceGenerator(vault.getNonceSize(), vault.numberOfChunks(status.getLength())));
+                    new ChunkIndexNonceGenerator(vault.getNonceSize()));
         }
         if(vault.contains(source) && vault.contains(copy)) {
             return vault.decrypt(session, proxy.withTarget(target).copy(
@@ -95,6 +95,11 @@ public class CryptoCopyFeature implements Copy {
     @Override
     public void preflight(final Path source, final Optional<Path> copy) throws BackgroundException {
         if(copy.isPresent()) {
+            if(vault.contains(copy.get())) {
+                if(!vault.getFilenameProvider().isValid(copy.get().getName())) {
+                    throw new InvalidFilenameException(MessageFormat.format(LocaleFactory.localizedString("Cannot copy {0}", "Error"), source.getName())).withFile(source);
+                }
+            }
             if(vault.contains(source) && vault.contains(copy.get())) {
                 proxy.withTarget(target).preflight(
                         vault.encrypt(session, source),

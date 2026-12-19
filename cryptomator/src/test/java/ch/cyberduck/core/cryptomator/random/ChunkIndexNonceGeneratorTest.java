@@ -22,15 +22,19 @@ import java.util.Arrays;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 
-public class RotatingNonceGeneratorTest {
+public class ChunkIndexNonceGeneratorTest {
 
     @Test
-    public void testRotation() {
-        final RotatingNonceGenerator generator = new RotatingNonceGenerator(12, 2);
-        final byte[] r1 = generator.next();
-        final byte[] r2 = generator.next();
-        final byte[] r3 = generator.next();
-        assertFalse(Arrays.equals(r1, r2));
-        assertArrayEquals(r1, r3);
+    public void testNonce() {
+        final ChunkIndexNonceGenerator generator = new ChunkIndexNonceGenerator(12);
+        final byte[] n0 = generator.nonce(0L);
+        final byte[] n1 = generator.nonce(1L);
+        assertFalse(Arrays.equals(n0, n1));
+        // Same nonce for same index regardless of order
+        assertArrayEquals(n1, generator.nonce(1L));
+        assertArrayEquals(n0, generator.nonce(0L));
+        // Index of chunk in segment
+        assertArrayEquals(generator.nonce(320L), generator.nonce(320L));
+        assertFalse(Arrays.equals(n0, generator.nonce(320L)));
     }
 }
