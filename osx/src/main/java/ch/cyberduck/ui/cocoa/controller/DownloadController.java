@@ -24,16 +24,17 @@ import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.core.DefaultPathKindDetector;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.HostParser;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathKindDetector;
 import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.exception.HostParserException;
-import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.transfer.DownloadTransfer;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferOptions;
+import ch.cyberduck.ui.browser.DownloadDirectoryFinder;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -94,9 +95,9 @@ public class DownloadController extends AlertController {
                     final Path file = new Path(PathNormalizer.normalize(host.getDefaultPath()),
                             EnumSet.of(detector.detect(host.getDefaultPath())));
                     host.setDefaultPath(file.getParent().getAbsolute());
+                    final Local folder = new DownloadDirectoryFinder().find(host);
                     final Transfer transfer = new DownloadTransfer(host, file,
-                            LocalFactory.get(LocalFactory.get(PreferencesFactory.get().getProperty("queue.download.folder")).setBookmark(
-                                    PreferencesFactory.get().getProperty("queue.download.folder.bookmark")), file.getName()));
+                            LocalFactory.get(folder, file.getName()));
                     TransferControllerFactory.get().start(transfer, new TransferOptions());
                     break;
                 }

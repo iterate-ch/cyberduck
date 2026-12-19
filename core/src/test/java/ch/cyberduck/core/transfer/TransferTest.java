@@ -1,12 +1,15 @@
 package ch.cyberduck.core.transfer;
 
 import ch.cyberduck.core.Host;
+import ch.cyberduck.core.Local;
 import ch.cyberduck.core.NullLocal;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
+import ch.cyberduck.core.preferences.PreferencesFactory;
 
 import org.junit.Test;
 
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -98,5 +101,41 @@ public class TransferTest {
         t.setListing(true);
         t.reset();
         assertFalse(t.isListing());
+    }
+
+    @Test
+    public void testParentWithBookmarkOfHostDownloadFolder() throws Exception {
+        final String directory = Files.createTempDirectory(null).toString();
+        final Host host = new Host(new TestProtocol());
+        host.setDownloadFolder(new Local(directory).setBookmark("b"));
+        final Transfer t = new DownloadTransfer(host, new Path("/t", EnumSet.of(Path.Type.file)), new Local(directory, "t"));
+        assertEquals("b", t.withBookmark(new Local(directory)).getBookmark());
+        assertNull(t.withBookmark(new Local("/e")).getBookmark());
+    }
+
+    @Test
+    public void testParentWithBookmarkOfMissingHostDownloadFolder() {
+        final Host host = new Host(new TestProtocol());
+        host.setDownloadFolder(new Local("/d").setBookmark("b"));
+        final Transfer t = new DownloadTransfer(host, new Path("/t", EnumSet.of(Path.Type.file)), new Local("/d", "t"));
+        // Download folder of bookmark not found falls back to default download folder
+        assertNull(t.withBookmark(new Local("/d")).getBookmark());
+    }
+
+    @Test
+    public void testParentWithBookmarkOfDefaultDownloadFolder() {
+        PreferencesFactory.get().setProperty("queue.download.folder", "/d");
+        PreferencesFactory.get().setProperty("queue.download.folder.bookmark", "b");
+        try {
+            final Transfer t = new DownloadTransfer(new Host(new TestProtocol()), new Path("/t", EnumSet.of(Path.Type.file)), new Local("/d", "t"));
+            assertEquals("b", t.withBookmark(new Local("/d")).getBookmark());
+            assertNull(t.withBookmark(new Local("/e")).getBookmark());
+            // Keep bookmark already set
+            assertEquals("c", t.withBookmark(new Local("/d").setBookmark("c")).getBookmark());
+        }
+        finally {
+            PreferencesFactory.get().deleteProperty("queue.download.folder");
+            PreferencesFactory.get().deleteProperty("queue.download.folder.bookmark");
+        }
     }
 }

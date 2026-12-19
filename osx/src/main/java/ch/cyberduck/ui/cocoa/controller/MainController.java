@@ -1263,9 +1263,9 @@ public class MainController extends BundleController implements NSApplication.De
                         h.setCredentials(CredentialsConfiguratorFactory.get(h.getProtocol()).configure(h));
                         if(Path.Type.file == detector.detect(h.getDefaultPath())) {
                             final Path file = new Path(PathNormalizer.normalize(h.getDefaultPath()), EnumSet.of(Path.Type.file));
+                            final Local folder = new DownloadDirectoryFinder().find(h);
                             TransferControllerFactory.get().start(new DownloadTransfer(h, file,
-                                    LocalFactory.get(LocalFactory.get(preferences.getProperty("queue.download.folder")).setBookmark(
-                                            preferences.getProperty("queue.download.folder.bookmark")), file.getName())), new TransferOptions());
+                                    LocalFactory.get(folder, file.getName())), new TransferOptions());
                         }
                         else {
                             for(BrowserController browser : MainController.getBrowsers()) {

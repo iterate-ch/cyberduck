@@ -34,6 +34,7 @@ using ch.cyberduck.core.threading;
 using ch.cyberduck.core.transfer;
 using ch.cyberduck.core.updater;
 using ch.cyberduck.core.urlhandler;
+using ch.cyberduck.ui.browser;
 using Ch.Cyberduck.Core;
 using Ch.Cyberduck.Core.Sparkle;
 using Ch.Cyberduck.Core.TaskDialog;
@@ -444,11 +445,11 @@ namespace Ch.Cyberduck.Ui.Controller
                 if (AbstractPath.Type.file == _detector.detect(h.getDefaultPath()))
                 {
                     Path file = new Path(PathNormalizer.normalize(h.getDefaultPath()), EnumSet.of(AbstractPath.Type.file));
+                    Local folder = new DownloadDirectoryFinder().find(h);
                     // wait until transferCollection is loaded
                     transfersSemaphore.Wait();
                     TransferController.Instance.StartTransfer(new DownloadTransfer(h, file,
-                        LocalFactory.get(PreferencesFactory.get().getProperty("queue.download.folder"),
-                            file.getName())));
+                        LocalFactory.get(folder, file.getName())));
                 }
                 else
                 {
