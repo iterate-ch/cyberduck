@@ -15,20 +15,27 @@ package ch.cyberduck.core.dav;
  * GNU General Public License for more details.
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Header;
 import org.apache.http.HttpHost;
+import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.auth.AuthOption;
 import org.apache.http.auth.AuthScheme;
+import org.apache.http.auth.AuthenticationException;
+import org.apache.http.auth.Credentials;
 import org.apache.http.auth.MalformedChallengeException;
 import org.apache.http.client.AuthCache;
 import org.apache.http.client.config.AuthSchemes;
 import org.apache.http.client.protocol.HttpClientContext;
+import org.apache.http.impl.auth.DigestScheme;
 import org.apache.http.impl.client.TargetAuthenticationStrategy;
 import org.apache.http.protocol.HttpContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.nio.charset.Charset;
+import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
@@ -68,6 +75,69 @@ public class DAVTargetAuthenticationStrategy extends TargetAuthenticationStrateg
                 cache.remove(host);
             }
         }
-        return super.select(challenges, host, response, context);
+        final Queue<AuthOption> options = new LinkedList<>();
+        for(AuthOption option : super.select(challenges, host, response, context)) {
+            if(option.getAuthScheme() instanceof DigestScheme && !(option.getAuthScheme() instanceof RenewableDigestScheme)) {
+                // Replace with scheme retrying once when cached nonce is rejected with new nonce
+                final RenewableDigestScheme digest = new RenewableDigestScheme(((DigestScheme) option.getAuthScheme()).getCredentialsCharset());
+                digest.processChallenge(challenges.get(AuthSchemes.DIGEST.toLowerCase(Locale.ROOT)));
+                options.add(new AuthOption(digest, option.getCredentials()));
+            }
+            else {
+                options.add(option);
+            }
+        }
+        return options;
+    }
+
+    @Override
+    public void authSucceeded(final HttpHost host, final AuthScheme authScheme, final HttpContext context) {
+        if(authScheme instanceof RenewableDigestScheme) {
+            ((RenewableDigestScheme) authScheme).succeeded();
+        }
+        super.authSucceeded(host, authScheme, context);
+    }
+
+    /**
+     * Digest scheme reused from cache with a nonce rejected by the server. A challenge with a new nonce but without
+     * <code>stale=true</code> would otherwise fail authentication without repeating the request. The scheme is shared
+     * by concurrent requests in {@link DAVAuthCache} to increment the nonce count with every request.
+     */
+    static final class RenewableDigestScheme extends DigestScheme {
+        /**
+         * Only repeat once until authenticated successfully to fail for invalid credentials
+         */
+        private transient boolean retried;
+        private transient boolean renewed;
+
+        RenewableDigestScheme(final Charset charset) {
+            super(charset);
+        }
+
+        synchronized void succeeded() {
+            retried = false;
+        }
+
+        @Override
+        public synchronized void processChallenge(final Header header) throws MalformedChallengeException {
+            final String previous = this.getParameter("nonce");
+            super.processChallenge(header);
+            if(previous != null && !retried && !StringUtils.equals(previous, this.getParameter("nonce"))) {
+                log.debug("Repeat request with new nonce in challenge");
+                renewed = true;
+                retried = true;
+            }
+        }
+
+        @Override
+        public synchronized boolean isComplete() {
+            return !renewed && super.isComplete();
+        }
+
+        @Override
+        public synchronized Header authenticate(final Credentials credentials, final HttpRequest request, final HttpContext context) throws AuthenticationException {
+            renewed = false;
+            return super.authenticate(credentials, request, context);
+        }
     }
 }

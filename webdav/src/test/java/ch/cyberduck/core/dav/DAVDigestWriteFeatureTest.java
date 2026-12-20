@@ -18,6 +18,7 @@ package ch.cyberduck.core.dav;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.Credentials;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.DisabledLoginCallback;
 import ch.cyberduck.core.DisabledPasswordStore;
 import ch.cyberduck.core.Host;
@@ -63,7 +64,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
 /**
- * Upload to Apache httpd only accepting Digest authentication. Request body larger than the buffer limit sent
+ * Upload to Apache httpd only accepting Digest authentication and checking the nonce count. Request body larger than the buffer limit sent
  * without Expect: 100-continue cannot be repeated after a challenge as when the interim response is sent by a proxy.
  */
 @Category(TestcontainerTest.class)
@@ -111,6 +112,29 @@ public class DAVDigestWriteFeatureTest {
     public void testWriteStreamedNoPreemptiveBasic() throws Exception {
         this.connect(false);
         this.write(6 * 1024 * 1024);
+    }
+
+    /**
+     * Requests without body repeated after repeated nonce count is rejected with stale=true
+     */
+    @Test
+    public void testListRepeated() throws Exception {
+        this.connect(true);
+        final Path home = new DefaultHomeFinderService(session).find();
+        for(int i = 0; i < 5; i++) {
+            new DAVListService(session).list(home, new DisabledListProgressListener());
+        }
+    }
+
+    /**
+     * Buffered request body repeated after repeated nonce count is rejected with stale=true
+     */
+    @Test
+    public void testWriteBufferedRepeated() throws Exception {
+        this.connect(true);
+        for(int i = 0; i < 3; i++) {
+            this.write(512 * 1024);
+        }
     }
 
     @Test

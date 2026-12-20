@@ -17,29 +17,38 @@ package ch.cyberduck.core.dav;
 
 import org.apache.http.Header;
 import org.apache.http.HttpHost;
+import org.apache.http.HttpRequest;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.HttpVersion;
 import org.apache.http.auth.AUTH;
+import org.apache.http.auth.AuthOption;
+import org.apache.http.auth.AuthProtocolState;
+import org.apache.http.auth.AuthScheme;
+import org.apache.http.auth.AuthSchemeProvider;
 import org.apache.http.auth.AuthScope;
+import org.apache.http.auth.AuthState;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.client.config.AuthSchemes;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.config.RegistryBuilder;
-import org.apache.http.auth.AuthSchemeProvider;
 import org.apache.http.impl.auth.BasicScheme;
 import org.apache.http.impl.auth.BasicSchemeFactory;
 import org.apache.http.impl.auth.DigestScheme;
 import org.apache.http.impl.auth.DigestSchemeFactory;
+import org.apache.http.impl.auth.HttpAuthenticator;
 import org.apache.http.impl.auth.NTLMScheme;
 import org.apache.http.impl.client.BasicAuthCache;
 import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.message.BasicHeader;
+import org.apache.http.message.BasicHttpRequest;
 import org.apache.http.message.BasicHttpResponse;
 import org.junit.Test;
 
 import java.util.Map;
+import java.util.Queue;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -90,6 +99,82 @@ public class DAVTargetAuthenticationStrategyTest {
         final HttpResponse response = this.challenge();
         strategy.select(strategy.getChallenges(host, response, context), host, response, context);
         assertNotNull(context.getAuthCache().get(host));
+    }
+
+    @Test
+    public void testSelectRenewableDigest() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.context();
+        final HttpResponse response = this.challenge();
+        final Queue<AuthOption> options = strategy.select(strategy.getChallenges(host, response, context), host, response, context);
+        assertTrue(options.peek().getAuthScheme() instanceof DAVTargetAuthenticationStrategy.RenewableDigestScheme);
+        assertEquals("66e2dc982acc9", ((DigestScheme) options.peek().getAuthScheme()).getParameter("nonce"));
+    }
+
+    /**
+     * Cached scheme rejected with new nonce without stale=true is repeated once
+     */
+    @Test
+    public void testCachedDigestNewNonce() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.cached(strategy);
+        final HttpAuthenticator authenticator = new HttpAuthenticator();
+        // Preemptive authentication with scheme from cache
+        final AuthState state = this.preemptive(context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), state, context);
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge("5f9a1b2c3d4e5"), strategy, state, context));
+        assertEquals(AuthProtocolState.HANDSHAKE, state.getState());
+        assertFalse(state.getAuthScheme().isComplete());
+        // Repeated request with new nonce
+        final HttpRequest repeated = new BasicHttpRequest("PROPFIND", "/dav/");
+        authenticator.generateAuthResponse(repeated, state, context);
+        assertTrue(repeated.getFirstHeader(AUTH.WWW_AUTH_RESP).getValue().contains("nonce=\"5f9a1b2c3d4e5\""));
+        assertTrue(state.getAuthScheme().isComplete());
+        // Success caches scheme with new nonce
+        strategy.authSucceeded(host, state.getAuthScheme(), context);
+        assertEquals("5f9a1b2c3d4e5", ((DigestScheme) context.getAuthCache().get(host)).getParameter("nonce"));
+    }
+
+    /**
+     * Repeated request rejected again with new nonce fails for invalid credentials
+     */
+    @Test
+    public void testCachedDigestNewNonceRejectedTwice() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.cached(strategy);
+        final HttpAuthenticator authenticator = new HttpAuthenticator();
+        final AuthState state = this.preemptive(context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), state, context);
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge("5f9a1b2c3d4e5"), strategy, state, context));
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), state, context);
+        assertFalse(authenticator.handleAuthChallenge(host, this.challenge("7a8b9c0d1e2f3"), strategy, state, context));
+        assertEquals(AuthProtocolState.FAILURE, state.getState());
+        assertNull(context.getAuthCache().get(host));
+    }
+
+    /**
+     * Cache scheme selected for challenge after successful authentication
+     */
+    private HttpClientContext cached(final DAVTargetAuthenticationStrategy strategy) throws Exception {
+        final HttpClientContext context = this.context();
+        final HttpResponse response = this.challenge();
+        final AuthScheme scheme = strategy.select(strategy.getChallenges(host, response, context), host, response, context).peek().getAuthScheme();
+        scheme.authenticate(new UsernamePasswordCredentials("u", "p"), new BasicHttpRequest("HEAD", "/dav/"));
+        strategy.authSucceeded(host, scheme, context);
+        return context;
+    }
+
+    private AuthState preemptive(final HttpClientContext context) {
+        final AuthState state = new AuthState();
+        state.update(context.getAuthCache().get(host), new UsernamePasswordCredentials("u", "p"));
+        assertEquals(AuthProtocolState.UNCHALLENGED, state.getState());
+        return state;
+    }
+
+    private HttpResponse challenge(final String nonce) {
+        final HttpResponse response = new BasicHttpResponse(HttpVersion.HTTP_1_1, HttpStatus.SC_UNAUTHORIZED, "Unauthorized");
+        response.addHeader(AUTH.WWW_AUTH, String.format("Digest realm=\"SabreDAV\",qop=\"auth\",nonce=\"%s\",opaque=\"df58bdff8cf60599c939187d0b5c54de\"", nonce));
+        return response;
     }
 
     private DigestScheme digest() throws Exception {
