@@ -89,6 +89,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -616,6 +617,10 @@ public abstract class BrowserTableDataSource extends ProxyController {
          */
         private final Map<TransferItem, ErrorCompletionHandler> requests = new LinkedHashMap<>();
         /**
+         * Local targets already assigned to a promised file in this drag session
+         */
+        private final Set<Local> targets = new HashSet<>();
+        /**
          * Number of promised files not yet requested by drop target
          */
         private int pending;
@@ -637,7 +642,9 @@ public abstract class BrowserTableDataSource extends ProxyController {
          */
         public synchronized void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
             log.debug("Write promised file {} to {}", file, local);
-            requests.put(new TransferItem(file, this.resolve(file, local)), handler);
+            final Local target = this.resolve(file, local);
+            targets.add(target);
+            requests.put(new TransferItem(file, target), handler);
             pending--;
             if(scheduled != null) {
                 scheduled.cancel(false);
@@ -663,7 +670,8 @@ public abstract class BrowserTableDataSource extends ProxyController {
          *
          * @param file  Remote file
          * @param local Destination chosen by drop target
-         * @return Existing file with name of remote file in the same folder or destination chosen by drop target
+         * @return Existing file with name and type of remote file in the same folder not yet assigned to another promised
+         * file or destination chosen by drop target
          */
         private Local resolve(final Path file, final Local local) {
             if(StringUtils.equals(file.getName(), local.getName())) {
@@ -675,6 +683,14 @@ public abstract class BrowserTableDataSource extends ProxyController {
             }
             final Local existing = LocalFactory.get(parent, file.getName());
             if(!existing.exists()) {
+                return local;
+            }
+            if(existing.isDirectory() != file.isDirectory()) {
+                log.debug("Keep destination {} for {} with type mismatch of existing {}", local, file, existing);
+                return local;
+            }
+            if(targets.contains(existing)) {
+                log.debug("Keep destination {} for {} with existing {} already assigned", local, file, existing);
                 return local;
             }
             log.debug("Redirect promised file {} from {} to existing {}", file, local, existing);
