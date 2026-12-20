@@ -153,6 +153,33 @@ public class DAVTargetAuthenticationStrategyTest {
     }
 
     /**
+     * Shared scheme from cache keeps nonce from stale challenge after successful authentication
+     */
+    @Test
+    public void testCachedDigestStaleNonce() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.context();
+        context.setAuthCache(new DAVAuthCache());
+        final HttpResponse response = this.challenge();
+        final AuthScheme scheme = strategy.select(strategy.getChallenges(host, response, context), host, response, context).peek().getAuthScheme();
+        scheme.authenticate(new UsernamePasswordCredentials("u", "p"), new BasicHttpRequest("HEAD", "/dav/"));
+        strategy.authSucceeded(host, scheme, context);
+        final HttpAuthenticator authenticator = new HttpAuthenticator();
+        final AuthState state = this.preemptive(context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), state, context);
+        final HttpResponse stale = new BasicHttpResponse(HttpVersion.HTTP_1_1, HttpStatus.SC_UNAUTHORIZED, "Unauthorized");
+        stale.addHeader(AUTH.WWW_AUTH, "Digest realm=\"SabreDAV\",qop=\"auth\",nonce=\"5f9a1b2c3d4e5\",opaque=\"df58bdff8cf60599c939187d0b5c54de\",stale=true");
+        assertTrue(authenticator.handleAuthChallenge(host, stale, strategy, state, context));
+        assertEquals(AuthProtocolState.HANDSHAKE, state.getState());
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), state, context);
+        strategy.authSucceeded(host, state.getAuthScheme(), context);
+        // Next request uses new nonce from cache
+        final HttpRequest next = new BasicHttpRequest("PUT", "/dav/file");
+        authenticator.generateAuthResponse(next, this.preemptive(context), context);
+        assertTrue(next.getFirstHeader(AUTH.WWW_AUTH_RESP).getValue().contains("nonce=\"5f9a1b2c3d4e5\""));
+    }
+
+    /**
      * Cache scheme selected for challenge after successful authentication
      */
     private HttpClientContext cached(final DAVTargetAuthenticationStrategy strategy) throws Exception {
