@@ -124,6 +124,8 @@ public class DAVSession extends HttpSession<DAVClient> {
             configuration.setServiceUnavailableRetryStrategy(new CustomServiceUnavailableRetryStrategy(host,
                     new OAuth2ErrorResponseInterceptor(host, authorizationService, cancel)));
         }
+        // Reuse Digest scheme accepted by server in subsequent requests
+        configuration.setTargetAuthenticationStrategy(new DAVTargetAuthenticationStrategy());
         configuration.setRedirectStrategy(new DAVRedirectStrategy(redirect));
         configuration.addInterceptorLast(new MicrosoftIISPersistentAuthResponseInterceptor());
         return configuration;
