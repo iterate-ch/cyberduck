@@ -1046,6 +1046,13 @@ namespace Ch.Cyberduck.Ui.Controller
                             args.DropTargetLocation = DropTargetLocation.None;
                             return;
                         }
+                        if (sourcePath.isChild(new Path(destination, sourcePath.getName(), sourcePath.getType())))
+                        {
+                            // Do not allow replacing a parent directory of the dragged item
+                            args.Effect = DragDropEffects.None;
+                            args.DropTargetLocation = DropTargetLocation.None;
+                            return;
+                        }
                         if (sourcePath.isFile() && sourcePath.getParent().equals(destination))
                         {
                             // Moving file to the same destination makes no sense
