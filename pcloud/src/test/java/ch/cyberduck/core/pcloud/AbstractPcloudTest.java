@@ -34,6 +34,7 @@ import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.VaultTest;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.After;
 import org.junit.Before;
 
@@ -62,6 +63,8 @@ public class AbstractPcloudTest extends VaultTest {
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/pCloud.cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(PROPERTIES.get("pcloud.user")));
+        // API host for data region of test account otherwise saved with bookmark after authorization
+        host.setProperty(PcloudSession.API_HOSTNAME_PROPERTY, StringUtils.defaultIfBlank(PROPERTIES.get("pcloud.api.hostname"), "eapi.pcloud.com"));
         session = new PcloudSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         final LoginConnectionService login = new LoginConnectionService(new DisabledLoginCallback() {
             @Override

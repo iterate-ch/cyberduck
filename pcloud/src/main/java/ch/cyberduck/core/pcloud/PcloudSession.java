@@ -52,9 +52,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
 
 public class PcloudSession extends HttpSession<CloseableHttpClient> {
     private static final Logger log = LogManager.getLogger(PcloudSession.class);
@@ -63,11 +60,6 @@ public class PcloudSession extends HttpSession<CloseableHttpClient> {
      * Host property with API hostname for data region of account
      */
     public static final String API_HOSTNAME_PROPERTY = "pcloud.api.hostname";
-
-    /**
-     * API hosts for data regions in United States and Europe
-     */
-    private static final List<String> API_HOSTNAMES = Arrays.asList("api.pcloud.com", "eapi.pcloud.com");
 
     private final PcloudFileidProvider fileid = new PcloudFileidProvider(this);
 
@@ -119,35 +111,12 @@ public class PcloudSession extends HttpSession<CloseableHttpClient> {
         credentials.setUsername(info.email);
     }
 
-    /**
-     * Probe API hosts of all data regions when no API hostname is saved for the bookmark
-     */
     private PcloudUserInfoResponse userinfo() throws BackgroundException {
         try {
             return new PcloudApiClient(this).get("userinfo", PcloudUserInfoResponse.class);
         }
         catch(IOException e) {
-            final BackgroundException failure = new PcloudExceptionMappingService(fileid).map(e);
-            if(failure instanceof LoginFailureException && StringUtils.isBlank(host.getProperty(API_HOSTNAME_PROPERTY))) {
-                final Map<String, String> custom = host.getCustom();
-                final String current = this.getApiHostname();
-                for(String hostname : API_HOSTNAMES) {
-                    if(StringUtils.equalsIgnoreCase(hostname, current)) {
-                        continue;
-                    }
-                    log.warn("Retry with API host {} for other data region", hostname);
-                    host.setProperty(API_HOSTNAME_PROPERTY, hostname);
-                    try {
-                        return new PcloudApiClient(this).get("userinfo", PcloudUserInfoResponse.class);
-                    }
-                    catch(IOException ignored) {
-                        log.warn("Failure {} with API host {}", ignored.getMessage(), hostname);
-                    }
-                }
-                // Restore properties of bookmark
-                host.setCustom(custom);
-            }
-            throw failure;
+            throw new PcloudExceptionMappingService(fileid).map(e);
         }
     }
 
