@@ -26,6 +26,7 @@ import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.foundation.NSOperationQueue;
 import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
@@ -516,6 +517,13 @@ public abstract class BrowserTableDataSource extends ProxyController {
     private static final ScheduledThreadPool timer = new ScheduledThreadPool("filepromise");
 
     /**
+     * Queue for write requests of file promises. Must not be the main queue as the file promise provider blocks the
+     * queue on a coordinated write until the completion handler of a previous request is invoked, which requires the
+     * main thread to start the transfer.
+     */
+    private static final NSOperationQueue queue = NSOperationQueue.serial("filepromise");
+
+    /**
      * File promises of the drag session in progress
      */
     private FilePromiseSession promised;
@@ -601,7 +609,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
      * File promises of a single drag session. Write requests by the drop target are collected into a single download
      * transfer started when all promised files have been requested or no further request was received within
      * {@link #FILE_PROMISE_WRITE_DELAY_MILLISECONDS}. The receiving application waits for the completion handlers
-     * which are only invoked after the transfer has finished.
+     * which are only invoked after the transfer has finished. State is only accessed on the main thread.
      */
     private final class FilePromiseSession {
         /**
@@ -638,9 +646,22 @@ public abstract class BrowserTableDataSource extends ProxyController {
         }
 
         /**
+         * Invoked on file promise queue for every file promise requested by the drop target. Hands over the request
+         * to the main thread without waiting.
+         */
+        public void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
+            controller.invoke(new ControllerMainAction(controller) {
+                @Override
+                public void run() {
+                    FilePromiseSession.this.request(file, local, handler);
+                }
+            });
+        }
+
+        /**
          * Invoked on main thread for every file promise requested by the drop target
          */
-        public synchronized void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
+        private void request(final Path file, final Local local, final ErrorCompletionHandler handler) {
             log.debug("Write promised file {} to {}", file, local);
             final Local target = this.resolve(file, local);
             targets.add(target);
@@ -698,9 +719,9 @@ public abstract class BrowserTableDataSource extends ProxyController {
         }
 
         /**
-         * Download all requested files in a single transfer
+         * Download all requested files in a single transfer. Invoked on main thread.
          */
-        private synchronized void transfer() {
+        private void transfer() {
             if(requests.isEmpty()) {
                 return;
             }
@@ -756,6 +777,11 @@ public abstract class BrowserTableDataSource extends ProxyController {
         @Override
         public String filePromiseProvider_fileNameForType(final NSFilePromiseProvider provider, final String fileType) {
             return file.getName();
+        }
+
+        @Override
+        public NSOperationQueue operationQueueForFilePromiseProvider(final NSFilePromiseProvider provider) {
+            return queue;
         }
 
         @Override
