@@ -16,6 +16,7 @@ package ch.cyberduck.binding.application;
  */
 
 import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.foundation.NSOperationQueue;
 import ch.cyberduck.binding.foundation.NSURL;
 
 import org.rococoa.ID;
@@ -54,7 +55,16 @@ public abstract class NSFilePromiseProvider extends NSObject {
         String filePromiseProvider_fileNameForType(NSFilePromiseProvider provider, String fileType);
 
         /**
-         * Write the contents of the promise to the specified URL. Called on the main queue.
+         * @param provider File promise provider
+         * @return Queue to invoke {@link #filePromiseProvider_writePromiseToURL_completionHandler} on. The main queue is
+         * used if not implemented. The file promise provider blocks this queue while waiting for a coordinated write
+         * of a previous request to finish.
+         */
+        NSOperationQueue operationQueueForFilePromiseProvider(NSFilePromiseProvider provider);
+
+        /**
+         * Write the contents of the promise to the specified URL. Called on the queue returned by
+         * {@link #operationQueueForFilePromiseProvider}.
          *
          * @param provider          File promise provider
          * @param url               Destination of the promised file
