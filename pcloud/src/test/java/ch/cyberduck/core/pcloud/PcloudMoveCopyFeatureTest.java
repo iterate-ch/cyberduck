@@ -90,6 +90,8 @@ public class PcloudMoveCopyFeatureTest extends AbstractPcloudTest {
         final Path source = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
                 new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
         final Path file = this.write(new Path(source, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
+        // Server side copy of folder contents may briefly lag behind upload
+        await(() -> new DefaultFindFeature(session).find(file));
         final Path target = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
         final Path copy = new PcloudCopyFeature(session, fileid).copy(source, target, new TransferStatus(), ConnectionCallback.noop, StreamListener.noop);
         assertNotEquals(source.attributes().getFileId(), copy.attributes().getFileId());
@@ -166,5 +168,17 @@ public class PcloudMoveCopyFeatureTest extends AbstractPcloudTest {
         final Path home = new DefaultHomeFinderService(session).find();
         new PcloudCopyFeature(session, fileid).copy(new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)),
                 new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus(), ConnectionCallback.noop, StreamListener.noop);
+    }
+
+    @Test
+    public void testCopyFolderOntoItself() throws Exception {
+        final Path home = new DefaultHomeFinderService(session).find();
+        final Path source = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
+                new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path file = this.write(new Path(source, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
+        final Path copy = new PcloudCopyFeature(session, fileid).copy(source, new Path(source), new TransferStatus().setExists(true), ConnectionCallback.noop, StreamListener.noop);
+        assertEquals(source.attributes().getFileId(), copy.attributes().getFileId());
+        assertEquals(10L, new PcloudAttributesFinderFeature(session, fileid).find(file).getSize());
+        new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(source), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

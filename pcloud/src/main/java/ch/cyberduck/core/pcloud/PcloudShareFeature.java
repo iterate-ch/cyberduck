@@ -55,11 +55,11 @@ public class PcloudShareFeature implements Share<Void, Void> {
         try {
             final PcloudPublinkResponse response;
             if(file.isDirectory()) {
-                response = new PcloudApiClient(session).get("getfolderpublink", PcloudPublinkResponse.class,
+                response = new PcloudApiClient(session).post("getfolderpublink", PcloudPublinkResponse.class,
                         "folderid", fileid.getNumericId(file));
             }
             else {
-                response = new PcloudApiClient(session).get("getfilepublink", PcloudPublinkResponse.class,
+                response = new PcloudApiClient(session).post("getfilepublink", PcloudPublinkResponse.class,
                         "fileid", fileid.getNumericId(file));
             }
             return new DescriptiveUrl(response.link, DescriptiveUrl.Type.signed);

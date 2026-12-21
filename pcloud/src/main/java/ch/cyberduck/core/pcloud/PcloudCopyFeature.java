@@ -53,19 +53,23 @@ public class PcloudCopyFeature implements Copy {
             final PcloudApiClient client = new PcloudApiClient(session);
             if(source.isDirectory()) {
                 if(status.isExists()) {
+                    if(fileid.getFileId(source).equals(fileid.getFileId(target))) {
+                        log.warn("Skip copying folder {} onto itself", source);
+                        return source;
+                    }
                     log.warn("Delete folder {} to be replaced with {}", target, source);
                     new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(target), callback, new Delete.DisabledCallback());
                 }
                 // Copy contents only to new folder to allow a different target name
                 final Path folder = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid), target, new TransferStatus());
-                client.get("copyfolder", PcloudMetadataResponse.class,
+                client.post("copyfolder", PcloudMetadataResponse.class,
                         "folderid", fileid.getNumericId(source),
                         "tofolderid", fileid.getNumericId(folder),
                         "copycontentonly", "1");
                 return folder;
             }
             // Existing file is overwritten and kept as revision
-            final PcloudMetadataResponse response = client.get("copyfile", PcloudMetadataResponse.class,
+            final PcloudMetadataResponse response = client.post("copyfile", PcloudMetadataResponse.class,
                     "fileid", fileid.getNumericId(source),
                     "tofolderid", fileid.getNumericId(target.getParent()),
                     "toname", target.getName());

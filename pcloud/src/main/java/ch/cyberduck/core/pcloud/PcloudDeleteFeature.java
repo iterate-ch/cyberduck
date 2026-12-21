@@ -48,11 +48,11 @@ public class PcloudDeleteFeature implements Delete {
             try {
                 callback.delete(file);
                 if(file.isDirectory()) {
-                    new PcloudApiClient(session).get("deletefolderrecursive", PcloudResponse.class,
+                    new PcloudApiClient(session).post("deletefolderrecursive", PcloudResponse.class,
                             "folderid", fileid.getNumericId(file));
                 }
                 else {
-                    new PcloudApiClient(session).get("deletefile", PcloudResponse.class,
+                    new PcloudApiClient(session).post("deletefile", PcloudResponse.class,
                             "fileid", fileid.getNumericId(file));
                 }
                 fileid.cache(file, null);

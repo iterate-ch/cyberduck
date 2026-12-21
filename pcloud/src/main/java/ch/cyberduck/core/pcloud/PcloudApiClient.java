@@ -19,15 +19,21 @@ import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.pcloud.model.PcloudResponse;
 
 import org.apache.http.HttpEntity;
+import org.apache.http.client.entity.UrlEncodedFormEntity;
 import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpUriRequest;
 import org.apache.http.client.utils.URIBuilder;
 import org.apache.http.impl.client.AbstractResponseHandler;
+import org.apache.http.message.BasicNameValuePair;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +75,21 @@ public class PcloudApiClient {
             builder.addParameter(parameters[i], parameters[i + 1]);
         }
         return this.execute(new HttpGet(build(builder)), type);
+    }
+
+    /**
+     * Send parameters in form body for methods changing state. Not retried on I/O failure after the request was sent.
+     *
+     * @param parameters Alternating parameter names and values
+     */
+    public <T extends PcloudResponse> T post(final String method, final Class<T> type, final String... parameters) throws IOException {
+        final List<BasicNameValuePair> form = new ArrayList<>();
+        for(int i = 0; i + 1 < parameters.length; i += 2) {
+            form.add(new BasicNameValuePair(parameters[i], parameters[i + 1]));
+        }
+        final HttpPost request = new HttpPost(build(this.builder(method)));
+        request.setEntity(new UrlEncodedFormEntity(form, StandardCharsets.UTF_8));
+        return this.execute(request, type);
     }
 
     public <T extends PcloudResponse> T execute(final HttpUriRequest request, final Class<T> type) throws IOException {

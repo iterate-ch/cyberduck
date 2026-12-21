@@ -46,7 +46,7 @@ public class PcloudDirectoryFeature implements Directory<PcloudMetadata> {
     @Override
     public Path mkdir(final Write<PcloudMetadata> writer, final Path folder, final TransferStatus status) throws BackgroundException {
         try {
-            final PcloudMetadataResponse response = new PcloudApiClient(session).get("createfolder", PcloudMetadataResponse.class,
+            final PcloudMetadataResponse response = new PcloudApiClient(session).post("createfolder", PcloudMetadataResponse.class,
                     "folderid", fileid.getNumericId(folder.getParent()), "name", folder.getName());
             final PathAttributes attributes = new PcloudAttributesFinderFeature(session, fileid).toAttributes(response.metadata);
             fileid.cache(folder, attributes.getFileId());

@@ -70,7 +70,7 @@ public class LoopbackOAuth2AuthorizationCodeProvider extends BrowserOAuth2Author
 
             @Override
             public void callback(final String code, final Map<String, String> parameters) {
-                log.info("Callback with code {}", code);
+                log.info("Callback with {} code", StringUtils.isBlank(code) ? "missing" : "authorization");
                 if(!StringUtils.isBlank(code)) {
                     authorization.set(new OAuth2AuthorizationResponse(code, parameters));
                 }

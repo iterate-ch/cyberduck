@@ -59,7 +59,7 @@ public class PcloudMoveFeature implements Move {
                     new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(renamed), callback, delete);
                 }
             }
-            final PcloudMetadataResponse response = new PcloudApiClient(session).get(
+            final PcloudMetadataResponse response = new PcloudApiClient(session).post(
                     file.isDirectory() ? "renamefolder" : "renamefile", PcloudMetadataResponse.class,
                     file.isDirectory() ? "folderid" : "fileid", fileid.getNumericId(file),
                     "tofolderid", fileid.getNumericId(renamed.getParent()),
