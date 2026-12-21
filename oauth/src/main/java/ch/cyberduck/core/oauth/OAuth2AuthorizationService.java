@@ -349,7 +349,7 @@ public class OAuth2AuthorizationService {
      */
     protected IdTokenResponse exchangeToken(final AuthorizationCodeFlow flow, final String authorizationCode, final String redirectUri) throws BackgroundException {
         try {
-            log.debug("Request tokens for authentication code {}", authorizationCode);
+            log.debug("Request tokens for authentication code");
             // Swap the given authorization token for access/refresh tokens
             return flow.newTokenRequest(authorizationCode)
                     .setRedirectUri(URIEncoder.decode(redirectUri)).setScopes(scopes.isEmpty() ? null : scopes)

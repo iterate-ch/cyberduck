@@ -398,7 +398,7 @@ namespace Ch.Cyberduck.Ui.Controller
 
             if (Logger.isDebugEnabled())
             {
-                Logger.debug($"Notify OAuth with {state} ({code})");
+                Logger.debug($"Notify OAuth with {state}");
             }
 
             // Pass all query parameters of the redirect such as the API hostname for pCloud
