@@ -165,4 +165,26 @@ public class PcloudReadWriteFeatureTest extends AbstractPcloudTest {
         assertThrows(NotfoundException.class, () -> new PcloudWriteFeature(session, fileid).write(
                 new Path(parent, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus().setLength(1L), ConnectionCallback.noop));
     }
+
+    @Test
+    public void testWriteReadSpecialCharacters() throws Exception {
+        final Path folder = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
+                new Path(new DefaultHomeFinderService(session).find(), String.format("ä %s#%%", new AlphanumericRandomStringService().random()), EnumSet.of(Path.Type.directory)), new TransferStatus());
+        final Path test = new Path(folder, String.format("ä b#%%?&+=%s.txt", new AlphanumericRandomStringService().random()), EnumSet.of(Path.Type.file));
+        final byte[] content = RandomUtils.nextBytes(1432);
+        final Path file = this.write(test, content);
+        assertEquals(file.attributes().getFileId(), new PcloudAttributesFinderFeature(session, fileid).find(test).getFileId());
+        await(() -> new DefaultFindFeature(session).find(test));
+        final InputStream in = new PcloudReadFeature(session, fileid).read(test, new TransferStatus().setLength(content.length), ConnectionCallback.noop);
+        final ByteArrayOutputStream buffer = new ByteArrayOutputStream(content.length);
+        new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(in, buffer);
+        assertArrayEquals(content, buffer.toByteArray());
+        // Range request
+        final TransferStatus status = new TransferStatus().setLength(content.length - 100).setAppend(true).setOffset(100L);
+        final InputStream range = new PcloudReadFeature(session, fileid).read(test, status, ConnectionCallback.noop);
+        final ByteArrayOutputStream partial = new ByteArrayOutputStream(content.length - 100);
+        new StreamCopier(status, status).transfer(range, partial);
+        assertArrayEquals(java.util.Arrays.copyOfRange(content, 100, content.length), partial.toByteArray());
+        new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(folder), LoginCallback.noop, new Delete.DisabledCallback());
+    }
 }
