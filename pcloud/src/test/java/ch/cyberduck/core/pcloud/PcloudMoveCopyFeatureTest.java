@@ -149,17 +149,29 @@ public class PcloudMoveCopyFeatureTest extends AbstractPcloudTest {
     }
 
     @Test
-    public void testCopyFolderReplace() throws Exception {
+    public void testCopyFolderMerge() throws Exception {
         final Path home = new DefaultHomeFinderService(session).find();
         final Path source = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
                 new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
         final Path file = this.write(new Path(source, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
+        final String same = new AlphanumericRandomStringService().random();
+        final byte[] content = RandomUtils.nextBytes(20);
+        this.write(new Path(source, same, EnumSet.of(Path.Type.file)), content);
         final Path target = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
                 new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
         final Path existing = this.write(new Path(target, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
+        this.write(new Path(target, same, EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(30));
+        final String id = target.attributes().getFileId();
+        assertNotNull(id);
+        await(() -> new DefaultFindFeature(session).find(new Path(source, same, EnumSet.of(Path.Type.file))));
         final Path copy = new PcloudCopyFeature(session, fileid).copy(source, target, new TransferStatus().setExists(true), ConnectionCallback.noop, StreamListener.noop);
+        // Existing folder is kept
+        assertEquals(id, copy.attributes().getFileId());
         await(() -> new DefaultFindFeature(session).find(new Path(copy, file.getName(), EnumSet.of(Path.Type.file))));
-        await(() -> !new DefaultFindFeature(session).find(new Path(copy, existing.getName(), EnumSet.of(Path.Type.file))));
+        // File only in target is kept
+        assertTrue(new DefaultFindFeature(session).find(new Path(copy, existing.getName(), EnumSet.of(Path.Type.file))));
+        // File with same name is overwritten with source
+        await(() -> content.length == new PcloudAttributesFinderFeature(session, fileid).find(new Path(copy, same, EnumSet.of(Path.Type.file))).getSize());
         new PcloudDeleteFeature(session, fileid).delete(Arrays.asList(source, copy), LoginCallback.noop, new Delete.DisabledCallback());
     }
 

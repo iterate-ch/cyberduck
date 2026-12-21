@@ -20,7 +20,6 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Copy;
-import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.pcloud.model.PcloudMetadataResponse;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -29,7 +28,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.EnumSet;
 
 /**
@@ -52,16 +50,21 @@ public class PcloudCopyFeature implements Copy {
         try {
             final PcloudApiClient client = new PcloudApiClient(session);
             if(source.isDirectory()) {
+                final Path folder;
                 if(status.isExists()) {
                     if(fileid.getFileId(source).equals(fileid.getFileId(target))) {
                         log.warn("Skip copying folder {} onto itself", source);
                         return source;
                     }
-                    log.warn("Delete folder {} to be replaced with {}", target, source);
-                    new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(target), callback, new Delete.DisabledCallback());
+                    // Merge contents into existing folder. Files with the same name are overwritten and kept as
+                    // revision, contents of existing subfolders are merged
+                    log.warn("Merge contents of folder {} into existing folder {}", source, target);
+                    folder = new Path(target).withAttributes(new PcloudAttributesFinderFeature(session, fileid).find(target));
                 }
-                // Copy contents only to new folder to allow a different target name
-                final Path folder = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid), target, new TransferStatus());
+                else {
+                    // Copy contents only to new folder to allow a different target name
+                    folder = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid), target, new TransferStatus());
+                }
                 client.post("copyfolder", PcloudMetadataResponse.class,
                         "folderid", fileid.getNumericId(source),
                         "tofolderid", fileid.getNumericId(folder),
