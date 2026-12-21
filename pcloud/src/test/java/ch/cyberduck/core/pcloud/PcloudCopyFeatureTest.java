@@ -39,38 +39,7 @@ import java.util.EnumSet;
 import static org.junit.Assert.*;
 
 @Category(IntegrationTest.class)
-public class PcloudMoveCopyFeatureTest extends AbstractPcloudTest {
-
-    @Test
-    public void testRenameFile() throws Exception {
-        final Path home = new DefaultHomeFinderService(session).find();
-        final Path test = this.write(new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
-        final Path target = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
-        final String id = test.attributes().getFileId();
-        assertNotNull(id);
-        final Path renamed = new PcloudMoveFeature(session, fileid).move(test, target, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
-        assertEquals(id, renamed.attributes().getFileId());
-        await(() -> !new DefaultFindFeature(session).find(new Path(test).withAttributes(new ch.cyberduck.core.DefaultPathAttributes())));
-        await(() -> new DefaultFindFeature(session).find(target));
-        new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(renamed), LoginCallback.noop, new Delete.DisabledCallback());
-    }
-
-    @Test
-    public void testMoveFolderReplace() throws Exception {
-        final Path home = new DefaultHomeFinderService(session).find();
-        final Path source = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
-                new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
-        final Path file = this.write(new Path(source, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
-        final Path target = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
-                new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
-        final String id = source.attributes().getFileId();
-        assertNotNull(id);
-        final Path moved = new PcloudMoveFeature(session, fileid).move(source, target, new TransferStatus().setExists(true), new Delete.DisabledCallback(), ConnectionCallback.noop);
-        assertEquals(id, moved.attributes().getFileId());
-        await(() -> new DefaultFindFeature(session).find(new Path(target, file.getName(), EnumSet.of(Path.Type.file))));
-        new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(moved), LoginCallback.noop, new Delete.DisabledCallback());
-    }
-
+public class PcloudCopyFeatureTest extends AbstractPcloudTest {
     @Test
     public void testCopyFile() throws Exception {
         final Path home = new DefaultHomeFinderService(session).find();
@@ -98,41 +67,6 @@ public class PcloudMoveCopyFeatureTest extends AbstractPcloudTest {
         await(() -> new DefaultFindFeature(session).find(new Path(target, file.getName(), EnumSet.of(Path.Type.file))));
         await(() -> new DefaultFindFeature(session).find(file));
         new PcloudDeleteFeature(session, fileid).delete(Arrays.asList(source, copy), LoginCallback.noop, new Delete.DisabledCallback());
-    }
-
-    @Test
-    public void testMoveFileToFolder() throws Exception {
-        final Path home = new DefaultHomeFinderService(session).find();
-        final Path folder = new PcloudDirectoryFeature(session, fileid).mkdir(new PcloudWriteFeature(session, fileid),
-                new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
-        final Path test = this.write(new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
-        final String id = test.attributes().getFileId();
-        final Path target = new Path(folder, test.getName(), EnumSet.of(Path.Type.file));
-        final Path moved = new PcloudMoveFeature(session, fileid).move(test, target, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
-        assertEquals(id, moved.attributes().getFileId());
-        assertEquals(10L, new PcloudAttributesFinderFeature(session, fileid).find(target).getSize());
-        await(() -> new DefaultFindFeature(session).find(target));
-        await(() -> !new DefaultFindFeature(session).find(new Path(home, test.getName(), EnumSet.of(Path.Type.file))));
-        new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(folder), LoginCallback.noop, new Delete.DisabledCallback());
-    }
-
-    @Test
-    public void testMoveFileReplace() throws Exception {
-        final Path home = new DefaultHomeFinderService(session).find();
-        final Path test = this.write(new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(10));
-        final String id = test.attributes().getFileId();
-        final Path target = this.write(new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), RandomUtils.nextBytes(20));
-        final Path moved = new PcloudMoveFeature(session, fileid).move(test, target, new TransferStatus().setExists(true), new Delete.DisabledCallback(), ConnectionCallback.noop);
-        assertEquals(id, moved.attributes().getFileId());
-        assertEquals(10L, new PcloudAttributesFinderFeature(session, fileid).find(moved).getSize());
-        new PcloudDeleteFeature(session, fileid).delete(Collections.singletonList(moved), LoginCallback.noop, new Delete.DisabledCallback());
-    }
-
-    @Test(expected = NotfoundException.class)
-    public void testMoveNotFound() throws Exception {
-        final Path home = new DefaultHomeFinderService(session).find();
-        new PcloudMoveFeature(session, fileid).move(new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)),
-                new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
     }
 
     @Test
