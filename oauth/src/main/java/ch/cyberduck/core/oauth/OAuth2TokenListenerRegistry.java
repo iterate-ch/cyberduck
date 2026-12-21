@@ -18,6 +18,7 @@ package ch.cyberduck.core.oauth;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -41,6 +42,14 @@ public class OAuth2TokenListenerRegistry {
      * @return False on unknown state
      */
     public boolean notify(final String state, final String token) {
+        return this.notify(state, token, Collections.emptyMap());
+    }
+
+    /**
+     * @param parameters All query parameters received with the redirect
+     * @return False on unknown state
+     */
+    public boolean notify(final String state, final String token, final Map<String, String> parameters) {
         final OAuth2TokenListener listener = listeners.get(state);
         if(null == listener) {
             log.error("Missing listener for state {}", state);
@@ -48,7 +57,7 @@ public class OAuth2TokenListenerRegistry {
         }
         listeners.remove(state);
         log.debug("Notify listener for state {}", state);
-        listener.callback(token);
+        listener.callback(token, parameters);
         return true;
     }
 

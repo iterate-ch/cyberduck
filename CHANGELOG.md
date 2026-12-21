@@ -1,5 +1,8 @@
 # Changelog
 
+[9.8.0](https://github.com/iterate-ch/cyberduck/compare/release-9-7-0...release-9-8-0)
+* [Feature] Connect to pCloud with OAuth authentication ([#10608](https://trac.cyberduck.io/ticket/10608))
+
 [9.7.0](https://github.com/iterate-ch/cyberduck/compare/release-9-6-0...release-9-7-0)
 * [Feature] Support authentication with client certificate from PKCS11 hardware token (WebDAV, FTP-SSL)
 * [Feature] Support public key authentication with key from PKCS11 hardware token (SFTP) ([#8401](https://trac.cyberduck.io/ticket/8401))

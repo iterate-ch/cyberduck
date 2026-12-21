@@ -15,6 +15,16 @@ package ch.cyberduck.core.oauth;
  * GNU General Public License for more details.
  */
 
+import java.util.Map;
+
 public interface OAuth2TokenListener {
     void callback(String token);
+
+    /**
+     * @param token      Authorization code
+     * @param parameters All query parameters received with the redirect
+     */
+    default void callback(final String token, final Map<String, String> parameters) {
+        this.callback(token);
+    }
 }

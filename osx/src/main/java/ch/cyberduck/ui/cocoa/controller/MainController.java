@@ -1234,6 +1234,7 @@ public class MainController extends BundleController implements NSApplication.De
                     final List<NameValuePair> pairs = URLEncodedUtils.parse(URI.create(action), Charset.defaultCharset());
                     String state = StringUtils.EMPTY;
                     String code = StringUtils.EMPTY;
+                    final Map<String, String> parameters = new HashMap<>();
                     for(NameValuePair pair : pairs) {
                         if(StringUtils.equals(pair.getName(), "state")) {
                             state = StringUtils.equals(pair.getName(), "state") ? pair.getValue() : StringUtils.EMPTY;
@@ -1241,9 +1242,10 @@ public class MainController extends BundleController implements NSApplication.De
                         if(StringUtils.equals(pair.getName(), "code")) {
                             code = StringUtils.equals(pair.getName(), "code") ? pair.getValue() : StringUtils.EMPTY;
                         }
+                        parameters.putIfAbsent(pair.getName(), pair.getValue());
                     }
                     final OAuth2TokenListenerRegistry oauth = OAuth2TokenListenerRegistry.get();
-                    oauth.notify(state, code);
+                    oauth.notify(state, code, parameters);
                 }
                 else if(StringUtils.startsWith(url, CteraProtocol.CTERA_REDIRECT_URI)) {
                     action = StringUtils.removeStart(url, String.format("%s:", preferences.getProperty("oauth.handler.scheme")));

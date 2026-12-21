@@ -33,6 +33,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.Collections;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -43,17 +44,27 @@ public class CustomSchemeHandlerOAuth2AuthorizationCodeProvider extends BrowserO
 
     @Override
     public String prompt(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
+        return this.authorize(bookmark, prompt, authorizationCodeUrl, redirectUri, state).getCode();
+    }
+
+    @Override
+    public OAuth2AuthorizationResponse authorize(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
         this.register(redirectUri);
         // Assume scheme handler is registered
         final CountDownLatch signal = new CountDownLatch(1);
         final OAuth2TokenListenerRegistry registry = OAuth2TokenListenerRegistry.get();
-        final AtomicReference<String> authenticationCode = new AtomicReference<>();
+        final AtomicReference<OAuth2AuthorizationResponse> authorization = new AtomicReference<>(new OAuth2AuthorizationResponse(null));
         registry.register(state, new OAuth2TokenListener() {
             @Override
             public void callback(final String code) {
+                this.callback(code, Collections.emptyMap());
+            }
+
+            @Override
+            public void callback(final String code, final Map<String, String> parameters) {
                 log.info("Callback with code {}", code);
                 if(!StringUtils.isBlank(code)) {
-                    authenticationCode.set(code);
+                    authorization.set(new OAuth2AuthorizationResponse(code, parameters));
                 }
                 signal.countDown();
             }
@@ -63,7 +74,7 @@ public class CustomSchemeHandlerOAuth2AuthorizationCodeProvider extends BrowserO
         prompt.await(signal, bookmark, String.format("%s %s", LocaleFactory.localizedString("Login", "Login"), BookmarkNameProvider.toString(bookmark, true)),
                 LocaleFactory.localizedString("Open web browser to authenticate and obtain an authorization code", "Credentials"));
         bookmark.getCredentials().setSaved(new LoginOptions().save);
-        return authenticationCode.get();
+        return authorization.get();
     }
 
     /**

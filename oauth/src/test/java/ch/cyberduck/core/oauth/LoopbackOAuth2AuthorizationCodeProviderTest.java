@@ -146,4 +146,36 @@ public class LoopbackOAuth2AuthorizationCodeProviderTest {
             assertNull(code);
         }
     }
+
+    @Test
+    public void testAdditionalRedirectParameters() throws Exception {
+        final String redirect = OAuth2AuthorizationService.toRedirectUri("http://127.0.0.1/oauth/callback");
+        final LoopbackOAuth2AuthorizationCodeProvider provider = new LoopbackOAuth2AuthorizationCodeProvider() {
+            @Override
+            protected void open(final String url) {
+                // Requests are sent by the login callback once the listener is ready.
+            }
+        };
+        final OAuth2AuthorizationResponse authorization = provider.authorize(new Host(new TestProtocol(), "localhost"), new DisabledLoginCallback() {
+            @Override
+            public void await(final CountDownLatch signal, final Host bookmark, final String title, final String message) throws ConnectionCanceledException {
+                try {
+                    final HttpURLConnection valid = (HttpURLConnection) URI.create(redirect + "?code=secret-code&state=expected&locationid=2&hostname=eapi.pcloud.com").toURL().openConnection();
+                    valid.setInstanceFollowRedirects(false);
+                    valid.setConnectTimeout(5000);
+                    valid.setReadTimeout(5000);
+                    assertEquals(302, valid.getResponseCode());
+                    valid.disconnect();
+                    assertTrue(signal.await(5, TimeUnit.SECONDS));
+                }
+                catch(Exception e) {
+                    throw new LoginCanceledException(e);
+                }
+            }
+        }, "https://localhost/authorize", redirect, "expected");
+        assertEquals("secret-code", authorization.getCode());
+        assertEquals("eapi.pcloud.com", authorization.getParameter("hostname"));
+        assertEquals("2", authorization.getParameter("locationid"));
+        assertEquals("expected", authorization.getParameter("state"));
+    }
 }

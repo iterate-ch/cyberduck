@@ -57,6 +57,7 @@
         <module>eue</module>
         <module>freenet</module>
         <module>deepbox</module>
+        <module>pcloud</module>
         <module>protocols</module>
         <module>protocols/dll</module>
         <!-- Test -->
