@@ -498,6 +498,40 @@
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>build-helper-maven-plugin</artifactId>
                     <version>3.9.0</version>
+                    <executions>
+                        <!-- Version without -SNAPSHOT for SBOM file names matching the installer -->
+                        <execution>
+                            <id>parse-version</id>
+                            <phase>validate</phase>
+                            <goals>
+                                <goal>parse-version</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <!-- CycloneDX SBOM of the dependencies shipped with a distributable. Enable in the module
+                 building the installer and set outputName -->
+                <plugin>
+                    <groupId>org.cyclonedx</groupId>
+                    <artifactId>cyclonedx-maven-plugin</artifactId>
+                    <version>2.9.3</version>
+                    <executions>
+                        <execution>
+                            <id>sbom</id>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>makeBom</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                    <configuration>
+                        <projectType>application</projectType>
+                        <outputFormat>json</outputFormat>
+                        <outputDirectory>${project.build.directory}/sbom</outputDirectory>
+                        <includeProvidedScope>false</includeProvidedScope>
+                        <includeTestScope>false</includeTestScope>
+                        <skipAttach>true</skipAttach>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
