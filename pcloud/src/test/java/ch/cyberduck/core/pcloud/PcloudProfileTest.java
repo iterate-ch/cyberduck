@@ -53,6 +53,9 @@ public class PcloudProfileTest {
         assertFalse(profile.isHostnameConfigurable());
         assertFalse(profile.isUsernameConfigurable());
         assertFalse(profile.isPasswordConfigurable());
+        // Custom disk icon instead of protocol default
+        assertNotEquals(new PcloudProtocol().disk(), profile.disk());
+        assertEquals(profile.disk(), profile.icon());
     }
 
     @Test
@@ -62,6 +65,7 @@ public class PcloudProfileTest {
             assertNotNull(profile);
             assertEquals("http://localhost/oauth/callback", profile.getOAuthRedirectUrl());
             assertEquals("MEJs1uvnOip", profile.getOAuthClientId());
+            assertNotEquals(new PcloudProtocol().disk(), profile.disk());
         }
     }
 }
