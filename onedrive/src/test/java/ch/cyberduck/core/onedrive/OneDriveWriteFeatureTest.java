@@ -265,4 +265,21 @@ public class OneDriveWriteFeatureTest extends AbstractOneDriveTest {
         assertEquals(1, new GraphVersioningFeature(session, fileid).list(file, new DisabledListProgressListener()).size());
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
+
+    @Test
+    public void testWriteTimestampEmptyFile() throws Exception {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        final Path container = new OneDriveHomeFinderService().find();
+        final TransferStatus status = new TransferStatus()
+                .setLength(0L)
+                .setCreated(1695159781000L)
+                .setModified(1695161463000L);
+        final Path file = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        feature.write(file, status, ConnectionCallback.noop).close();
+        final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
+        assertEquals(0L, attributes.getSize());
+        assertEquals(1695159781000L, attributes.getCreationDate());
+        assertEquals(1695161463000L, attributes.getModificationDate());
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
 }

@@ -108,8 +108,8 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
                 @Override
                 public void close() throws IOException {
                     super.close();
-                    // Timestamp is not set with upload session
-                    if(invalidated && null != proxy.getStatus()) {
+                    // Timestamp is not set with upload session, which is not used for empty file
+                    if(null != info && (0L == status.getLength() || invalidated && null != proxy.getStatus())) {
                         try {
                             new GraphTimestampFeature(session, fileid).setTimestamp(file, status);
                         }

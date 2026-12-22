@@ -123,4 +123,22 @@ public class SharepointWriteFeatureTest extends AbstractSharepointTest {
         assertEquals(1695165063000L, attributes.getModificationDate());
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
+
+    @Test
+    public void testWriteTimestampEmptyFile() throws Exception {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        final SharepointListService list = new SharepointListService(session, fileid);
+        final Path container = list.list(new Path(list.getDefaultSite(), DRIVES_CONTAINER, EnumSet.of(Path.Type.directory)), new DisabledListProgressListener()).get(0);
+        final TransferStatus status = new TransferStatus()
+                .setLength(0L)
+                .setCreated(1695159781000L)
+                .setModified(1695161463000L);
+        final Path file = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        feature.write(file, status, ConnectionCallback.noop).close();
+        final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
+        assertEquals(0L, attributes.getSize());
+        assertEquals(1695159781000L, attributes.getCreationDate());
+        assertEquals(1695161463000L, attributes.getModificationDate());
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
 }
