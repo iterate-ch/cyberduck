@@ -21,6 +21,7 @@ import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Profile;
 import ch.cyberduck.core.ProtocolFactory;
+import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.serializer.impl.dd.ProfilePlistReader;
 import ch.cyberduck.core.ssl.DefaultX509KeyManager;
 import ch.cyberduck.core.ssl.DisabledX509TrustManager;
@@ -336,14 +337,65 @@ public class S3PresignedUrlProviderTest {
         this.assertSignatureMismatch(pathStyle, "/bucket/");
     }
 
+    @Test
+    public void testPathStyleCustomPort() throws Exception {
+        final String url = this.presign("/s3", "storage.example.com", Scheme.https, 8010, true, "bucket", "object.txt");
+        final URI uri = URI.create(url);
+        assertEquals("https", uri.getScheme());
+        assertEquals("storage.example.com", uri.getHost());
+        assertEquals(8010, uri.getPort());
+        assertEquals("/s3/bucket/object.txt", uri.getRawPath());
+        this.assertSignature(url, uri.getRawPath());
+        this.assertSignatureMismatch(url.replace("storage.example.com:8010", "storage.example.com"), uri.getRawPath());
+    }
+
+    @Test
+    public void testVirtualHostCustomPort() throws Exception {
+        final String url = this.presign("/s3", "storage.example.com", Scheme.https, 9000, false, "bucket", "object.txt");
+        final URI uri = URI.create(url);
+        assertEquals("bucket.storage.example.com", uri.getHost());
+        assertEquals(9000, uri.getPort());
+        assertEquals("/s3/object.txt", uri.getRawPath());
+        this.assertSignature(url, uri.getRawPath());
+    }
+
+    @Test
+    public void testDefaultPort() throws Exception {
+        final String url = this.presign(null, "storage.example.com", Scheme.https, 443, true, "bucket", "object.txt");
+        final URI uri = URI.create(url);
+        assertEquals("https", uri.getScheme());
+        assertEquals(-1, uri.getPort());
+        this.assertSignature(url, uri.getRawPath());
+    }
+
+    @Test
+    public void testHttpCustomPort() throws Exception {
+        final String url = this.presign(null, "storage.example.com", Scheme.http, 9000, true, "bucket", "object.txt");
+        final URI uri = URI.create(url);
+        assertEquals("http", uri.getScheme());
+        assertEquals(9000, uri.getPort());
+        assertEquals("/bucket/object.txt", uri.getRawPath());
+        this.assertSignature(url, uri.getRawPath());
+    }
+
     private String presign(final String context, final String hostname, final boolean disableVirtualHost,
                            final String bucket, final String key) throws Exception {
+        return this.presign(context, hostname, Scheme.https, Scheme.https.getPort(), disableVirtualHost, bucket, key);
+    }
+
+    private String presign(final String context, final String hostname, final Scheme scheme, final int port,
+                           final boolean disableVirtualHost, final String bucket, final String key) throws Exception {
         final Host host = new Host(new S3Protocol() {
             @Override
             public String getContext() {
                 return context;
             }
-        }, hostname, new Credentials(ACCESS_KEY, SECRET)) {
+
+            @Override
+            public Scheme getScheme() {
+                return scheme;
+            }
+        }, hostname, port, new Credentials(ACCESS_KEY, SECRET)) {
             @Override
             public String getProperty(final String property) {
                 if("s3.bucket.virtualhost.disable".equals(property)) {
@@ -382,7 +434,7 @@ public class S3PresignedUrlProviderTest {
         final String canonicalRequest = "GET\n"
                 + canonicalUri + "\n"
                 + this.canonicalQuery(rawQuery) + "\n"
-                + "host:" + URI.create(url).getHost() + "\n"
+                + "host:" + URI.create(url).getRawAuthority() + "\n"
                 + "\n"
                 + "host\n"
                 + "UNSIGNED-PAYLOAD";
