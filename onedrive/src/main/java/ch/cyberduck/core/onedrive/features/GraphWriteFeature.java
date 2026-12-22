@@ -143,7 +143,7 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
 
     @Override
     public EnumSet<Flags> features(final Path file) {
-        return EnumSet.of(Flags.timestamp);
+        return file.isFile() ? EnumSet.of(Flags.timestamp) : EnumSet.noneOf(Flags.class);
     }
 
     private static final class UploadSessionOutputStream extends ProxyOutputStream {

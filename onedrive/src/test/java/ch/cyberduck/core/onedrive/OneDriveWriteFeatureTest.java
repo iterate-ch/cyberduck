@@ -282,4 +282,11 @@ public class OneDriveWriteFeatureTest extends AbstractOneDriveTest {
         assertEquals(1695161463000L, attributes.getModificationDate());
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
+
+    @Test
+    public void testFeatures() {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        assertTrue(feature.timestamp(new Path("/f", EnumSet.of(Path.Type.file))));
+        assertFalse(feature.timestamp(new Path("/d", EnumSet.of(Path.Type.directory))));
+    }
 }
