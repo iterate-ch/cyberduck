@@ -15,10 +15,12 @@ package ch.cyberduck.core.cryptomator.impl.uvf;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Factory;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
+import ch.cyberduck.core.cryptomator.CryptoAuthenticationException;
 import ch.cyberduck.core.cryptomator.CryptoInvalidFilenameException;
 import ch.cyberduck.core.vault.VaultCredentials;
 
@@ -27,7 +29,9 @@ import org.junit.Test;
 
 import java.util.EnumSet;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assume.assumeTrue;
 
 /**
  * Decrypted names are untrusted input
@@ -38,28 +42,25 @@ public class UVFVaultCleartextFilenameTest {
 
     @Test
     public void testDecrypt() throws Exception {
+        assertEquals(new Path(HOME, "valid", EnumSet.of(Path.Type.file)), decrypt("valid"));
+        // Rejected by cryptolib on all platforms
+        assertThrows(CryptoAuthenticationException.class, () -> decrypt("../file"));
+    }
+
+    @Test
+    public void testDecryptInvalidOnWindows() throws Exception {
+        assumeTrue(Factory.Platform.getDefault().equals(Factory.Platform.Name.windows));
+        assertThrows(CryptoInvalidFilenameException.class, () -> decrypt("file:stream"));
+    }
+
+    private static Path decrypt(final String filename) throws Exception {
         final NullSession session = new NullSession(new Host(new TestProtocol()));
-        final UVFVault vault = new MemoryUVFVault(HOME, MemoryUVFVault.metadata(NameShortener.DISABLED)) {
-            @Override
-            protected boolean isValidCleartextFilename(final String filename) {
-                return super.isValidCleartextFilename(filename) && !"invalid".equals(filename);
-            }
-        };
+        final UVFVault vault = new MemoryUVFVault(HOME, MemoryUVFVault.metadata(NameShortener.DISABLED));
         vault.load(session, new DefaultUVFVaultMetadataProvider(new VaultCredentials(MemoryUVFVault.PASSPHRASE)));
         try {
-            final Path parent = vault.encrypt(session, HOME);
-            final Path valid = new Path(parent, vault.getDirectoryProvider().toEncrypted(session, HOME, "valid", EnumSet.of(Path.Type.file)),
-                    EnumSet.of(Path.Type.file, Path.Type.encrypted));
-            assertEquals(new Path(HOME, "valid", EnumSet.of(Path.Type.file)), vault.decrypt(session, valid));
-            final Path invalid = new Path(parent, vault.getDirectoryProvider().toEncrypted(session, HOME, "invalid", EnumSet.of(Path.Type.file)),
-                    EnumSet.of(Path.Type.file, Path.Type.encrypted));
-            try {
-                vault.decrypt(session, invalid);
-                fail();
-            }
-            catch(CryptoInvalidFilenameException e) {
-                assertEquals(invalid, e.getFile());
-            }
+            return vault.decrypt(session, new Path(vault.encrypt(session, HOME),
+                    vault.getDirectoryProvider().toEncrypted(session, HOME, filename, EnumSet.of(Path.Type.file)),
+                    EnumSet.of(Path.Type.file, Path.Type.encrypted)));
         }
         finally {
             vault.close();

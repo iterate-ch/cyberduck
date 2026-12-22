@@ -296,7 +296,8 @@ public abstract class AbstractVault implements Vault {
         if(m.matches()) {
             try {
                 final String cleartextFilename = this.getParentDirectory(session, file).decryptName(file.getName());
-                if(!this.isValidCleartextFilename(cleartextFilename)) {
+                // Decrypted names are untrusted input
+                if(!validator.isValid(cleartextFilename)) {
                     throw new CryptoInvalidFilenameException(String.format("Decrypted filename of %s is not valid on the local file system", file.getName())).withFile(file);
                 }
                 final PathAttributes attributes = new DefaultPathAttributes(file.attributes());
@@ -338,16 +339,6 @@ public abstract class AbstractVault implements Vault {
         else {
             throw new CryptoFilenameMismatchException(String.format("Failure to decrypt %s due to missing pattern match for %s", file.getName(), pattern)).withFile(file);
         }
-    }
-
-    /**
-     * Decrypted names are untrusted input
-     *
-     * @param filename Decrypted filename
-     * @return False if the decrypted filename must not be exposed
-     */
-    protected boolean isValidCleartextFilename(final String filename) {
-        return validator.isValid(filename);
     }
 
     private VaultDirectory getParentDirectory(final Session<?> session, final Path file) throws BackgroundException {
