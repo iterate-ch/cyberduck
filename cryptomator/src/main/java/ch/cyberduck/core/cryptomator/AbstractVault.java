@@ -147,37 +147,12 @@ public abstract class AbstractVault implements Vault {
     }
 
     /**
-     * Number of chunks of a complete file. Includes a trailing empty chunk where required by the vault format.
-     *
-     * @param cleartextFileSize Size of complete file
-     * @return Number of chunks that will be encrypted for the file
-     */
-    public int numberOfChunks(final long cleartextFileSize) {
-        final long ciphertextBodySize = this.getUnlockedVault().ciphertextSize(cleartextFileSize) - this.getHeaderSize();
-        return (int) ((ciphertextBodySize + this.getCiphertextChunkSize() - 1) / this.getCiphertextChunkSize());
-    }
-
-    /**
      * @return True if the vault format requires a trailing empty chunk for files with a size that is a multiple of the
      * chunk size including empty files to authenticate the file size
      */
     public boolean requiresTrailingEmptyChunk() {
         // Empty file consists of a single empty chunk
-        return this.numberOfChunks(0L) > 0;
-    }
-
-    /**
-     * Number of chunks of a segment of a file
-     *
-     * @param cleartextSize Length of segment
-     * @param last          True for the last segment of a file which includes a trailing empty chunk where required by the vault format
-     * @return Number of chunks that will be encrypted for the segment
-     */
-    public int numberOfChunks(final long cleartextSize, final boolean last) {
-        if(last) {
-            return this.numberOfChunks(cleartextSize);
-        }
-        return (int) ((cleartextSize + this.getCleartextChunkSize() - 1) / this.getCleartextChunkSize());
+        return this.getUnlockedVault().ciphertextSize(0L) > this.getHeaderSize();
     }
 
     /**
@@ -282,11 +257,6 @@ public abstract class AbstractVault implements Vault {
             }
             final PathAttributes attributes = new DefaultPathAttributes(file.attributes());
             attributes.setDirectoryId(null);
-            if(!file.isFile() && !metadata) {
-                // The directory is different from the metadata file used to resolve the actual folder
-                attributes.setVersionId(null);
-                attributes.setFileId(null);
-            }
             // Translate file size
             attributes.setSize(this.toCiphertextSize(0L, file.attributes().getSize()));
             final EnumSet<Path.Type> type = EnumSet.copyOf(file.getType());
@@ -438,9 +408,7 @@ public abstract class AbstractVault implements Vault {
     @Override
     public synchronized void close() {
         if(this.isUnlocked()) {
-            if(this.getUnlockedVault() != null) {
-                this.getUnlockedVault().destroy();
-            }
+            this.getUnlockedVault().destroy();
             if(this.getDirectoryProvider() != null) {
                 this.getDirectoryProvider().destroy();
             }
