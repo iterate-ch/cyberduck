@@ -26,6 +26,7 @@ import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSIndexSet;
 import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.foundation.NSOperationQueue;
 import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.*;
@@ -424,6 +425,11 @@ public class BookmarkTableDataSource extends ListDataSource {
      * Delegate for a single file promise writing the bookmark file when requested by the drop target
      */
     private static final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProvider.Delegate {
+        /**
+         * Queue for write requests to keep coordinated writes of the file promise provider off the main thread
+         */
+        private static final NSOperationQueue queue = NSOperationQueue.serial("bookmark-filepromise");
+
         private final Host bookmark;
         private final NSFilePromiseProvider provider;
 
@@ -435,6 +441,11 @@ public class BookmarkTableDataSource extends ListDataSource {
         @Override
         public String filePromiseProvider_fileNameForType(final NSFilePromiseProvider provider, final String fileType) {
             return String.format("%s.%s", StringUtils.replace(BookmarkNameProvider.toString(bookmark), "/", ":"), BOOKMARK_FILE_EXTENSION);
+        }
+
+        @Override
+        public NSOperationQueue operationQueueForFilePromiseProvider(final NSFilePromiseProvider provider) {
+            return queue;
         }
 
         @Override

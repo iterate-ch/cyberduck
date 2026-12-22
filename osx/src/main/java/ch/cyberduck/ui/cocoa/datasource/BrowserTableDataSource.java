@@ -26,6 +26,7 @@ import ch.cyberduck.binding.foundation.ErrorCompletionHandler;
 import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.foundation.NSOperationQueue;
 import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.binding.foundation.UTType;
 import ch.cyberduck.core.AbstractHostCollection;
@@ -89,6 +90,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -515,6 +517,13 @@ public abstract class BrowserTableDataSource extends ProxyController {
     private static final ScheduledThreadPool timer = new ScheduledThreadPool("filepromise");
 
     /**
+     * Queue for write requests of file promises. Must not be the main queue as the file promise provider blocks the
+     * queue on a coordinated write until the completion handler of a previous request is invoked, which requires the
+     * main thread to start the transfer.
+     */
+    private static final NSOperationQueue queue = NSOperationQueue.serial("filepromise");
+
+    /**
      * File promises of the drag session in progress
      */
     private FilePromiseSession promised;
@@ -600,7 +609,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
      * File promises of a single drag session. Write requests by the drop target are collected into a single download
      * transfer started when all promised files have been requested or no further request was received within
      * {@link #FILE_PROMISE_WRITE_DELAY_MILLISECONDS}. The receiving application waits for the completion handlers
-     * which are only invoked after the transfer has finished.
+     * which are only invoked after the transfer has finished. State is only accessed on the main thread.
      */
     private final class FilePromiseSession {
         /**
@@ -615,6 +624,10 @@ public abstract class BrowserTableDataSource extends ProxyController {
          * Write requests not yet included in a transfer with completion handler to invoke when written
          */
         private final Map<TransferItem, ErrorCompletionHandler> requests = new LinkedHashMap<>();
+        /**
+         * Local targets already assigned to a promised file in this drag session
+         */
+        private final Set<Local> targets = new HashSet<>();
         /**
          * Number of promised files not yet requested by drop target
          */
@@ -633,11 +646,26 @@ public abstract class BrowserTableDataSource extends ProxyController {
         }
 
         /**
+         * Invoked on file promise queue for every file promise requested by the drop target. Hands over the request
+         * to the main thread without waiting.
+         */
+        public void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
+            controller.invoke(new ControllerMainAction(controller) {
+                @Override
+                public void run() {
+                    FilePromiseSession.this.request(file, local, handler);
+                }
+            });
+        }
+
+        /**
          * Invoked on main thread for every file promise requested by the drop target
          */
-        public synchronized void write(final Path file, final Local local, final ErrorCompletionHandler handler) {
+        private void request(final Path file, final Local local, final ErrorCompletionHandler handler) {
             log.debug("Write promised file {} to {}", file, local);
-            requests.put(new TransferItem(file, local), handler);
+            final Local target = this.resolve(file, local);
+            targets.add(target);
+            requests.put(new TransferItem(file, target), handler);
             pending--;
             if(scheduled != null) {
                 scheduled.cancel(false);
@@ -658,9 +686,42 @@ public abstract class BrowserTableDataSource extends ProxyController {
         }
 
         /**
-         * Download all requested files in a single transfer
+         * The drop target picks a unique name when a file with the same name already exists at the destination.
+         * Download to the existing file instead to apply the transfer action for existing files.
+         *
+         * @param file  Remote file
+         * @param local Destination chosen by drop target
+         * @return Existing file with name and type of remote file in the same folder not yet assigned to another promised
+         * file or destination chosen by drop target
          */
-        private synchronized void transfer() {
+        private Local resolve(final Path file, final Local local) {
+            if(StringUtils.equals(file.getName(), local.getName())) {
+                return local;
+            }
+            final Local parent = local.getParent();
+            if(null == parent) {
+                return local;
+            }
+            final Local existing = LocalFactory.get(parent, file.getName());
+            if(!existing.exists()) {
+                return local;
+            }
+            if(existing.isDirectory() != file.isDirectory()) {
+                log.debug("Keep destination {} for {} with type mismatch of existing {}", local, file, existing);
+                return local;
+            }
+            if(targets.contains(existing)) {
+                log.debug("Keep destination {} for {} with existing {} already assigned", local, file, existing);
+                return local;
+            }
+            log.debug("Redirect promised file {} from {} to existing {}", file, local, existing);
+            return existing;
+        }
+
+        /**
+         * Download all requested files in a single transfer. Invoked on main thread.
+         */
+        private void transfer() {
             if(requests.isEmpty()) {
                 return;
             }
@@ -716,6 +777,11 @@ public abstract class BrowserTableDataSource extends ProxyController {
         @Override
         public String filePromiseProvider_fileNameForType(final NSFilePromiseProvider provider, final String fileType) {
             return file.getName();
+        }
+
+        @Override
+        public NSOperationQueue operationQueueForFilePromiseProvider(final NSFilePromiseProvider provider) {
+            return queue;
         }
 
         @Override
