@@ -26,7 +26,9 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.features.Find;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
+import ch.cyberduck.core.preferences.PreferencesReader;
 import ch.cyberduck.core.vault.VaultCredentials;
+import ch.cyberduck.core.vault.VaultMetadataProvider;
 import ch.cyberduck.core.vault.VaultProvider;
 import ch.cyberduck.core.vault.VaultVersion;
 
@@ -78,57 +80,42 @@ public class DefaultVaultProvider implements VaultProvider {
 
     @Override
     public AbstractVault load(final Session<?> session, final Path directory, final VaultVersion version, final VaultCredentials credentials) throws BackgroundException {
-        final AbstractVault vault;
-        switch(version.type) {
-            case V8:
-                vault = new CryptomatorVault(directory,
-                        new Path(directory, HostPreferencesFactory.get(session.getHost()).getProperty("cryptomator.vault.masterkey.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
-                        new Path(directory, HostPreferencesFactory.get(session.getHost()).getProperty("cryptomator.vault.config.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
-                        HostPreferencesFactory.get(session.getHost()).getProperty("cryptomator.vault.pepper").getBytes(StandardCharsets.UTF_8)
-                );
-                vault.load(session, new MasterkeyVaultMetadataProvider(copy(credentials)));
-                break;
-            case UVF:
-                vault = new UVFVault(directory);
-                vault.load(session, new DefaultUVFVaultMetadataProvider(copy(credentials)));
-                break;
-            default:
-                log.error("Unknown vault type {}", version.type);
-                throw new UnsupportedException(version.type.toString());
-        }
-        log.debug("Read UVF metadata {}", vault.getMasterkeyPath());
+        final AbstractVault vault = toVault(session, directory, version);
+        vault.load(session, toMetadataProvider(version, credentials));
+        log.debug("Read vault metadata {}", vault.getMasterkeyPath());
         return vault;
     }
 
     @Override
     public AbstractVault create(final Session<?> session, final String region, final Path directory, final VaultVersion version, final VaultCredentials credentials) throws BackgroundException {
-        final AbstractVault vault;
+        final AbstractVault vault = toVault(session, directory, version);
+        vault.create(session, region, toMetadataProvider(version, credentials));
+        return vault;
+    }
+
+    private static AbstractVault toVault(final Session<?> session, final Path directory, final VaultVersion version) throws UnsupportedException {
         switch(version.type) {
             case V8:
-                vault = new CryptomatorVault(directory,
-                        new Path(directory, HostPreferencesFactory.get(session.getHost()).getProperty("cryptomator.vault.masterkey.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
-                        new Path(directory, HostPreferencesFactory.get(session.getHost()).getProperty("cryptomator.vault.config.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
-                        HostPreferencesFactory.get(session.getHost()).getProperty("cryptomator.vault.pepper").getBytes(StandardCharsets.UTF_8)
+                final PreferencesReader preferences = HostPreferencesFactory.get(session.getHost());
+                return new CryptomatorVault(directory,
+                        new Path(directory, preferences.getProperty("cryptomator.vault.masterkey.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
+                        new Path(directory, preferences.getProperty("cryptomator.vault.config.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
+                        preferences.getProperty("cryptomator.vault.pepper").getBytes(StandardCharsets.UTF_8)
                 );
-                final MasterkeyVaultMetadataProvider masterkey = new MasterkeyVaultMetadataProvider(copy(credentials));
-                vault.create(session, region, masterkey);
-                break;
             case UVF:
-                vault = new UVFVault(directory);
-                vault.create(session, region, new DefaultUVFVaultMetadataProvider(copy(credentials)));
-                break;
+                return new UVFVault(directory);
             default:
                 log.error("Unknown vault type {}", version.type);
                 throw new UnsupportedException(version.type.toString());
         }
-        return vault;
     }
 
     /**
-     * @return Copy to be reset when the metadata provider is closed. Callers may still save the passphrase of the
+     * @return Provider with copy of credentials to be reset when closed. Callers may still save the passphrase of the
      * given credentials to the keychain.
      */
-    private static VaultCredentials copy(final VaultCredentials credentials) {
-        return new VaultCredentials(credentials.getPassword()).setSaved(credentials.isSaved());
+    private static VaultMetadataProvider toMetadataProvider(final VaultVersion version, final VaultCredentials credentials) {
+        final VaultCredentials copy = new VaultCredentials(credentials.getPassword()).setSaved(credentials.isSaved());
+        return VaultVersion.Type.UVF == version.type ? new DefaultUVFVaultMetadataProvider(copy) : new MasterkeyVaultMetadataProvider(copy);
     }
 }
