@@ -21,8 +21,6 @@ import ch.cyberduck.core.SimplePathPredicate;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.ContentReader;
 import ch.cyberduck.core.cryptomator.ContentWriter;
-import ch.cyberduck.core.cryptomator.CryptoDirectory;
-import ch.cyberduck.core.cryptomator.CryptoFilename;
 import ch.cyberduck.core.cryptomator.impl.CryptoDirectoryV8Provider;
 import ch.cyberduck.core.cryptomator.impl.CryptoFilenameV7Provider;
 import ch.cyberduck.core.exception.AccessDeniedException;
@@ -43,7 +41,6 @@ import org.cryptomator.cryptolib.api.UnsupportedVaultFormatException;
 import org.cryptomator.cryptolib.api.UvfLockedVault;
 import org.cryptomator.cryptolib.api.UvfUnlockedVault;
 import org.cryptomator.cryptolib.api.VaultConfigLoadException;
-import org.cryptomator.cryptolib.api.VaultDirectory;
 import org.cryptomator.cryptolib.api.VaultKeyInvalidException;
 import org.cryptomator.cryptolib.api.VaultRollbackException;
 
@@ -70,10 +67,6 @@ public class UVFVault extends AbstractVault {
      */
     private static final int NONCE_SIZE = 12;
 
-    /**
-     * Root of vault directory
-     */
-    private final Path home;
     private final Path masterkeyPath;
     /**
      * Seed digests observed before
@@ -81,15 +74,13 @@ public class UVFVault extends AbstractVault {
     private final UVFSeedPins pins;
 
     private UvfUnlockedVault vault;
-    private CryptoFilename filenameProvider;
-    private CryptoDirectory directoryProvider;
 
     public UVFVault(final Path home) {
         this(home, new UVFSeedPins());
     }
 
     public UVFVault(final Path home, final UVFSeedPins pins) {
-        this.home = home;
+        super(home);
         this.pins = pins;
         this.masterkeyPath = new Path(home, PreferencesFactory.get().getProperty("cryptomator.vault.config.filename.uvf"),
                 EnumSet.of(Path.Type.file, Path.Type.vaultmetadata));
@@ -192,23 +183,8 @@ public class UVFVault extends AbstractVault {
     }
 
     @Override
-    public Path getHome() {
-        return home;
-    }
-
-    @Override
     public UnlockedVault getUnlockedVault() {
         return vault;
-    }
-
-    @Override
-    public CryptoFilename getFilenameProvider() {
-        return filenameProvider;
-    }
-
-    @Override
-    public CryptoDirectory getDirectoryProvider() {
-        return directoryProvider;
     }
 
     @Override
@@ -229,11 +205,6 @@ public class UVFVault extends AbstractVault {
     @Override
     public String getBackupDirectoryMetadataFilename() {
         return BACKUP_DIRECTORY_METADATA_FILENAME;
-    }
-
-    @Override
-    public VaultDirectory getRootDirectory() {
-        return vault.rootDirectory();
     }
 
     @Override

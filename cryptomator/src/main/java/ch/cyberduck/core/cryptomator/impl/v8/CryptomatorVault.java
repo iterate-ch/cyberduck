@@ -22,8 +22,6 @@ import ch.cyberduck.core.UUIDRandomStringService;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.ContentReader;
 import ch.cyberduck.core.cryptomator.ContentWriter;
-import ch.cyberduck.core.cryptomator.CryptoDirectory;
-import ch.cyberduck.core.cryptomator.CryptoFilename;
 import ch.cyberduck.core.cryptomator.impl.CryptoDirectoryV8Provider;
 import ch.cyberduck.core.cryptomator.impl.CryptoFilenameV7Provider;
 import ch.cyberduck.core.cryptomator.random.FastSecureRandomProvider;
@@ -50,7 +48,6 @@ import org.cryptomator.cryptolib.api.LockedVault;
 import org.cryptomator.cryptolib.api.UnlockedVault;
 import org.cryptomator.cryptolib.api.UnsupportedVaultFormatException;
 import org.cryptomator.cryptolib.api.VaultConfigLoadException;
-import org.cryptomator.cryptolib.api.VaultDirectory;
 import org.cryptomator.cryptolib.api.VaultKeyInvalidException;
 import org.cryptomator.cryptolib.common.MasterkeyFile;
 import org.cryptomator.cryptolib.common.MasterkeyFileAccess;
@@ -98,7 +95,6 @@ public class CryptomatorVault extends AbstractVault {
     private static final String JSON_KEY_SHORTENING_THRESHOLD = "shorteningThreshold";
     private static final String KEY_ID_SCHEME_MASTERKEYFILE = "masterkeyfile";
 
-    private final Path home;
     /**
      * Master key file configured in preferences, replaced with the file referenced by the key ID of the vault
      * configuration when loading or creating a vault
@@ -110,9 +106,6 @@ public class CryptomatorVault extends AbstractVault {
 
     private Cvf8UnlockedVault vault;
 
-    private CryptoFilename filenameProvider;
-    private CryptoDirectory directoryProvider;
-
     public CryptomatorVault(final Path home) {
         this(home,
                 new Path(home, PreferencesFactory.get().getProperty("cryptomator.vault.masterkey.filename"), EnumSet.of(Path.Type.file, Path.Type.vaultmetadata)),
@@ -122,14 +115,10 @@ public class CryptomatorVault extends AbstractVault {
     }
 
     public CryptomatorVault(final Path home, final Path masterkeyPath, final Path config, final byte[] pepper) {
-        this.home = home;
+        super(home);
         this.masterkeyPath = masterkeyPath;
         this.pepper = pepper;
         this.config = config;
-    }
-
-    public Path getHome() {
-        return home;
     }
 
     @Override
@@ -148,16 +137,6 @@ public class CryptomatorVault extends AbstractVault {
     }
 
     @Override
-    public CryptoFilename getFilenameProvider() {
-        return filenameProvider;
-    }
-
-    @Override
-    public CryptoDirectory getDirectoryProvider() {
-        return directoryProvider;
-    }
-
-    @Override
     public int getNonceSize() {
         return vault.cipherCombo() == CipherCombo.SIV_CTRMAC ? 16 : 12;
     }
@@ -170,11 +149,6 @@ public class CryptomatorVault extends AbstractVault {
     @Override
     public String getBackupDirectoryMetadataFilename() {
         return BACKUP_DIRECTORY_METADATA_FILENAME;
-    }
-
-    @Override
-    public VaultDirectory getRootDirectory() {
-        return vault.rootDirectory();
     }
 
     @Override

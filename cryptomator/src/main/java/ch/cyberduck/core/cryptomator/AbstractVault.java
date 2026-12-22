@@ -50,13 +50,34 @@ public abstract class AbstractVault implements Vault {
 
     private final CleartextFilenameValidator validator = new CleartextFilenameValidator();
 
+    /**
+     * Root of vault directory
+     */
+    protected final Path home;
+
+    protected CryptoFilename filenameProvider;
+    protected CryptoDirectory directoryProvider;
+
+    protected AbstractVault(final Path home) {
+        this.home = home;
+    }
+
+    @Override
+    public Path getHome() {
+        return home;
+    }
+
     public abstract Path getMasterkeyPath();
 
     public abstract Path getConfig();
 
-    public abstract CryptoFilename getFilenameProvider();
+    public CryptoFilename getFilenameProvider() {
+        return filenameProvider;
+    }
 
-    public abstract CryptoDirectory getDirectoryProvider();
+    public CryptoDirectory getDirectoryProvider() {
+        return directoryProvider;
+    }
 
     /**
      * @return Unlocked vault or null when locked
@@ -384,7 +405,9 @@ public abstract class AbstractVault implements Vault {
 
     public abstract String getBackupDirectoryMetadataFilename();
 
-    public abstract VaultDirectory getRootDirectory();
+    public VaultDirectory getRootDirectory() {
+        return this.getUnlockedVault().rootDirectory();
+    }
 
     /**
      * Create vault home and content directory of root directory with backup of its directory metadata
