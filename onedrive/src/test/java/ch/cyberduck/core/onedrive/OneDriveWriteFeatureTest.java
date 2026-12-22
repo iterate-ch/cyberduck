@@ -18,6 +18,7 @@ package ch.cyberduck.core.onedrive;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
+import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.LoginCallback;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathAttributes;
@@ -33,6 +34,7 @@ import ch.cyberduck.core.onedrive.features.GraphDirectoryFeature;
 import ch.cyberduck.core.onedrive.features.GraphFindFeature;
 import ch.cyberduck.core.onedrive.features.GraphReadFeature;
 import ch.cyberduck.core.onedrive.features.GraphTouchFeature;
+import ch.cyberduck.core.onedrive.features.GraphVersioningFeature;
 import ch.cyberduck.core.onedrive.features.GraphWriteFeature;
 import ch.cyberduck.core.shared.DefaultFindFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -231,5 +233,36 @@ public class OneDriveWriteFeatureTest extends AbstractOneDriveTest {
                     || failure.getDetail().contains("Bad Request. The Content-Range header is missing or malformed."));
             throw failure;
         }
+    }
+
+    @Test
+    public void testOverwriteDocumentTimestamp() throws Exception {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        final Path container = new OneDriveHomeFinderService().find();
+        final Path file = new Path(container, String.format("%s.docx", new AlphanumericRandomStringService().random()), EnumSet.of(Path.Type.file));
+        // Valid document required as only these are rewritten by the server in a SharePoint library
+        final byte[] content = IOUtils.toByteArray(this.getClass().getResourceAsStream("/document.docx"));
+        final StatusOutputStream<DriveItem.Metadata> out = feature.write(file, new TransferStatus()
+                .setLength(content.length)
+                .setModified(1695161463000L), ConnectionCallback.noop);
+        out.write(content);
+        out.close();
+        assertEquals(1695161463000L, new GraphAttributesFinderFeature(session, fileid).find(file).getModificationDate());
+        final TransferStatus status = new TransferStatus()
+                .setExists(true)
+                .setLength(content.length)
+                .setModified(1695165063000L);
+        final StatusOutputStream<DriveItem.Metadata> overwrite = feature.write(file, status, ConnectionCallback.noop);
+        overwrite.write(content);
+        overwrite.close();
+        assertTrue(status.isComplete());
+        assertEquals(1695165063000L, status.getResponse().getModificationDate());
+        final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
+        assertEquals(status.getResponse(), attributes);
+        assertEquals(status.getResponse().getETag(), attributes.getETag());
+        assertEquals(1695165063000L, attributes.getModificationDate());
+        // No additional version from setting timestamp
+        assertEquals(1, new GraphVersioningFeature(session, fileid).list(file, new DisabledListProgressListener()).size());
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }
