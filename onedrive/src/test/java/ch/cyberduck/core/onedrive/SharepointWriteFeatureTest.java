@@ -32,6 +32,7 @@ import ch.cyberduck.core.onedrive.features.GraphDirectoryFeature;
 import ch.cyberduck.core.onedrive.features.GraphFindFeature;
 import ch.cyberduck.core.onedrive.features.GraphReadFeature;
 import ch.cyberduck.core.onedrive.features.GraphTouchFeature;
+import ch.cyberduck.core.onedrive.features.GraphVersioningFeature;
 import ch.cyberduck.core.onedrive.features.GraphWriteFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.IntegrationTest;
@@ -115,12 +116,16 @@ public class SharepointWriteFeatureTest extends AbstractSharepointTest {
         final StatusOutputStream<DriveItem.Metadata> overwrite = feature.write(file, status, ConnectionCallback.noop);
         overwrite.write(content);
         overwrite.close();
+        // Must not set timestamp again
+        overwrite.close();
         assertTrue(status.isComplete());
         assertEquals(1695165063000L, status.getResponse().getModificationDate());
         final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
         assertEquals(status.getResponse(), attributes);
         assertEquals(status.getResponse().getETag(), attributes.getETag());
         assertEquals(1695165063000L, attributes.getModificationDate());
+        // Single additional version from setting timestamp
+        assertEquals(2, new GraphVersioningFeature(session, fileid).list(file, new DisabledListProgressListener()).size());
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
 

@@ -100,6 +100,8 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
             final int partsize = HostPreferencesFactory.get(session.getHost()).getInteger("onedrive.upload.multipart.partsize.minimum")
                     * HostPreferencesFactory.get(session.getHost()).getInteger("onedrive.upload.multipart.partsize.factor");
             return new HttpResponseOutputStream<DriveItem.Metadata>(new MemorySegementingOutputStream(new UploadSessionOutputStream(upload, proxy), partsize), new GraphAttributesFinderFeature(session, fileid), status) {
+                private final AtomicBoolean close = new AtomicBoolean();
+
                 @Override
                 public DriveItem.Metadata getStatus() {
                     return proxy.getStatus();
@@ -107,6 +109,10 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
 
                 @Override
                 public void close() throws IOException {
+                    if(close.getAndSet(true)) {
+                        log.warn("Skip double close of stream {}", this);
+                        return;
+                    }
                     super.close();
                     // Timestamp is not set with upload session, which is not used for empty file
                     if(null != info && (0L == status.getLength() || invalidated && null != proxy.getStatus())) {
