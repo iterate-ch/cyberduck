@@ -216,13 +216,24 @@ jobs:
       actions: read
       contents: read
     runs-on: [ linux, x64 ]
-    # RPM/YUM repository on repo.cyberduck.io. Builds land in the 'nightly' tree, releases in 'stable'.
+    # RPM/YUM repository on repo.cyberduck.io (S3 bucket of the same name behind CloudFront).
+    # Builds land in the 'nightly' tree, releases in 'stable'.
     env:
       CODENAME: ${{ inputs['SPARKLE_FEED'] == 'release' && 'stable' || 'nightly' }}
+    # The metadata is read, changed and written back; two runs at the same time would lose packages
+    concurrency:
+      group: publish-rpm-${{ inputs['SPARKLE_FEED'] == 'release' && 'stable' || 'nightly' }}
+      cancel-in-progress: false
     steps:
       - name: Clean
         run: rm -rf release
         shell: bash
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
 
       - name: Download RPM
         uses: actions/download-artifact@v8
@@ -231,54 +242,11 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: Credentials
-        id: identity
+      - name: RPM Package Upload
         env:
-          SFTP_IDENTITY: ${{ secrets.SFTP_IDENTITY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
         shell: bash
-        run: |
-          umask 077
-          printf '%s' "$SFTP_IDENTITY" > private-key.pem
-          echo "KEYFILE=private-key.pem" >> "$GITHUB_OUTPUT"
-
-      - name: SFTP Upload (aarch64)
-        uses: iterate-ch/cyberduck-cli-action@v1
-        env:
-          USERNAME: '${{ vars.SFTP_USER }}'
-          IDENTITY: '${{ steps.identity.outputs.KEYFILE }}'
-        with:
-          mode: upload
-          url: sftp://repo.cyberduck.io/data/repo.cyberduck.io/${{ env.CODENAME }}/aarch64/
-          path: release/duck-*.aarch64.rpm
-          args: '--existing overwrite --verbose'
-
-      - name: SFTP Upload (x86_64)
-        uses: iterate-ch/cyberduck-cli-action@v1
-        env:
-          USERNAME: '${{ vars.SFTP_USER }}'
-          IDENTITY: '${{ steps.identity.outputs.KEYFILE }}'
-        with:
-          mode: upload
-          url: sftp://repo.cyberduck.io/data/repo.cyberduck.io/${{ env.CODENAME }}/x86_64/
-          path: release/duck-*.x86_64.rpm
-          args: '--existing overwrite --verbose'
-
-      - name: Rebuild Repository Metadata
-        env:
-          SFTP_USER: ${{ vars.SFTP_USER }}
-          KEYFILE: ${{ steps.identity.outputs.KEYFILE }}
-        shell: bash
-        run: |
-          host="$SFTP_USER@repo.cyberduck.io"
-          for arch in aarch64 x86_64; do
-            remote="/data/repo.cyberduck.io/$CODENAME/$arch"
-            echo "Rebuilding repository metadata for $host:$remote"
-            ssh -F /dev/null -i "$KEYFILE" -o BatchMode=yes \
-              -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-              "$host" "/usr/bin/createrepo --update '$remote'"
-          done
-
-      - name: Remove Credentials
-        if: always()
-        shell: bash
-        run: rm -f private-key.pem
+        # Nightly builds are kept for 30 days, releases forever
+        run: .github/scripts/publish-rpm.sh repo.cyberduck.io "$CODENAME" release ${{ inputs['SPARKLE_FEED'] != 'release' && '30' || '' }}
