@@ -100,7 +100,6 @@ public class TransferStatusTest {
     @Test
     public void testAlignSegmentDefault() {
         final TransferStatus status = new TransferStatus();
-        assertEquals(TransferStatus.UNKNOWN_LENGTH, status.getSegmentAlignment());
         assertEquals(10485760L, status.alignSegment(10485760L));
         assertEquals(1L, status.alignSegment(1L));
     }
@@ -115,7 +114,7 @@ public class TransferStatusTest {
         // Vault format 8 with 32768 bytes cleartext per chunk keeps default part size
         assertEquals(10485760L, new TransferStatus().setSegmentAlignment(32768L).alignSegment(10485760L));
         // Copied to segment status
-        assertEquals(32740L, new TransferStatus(status).getSegmentAlignment());
+        assertEquals(32740L, new TransferStatus(status).alignSegment(1L));
     }
 
     @Test(expected = IllegalArgumentException.class)

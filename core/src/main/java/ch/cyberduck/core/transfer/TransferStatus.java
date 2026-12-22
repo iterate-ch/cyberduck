@@ -219,9 +219,9 @@ public class TransferStatus implements TransferResponse, StreamCancelation, Stre
     private NonceGenerator nonces;
 
     /**
-     * Length of segments except the last must be a multiple of this value. {@link #UNKNOWN_LENGTH} when segments are not aligned
+     * Length of segments except the last must be a multiple of this value
      */
-    private long segmentAlignment = UNKNOWN_LENGTH;
+    private long segmentAlignment = 1L;
 
     private Object lockId;
 
@@ -738,13 +738,6 @@ public class TransferStatus implements TransferResponse, StreamCancelation, Stre
     }
 
     /**
-     * @return Required multiple for the length of segments or {@link #UNKNOWN_LENGTH} when segments are not aligned
-     */
-    public long getSegmentAlignment() {
-        return segmentAlignment;
-    }
-
-    /**
      * @param segmentAlignment Length of segments except the last must be a multiple of this value such as the chunk
      *                         size of an encrypted vault where each segment is encrypted on its own
      */
@@ -761,12 +754,9 @@ public class TransferStatus implements TransferResponse, StreamCancelation, Stre
      * minimum length required by the server and does not increase the number of segments.
      *
      * @param length Preferred length of segments
-     * @return Length aligned to segment alignment or unchanged when segments are not aligned
+     * @return Length aligned to segment alignment
      */
     public long alignSegment(final long length) {
-        if(UNKNOWN_LENGTH == segmentAlignment) {
-            return length;
-        }
         return (length + segmentAlignment - 1) / segmentAlignment * segmentAlignment;
     }
 
