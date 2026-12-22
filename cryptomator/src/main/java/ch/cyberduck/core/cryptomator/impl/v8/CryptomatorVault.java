@@ -183,7 +183,6 @@ public class CryptomatorVault extends AbstractVault {
                 this.init(created);
             }
             catch(BackgroundException e) {
-                this.close();
                 created.destroy();
                 throw e;
             }
@@ -193,46 +192,37 @@ public class CryptomatorVault extends AbstractVault {
     @Override
     public void load(final Session<?> session, final VaultMetadataProvider metadata) throws BackgroundException {
         try(final CredentialsVaultMetadataProvider provider = CredentialsVaultMetadataProvider.cast(metadata)) {
-            byte[] vaultConfig;
+            Cvf8LockedVault locked;
             try {
-                vaultConfig = new ContentReader(session).readBytes(config);
-                masterkeyPath = this.toMasterkeyPath(vaultConfig);
+                locked = this.parse(new ContentReader(session).readBytes(config));
+                masterkeyPath = this.toMasterkeyPath(locked.keyId());
             }
             catch(NotfoundException e) {
                 // Vault format 7 with master key file configured in preferences
                 log.debug("Missing vault configuration {}", config);
-                vaultConfig = null;
+                locked = null;
             }
             final byte[] masterkeyFile = readMasterkeyFile(session, masterkeyPath);
             try(CvfMasterkey masterkey = loadMasterkey(masterkeyFile, provider.getCredentials().getPassword())) {
-                if(null == vaultConfig) {
-                    vaultConfig = this.toVaultConfig(masterkeyFile, masterkey);
-                }
-                this.open(vaultConfig, masterkey);
+                this.open(null == locked ? this.parse(this.toVaultConfig(masterkeyFile, masterkey)) : locked, masterkey);
             }
         }
     }
 
     /**
      * @param vaultConfig Contents of vault.cryptomator
-     * @return Master key file referenced by the key ID of the configuration
+     * @return Vault with configuration not verified until unlocked
      */
-    private Path toMasterkeyPath(final byte[] vaultConfig) throws BackgroundException {
-        final LockedVault locked;
+    private Cvf8LockedVault parse(final byte[] vaultConfig) throws BackgroundException {
         try {
-            locked = LockedVault.parse(vaultConfig);
+            final LockedVault locked = LockedVault.parse(vaultConfig);
+            if(!(locked instanceof Cvf8LockedVault)) {
+                throw new VaultException(String.format("Unsupported vault configuration in %s", config.getName())).withFile(config);
+            }
+            return (Cvf8LockedVault) locked;
         }
         catch(VaultConfigLoadException e) {
             throw new VaultException(String.format("Failed to verify vault config. %s", e.getMessage()), e).withFile(config);
-        }
-        if(!(locked instanceof Cvf8LockedVault)) {
-            throw new VaultException(String.format("Unsupported vault configuration in %s", config.getName())).withFile(config);
-        }
-        try {
-            return this.toMasterkeyPath(((Cvf8LockedVault) locked).keyId());
-        }
-        catch(IllegalArgumentException e) {
-            throw new VaultException(String.format("Invalid key ID in %s. %s", config.getName(), e.getMessage()), e).withFile(config);
         }
     }
 
@@ -288,7 +278,7 @@ public class CryptomatorVault extends AbstractVault {
         log.info("Use configuration for vault version {} without {}", version, config.getName());
         final JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.HS256)
                 .type(JOSEObjectType.JWT)
-                .keyID(String.format("masterkeyfile:%s", masterkeyPath.getName()))
+                .keyID(String.format("%s:%s", KEY_ID_SCHEME_MASTERKEYFILE, masterkeyPath.getName()))
                 .build();
         final JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .jwtID(new UUIDRandomStringService().random())
@@ -326,17 +316,12 @@ public class CryptomatorVault extends AbstractVault {
     /**
      * Verify vault configuration with master key and initialize vault
      *
-     * @param vaultConfig Contents of vault.cryptomator
-     * @param masterkey   Key to verify configuration with. Not retained, the unlocked vault keeps its own copy.
+     * @param locked    Parsed vault configuration
+     * @param masterkey Key to verify configuration with. Not retained, the unlocked vault keeps its own copy.
      */
-    protected void open(final byte[] vaultConfig, final CvfMasterkey masterkey) throws BackgroundException {
-        final Cvf8UnlockedVault unlocked;
+    private void open(final Cvf8LockedVault locked, final CvfMasterkey masterkey) throws BackgroundException {
         try {
-            final LockedVault locked = LockedVault.parse(vaultConfig);
-            if(!(locked instanceof Cvf8LockedVault)) {
-                throw new VaultException(String.format("Unsupported vault configuration in %s", config.getName())).withFile(config);
-            }
-            unlocked = ((Cvf8LockedVault) locked).unlock(masterkey, FastSecureRandomProvider.get().provide());
+            this.init(locked.unlock(masterkey, FastSecureRandomProvider.get().provide()));
         }
         catch(VaultKeyInvalidException e) {
             throw new VaultException("Invalid JWT signature", e).withFile(config);
@@ -347,7 +332,6 @@ public class CryptomatorVault extends AbstractVault {
         catch(VaultConfigLoadException e) {
             throw new VaultException(String.format("Failed to verify vault config. %s", e.getMessage()), e).withFile(config);
         }
-        this.init(unlocked);
     }
 
     private void init(final Cvf8UnlockedVault unlocked) {
