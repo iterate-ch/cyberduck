@@ -29,6 +29,9 @@ import java.util.Map;
 @Category(TestcontainerTest.class)
 public abstract class IRODSDockerComposeManager {
 
+    protected static final String SERVICE = "irods-catalog-provider-1";
+    protected static final int PORT = 1247;
+
     private static final ComposeContainer container;
 
     // Launch the docker compose project once and run all tests against that environment.
@@ -37,11 +40,25 @@ public abstract class IRODSDockerComposeManager {
         container = new ComposeContainer(
                 new File(IRODSDockerComposeManager.class.getResource("/docker/docker-compose.yml").getFile()))
                 .withPull(false)
-                .withExposedService("irods-catalog-provider-1", 1347,
+                .withExposedService(SERVICE, PORT,
                         Wait.forLogMessage(".*\"log_message\":\"Initializing delay server.\".*", 1)
                                 .withStartupTimeout(Duration.ofMinutes(5)));
 
         container.start();
+    }
+
+    /**
+     * @return Hostname to connect to server in container
+     */
+    protected static String host() {
+        return container.getServiceHost(SERVICE, PORT);
+    }
+
+    /**
+     * @return Random port on host forwarded to server in container
+     */
+    protected static int port() {
+        return container.getServicePort(SERVICE, PORT);
     }
 
     protected static final Map<String, String> PROPERTIES = new HashMap<String, String>() {{

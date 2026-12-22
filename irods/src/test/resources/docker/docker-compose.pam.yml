@@ -12,8 +12,6 @@ services:
     build:
       context: irods_catalog_provider_pam
     init: true
-    ports:
-      - "1447:1247"
     shm_size: 100mb
     healthcheck:
       test: ["CMD-SHELL", "su - irods -c 'ils || exit 1'"]
