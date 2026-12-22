@@ -17,39 +17,37 @@ package ch.cyberduck.core.cryptomator.random;
 
 import ch.cyberduck.core.random.NonceGenerator;
 
-import java.security.SecureRandom;
-import java.util.HashMap;
-import java.util.Map;
+import org.apache.commons.codec.digest.HmacAlgorithms;
+import org.apache.commons.codec.digest.HmacUtils;
+
+import javax.crypto.Mac;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /**
- * Same random nonce for every encryption of the chunk with the same index. Encrypting a chunk again with the same file
- * key and cleartext results in the same ciphertext such as when computing a checksum prior upload or when repeating an
- * upload after a failure.
+ * Nonce derived from index and content of the chunk with a random key. Encrypting a chunk again with the same file key
+ * and cleartext results in the same ciphertext such as when computing a checksum prior upload or when repeating an
+ * upload after a failure. When the content has changed in the meantime a different nonce is used, as a nonce must never
+ * be reused for different content with AES-GCM.
  */
 public final class ChunkIndexNonceGenerator implements NonceGenerator {
 
+    private static final int KEY_LENGTH = 32;
+
     private final int len;
-    private final Map<Long, byte[]> nonces = new HashMap<>();
-    private final SecureRandom random = FastSecureRandomProvider.get().provide();
+    private final Mac mac;
 
     public ChunkIndexNonceGenerator(final int len) {
         this.len = len;
+        final byte[] key = new byte[KEY_LENGTH];
+        FastSecureRandomProvider.get().provide().nextBytes(key);
+        this.mac = HmacUtils.getInitializedMac(HmacAlgorithms.HMAC_SHA_256, key);
     }
 
     @Override
-    public byte[] nonce(final long chunkIndex) {
-        return nonces.computeIfAbsent(chunkIndex, index -> {
-            final byte[] nonce = new byte[len];
-            random.nextBytes(nonce);
-            return nonce;
-        });
-    }
-
-    @Override
-    public String toString() {
-        final StringBuilder sb = new StringBuilder("ChunkIndexNonceGenerator{");
-        sb.append("nonces=").append(nonces.size());
-        sb.append('}');
-        return sb.toString();
+    public byte[] nonce(final long chunkIndex, final ByteBuffer cleartext) {
+        mac.update(ByteBuffer.allocate(Long.BYTES).putLong(0, chunkIndex));
+        mac.update(cleartext.duplicate());
+        return Arrays.copyOf(mac.doFinal(), len);
     }
 }

@@ -15,11 +15,14 @@ package ch.cyberduck.core.random;
  * GNU General Public License for more details.
  */
 
+import java.nio.ByteBuffer;
+
 public interface NonceGenerator {
 
     /**
      * @param chunkIndex Index of chunk in file
-     * @return Nonce to encrypt chunk with given index
+     * @param cleartext  Content of chunk. Position is left unchanged.
+     * @return Nonce to encrypt chunk with given index and content
      */
-    byte[] nonce(long chunkIndex);
+    byte[] nonce(long chunkIndex, ByteBuffer cleartext);
 }

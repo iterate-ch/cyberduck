@@ -15,26 +15,45 @@ package ch.cyberduck.core.cryptomator.random;
  * GNU General Public License for more details.
  */
 
+import org.apache.commons.lang3.RandomUtils;
 import org.junit.Test;
 
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.*;
 
 public class ChunkIndexNonceGeneratorTest {
 
     @Test
     public void testNonce() {
         final ChunkIndexNonceGenerator generator = new ChunkIndexNonceGenerator(12);
-        final byte[] n0 = generator.nonce(0L);
-        final byte[] n1 = generator.nonce(1L);
+        final ByteBuffer cleartext = ByteBuffer.wrap(RandomUtils.nextBytes(100));
+        final byte[] n0 = generator.nonce(0L, cleartext);
+        assertEquals(12, n0.length);
+        // Content must still be available for encryption
+        assertEquals(100, cleartext.remaining());
+        final byte[] n1 = generator.nonce(1L, cleartext);
         assertFalse(Arrays.equals(n0, n1));
-        // Same nonce for same index regardless of order
-        assertArrayEquals(n1, generator.nonce(1L));
-        assertArrayEquals(n0, generator.nonce(0L));
-        // Index of chunk in segment
-        assertArrayEquals(generator.nonce(320L), generator.nonce(320L));
-        assertFalse(Arrays.equals(n0, generator.nonce(320L)));
+        // Same nonce for same index and content regardless of order
+        assertArrayEquals(n1, generator.nonce(1L, cleartext));
+        assertArrayEquals(n0, generator.nonce(0L, cleartext));
+        // Trailing empty chunk
+        assertArrayEquals(generator.nonce(2L, ByteBuffer.allocate(0)), generator.nonce(2L, ByteBuffer.allocate(0)));
+    }
+
+    @Test
+    public void testNonceContentChanged() {
+        final ChunkIndexNonceGenerator generator = new ChunkIndexNonceGenerator(12);
+        final byte[] content = RandomUtils.nextBytes(100);
+        final byte[] nonce = generator.nonce(0L, ByteBuffer.wrap(content));
+        content[99]++;
+        assertFalse(Arrays.equals(nonce, generator.nonce(0L, ByteBuffer.wrap(content))));
+    }
+
+    @Test
+    public void testNonceOtherFile() {
+        final ByteBuffer cleartext = ByteBuffer.wrap(RandomUtils.nextBytes(100));
+        assertFalse(Arrays.equals(new ChunkIndexNonceGenerator(12).nonce(0L, cleartext), new ChunkIndexNonceGenerator(12).nonce(0L, cleartext)));
     }
 }

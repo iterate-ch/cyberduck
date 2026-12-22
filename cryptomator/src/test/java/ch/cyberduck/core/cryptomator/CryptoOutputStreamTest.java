@@ -32,6 +32,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.*;
@@ -88,6 +89,29 @@ public class CryptoOutputStreamTest extends AbstractCryptoTests {
             assertEquals(content.length, IOUtils.read(in, read));
         }
         assertArrayEquals(content, read);
+    }
+
+    @Test
+    public void testRepeatEncryptionWithChangedContent() throws Exception {
+        final AbstractVault vault = this.unlockedVault();
+        final ByteBuffer header = vault.createHeader();
+        final NonceGenerator nonces = new ChunkIndexNonceGenerator(vault.getNonceSize());
+        final byte[] content = RandomUtils.nextBytes(2 * vault.getCleartextChunkSize());
+        final ByteArrayOutputStream failed = new ByteArrayOutputStream();
+        try(CryptoOutputStream stream = new CryptoOutputStream(failed, vault, vault.openFile(header), nonces, 0)) {
+            stream.write(content);
+        }
+        // File modified in first chunk prior repeating upload with same transfer status
+        content[0]++;
+        final ByteArrayOutputStream upload = new ByteArrayOutputStream();
+        try(CryptoOutputStream stream = new CryptoOutputStream(upload, vault, vault.openFile(header), nonces, 0)) {
+            stream.write(content);
+        }
+        // Nonce is stored at the beginning of each chunk and must not be reused for different content
+        final int chunk = vault.getCiphertextChunkSize();
+        assertFalse(Arrays.equals(Arrays.copyOf(failed.toByteArray(), vault.getNonceSize()), Arrays.copyOf(upload.toByteArray(), vault.getNonceSize())));
+        // Unchanged content of second chunk
+        assertArrayEquals(Arrays.copyOfRange(failed.toByteArray(), chunk, 2 * chunk), Arrays.copyOfRange(upload.toByteArray(), chunk, 2 * chunk));
     }
 
     @Test

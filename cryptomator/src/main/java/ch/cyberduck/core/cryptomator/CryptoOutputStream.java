@@ -126,7 +126,7 @@ public class CryptoOutputStream extends ProxyOutputStream {
         private void encrypt(final ByteBuffer cleartext) throws IOException {
             try {
                 final ByteBuffer ciphertext = ByteBuffer.allocate(ciphertextChunkSize);
-                file.encryptChunk(cleartext, ciphertext, chunkIndex, nonces.nonce(chunkIndex));
+                file.encryptChunk(cleartext, ciphertext, chunkIndex, nonces.nonce(chunkIndex, cleartext));
                 chunkIndex++;
                 ciphertext.flip();
                 super.write(ciphertext.array(), ciphertext.arrayOffset(), ciphertext.remaining());

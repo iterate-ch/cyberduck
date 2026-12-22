@@ -74,9 +74,9 @@ public class CryptoOutputStream extends ProxyOutputStream {
             try {
                 for(int chunkOffset = off; chunkOffset < len; chunkOffset += chunksize) {
                     int chunkLen = Math.min(chunksize, len - chunkOffset);
+                    final ByteBuffer cleartext = ByteBuffer.wrap(Arrays.copyOfRange(b, chunkOffset, chunkOffset + chunkLen));
                     final ByteBuffer encryptedChunk = cryptor.encryptChunk(
-                        ByteBuffer.wrap(Arrays.copyOfRange(b, chunkOffset, chunkOffset + chunkLen)),
-                        chunkIndexOffset, header, nonces.nonce(chunkIndexOffset));
+                        cleartext, chunkIndexOffset, header, nonces.nonce(chunkIndexOffset, cleartext));
                     chunkIndexOffset++;
                     final byte[] encrypted = new byte[encryptedChunk.remaining()];
                     encryptedChunk.get(encrypted);

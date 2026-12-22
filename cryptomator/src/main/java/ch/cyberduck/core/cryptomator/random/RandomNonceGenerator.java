@@ -17,6 +17,8 @@ package ch.cyberduck.core.cryptomator.random;
 
 import ch.cyberduck.core.random.NonceGenerator;
 
+import java.nio.ByteBuffer;
+
 /**
  * New random nonce for every chunk encrypted. Encrypting a chunk again results in different ciphertext.
  */
@@ -29,7 +31,7 @@ public final class RandomNonceGenerator implements NonceGenerator {
     }
 
     @Override
-    public byte[] nonce(final long chunkIndex) {
+    public byte[] nonce(final long chunkIndex, final ByteBuffer cleartext) {
         final byte[] nonce = new byte[len];
         FastSecureRandomProvider.get().provide().nextBytes(nonce);
         return nonce;
