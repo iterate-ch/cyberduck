@@ -242,7 +242,29 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: RPM Package Upload
+      - name: S3 Upload (aarch64)
+        uses: iterate-ch/cyberduck-cli-action@v1
+        env:
+          USERNAME: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          PASSWORD: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        with:
+          mode: upload
+          url: s3:/repo.cyberduck.io/${{ env.CODENAME }}/aarch64/
+          path: release/duck-*.aarch64.rpm
+          args: '--verbose --existing overwrite --region us-east-1'
+
+      - name: S3 Upload (x86_64)
+        uses: iterate-ch/cyberduck-cli-action@v1
+        env:
+          USERNAME: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          PASSWORD: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        with:
+          mode: upload
+          url: s3:/repo.cyberduck.io/${{ env.CODENAME }}/x86_64/
+          path: release/duck-*.x86_64.rpm
+          args: '--verbose --existing overwrite --region us-east-1'
+
+      - name: Update Repository Metadata
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
