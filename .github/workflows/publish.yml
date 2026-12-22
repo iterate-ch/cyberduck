@@ -218,6 +218,7 @@ jobs:
     runs-on: [ linux, x64 ]
     # RPM/YUM repository on repo.cyberduck.io (S3 bucket of the same name behind CloudFront).
     # Builds land in the 'nightly' tree, releases in 'stable'.
+    # Nightly packages expire after 30 days (lifecycle rule of the bucket).
     env:
       CODENAME: ${{ inputs['SPARKLE_FEED'] == 'release' && 'stable' || 'nightly' }}
     # The metadata is read, changed and written back; two runs at the same time would lose packages
@@ -228,12 +229,6 @@ jobs:
       - name: Clean
         run: rm -rf release
         shell: bash
-
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
-          persist-credentials: false
 
       - name: Download RPM
         uses: actions/download-artifact@v8
@@ -270,5 +265,22 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: us-east-1
         shell: bash
-        # Nightly builds are kept for 30 days, releases forever
-        run: .github/scripts/publish-rpm.sh repo.cyberduck.io "$CODENAME" release ${{ inputs['SPARKLE_FEED'] != 'release' && '30' || '' }}
+        run: |
+          for arch in aarch64 x86_64; do
+            repo="s3://repo.cyberduck.io/$CODENAME/$arch"
+            dir=$(mktemp -d)
+            metadata() { createrepo_c --quiet --update --skip-stat --database --compress-type gz --general-compress-type gz "$dir"; }
+            aws s3 sync --only-show-errors "$repo/repodata/" "$dir/repodata/"
+            # Existing packages are not downloaded: empty files are enough for createrepo_c to keep their metadata
+            primary=$(grep -oE 'repodata/[^"]+-primary\.xml\.gz' "$dir/repodata/repomd.xml")
+            zcat "$dir/$primary" | grep -oE 'duck-[^"/]+\.rpm' | sort -u > "$dir/indexed"
+            aws s3 ls "$repo/" | grep -oE 'duck-.+\.rpm$' | grep -Fxf "$dir/indexed" | (cd "$dir" && xargs touch)
+            # Without the new packages first, to get fresh metadata if a package is replaced
+            (cd release && ls duck-*."$arch".rpm) | (cd "$dir" && xargs rm -f)
+            metadata
+            cp release/duck-*."$arch".rpm "$dir/"
+            metadata
+            # repomd.xml last, so it never refers to missing files
+            aws s3 sync --only-show-errors --exclude repomd.xml --cache-control 'public, max-age=31536000, immutable' "$dir/repodata/" "$repo/repodata/"
+            aws s3 cp --only-show-errors --content-type text/xml --cache-control 'public, max-age=60' "$dir/repodata/repomd.xml" "$repo/repodata/repomd.xml"
+          done
