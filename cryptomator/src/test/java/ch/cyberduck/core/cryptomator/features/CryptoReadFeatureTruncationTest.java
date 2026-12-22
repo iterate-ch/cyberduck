@@ -68,6 +68,21 @@ public class CryptoReadFeatureTruncationTest extends AbstractCryptoTests {
     }
 
     @Test
+    public void testDownloadOffset() throws Exception {
+        final AbstractVault vault = this.unlockedVault();
+        final int chunk = vault.getCleartextChunkSize();
+        assertEquals(VaultVersion.Type.UVF == vaultVersion ? 32740 : 32768, chunk);
+        final byte[] cleartext = RandomUtils.nextBytes(3 * chunk);
+        final byte[] ciphertext = this.encrypt(vault, cleartext);
+        for(int offset : new int[]{0, 1, 88, chunk - 1, chunk, chunk + 1, chunk + 100, 2 * chunk - 1, 2 * chunk, 3 * chunk - 1}) {
+            final byte[] expected = Arrays.copyOfRange(cleartext, offset, cleartext.length);
+            assertArrayEquals(String.format("Offset %d", offset), expected, this.download(vault, ciphertext,
+                    new TransferStatus().setAppend(true).setOffset(offset).setLength(expected.length)));
+        }
+        vault.close();
+    }
+
+    @Test
     public void testDownloadMissingTrailingChunk() throws Exception {
         assumeTrue(VaultVersion.Type.UVF == vaultVersion);
         final AbstractVault vault = this.unlockedVault();
