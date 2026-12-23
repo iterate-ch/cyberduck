@@ -1,1 +1,1 @@
-FROM ghcr.io/rustfs/rustfs:1.0.7
+FROM ghcr.io/rustfs/rustfs:1.1.0
