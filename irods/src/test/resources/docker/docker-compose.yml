@@ -12,8 +12,6 @@ services:
     build:
       context: irods_catalog_provider
     init: true
-    ports:
-      - "1347:1247"
     shm_size: 100mb
     healthcheck:
       test: ["CMD", 'echo -e "\x00\x00\x00\x33<MsgHeader_PI><type>HEARTBEAT</type></MsgHeader_PI>" | (exec 3<>/dev/tcp/127.0.0.1/1247; cat >&3; cat <&3; exec 3<&-)']

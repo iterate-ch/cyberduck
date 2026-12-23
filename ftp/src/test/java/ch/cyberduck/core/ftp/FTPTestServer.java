@@ -15,7 +15,10 @@ package ch.cyberduck.core.ftp;
  * GNU General Public License for more details.
  */
 
+import com.github.dockerjava.api.command.CreateContainerCmd;
 import com.github.dockerjava.api.model.Capability;
+import com.github.dockerjava.api.model.ExposedPort;
+import com.github.dockerjava.api.model.Ports;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.ImageFromDockerfile;
@@ -23,12 +26,16 @@ import org.testcontainers.images.builder.ImageFromDockerfile;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -36,7 +43,7 @@ import java.util.stream.IntStream;
  * on first use and shared for the lifetime of the JVM.
  */
 public enum FTPTestServer {
-    VSFTPD("/ftp/test", 21000, 21010, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-vsftpd", false)
+    VSFTPD("/ftp/test", 11, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-vsftpd", false)
             .withFileFromClasspath("Dockerfile", "vsftpd/Dockerfile")
             .withFileFromClasspath("vsftpd.conf", "vsftpd/vsftpd.conf")
             .withFileFromClasspath("pam", "vsftpd/pam")
@@ -44,19 +51,20 @@ public enum FTPTestServer {
             .withBuildArg("FTP_PASSWORD", FTPTestServer.PASSWORD)
             .withBuildArg("FTP_HOME", "/ftp/test"))
             // Configuration file must be first as it would otherwise override options on the command line
-            .withCommand("vsftpd", "/etc/vsftpd/vsftpd.conf", "-obackground=NO",
-                    "-opasv_min_port=21000",
-                    "-opasv_max_port=21010",
-                    "-opasv_address=127.0.0.1")
+            .withCommand("sh", "-c", "exec vsftpd /etc/vsftpd/vsftpd.conf -obackground=NO" +
+                    " -opasv_min_port=$PASV_MIN_PORT" +
+                    " -opasv_max_port=$PASV_MAX_PORT" +
+                    " -opasv_address=127.0.0.1")
             .withExposedPorts(FTPTestServer.PORT)
             .withLogConsumer(f -> System.out.print("FTPD " + f.getUtf8String()))
             .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofMinutes(2)))),
-    PROFTPD("/home/test", 21020, 21030, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-proftpd-ftp", false)
+    PROFTPD("/home/test", 11, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-proftpd-ftp", false)
             .withFileFromPath("Dockerfile", Paths.get("src/test/resources/proftpd/Dockerfile"))
             .withFileFromPath("proftpd.conf", Paths.get("src/test/resources/proftpd/proftpd.conf")))
             .withExposedPorts(FTPTestServer.PORT)
             .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofMinutes(5)))),
-    PUREFTPD("/home/test", 21100, 21299, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-pure-ftpd", false)
+    // Wide range as pure-ftpd does not set SO_REUSEADDR on passive sockets and ports closed by the server remain in TIME_WAIT
+    PUREFTPD("/home/test", 200, () -> new GenericContainer<>(new ImageFromDockerfile("cyberduck-pure-ftpd", false)
             .withFileFromPath("Dockerfile", Paths.get("src/test/resources/pure-ftpd/Dockerfile")))
             // Required to drop privileges
             .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withCapAdd(Capability.SYS_NICE, Capability.DAC_READ_SEARCH))
@@ -68,15 +76,13 @@ public enum FTPTestServer {
     public static final int PORT = 21;
 
     private final String home;
-    private final int pasvMinPort;
-    private final int pasvMaxPort;
+    private final int passivePorts;
     private final Supplier<GenericContainer<?>> factory;
     private GenericContainer<?> container;
 
-    FTPTestServer(final String home, final int pasvMinPort, final int pasvMaxPort, final Supplier<GenericContainer<?>> factory) {
+    FTPTestServer(final String home, final int passivePorts, final Supplier<GenericContainer<?>> factory) {
         this.home = home;
-        this.pasvMinPort = pasvMinPort;
-        this.pasvMaxPort = pasvMaxPort;
+        this.passivePorts = passivePorts;
         this.factory = factory;
     }
 
@@ -90,15 +96,59 @@ public enum FTPTestServer {
     public synchronized GenericContainer<?> container() throws Exception {
         if(null == container) {
             final GenericContainer<?> created = factory.get();
-            // Passive data connections are made to the port announced by the server and must be mapped one to one
-            created.setPortBindings(IntStream.rangeClosed(pasvMinPort, pasvMaxPort)
-                    .mapToObj(port -> String.format("%d:%d", port, port)).collect(Collectors.toList()));
+            // Select other ports when any is taken by another process between lookup and start of container
+            created.withStartupAttempts(5).withCreateContainerCmdModifier(this::bindPassivePorts);
             created.start();
             Runtime.getRuntime().addShutdownHook(new Thread(created::stop));
             this.awaitGreeting(created);
             container = created;
         }
         return container;
+    }
+
+    /**
+     * Passive data connections are made to the port announced by the server and must be mapped one to one. Publish
+     * a range of ports currently available on the host and configure the server in the container to use the same.
+     */
+    private void bindPassivePorts(final CreateContainerCmd cmd) {
+        final int min = findAvailablePorts(passivePorts);
+        final int max = min + passivePorts - 1;
+        final List<ExposedPort> exposed = new ArrayList<>(Arrays.asList(cmd.getExposedPorts()));
+        final Ports bindings = cmd.getHostConfig().getPortBindings();
+        for(int port = min; port <= max; port++) {
+            exposed.add(ExposedPort.tcp(port));
+            bindings.bind(ExposedPort.tcp(port), Ports.Binding.bindPort(port));
+        }
+        cmd.withExposedPorts(exposed);
+        cmd.getHostConfig().withPortBindings(bindings);
+        final List<String> env = new ArrayList<>(Arrays.asList(cmd.getEnv()));
+        env.add(String.format("PASV_MIN_PORT=%d", min));
+        env.add(String.format("PASV_MAX_PORT=%d", max));
+        cmd.withEnv(env);
+    }
+
+    /**
+     * @param count Number of consecutive ports
+     * @return First port of range below the ports used for outgoing connections on macOS, where Docker Desktop may
+     * publish a port already in use without failure
+     */
+    private static int findAvailablePorts(final int count) {
+        for(int attempt = 0; attempt < 100; attempt++) {
+            final int min = ThreadLocalRandom.current().nextInt(40000, 49152 - count + 1);
+            if(IntStream.range(min, min + count).allMatch(FTPTestServer::isAvailable)) {
+                return min;
+            }
+        }
+        throw new IllegalStateException(String.format("No range of %d available ports", count));
+    }
+
+    private static boolean isAvailable(final int port) {
+        try(ServerSocket socket = new ServerSocket(port)) {
+            return true;
+        }
+        catch(IOException e) {
+            return false;
+        }
     }
 
     public String host() throws Exception {

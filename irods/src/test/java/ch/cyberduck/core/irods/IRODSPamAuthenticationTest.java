@@ -101,7 +101,7 @@ public class IRODSPamAuthenticationTest {
     private static final ComposeContainer container = new ComposeContainer(
             new File(IRODSDockerComposeManager.class.getResource("/docker/docker-compose.pam.yml").getFile()))
             .withPull(false)
-            .withExposedService("irods-catalog-provider-1", 1447,
+            .withExposedService(IRODSDockerComposeManager.SERVICE, IRODSDockerComposeManager.PORT,
                     Wait.forLogMessage(".*\"log_message\":\"Initializing delay server.\".*", 1)
                             .withStartupTimeout(Duration.ofMinutes(5)));
 
@@ -123,7 +123,8 @@ public class IRODSPamAuthenticationTest {
 
         final String username = "john";
         final String password = "=i;r@o\\d&s";
-        final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(username, password));
+        final Host host = new Host(profile, container.getServiceHost(IRODSDockerComposeManager.SERVICE, IRODSDockerComposeManager.PORT),
+                container.getServicePort(IRODSDockerComposeManager.SERVICE, IRODSDockerComposeManager.PORT), new Credentials(username, password));
         final IRODSUsers.User testUser = new IRODSUsers.User(username, Optional.of(host.getRegion()));
 
         IRODSApi.ConnectionOptions options = new IRODSApi.ConnectionOptions();
@@ -164,7 +165,8 @@ public class IRODSPamAuthenticationTest {
 
         final String username = "john";
         final String password = "incorrect";
-        final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(username, password));
+        final Host host = new Host(profile, container.getServiceHost(IRODSDockerComposeManager.SERVICE, IRODSDockerComposeManager.PORT),
+                container.getServicePort(IRODSDockerComposeManager.SERVICE, IRODSDockerComposeManager.PORT), new Credentials(username, password));
         final IRODSUsers.User testUser = new IRODSUsers.User(username, Optional.of(host.getRegion()));
 
         IRODSApi.ConnectionOptions options = new IRODSApi.ConnectionOptions();
