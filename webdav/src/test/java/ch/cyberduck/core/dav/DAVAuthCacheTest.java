@@ -18,6 +18,7 @@ package ch.cyberduck.core.dav;
 import org.apache.http.HttpHost;
 import org.apache.http.auth.AUTH;
 import org.apache.http.auth.AuthScheme;
+import org.apache.http.auth.ContextAwareAuthScheme;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.impl.auth.BasicScheme;
 import org.apache.http.message.BasicHeader;
@@ -27,10 +28,10 @@ import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class DAVAuthCacheTest {
@@ -40,12 +41,11 @@ public class DAVAuthCacheTest {
     @Test
     public void testDigestShared() throws Exception {
         final DAVAuthCache cache = new DAVAuthCache();
-        final DAVTargetAuthenticationStrategy.RenewableDigestScheme digest = new DAVTargetAuthenticationStrategy.RenewableDigestScheme(StandardCharsets.UTF_8);
+        final DAVAuthCache.SharedDigestScheme digest = new DAVAuthCache.SharedDigestScheme(StandardCharsets.UTF_8);
         digest.processChallenge(new BasicHeader(AUTH.WWW_AUTH, "Digest realm=\"WebDAV\",qop=\"auth\",nonce=\"66e2dc982acc9\",opaque=\"df58\""));
         cache.put(host, digest);
-        assertSame(digest, cache.get(host));
         // Default port resolved
-        assertSame(digest, cache.get(new HttpHost("example.net", -1, "https")));
+        assertEquals("66e2dc982acc9", cache.get(new HttpHost("example.net", -1, "https")).getParameter("nonce"));
         // Nonce count incremented for every request using the scheme from the cache
         assertTrue(this.authenticate(cache.get(host)).contains("nc=00000001"));
         assertTrue(this.authenticate(cache.get(host)).contains("nc=00000002"));
@@ -69,16 +69,16 @@ public class DAVAuthCacheTest {
     public void testReplaceBasicWithDigest() throws Exception {
         final DAVAuthCache cache = new DAVAuthCache();
         cache.put(host, new BasicScheme());
-        final DAVTargetAuthenticationStrategy.RenewableDigestScheme digest = new DAVTargetAuthenticationStrategy.RenewableDigestScheme(StandardCharsets.UTF_8);
+        final DAVAuthCache.SharedDigestScheme digest = new DAVAuthCache.SharedDigestScheme(StandardCharsets.UTF_8);
         digest.processChallenge(new BasicHeader(AUTH.WWW_AUTH, "Digest realm=\"WebDAV\",qop=\"auth\",nonce=\"66e2dc982acc9\",opaque=\"df58\""));
         cache.put(host, digest);
-        assertSame(digest, cache.get(host));
+        assertEquals("66e2dc982acc9", cache.get(host).getParameter("nonce"));
         cache.put(host, new BasicScheme());
         assertTrue(cache.get(host) instanceof BasicScheme);
     }
 
     private String authenticate(final AuthScheme scheme) throws Exception {
-        return ((DAVTargetAuthenticationStrategy.RenewableDigestScheme) scheme).authenticate(
+        return ((ContextAwareAuthScheme) scheme).authenticate(
                 new UsernamePasswordCredentials("u", "p"), new BasicHttpRequest("PUT", "/dav/f"), new BasicHttpContext()).getValue();
     }
 }

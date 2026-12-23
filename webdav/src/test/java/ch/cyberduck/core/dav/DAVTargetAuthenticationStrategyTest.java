@@ -38,7 +38,6 @@ import org.apache.http.impl.auth.DigestScheme;
 import org.apache.http.impl.auth.DigestSchemeFactory;
 import org.apache.http.impl.auth.HttpAuthenticator;
 import org.apache.http.impl.auth.NTLMScheme;
-import org.apache.http.impl.client.BasicAuthCache;
 import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicHttpRequest;
@@ -102,13 +101,13 @@ public class DAVTargetAuthenticationStrategyTest {
     }
 
     @Test
-    public void testSelectRenewableDigest() throws Exception {
+    public void testSelectSharedDigest() throws Exception {
         final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
         final HttpClientContext context = this.context();
         final HttpResponse response = this.challenge();
         final Queue<AuthOption> options = strategy.select(strategy.getChallenges(host, response, context), host, response, context);
-        assertTrue(options.peek().getAuthScheme() instanceof DAVTargetAuthenticationStrategy.RenewableDigestScheme);
-        assertEquals("66e2dc982acc9", ((DigestScheme) options.peek().getAuthScheme()).getParameter("nonce"));
+        assertTrue(options.peek().getAuthScheme() instanceof DAVAuthCache.SharedDigestScheme);
+        assertEquals("66e2dc982acc9", options.peek().getAuthScheme().getParameter("nonce"));
     }
 
     /**
@@ -132,7 +131,7 @@ public class DAVTargetAuthenticationStrategyTest {
         assertTrue(state.getAuthScheme().isComplete());
         // Success caches scheme with new nonce
         strategy.authSucceeded(host, state.getAuthScheme(), context);
-        assertEquals("5f9a1b2c3d4e5", ((DigestScheme) context.getAuthCache().get(host)).getParameter("nonce"));
+        assertEquals("5f9a1b2c3d4e5", context.getAuthCache().get(host).getParameter("nonce"));
     }
 
     /**
@@ -153,13 +152,12 @@ public class DAVTargetAuthenticationStrategyTest {
     }
 
     /**
-     * Shared scheme from cache keeps nonce from stale challenge after successful authentication
+     * Cache keeps nonce from stale challenge after successful authentication
      */
     @Test
     public void testCachedDigestStaleNonce() throws Exception {
         final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
         final HttpClientContext context = this.context();
-        context.setAuthCache(new DAVAuthCache());
         final HttpResponse response = this.challenge();
         final AuthScheme scheme = strategy.select(strategy.getChallenges(host, response, context), host, response, context).peek().getAuthScheme();
         scheme.authenticate(new UsernamePasswordCredentials("u", "p"), new BasicHttpRequest("HEAD", "/dav/"));
@@ -177,6 +175,61 @@ public class DAVTargetAuthenticationStrategyTest {
         final HttpRequest next = new BasicHttpRequest("PUT", "/dav/file");
         authenticator.generateAuthResponse(next, this.preemptive(context), context);
         assertTrue(next.getFirstHeader(AUTH.WWW_AUTH_RESP).getValue().contains("nonce=\"5f9a1b2c3d4e5\""));
+    }
+
+    /**
+     * Every concurrent request rejected with a new nonce is repeated with the nonce from its own challenge
+     */
+    @Test
+    public void testCachedDigestNewNonceConcurrent() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.cached(strategy);
+        final HttpAuthenticator authenticator = new HttpAuthenticator();
+        final AuthState first = this.preemptive(context);
+        final AuthState second = this.preemptive(context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), first, context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), second, context);
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge("5f9a1b2c3d4e5"), strategy, first, context));
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge("7a8b9c0d1e2f3"), strategy, second, context));
+        final HttpRequest firstRepeated = new BasicHttpRequest("PROPFIND", "/dav/");
+        authenticator.generateAuthResponse(firstRepeated, first, context);
+        assertTrue(firstRepeated.getFirstHeader(AUTH.WWW_AUTH_RESP).getValue().contains("nonce=\"5f9a1b2c3d4e5\""));
+        final HttpRequest secondRepeated = new BasicHttpRequest("PROPFIND", "/dav/");
+        authenticator.generateAuthResponse(secondRepeated, second, context);
+        assertTrue(secondRepeated.getFirstHeader(AUTH.WWW_AUTH_RESP).getValue().contains("nonce=\"7a8b9c0d1e2f3\""));
+        assertNotNull(context.getAuthCache().get(host));
+    }
+
+    /**
+     * Request not repeated after challenge does not affect subsequent requests
+     */
+    @Test
+    public void testCachedDigestNewNonceNotRepeated() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.cached(strategy);
+        final HttpAuthenticator authenticator = new HttpAuthenticator();
+        final AuthState upload = this.preemptive(context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PUT", "/dav/file"), upload, context);
+        // Aborted with NonRepeatableRequestException after challenge
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge("5f9a1b2c3d4e5"), strategy, upload, context));
+        final AuthState next = this.preemptive(context);
+        authenticator.generateAuthResponse(new BasicHttpRequest("PROPFIND", "/dav/"), next, context);
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge("7a8b9c0d1e2f3"), strategy, next, context));
+    }
+
+    /**
+     * Invalid credentials are only sent once with scheme not from cache
+     */
+    @Test
+    public void testSelectedDigestNotRepeated() throws Exception {
+        final DAVTargetAuthenticationStrategy strategy = new DAVTargetAuthenticationStrategy();
+        final HttpClientContext context = this.context();
+        final HttpAuthenticator authenticator = new HttpAuthenticator();
+        final AuthState state = new AuthState();
+        assertTrue(authenticator.handleAuthChallenge(host, this.challenge(), strategy, state, context));
+        authenticator.generateAuthResponse(new BasicHttpRequest("HEAD", "/dav/"), state, context);
+        assertFalse(authenticator.handleAuthChallenge(host, this.challenge("5f9a1b2c3d4e5"), strategy, state, context));
+        assertEquals(AuthProtocolState.FAILURE, state.getState());
     }
 
     /**
@@ -218,7 +271,7 @@ public class DAVTargetAuthenticationStrategyTest {
 
     private HttpClientContext context() {
         final HttpClientContext context = HttpClientContext.create();
-        context.setAuthCache(new BasicAuthCache());
+        context.setAuthCache(new DAVAuthCache());
         final BasicCredentialsProvider credentials = new BasicCredentialsProvider();
         credentials.setCredentials(AuthScope.ANY, new UsernamePasswordCredentials("u", "p"));
         context.setCredentialsProvider(credentials);
