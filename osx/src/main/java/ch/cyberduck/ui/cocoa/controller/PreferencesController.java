@@ -1453,7 +1453,8 @@ public class PreferencesController extends ToolbarWindowController {
         }
         else {
             final Local folder = LocalFactory.get(sender.selectedItem().representedObject());
-            if(folder.equals(LocalFactory.get(preferences.getProperty("queue.download.folder")))) {
+            if(null != preferences.getProperty("queue.download.folder.bookmark")
+                    && folder.equals(LocalFactory.get(preferences.getProperty("queue.download.folder")))) {
                 // Keep bookmark previously saved for folder as creating it again requires access to the folder
                 return;
             }
