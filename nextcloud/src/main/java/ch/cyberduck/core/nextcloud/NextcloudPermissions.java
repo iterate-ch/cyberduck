@@ -96,4 +96,24 @@ public final class NextcloudPermissions {
         }
         return true;
     }
+
+    /**
+     * Overwriting an existing file requires write permission. The role is not defined for folders.
+     *
+     * @param source File to copy or move
+     * @param target Target that possibly exists
+     * @return False if permissions are known for existing target file and do not allow to update
+     */
+    public static boolean isOverwritable(final Path source, final Path target) {
+        if(target.isDirectory()) {
+            return true;
+        }
+        final String fileId = target.attributes().getFileId();
+        if(null != fileId && fileId.equals(source.attributes().getFileId())) {
+            // Attributes copied from source do not describe an existing target
+            return true;
+        }
+        // Defaults to Acl.EMPTY with no role checking if target does not exist
+        return containsRole(target, WRITE);
+    }
 }

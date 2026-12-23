@@ -15,6 +15,7 @@ package ch.cyberduck.core.owncloud;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Acl;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.DisabledListProgressListener;
@@ -50,10 +51,12 @@ public class OwncloudAttributesFinderFeatureTest extends AbstractOwncloudTest {
         try {
             final OwncloudAttributesFinderFeature f = new OwncloudAttributesFinderFeature(session);
             final PathAttributes folder = f.find(directory);
+            assertNotSame(Acl.EMPTY, folder.getAcl());
             assertTrue(NextcloudPermissions.containsRole(new Path(directory).withAttributes(folder), NextcloudPermissions.CREATE_FILE));
             assertTrue(NextcloudPermissions.containsRole(new Path(directory).withAttributes(folder), NextcloudPermissions.CREATE_FOLDER));
             assertTrue(NextcloudPermissions.containsRole(new Path(directory).withAttributes(folder), NextcloudPermissions.DELETE));
             final PathAttributes file = f.find(test);
+            assertNotSame(Acl.EMPTY, file.getAcl());
             assertTrue(NextcloudPermissions.containsRole(new Path(test).withAttributes(file), NextcloudPermissions.WRITE));
             assertTrue(NextcloudPermissions.containsRole(new Path(test).withAttributes(file), NextcloudPermissions.DELETE));
             final AttributedList<Path> list = new NextcloudListService(session, f).list(directory, new DisabledListProgressListener());

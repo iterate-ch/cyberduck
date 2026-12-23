@@ -101,6 +101,52 @@ public class NextcloudPermissionsTest {
     }
 
     @Test
+    public void testPreflightMoveRequiresDelete() throws Exception {
+        final Path folder = folder("/d", "");
+        final Optional<Path> target = Optional.of(new Path(folder("/t", "CK"), "n", EnumSet.of(Path.Type.file)));
+        // Share with permission to delete but not to edit
+        new NextcloudMoveFeature(session).preflight(file(folder, "GD"), target);
+        new NextcloudMoveFeature(session).preflight(file(folder, "GD"), Optional.empty());
+        // Share with permission to edit but not to delete
+        assertThrows(AccessDeniedException.class, () -> new NextcloudMoveFeature(session).preflight(file(folder, "GNVW"), target));
+        // Rename in same folder
+        new NextcloudMoveFeature(session).preflight(file(folder, "GNVW"), Optional.of(new Path(folder, "n", EnumSet.of(Path.Type.file))));
+    }
+
+    @Test
+    public void testPreflightOverwrite() throws Exception {
+        final Path source = file(folder("/d", "DNVCK"), "DNVW");
+        final Path target = folder("/t", "DNVCK");
+        final Path readonly = file(target, "G");
+        assertThrows(AccessDeniedException.class, () -> new NextcloudMoveFeature(session).preflight(source, Optional.of(readonly)));
+        assertThrows(AccessDeniedException.class, () -> new NextcloudCopyFeature(session).preflight(source, Optional.of(readonly)));
+        final Path writable = file(target, "DNVW");
+        new NextcloudMoveFeature(session).preflight(source, Optional.of(writable));
+        new NextcloudCopyFeature(session).preflight(source, Optional.of(writable));
+        // No write role for folders
+        final Path folder = folder("/t/f", "DNVCK");
+        new NextcloudMoveFeature(session).preflight(folder("/d/f", "DNVCK"), Optional.of(folder));
+        new NextcloudCopyFeature(session).preflight(folder("/d/f", "DNVCK"), Optional.of(folder));
+    }
+
+    @Test
+    public void testPreflightRenameTargetWithAttributesFromSource() throws Exception {
+        final Path folder = folder("/d", "CK");
+        final Path source = file(folder, "GDN");
+        source.attributes().setFileId("1");
+        new NextcloudMoveFeature(session).preflight(source, Optional.of(new Path(folder, "n", source.getType(),
+                new DefaultPathAttributes(source.attributes()))));
+    }
+
+    @Test
+    public void testPreflightWriteExistingWithUnknownPermissions() throws Exception {
+        final Path folder = folder("/d", "");
+        new NextcloudWriteFeature(session).preflight(new Path(folder, "f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setFileId("1")));
+        new NextcloudWriteFeature(session).preflight(new Path(folder, "f", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setETag("e")));
+        assertThrows(AccessDeniedException.class, () -> new NextcloudWriteFeature(session).preflight(new Path(folder, "f", EnumSet.of(Path.Type.file))));
+    }
+
+    @Test
     public void testPreflightCreateFileOnly() throws Exception {
         final Path folder = folder("/d", "C");
         new NextcloudTouchFeature(session).preflight(folder, Optional.of("n"));

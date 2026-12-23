@@ -27,7 +27,8 @@ import java.text.MessageFormat;
 import java.util.Optional;
 
 /**
- * Deny renaming without permission to rename and moving without permission to move or to create in target folder
+ * Deny renaming without permission to rename and moving without permission to delete source or to create in target folder.
+ * Deny overwriting files without write permission.
  */
 public class NextcloudMoveFeature extends DAVMoveFeature {
 
@@ -45,7 +46,7 @@ public class NextcloudMoveFeature extends DAVMoveFeature {
                 }
             }
             else {
-                if(!NextcloudPermissions.containsRole(source, NextcloudPermissions.MOVE)) {
+                if(!this.isMovable(source)) {
                     throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString(
                             "Cannot rename {0}", "Error"), source.getName())).withFile(source);
                 }
@@ -55,14 +56,29 @@ public class NextcloudMoveFeature extends DAVMoveFeature {
                             "Cannot rename {0}", "Error"), source.getName())).withFile(source);
                 }
             }
+            if(!NextcloudPermissions.isOverwritable(source, target.get())) {
+                throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString(
+                        "Cannot rename {0}", "Error"), source.getName())).withFile(target.get());
+            }
         }
         else {
             if(!NextcloudPermissions.containsRole(source, NextcloudPermissions.RENAME)
-                    && !NextcloudPermissions.containsRole(source, NextcloudPermissions.MOVE)) {
+                    && !this.isMovable(source)) {
                 throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString(
                         "Cannot rename {0}", "Error"), source.getName())).withFile(source);
             }
         }
         super.preflight(source, target);
+    }
+
+    /**
+     * The server requires the source to be deletable when moving to a different folder regardless of the permission to
+     * update denoted by {@link NextcloudPermissions#MOVE}
+     *
+     * @param source File or folder
+     * @return False if moving to a different folder is not permitted
+     */
+    protected boolean isMovable(final Path source) {
+        return NextcloudPermissions.containsRole(source, NextcloudPermissions.DELETE);
     }
 }

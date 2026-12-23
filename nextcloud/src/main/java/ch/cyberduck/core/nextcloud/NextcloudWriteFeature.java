@@ -29,12 +29,15 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.http.Header;
 import org.apache.http.HttpHeaders;
 import org.apache.http.message.BasicHeader;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.text.MessageFormat;
 import java.util.EnumSet;
 import java.util.List;
 
 public class NextcloudWriteFeature extends DAVWriteFeature {
+    private static final Logger log = LogManager.getLogger(NextcloudWriteFeature.class);
 
     /**
      * Header and transfer status parameter with the length of the complete file of a chunking v2 upload
@@ -77,8 +80,12 @@ public class NextcloudWriteFeature extends DAVWriteFeature {
     @Override
     public void preflight(final Path file) throws BackgroundException {
         if(Acl.EMPTY == file.attributes().getAcl()) {
-            // New file or unknown permissions
-            if(!NextcloudPermissions.containsRole(file.getParent(), NextcloudPermissions.CREATE_FILE)) {
+            if(null != file.attributes().getFileId() || null != file.attributes().getETag()) {
+                // Existing file with unknown permissions
+                log.debug("Unknown permissions for existing file {}", file);
+            }
+            // New file
+            else if(!NextcloudPermissions.containsRole(file.getParent(), NextcloudPermissions.CREATE_FILE)) {
                 throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString("Upload {0} failed", "Error"),
                         file.getName())).withFile(file.getParent());
             }

@@ -26,7 +26,7 @@ import java.text.MessageFormat;
 import java.util.Optional;
 
 /**
- * Deny copying to folders without permission to create files or folders
+ * Deny copying to folders without permission to create files or folders and overwriting files without write permission
  */
 public class NextcloudCopyFeature extends DAVCopyFeature {
 
@@ -41,6 +41,10 @@ public class NextcloudCopyFeature extends DAVCopyFeature {
                     ? NextcloudPermissions.CREATE_FOLDER : NextcloudPermissions.CREATE_FILE)) {
                 throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString(
                         "Cannot copy {0}", "Error"), source.getName())).withFile(source);
+            }
+            if(!NextcloudPermissions.isOverwritable(source, target.get())) {
+                throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString(
+                        "Cannot copy {0}", "Error"), source.getName())).withFile(target.get());
             }
         }
         super.preflight(source, target);

@@ -22,6 +22,7 @@ import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.nextcloud.NextcloudMoveFeature;
+import ch.cyberduck.core.nextcloud.NextcloudPermissions;
 
 import java.text.MessageFormat;
 import java.util.Optional;
@@ -31,10 +32,12 @@ import java.util.Optional;
  */
 public class OwncloudMoveFeature extends NextcloudMoveFeature {
 
+    private final OwncloudSession session;
     private final OwncloudPathContainerService containerService;
 
     public OwncloudMoveFeature(final OwncloudSession session) {
         super(session);
+        this.session = session;
         this.containerService = new OwncloudPathContainerService(session.ocs);
     }
 
@@ -55,5 +58,16 @@ public class OwncloudMoveFeature extends NextcloudMoveFeature {
             }
         }
         super.preflight(source, target);
+    }
+
+    /**
+     * Infinite Scale and OpenCloud require the permission to move only. ownCloud 10 requires the source to be deletable.
+     */
+    @Override
+    protected boolean isMovable(final Path source) {
+        if(session.ocs.spaces) {
+            return NextcloudPermissions.containsRole(source, NextcloudPermissions.MOVE);
+        }
+        return super.isMovable(source);
     }
 }
