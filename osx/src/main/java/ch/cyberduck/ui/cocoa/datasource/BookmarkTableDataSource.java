@@ -17,6 +17,7 @@ package ch.cyberduck.ui.cocoa.datasource;
 
 import ch.cyberduck.binding.ErrorCompletionHandler;
 import ch.cyberduck.binding.ListDataSource;
+import ch.cyberduck.binding.OperationQueue;
 import ch.cyberduck.binding.PasteboardSupport;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.UTType;
@@ -43,6 +44,7 @@ import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.appkit.NSDragOperation;
 import org.rococoa.cocoa.appkit.NSDraggingInfo;
 import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
+import org.rococoa.cocoa.appkit.NSFilePromiseProviderDelegate;
 import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.appkit.NSTableView;
@@ -52,6 +54,7 @@ import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSOperationQueue;
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSURL;
@@ -428,11 +431,11 @@ public class BookmarkTableDataSource extends ListDataSource {
     /**
      * Delegate for a single file promise writing the bookmark file when requested by the drop target
      */
-    private static final class FilePromiseProviderDelegate extends Proxy implements ch.cyberduck.binding.FilePromiseProviderDelegate {
+    private static final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProviderDelegate {
         /**
          * Queue for write requests to keep coordinated writes of the file promise provider off the main thread
          */
-        private static final NSOperationQueue queue = NSOperationQueue.serial("bookmark-filepromise");
+        private static final NSOperationQueue queue = OperationQueue.serial("bookmark-filepromise");
         private final Host bookmark;
         private final NSFilePromiseProvider provider;
 

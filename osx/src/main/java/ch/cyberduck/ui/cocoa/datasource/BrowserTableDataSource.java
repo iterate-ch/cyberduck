@@ -17,6 +17,7 @@ package ch.cyberduck.ui.cocoa.datasource;
 
 import ch.cyberduck.binding.ErrorCompletionHandler;
 import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.OperationQueue;
 import ch.cyberduck.binding.PasteboardSupport;
 import ch.cyberduck.binding.Proxy;
 import ch.cyberduck.binding.ProxyController;
@@ -78,6 +79,7 @@ import org.rococoa.cocoa.appkit.AppKitConstants;
 import org.rococoa.cocoa.appkit.NSDragOperation;
 import org.rococoa.cocoa.appkit.NSDraggingInfo;
 import org.rococoa.cocoa.appkit.NSFilePromiseProvider;
+import org.rococoa.cocoa.appkit.NSFilePromiseProviderDelegate;
 import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.appkit.NSTableViewDropOperation;
@@ -85,6 +87,7 @@ import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSOperationQueue;
 import org.rococoa.cocoa.foundation.NSUInteger;
 import org.rococoa.cocoa.foundation.NSURL;
 
@@ -524,7 +527,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
      * queue on a coordinated write until the completion handler of a previous request is invoked, which requires the
      * main thread to start the transfer.
      */
-    private static final NSOperationQueue queue = NSOperationQueue.serial("filepromise");
+    private static final NSOperationQueue queue = OperationQueue.serial("filepromise");
 
     /**
      * File promises of the drag session in progress
@@ -766,7 +769,7 @@ public abstract class BrowserTableDataSource extends ProxyController {
     /**
      * Delegate for a single file promise forwarding write requests to the drag session
      */
-    private final class FilePromiseProviderDelegate extends Proxy implements ch.cyberduck.binding.FilePromiseProviderDelegate {
+    private final class FilePromiseProviderDelegate extends Proxy implements NSFilePromiseProviderDelegate {
         private final FilePromiseSession session;
         private final Path file;
         private final NSFilePromiseProvider provider;
