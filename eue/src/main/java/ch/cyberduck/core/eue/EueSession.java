@@ -29,6 +29,7 @@ import ch.cyberduck.core.eue.io.swagger.client.api.GetUserSharesApi;
 import ch.cyberduck.core.eue.io.swagger.client.api.UserInfoApi;
 import ch.cyberduck.core.eue.io.swagger.client.model.UserSharesModel;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.http.CustomServiceUnavailableRetryStrategy;
 import ch.cyberduck.core.http.DefaultHttpRateLimiter;
@@ -65,6 +66,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
 import java.io.Reader;
 import java.net.URI;
 import java.text.MessageFormat;
@@ -123,7 +125,7 @@ public class EueSession extends HttpSession<CloseableHttpClient> {
         });
         configuration.addInterceptorLast(new HttpResponseInterceptor() {
             @Override
-            public void process(final HttpResponse response, final HttpContext context) {
+            public void process(final HttpResponse response, final HttpContext context) throws IOException {
                 final Optional<Header> hint = Arrays.asList(response.getAllHeaders()).stream()
                         .filter(header -> "X-UI-TRAFFIC-HINT".equalsIgnoreCase(header.getName())).findFirst();
                 if(hint.isPresent()) {
@@ -140,7 +142,15 @@ public class EueSession extends HttpSession<CloseableHttpClient> {
                             log.warn("Pause for {} seconds because of traffic hint", seconds);
                         }
                     }, preferences.getInteger("eue.limit.hint.second"));
-                    pause.await();
+                    try {
+                        pause.await();
+                    }
+                    catch(ConnectionCanceledException e) {
+                        // Not retried in request retry handler
+                        final InterruptedIOException f = new InterruptedIOException(e.getMessage());
+                        f.initCause(e);
+                        throw f;
+                    }
                 }
             }
         });
