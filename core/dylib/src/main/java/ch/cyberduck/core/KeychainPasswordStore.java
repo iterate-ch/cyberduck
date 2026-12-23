@@ -18,7 +18,6 @@ package ch.cyberduck.core;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.keychain.SecKeychainItemRef;
 import ch.cyberduck.core.keychain.SecurityFunctions;
@@ -28,6 +27,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.nio.charset.StandardCharsets;
 
+import com.sun.jna.platform.mac.CoreFoundation;
 import com.sun.jna.ptr.IntByReference;
 import com.sun.jna.ptr.PointerByReference;
 
@@ -93,7 +93,7 @@ public final class KeychainPasswordStore extends DefaultHostPasswordStore implem
                     log.error("Failure modifying credentials for {} in keychain", serviceName);
                     throw new LocalAccessDeniedException(SecurityFunctions.library.SecCopyErrorMessageString(err, null));
                 }
-                FoundationKitFunctions.library.CFRelease(new SecKeychainItemRef(itemRef.getValue()));
+                CoreFoundation.INSTANCE.CFRelease(new SecKeychainItemRef(itemRef.getValue()));
             }
             if(errSecSuccess != err) {
                 log.error("Failure saving credentials for {} in keychain", serviceName);
@@ -175,7 +175,7 @@ public final class KeychainPasswordStore extends DefaultHostPasswordStore implem
                 err = library.SecKeychainItemModifyContent(new SecKeychainItemRef(itemRef.getValue()), null,
                     password.getBytes(StandardCharsets.UTF_8).length,
                     password.getBytes(StandardCharsets.UTF_8));
-                FoundationKitFunctions.library.CFRelease(new SecKeychainItemRef(itemRef.getValue()));
+                CoreFoundation.INSTANCE.CFRelease(new SecKeychainItemRef(itemRef.getValue()));
                 if(errSecSuccess != err) {
                     log.error("Failure saving credentials for {} in keychain", serviceName);
                     throw new LocalAccessDeniedException(SecurityFunctions.library.SecCopyErrorMessageString(err, null));

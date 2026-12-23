@@ -15,13 +15,16 @@ package ch.cyberduck.core.preferences;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.local.FinderLocal;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.FoundationLibrary;
 import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSSearchPathDirectory;
+import org.rococoa.cocoa.foundation.NSSearchPathDomainMask;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class LibraryLogDirectoryFinder implements LogDirectoryFinder {
@@ -31,10 +34,10 @@ public class LibraryLogDirectoryFinder implements LogDirectoryFinder {
 
     @Override
     public Local find() {
-        final NSArray directories = FoundationKitFunctions.library.NSSearchPathForDirectoriesInDomains(
-            FoundationKitFunctions.NSSearchPathDirectory.NSLibraryDirectory,
-            FoundationKitFunctions.NSSearchPathDomainMask.NSUserDomainMask,
-            true);
+        final NSArray directories = Rococoa.wrap(FoundationLibrary.INSTANCE.NSSearchPathForDirectoriesInDomains(
+                new NSUInteger(NSSearchPathDirectory.NSLibraryDirectory),
+                new NSUInteger(NSSearchPathDomainMask.NSUserDomainMask),
+                true), NSArray.class);
         final String application = preferences.getProperty("application.name");
         if(directories.count().intValue() == 0) {
             log.error("Failed searching for library directory");

@@ -16,7 +16,6 @@ package ch.cyberduck.ui.cocoa.callback;
  */
 
 import ch.cyberduck.binding.AlertRunner;
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.SheetCallback;
@@ -42,6 +41,8 @@ import java.security.cert.X509Certificate;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+
+import com.sun.jna.platform.mac.CoreFoundation;
 
 public class PromptCertificateIdentityCallback implements CertificateIdentityCallback {
     private static final Logger log = LogManager.getLogger(PromptCertificateIdentityCallback.class);
@@ -78,7 +79,7 @@ public class PromptCertificateIdentityCallback implements CertificateIdentityCal
                 panel.setDomain(hostname);
                 final SecPolicyRef policyRef = SecurityFunctions.library.SecPolicyCreateSSL(true, hostname);
                 panel.setPolicies(policyRef);
-                FoundationKitFunctions.library.CFRelease(policyRef);
+                CoreFoundation.INSTANCE.CFRelease(policyRef);
                 panel.setShowsHelp(false);
                 panel.setAlternateButtonTitle(LocaleFactory.localizedString("Cancel"));
                 panel.setInformativeText(MessageFormat.format(LocaleFactory.localizedString(

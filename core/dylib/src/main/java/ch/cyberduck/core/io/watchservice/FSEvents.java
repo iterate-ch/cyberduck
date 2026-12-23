@@ -15,10 +15,7 @@ package ch.cyberduck.core.io.watchservice;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.CFAllocatorRef;
-import ch.cyberduck.binding.CFArrayRef;
 import ch.cyberduck.binding.CFRunLoopRef;
-import ch.cyberduck.binding.CFStringRef;
 
 import org.rococoa.cocoa.CFIndex;
 
@@ -27,18 +24,19 @@ import com.sun.jna.Library;
 import com.sun.jna.Native;
 import com.sun.jna.NativeLong;
 import com.sun.jna.Pointer;
+import com.sun.jna.platform.mac.CoreFoundation;
 
 public interface FSEvents extends Library {
     FSEvents library = Native.load("Carbon", FSEvents.class);
 
-    CFArrayRef CFArrayCreate(
-        CFAllocatorRef allocator, // always set to Pointer.NULL
+    CoreFoundation.CFArrayRef CFArrayCreate(
+        CoreFoundation.CFAllocatorRef allocator, // always set to Pointer.NULL
         Pointer[] values,
         CFIndex numValues,
         Void callBacks // always set to Pointer.NULL
     );
 
-    CFStringRef CFStringCreateWithCharacters(
+    CoreFoundation.CFStringRef CFStringCreateWithCharacters(
         Void alloc, //  always pass NULL
         char[] chars,
         CFIndex numChars
@@ -48,7 +46,7 @@ public interface FSEvents extends Library {
         Pointer v, // always use Pointer.NULL
         FSEventStreamCallback callback,
         Pointer context,  // always use Pointer.NULL
-        CFArrayRef pathsToWatch,
+        CoreFoundation.CFArrayRef pathsToWatch,
         long sinceWhen, // use -1 for events since now
         double latency, // in seconds
         int flags // 0 is good for now
@@ -63,9 +61,9 @@ public interface FSEvents extends Library {
 
     void FSEventStreamRelease(FSEventStreamRef streamRef);
 
-    void FSEventStreamScheduleWithRunLoop(FSEventStreamRef streamRef, CFRunLoopRef runLoop, CFStringRef runLoopMode);
+    void FSEventStreamScheduleWithRunLoop(FSEventStreamRef streamRef, CFRunLoopRef runLoop, CoreFoundation.CFStringRef runLoopMode);
 
-    void FSEventStreamUnscheduleFromRunLoop(FSEventStreamRef streamRef, CFRunLoopRef runLoop, CFStringRef runLoopMode);
+    void FSEventStreamUnscheduleFromRunLoop(FSEventStreamRef streamRef, CFRunLoopRef runLoop, CoreFoundation.CFStringRef runLoopMode);
 
     CFRunLoopRef CFRunLoopGetCurrent();
 

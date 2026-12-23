@@ -142,7 +142,7 @@ import com.sun.jna.Pointer;
 
 import static ch.cyberduck.ui.browser.SearchFilterFactory.HIDDEN_FILTER;
 
-public class BrowserController extends WindowController implements ToolbarDelegate, MenuValidation, QLPreviewPanelController {
+public class BrowserController extends WindowController implements ToolbarDelegate, NSMenuItemValidation, QLPreviewPanelController {
     private static final Logger log = LogManager.getLogger(BrowserController.class);
 
     private static NSPoint cascade = new NSPoint(0, 0);

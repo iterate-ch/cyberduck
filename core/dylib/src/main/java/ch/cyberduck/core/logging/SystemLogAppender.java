@@ -18,8 +18,6 @@ package ch.cyberduck.core.logging;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.FoundationKitFunctions;
-
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.core.Appender;
 import org.apache.logging.log4j.core.Core;
@@ -46,8 +44,20 @@ import com.sun.jna.Native;
         elementType = Appender.ELEMENT_TYPE)
 public class SystemLogAppender extends AbstractAppender {
 
-    private static final FoundationKitFunctions library = Native.load(
-            "Foundation", FoundationKitFunctions.class, Collections.singletonMap(Library.OPTION_TYPE_MAPPER, new RococoaTypeMapper()));
+    private static final FoundationFunctions library = Native.load(
+            "Foundation", FoundationFunctions.class, Collections.singletonMap(Library.OPTION_TYPE_MAPPER, new RococoaTypeMapper()));
+
+    /**
+     * Variadic functions are not available in {@link org.rococoa.cocoa.foundation.FoundationLibrary}
+     */
+    interface FoundationFunctions extends Library {
+        /**
+         * Logs an error message to the Apple System Log facility.
+         *
+         * @param format Statement
+         */
+        void NSLog(String format, String... args);
+    }
 
     public SystemLogAppender(final Layout layout) {
         super(SystemLogAppender.class.getName(), null, layout, true, Property.EMPTY_ARRAY);

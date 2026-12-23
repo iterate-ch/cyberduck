@@ -33,6 +33,7 @@ import org.rococoa.cocoa.appkit.NSToolbarItem;
 import org.rococoa.cocoa.appkit.NSToolbarSizeMode;
 import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.FoundationLibrary;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSEnumerator;
 import org.rococoa.cocoa.foundation.NSInteger;
@@ -299,7 +300,7 @@ public abstract class ToolbarWindowController extends WindowController implement
         NSObject next;
         while(null != (next = enumerator.nextObject())) {
             final NSView subview = Rococoa.cast(next, NSView.class);
-            contentRect = FoundationKitFunctions.library.NSUnionRect(contentRect, subview.frame());
+            contentRect = FoundationLibrary.INSTANCE.NSUnionRect(contentRect, subview.frame());
         }
         return contentRect;
     }

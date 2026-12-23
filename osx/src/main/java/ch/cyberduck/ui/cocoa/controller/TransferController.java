@@ -21,7 +21,6 @@ import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.HyperlinkAttributedStringFactory;
-import ch.cyberduck.binding.MenuValidation;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.PasteboardSupport;
 import ch.cyberduck.binding.SheetCallback;
@@ -88,6 +87,7 @@ import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSImageView;
 import org.rococoa.cocoa.appkit.NSMenu;
 import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuItemValidation;
 import org.rococoa.cocoa.appkit.NSProgressIndicator;
 import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
@@ -114,7 +114,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.StringTokenizer;
 
-public class TransferController extends WindowController implements TransferListener, CollectionListener<Transfer>, ToolbarDelegate, MenuValidation {
+public class TransferController extends WindowController implements TransferListener, CollectionListener<Transfer>, ToolbarDelegate, NSMenuItemValidation {
     private static final Logger log = LogManager.getLogger(TransferController.class);
 
     private final TransferToolbarValidator toolbarValidator = new TransferToolbarValidator(this);

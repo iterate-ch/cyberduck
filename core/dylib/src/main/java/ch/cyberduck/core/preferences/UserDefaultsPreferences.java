@@ -19,7 +19,6 @@ package ch.cyberduck.core.preferences;
  */
 
 import ch.cyberduck.binding.FoundationFactory;
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.cache.LRUCache;
@@ -30,6 +29,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.FoundationLibrary;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSBundle;
 import org.rococoa.cocoa.foundation.NSEnumerator;
@@ -177,7 +177,7 @@ public class UserDefaultsPreferences extends DefaultPreferences {
                 final String bundleIdentifier = bundle.objectForInfoDictionaryKey("CFBundleIdentifier").toString();
                 this.setDefault("application.identifier", bundleIdentifier);
                 // Append bundle identifier to tmp dir
-                final Local directory = LocalFactory.get(FoundationKitFunctions.library.NSTemporaryDirectory(), bundleIdentifier);
+                final Local directory = LocalFactory.get(FoundationLibrary.INSTANCE.NSTemporaryDirectory(), bundleIdentifier);
                 try {
                     directory.mkdir();
                     this.setDefault("tmp.dir", directory.getAbsolute());

@@ -19,7 +19,6 @@ package ch.cyberduck.core.io.watchservice;
  */
 
 import ch.cyberduck.binding.CFRunLoopRef;
-import ch.cyberduck.binding.CFStringRef;
 import ch.cyberduck.core.threading.NamedThreadFactory;
 
 import org.apache.logging.log4j.LogManager;
@@ -48,6 +47,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.google.common.util.concurrent.Uninterruptibles;
 import com.sun.jna.NativeLong;
 import com.sun.jna.Pointer;
+import com.sun.jna.platform.mac.CoreFoundation;
 
 /**
  * This class contains the bulk of my implementation of the Watch Service API.
@@ -86,7 +86,7 @@ public class FSEventWatchService extends AbstractWatchService {
         throws IOException {
         log.info("Register file {} for events {}", folder, Arrays.toString(events));
         final Pointer[] values = {
-            CFStringRef.toCFString(folder.toString()).getPointer()};
+            CoreFoundation.CFStringRef.createCFString(folder.toString()).getPointer()};
 
         final MacOSXWatchKey key = new MacOSXWatchKey(folder, this, events);
 
@@ -126,7 +126,7 @@ public class FSEventWatchService extends AbstractWatchService {
             runLoop = FSEvents.library.CFRunLoopGetCurrent();
             // Schedule an FSEventStream on a runloop
             library.FSEventStreamScheduleWithRunLoop(streamRef, runLoop,
-                CFStringRef.toCFString("kCFRunLoopDefaultMode"));
+                CoreFoundation.CFStringRef.createCFString("kCFRunLoopDefaultMode"));
             // Start receiving events on the stream
             library.FSEventStreamStart(streamRef);
             lock.countDown();
@@ -173,7 +173,7 @@ public class FSEventWatchService extends AbstractWatchService {
             library.FSEventStreamStop(l.getStreamRef());
             // Removes the stream from the specified run loop
             library.FSEventStreamUnscheduleFromRunLoop(l.getStreamRef(), l.getRunLoop(),
-                CFStringRef.toCFString("kCFRunLoopDefaultMode"));
+                CoreFoundation.CFStringRef.createCFString("kCFRunLoopDefaultMode"));
             // Remove the stream from the run loops upon which it has been scheduled
             library.FSEventStreamInvalidate(l.getStreamRef());
             // Release reference to the stream

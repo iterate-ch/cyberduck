@@ -102,7 +102,7 @@ public class FinderLocalAttributes extends LocalAttributes {
                 return -1L;
             }
             final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileSize().toString());
-            if(object.isKindOfClass(Rococoa.createClass("NSNumber", NSNumber._Class.class))) {
+            if(object.isKindOfClass(NSNumber.CLASS)) {
                 final NSNumber number = Rococoa.cast(object, NSNumber.class);
                 return number.longValue();
             }
@@ -122,7 +122,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     public long getCreationDate() {
         try {
             final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileCreationDate().toString());
-            if(object.isKindOfClass(Rococoa.createClass("NSDate", NSDate._Class.class))) {
+            if(object.isKindOfClass(NSDate.CLASS)) {
                 return (long) (Rococoa.cast(object, NSDate.class).timeIntervalSince1970() * 1000);
             }
             return -1;
@@ -136,7 +136,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     public long getModificationDate() {
         try {
             final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileModificationDate().toString());
-            if(object.isKindOfClass(Rococoa.createClass("NSDate", NSDate._Class.class))) {
+            if(object.isKindOfClass(NSDate.CLASS)) {
                 return (long) (Rococoa.cast(object, NSDate.class).timeIntervalSince1970() * 1000);
             }
             return -1;
@@ -179,7 +179,7 @@ public class FinderLocalAttributes extends LocalAttributes {
     public Long getInode() {
         try {
             final NSObject object = this.getNativeAttribute(FoundationConstants.NSFileSystemFileNumber().toString());
-            if(object.isKindOfClass(Rococoa.createClass("NSNumber", NSNumber._Class.class))) {
+            if(object.isKindOfClass(NSNumber.CLASS)) {
                 final NSNumber number = Rococoa.cast(object, NSNumber.class);
                 return number.longValue();
             }

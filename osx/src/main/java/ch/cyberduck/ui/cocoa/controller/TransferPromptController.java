@@ -18,7 +18,6 @@ package ch.cyberduck.ui.cocoa.controller;
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.FoundationFactory;
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.WindowController;
@@ -82,6 +81,7 @@ import org.rococoa.cocoa.foundation.NSMutableAttributedString;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSRectEdge;
 import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
@@ -363,7 +363,7 @@ public abstract class TransferPromptController extends SheetController implement
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                     }
                     final NSRect selectedRect = browserView.rectOfRow(browserView.selectedRow());
-                    detailsPopover.showRelativeToRect_ofView_preferredEdge(selectedRect, browserView, new NSUInteger(FoundationKitFunctions.NSRectEdge.NSMaxXEdge));
+                    detailsPopover.showRelativeToRect_ofView_preferredEdge(selectedRect, browserView, new NSUInteger(NSRectEdge.NSMaxXEdge));
                 }
             }
 

@@ -34,6 +34,7 @@ import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSRectEdge;
 import org.rococoa.cocoa.foundation.NSSize;
 import org.rococoa.cocoa.foundation.NSThread;
 import org.rococoa.cocoa.foundation.NSUInteger;
@@ -379,7 +380,7 @@ public class ProxyController extends AbstractController {
             viewController.setView(sheet.contentView());
             popover.setContentViewController(viewController);
             popover.showRelativeToRect_ofView_preferredEdge(positioningRect, positioningView,
-                    new NSUInteger(FoundationKitFunctions.NSRectEdge.NSMinYEdge));
+                    new NSUInteger(NSRectEdge.NSMinYEdge));
             // Update window reference after content view is attached to window owned by popover
             controller.setWindow(popover.contentViewController().view().window());
         }

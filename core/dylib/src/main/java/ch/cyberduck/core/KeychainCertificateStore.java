@@ -18,7 +18,6 @@ package ch.cyberduck.core;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.keychain.SecCertificateRef;
 import ch.cyberduck.core.keychain.SecIdentityRef;
@@ -50,6 +49,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.sun.jna.Pointer;
+import com.sun.jna.platform.mac.CoreFoundation;
 import com.sun.jna.ptr.PointerByReference;
 
 import static ch.cyberduck.core.keychain.SecurityFunctions.errSecSuccess;
@@ -82,8 +82,8 @@ public final class KeychainCertificateStore implements CertificateStore {
             log.error("SecTrustEvaluate returning error {}", err);
             throw new CertificateException(SecurityFunctions.library.SecCopyErrorMessageString(err, null));
         }
-        FoundationKitFunctions.library.CFRelease(trustRef);
-        FoundationKitFunctions.library.CFRelease(policyRef);
+        CoreFoundation.INSTANCE.CFRelease(trustRef);
+        CoreFoundation.INSTANCE.CFRelease(policyRef);
         switch(trustResultType.getValue()) {
             case SecTrustResultType.kSecTrustResultUnspecified: // Implicitly trusted
             case SecTrustResultType.kSecTrustResultProceed: // Accepted by user keychain setting explicitly
@@ -131,7 +131,7 @@ public final class KeychainCertificateStore implements CertificateStore {
         if(log.isDebugEnabled()) {
             log.info("Selected certificate {}", selected);
         }
-        FoundationKitFunctions.library.CFRelease(certificateRef);
+        CoreFoundation.INSTANCE.CFRelease(certificateRef);
         return selected;
     }
 
@@ -146,7 +146,7 @@ public final class KeychainCertificateStore implements CertificateStore {
                     continue;
                 }
                 certs.addObject(ID.fromLong(Pointer.nativeValue(certificateRef.getPointer())));
-                FoundationKitFunctions.library.CFRelease(certificateRef);
+                CoreFoundation.INSTANCE.CFRelease(certificateRef);
             }
             catch(CertificateEncodingException e) {
                 log.error("Failure {} retrieving encoded certificate", e.getMessage());

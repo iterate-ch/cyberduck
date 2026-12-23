@@ -16,7 +16,6 @@ package ch.cyberduck.ui.cocoa.callback;
  */
 
 import ch.cyberduck.binding.AlertRunner;
-import ch.cyberduck.binding.FoundationKitFunctions;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.SheetCallback;
@@ -40,6 +39,7 @@ import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.sun.jna.platform.mac.CoreFoundation;
 import com.sun.jna.ptr.PointerByReference;
 
 public class PromptCertificateTrustCallback implements CertificateTrustCallback {
@@ -103,8 +103,8 @@ public class PromptCertificateTrustCallback implements CertificateTrustCallback 
             }
         });
         closeDelegate.set(null);
-        FoundationKitFunctions.library.CFRelease(trustRef);
-        FoundationKitFunctions.library.CFRelease(policyRef);
+        CoreFoundation.INSTANCE.CFRelease(trustRef);
+        CoreFoundation.INSTANCE.CFRelease(policyRef);
         switch(option) {
             case SheetCallback.DEFAULT_OPTION:
                 return;

@@ -15,8 +15,6 @@ package ch.cyberduck.core.keychain;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.CFAllocatorRef;
-
 import org.rococoa.ObjCObjectByReference;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSData;
@@ -28,6 +26,7 @@ import java.util.Collections;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
+import com.sun.jna.platform.mac.CoreFoundation;
 import com.sun.jna.ptr.IntByReference;
 import com.sun.jna.ptr.PointerByReference;
 
@@ -45,7 +44,7 @@ public interface SecurityFunctions extends Library {
      * finished with it. Returns NULL if the data passed in the data parameter is not a valid DER-encoded X.509
      * certificate.
      */
-    SecCertificateRef SecCertificateCreateWithData(CFAllocatorRef allocator, NSData data);
+    SecCertificateRef SecCertificateCreateWithData(CoreFoundation.CFAllocatorRef allocator, NSData data);
 
     /**
      * Creates a trust management object based on certificates and policies. The trust management object includes a

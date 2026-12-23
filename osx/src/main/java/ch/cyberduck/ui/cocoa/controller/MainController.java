@@ -22,7 +22,6 @@ import ch.cyberduck.binding.ApplicationDelegate;
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.FoundationFactory;
-import ch.cyberduck.binding.MenuValidation;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.PasteboardSupport;
 import ch.cyberduck.binding.ProxyController;
@@ -90,6 +89,7 @@ import org.rococoa.cocoa.appkit.NSApplicationTerminateReply;
 import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSMenu;
 import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuItemValidation;
 import org.rococoa.cocoa.appkit.NSPasteboard;
 import org.rococoa.cocoa.appkit.NSPopUpButton;
 import org.rococoa.cocoa.appkit.NSView;
@@ -128,7 +128,7 @@ import com.google.common.util.concurrent.Uninterruptibles;
 /**
  * Setting the main menu and implements application delegate methods
  */
-public class MainController extends BundleController implements ApplicationDelegate, MenuValidation {
+public class MainController extends BundleController implements ApplicationDelegate, NSMenuItemValidation {
     private static final Logger log = LogManager.getLogger(MainController.class);
 
     /**
