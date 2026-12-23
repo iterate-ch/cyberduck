@@ -22,6 +22,9 @@ import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSAutoreleasePool;
+import org.rococoa.cocoa.foundation.NSInvocationOperation;
+import org.rococoa.cocoa.foundation.NSOperation;
+import org.rococoa.cocoa.foundation.NSOperationQueue;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.ArrayList;
