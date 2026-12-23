@@ -19,7 +19,6 @@ package ch.cyberduck.core.notification;
  */
 
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.UserNotificationCenterDelegate;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Scheme;
@@ -32,12 +31,13 @@ import org.rococoa.Foundation;
 import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.foundation.NSUserNotification;
 import org.rococoa.cocoa.foundation.NSUserNotificationCenter;
+import org.rococoa.cocoa.foundation.NSUserNotificationCenterDelegate;
 
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-public class NotificationCenter extends ProxyController implements NotificationService, UserNotificationCenterDelegate {
+public class NotificationCenter extends ProxyController implements NotificationService, NSUserNotificationCenterDelegate {
     private static final Logger log = LogManager.getLogger(NotificationCenter.class);
 
     /**
@@ -102,6 +102,11 @@ public class NotificationCenter extends ProxyController implements NotificationS
         }
         log.debug("Schedule notification {}", notification);
         center.scheduleNotification(notification);
+    }
+
+    @Override
+    public void userNotificationCenter_didDeliverNotification(final NSUserNotificationCenter center, final NSUserNotification notification) {
+        log.debug("Did deliver notification {}", notification);
     }
 
     @Override
