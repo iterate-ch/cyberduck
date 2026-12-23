@@ -67,6 +67,7 @@ public class OwncloudAttributesFinderFeature extends NextcloudAttributesFinderFe
         }
         return session.getClient().list(path, 0,
                 Stream.of(OC_FILEID_CUSTOM_NAMESPACE, OC_CHECKSUMS_CUSTOM_NAMESPACE, OC_SIZE_CUSTOM_NAMESPACE,
+                        OC_PERMISSIONS_CUSTOM_NAMESPACE,
                         DAVTimestampFeature.LAST_MODIFIED_CUSTOM_NAMESPACE,
                         DAVTimestampFeature.LAST_MODIFIED_SERVER_CUSTOM_NAMESPACE,
                         DAVMetadataFeature.METADATA_CUSTOM_NAMESPACE).collect(Collectors.toSet()));

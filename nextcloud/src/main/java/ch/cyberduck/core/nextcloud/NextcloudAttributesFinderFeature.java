@@ -49,13 +49,15 @@ public class NextcloudAttributesFinderFeature extends DAVAttributesFinderFeature
 
     public static final QName OC_FILEID_CUSTOM_NAMESPACE = new QName(CUSTOM_NAMESPACE_URI, "fileid", CUSTOM_NAMESPACE_PREFIX);
     /**
-     * The value is a string containing letters for all available permissions.
+     * The value is a string containing letters for all available permissions of the current user. Empty for read-only access.
      * S: Shared
      * M: Mounted
      * D: Deletable
-     * NV: Updateable, Renameable, Moveable
+     * N: Renameable
+     * V: Moveable
      * W: Updateable (file)
-     * CK: Creatable (folders only)
+     * C: Create file (folders only)
+     * K: Create folder (folders only)
      * Z: Deniable
      * P: Trashbin Purgable
      */
@@ -106,6 +108,7 @@ public class NextcloudAttributesFinderFeature extends DAVAttributesFinderFeature
         }
         return session.getClient().list(path, 0,
                 Stream.of(OC_FILEID_CUSTOM_NAMESPACE, OC_CHECKSUMS_CUSTOM_NAMESPACE, OC_SIZE_CUSTOM_NAMESPACE,
+                        OC_PERMISSIONS_CUSTOM_NAMESPACE,
                         DAVTimestampFeature.LAST_MODIFIED_CUSTOM_NAMESPACE,
                         DAVTimestampFeature.LAST_MODIFIED_SERVER_CUSTOM_NAMESPACE,
                         DAVMetadataFeature.METADATA_CUSTOM_NAMESPACE).collect(Collectors.toSet()));
@@ -119,6 +122,9 @@ public class NextcloudAttributesFinderFeature extends DAVAttributesFinderFeature
             if(properties.containsKey(OC_FILEID_CUSTOM_NAMESPACE)) {
                 final String value = properties.get(OC_FILEID_CUSTOM_NAMESPACE);
                 attributes.setFileId(value);
+            }
+            if(properties.containsKey(OC_PERMISSIONS_CUSTOM_NAMESPACE)) {
+                attributes.setAcl(NextcloudPermissions.toAcl(StringUtils.defaultString(properties.get(OC_PERMISSIONS_CUSTOM_NAMESPACE))));
             }
             if(resource.isDirectory()) {
                 if(properties.containsKey(OC_SIZE_CUSTOM_NAMESPACE)) {

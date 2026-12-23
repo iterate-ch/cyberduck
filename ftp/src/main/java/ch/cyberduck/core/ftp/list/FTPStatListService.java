@@ -70,7 +70,9 @@ public class FTPStatListService implements ListService {
                 stripped = StringUtils.removeStart(stripped, String.valueOf(response));
             }
             // Only remove leading padding as trailing whitespace is significant in filenames
-            result.add(StringUtils.stripStart(stripped, null));
+            stripped = StringUtils.stripStart(stripped, null);
+            // Some servers terminate lines with CR CR LF leaving a carriage return not part of the filename
+            result.add(StringUtils.stripEnd(stripped, "\r"));
         }
         return result;
     }

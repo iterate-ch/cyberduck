@@ -17,9 +17,9 @@ package ch.cyberduck.core.owncloud;
 
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.dav.DAVCopyFeature;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.nextcloud.NextcloudCopyFeature;
 
 import java.text.MessageFormat;
 import java.util.Optional;
@@ -27,7 +27,7 @@ import java.util.Optional;
 /**
  * Deny copying virtual folders or into virtual folders
  */
-public class OwncloudCopyFeature extends DAVCopyFeature {
+public class OwncloudCopyFeature extends NextcloudCopyFeature {
 
     private final OwncloudPathContainerService containerService;
 

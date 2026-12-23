@@ -75,7 +75,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: 25
+          java-version: 27
       # jpackage needs rpmbuild (--type rpm) and fakeroot (--type deb), which the
       # GitHub-hosted Ubuntu images do not ship.
       - name: Install packaging tools (Linux)

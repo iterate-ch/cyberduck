@@ -91,6 +91,28 @@ public class FTPStatListServiceTest extends AbstractFTPTest {
         assertFalse(parsed.contains(new Path(parent, "1731 ca hz", EnumSet.of(Path.Type.directory))));
     }
 
+    /**
+     * FRITZ!Box terminates lines of the listing in the STAT reply with CR CR LF
+     */
+    @Test
+    public void testParseTrailingCarriageReturn() throws Exception {
+        final List<String> lines = Arrays.asList(
+            "211- status of /share:",
+            "drwxrwxrwx 1 ftp ftp 360 May  4  2022 FRITZ\r",
+            "drwxrwxrwx 1 ftp ftp 56 Jul  8 19:09 trailing \r",
+            "-rw-rw-rw- 1 ftp ftp 30192 Sep  2  2023 FRITZ-Picture.jpg\r",
+            "211 End of Status");
+        final FTPFileEntryParser parser = new UnixFTPEntryParser();
+        final List<String> list = new FTPStatListService(null, parser).parse(
+            211, lines.toArray(new String[0]));
+        final Path parent = new Path("/share", EnumSet.of(Path.Type.directory));
+        final AttributedList<Path> parsed = new FTPListResponseReader(parser, true).read(parent, list);
+        assertEquals(3, parsed.size());
+        assertTrue(parsed.contains(new Path(parent, "FRITZ", EnumSet.of(Path.Type.directory))));
+        assertTrue(parsed.contains(new Path(parent, "trailing ", EnumSet.of(Path.Type.directory))));
+        assertTrue(parsed.contains(new Path(parent, "FRITZ-Picture.jpg", EnumSet.of(Path.Type.file))));
+    }
+
     @Test
     public void testParse8006() throws Exception {
         final List<String> lines = Arrays.asList(

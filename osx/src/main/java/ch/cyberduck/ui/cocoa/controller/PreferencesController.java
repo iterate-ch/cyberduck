@@ -1454,6 +1454,11 @@ public class PreferencesController extends ToolbarWindowController {
         }
         else {
             final Local folder = LocalFactory.get(Objects.toString(sender.selectedItem().representedObject(), null));
+            if(null != preferences.getProperty("queue.download.folder.bookmark")
+                    && folder.equals(LocalFactory.get(preferences.getProperty("queue.download.folder")))) {
+                // Keep bookmark previously saved for folder as creating it again requires access to the folder
+                return;
+            }
             preferences.setProperty("queue.download.folder", folder.getAbbreviatedPath());
             preferences.setProperty("queue.download.folder.bookmark", FilesystemBookmarkResolverFactory.get().create(folder));
         }

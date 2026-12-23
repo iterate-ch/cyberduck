@@ -92,11 +92,16 @@ public class BackgroundCallable<T> implements Callable<T> {
             return null;
         }
         finally {
-            action.finish();
-            log.debug("Invoke cleanup for background action {}", action);
-            // Invoke the cleanup on the main thread to let the action synchronize the user interface
-            this.cleanup(result, failure);
-            log.debug("Releasing lock for background runnable {}", action);
+            try {
+                action.finish();
+            }
+            finally {
+                // Failure in listener must not skip cleanup
+                log.debug("Invoke cleanup for background action {}", action);
+                // Invoke the cleanup on the main thread to let the action synchronize the user interface
+                this.cleanup(result, failure);
+                log.debug("Releasing lock for background runnable {}", action);
+            }
         }
     }
 

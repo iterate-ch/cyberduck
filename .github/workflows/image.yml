@@ -43,11 +43,11 @@ jobs:
           persist-credentials: false
           ref: ${{ env.TAG }}
           fetch-depth: 0
-      - name: Set up JDK 25
+      - name: Set up JDK 27
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: 25
+          java-version: 27
       - run: |
           mvn -B verify --projects cli/profiles,cli/linux --also-make -DskipTests
           deb=$(ls cli/linux/target/release/duck_*_amd64.deb)
