@@ -255,4 +255,48 @@ public class BackgroundCallableTest {
         assertEquals(run, stack.pop());
         assertEquals(prepare, stack.pop());
     }
+
+    @Test
+    public void testCallInvokeCleanupFailureFinish() {
+        final Object expected = new Object();
+        final AtomicBoolean cleanup = new AtomicBoolean();
+
+        final AbstractBackgroundAction<Object> action = new AbstractBackgroundAction<Object>() {
+            @Override
+            public Object run() {
+                return expected;
+            }
+
+            @Override
+            public void cleanup() {
+                cleanup.set(true);
+                super.cleanup();
+            }
+        };
+        action.addListener(new BackgroundActionListener() {
+            @Override
+            public void start(final BackgroundAction<?> action) {
+                //
+            }
+
+            @Override
+            public void cancel(final BackgroundAction<?> action) {
+                //
+            }
+
+            @Override
+            public void stop(final BackgroundAction<?> action) {
+                throw new NullPointerException();
+            }
+        });
+        final BackgroundCallable<Object> c = new BackgroundCallable<>(action, new AbstractController() {
+            @Override
+            public void invoke(final MainAction runnable, final boolean wait) {
+                runnable.run();
+            }
+        });
+        assertThrows(NullPointerException.class, c::call);
+        // Failure in listener must not skip cleanup
+        assertTrue(cleanup.get());
+    }
 }
