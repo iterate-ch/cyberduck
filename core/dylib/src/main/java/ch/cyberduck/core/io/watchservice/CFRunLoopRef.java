@@ -1,4 +1,4 @@
-package ch.cyberduck.binding;
+package ch.cyberduck.core.io.watchservice;
 
 /*
  * Copyright (c) 2002-2015 David Kocher. All rights reserved.
@@ -17,8 +17,8 @@ package ch.cyberduck.binding;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import com.sun.jna.ptr.PointerByReference;
+import com.sun.jna.platform.mac.CoreFoundation;
 
-public class CFRunLoopRef extends PointerByReference {
+public class CFRunLoopRef extends CoreFoundation.CFTypeRef {
 
 }

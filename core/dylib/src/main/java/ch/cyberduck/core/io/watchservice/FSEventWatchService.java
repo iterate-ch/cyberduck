@@ -18,7 +18,6 @@ package ch.cyberduck.core.io.watchservice;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.CFRunLoopRef;
 import ch.cyberduck.core.threading.NamedThreadFactory;
 
 import org.apache.logging.log4j.LogManager;

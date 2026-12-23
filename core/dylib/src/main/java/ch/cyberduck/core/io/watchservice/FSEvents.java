@@ -15,8 +15,6 @@ package ch.cyberduck.core.io.watchservice;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.CFRunLoopRef;
-
 import org.rococoa.cocoa.CFIndex;
 
 import com.sun.jna.Callback;
