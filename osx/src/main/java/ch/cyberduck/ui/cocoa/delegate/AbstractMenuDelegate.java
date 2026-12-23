@@ -18,7 +18,6 @@ package ch.cyberduck.ui.cocoa.delegate;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.ProxyController;
 import ch.cyberduck.binding.application.NSEvent;
 import ch.cyberduck.binding.application.NSMenu;
@@ -99,30 +98,17 @@ public abstract class AbstractMenuDelegate extends ProxyController implements NS
     }
 
     /**
-     * @return True if this menu has an item that has registerd a keyboard shortcut
-     *         equivalent to the event characters.
+     * @return True if the key event matches the keyboard shortcut of this menu
      */
-    public boolean menuHasKeyEquivalent_forEvent(NSMenu menu, NSEvent event) {
-        log.trace("menuHasKeyEquivalent_forEvent:{}", menu);
+    protected boolean isKeyEquivalent(final NSEvent event) {
         if(StringUtils.isBlank(this.getKeyEquivalent())) {
             return false;
         }
-        if((event.modifierFlags() & this.getModifierMask()) == this.getModifierMask()) {
-            return event.charactersIgnoringModifiers().equalsIgnoreCase(this.getKeyEquivalent());
+        final int mask = NSEvent.NSShiftKeyMask | NSEvent.NSControlKeyMask | NSEvent.NSAlternateKeyMask | NSEvent.NSCommandKeyMask;
+        if((event.modifierFlags() & mask) == this.getModifierMask()) {
+            return StringUtils.equalsIgnoreCase(event.charactersIgnoringModifiers(), this.getKeyEquivalent());
         }
         return false;
-    }
-
-    @Delegate
-    public ID menuKeyEquivalentTarget_forEvent(NSMenu menu, NSEvent event) {
-        log.trace("menuKeyEquivalentTarget_forEvent:{}", menu);
-        return this.getTarget();
-    }
-
-    @Delegate
-    public Selector menuKeyEquivalentAction_forEvent(NSMenu menu, NSEvent event) {
-        log.trace("menuKeyEquivalentAction_forEvent:{}", menu);
-        return this.getDefaultAction();
     }
 
     /**
