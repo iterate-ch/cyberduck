@@ -15,15 +15,19 @@ package ch.cyberduck.core.owncloud;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.DefaultPathAttributes;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.UnsupportedException;
+import ch.cyberduck.core.nextcloud.NextcloudPermissions;
 
 import org.junit.Before;
 import org.junit.Test;
 
 import java.util.EnumSet;
 import java.util.Optional;
+
+import static org.junit.Assert.assertThrows;
 
 public class OwncloudMoveFeatureTest extends AbstractOwncloudTest {
 
@@ -59,6 +63,21 @@ public class OwncloudMoveFeatureTest extends AbstractOwncloudTest {
     public void testPreflightTargetVirtual() throws Exception {
         feature.preflight(new Path(OwncloudPathContainerService.PERSONAL_FOLDER, "a", EnumSet.of(Path.Type.directory)),
                 Optional.of(new Path(OwncloudPathContainerService.SHARES_FOLDER, "a", EnumSet.of(Path.Type.directory))));
+    }
+
+    @Test
+    public void testPreflightMovePermission() throws Exception {
+        final Optional<Path> target = Optional.of(new Path(new Path(space, "d", EnumSet.of(Path.Type.directory)),
+                "b", EnumSet.of(Path.Type.file)));
+        final Path moveable = new Path(space, "a", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setAcl(NextcloudPermissions.toAcl("NVW")));
+        final Path deletable = new Path(space, "a", EnumSet.of(Path.Type.file), new DefaultPathAttributes().setAcl(NextcloudPermissions.toAcl("D")));
+        // Infinite Scale and OpenCloud
+        feature.preflight(moveable, target);
+        assertThrows(AccessDeniedException.class, () -> feature.preflight(deletable, target));
+        // ownCloud 10
+        session.ocs.withSpaces(false);
+        feature.preflight(deletable, target);
+        assertThrows(AccessDeniedException.class, () -> feature.preflight(moveable, target));
     }
 
     @Test

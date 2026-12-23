@@ -15,9 +15,13 @@ package ch.cyberduck.core.nextcloud;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.dav.DAVSession;
 import ch.cyberduck.core.dav.DAVWriteFeature;
+import ch.cyberduck.core.exception.AccessDeniedException;
+import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.UnsupportedException;
 import ch.cyberduck.core.io.Checksum;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -25,11 +29,15 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.http.Header;
 import org.apache.http.HttpHeaders;
 import org.apache.http.message.BasicHeader;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
+import java.text.MessageFormat;
 import java.util.EnumSet;
 import java.util.List;
 
 public class NextcloudWriteFeature extends DAVWriteFeature {
+    private static final Logger log = LogManager.getLogger(NextcloudWriteFeature.class);
 
     /**
      * Header and transfer status parameter with the length of the complete file of a chunking v2 upload
@@ -64,6 +72,31 @@ public class NextcloudWriteFeature extends DAVWriteFeature {
                 break;
         }
         return headers;
+    }
+
+    /**
+     * Deny updating files without write permission and creating new files in folders without permission to create files
+     */
+    @Override
+    public void preflight(final Path file) throws BackgroundException {
+        if(Acl.EMPTY == file.attributes().getAcl()) {
+            if(null != file.attributes().getFileId() || null != file.attributes().getETag()) {
+                // Existing file with unknown permissions
+                log.debug("Unknown permissions for existing file {}", file);
+            }
+            // New file
+            else if(!NextcloudPermissions.containsRole(file.getParent(), NextcloudPermissions.CREATE_FILE)) {
+                throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString("Upload {0} failed", "Error"),
+                        file.getName())).withFile(file.getParent());
+            }
+        }
+        else {
+            if(!NextcloudPermissions.containsRole(file, file.isDirectory() ? NextcloudPermissions.CREATE_FILE : NextcloudPermissions.WRITE)) {
+                throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString("Upload {0} failed", "Error"),
+                        file.getName())).withFile(file);
+            }
+        }
+        super.preflight(file);
     }
 
     @Override
