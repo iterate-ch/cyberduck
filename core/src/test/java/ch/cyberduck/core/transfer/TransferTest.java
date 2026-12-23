@@ -1,16 +1,22 @@
 package ch.cyberduck.core.transfer;
 
+import ch.cyberduck.core.DisabledConnectionCallback;
+import ch.cyberduck.core.DisabledProgressListener;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.NullLocal;
+import ch.cyberduck.core.NullSession;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.TestProtocol;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+import ch.cyberduck.ui.browser.DownloadDirectoryFinder;
 
 import org.junit.Test;
 
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -108,18 +114,17 @@ public class TransferTest {
         final String directory = Files.createTempDirectory(null).toString();
         final Host host = new Host(new TestProtocol());
         host.setDownloadFolder(new Local(directory).setBookmark("b"));
-        final Transfer t = new DownloadTransfer(host, new Path("/t", EnumSet.of(Path.Type.file)), new Local(directory, "t"));
-        assertEquals("b", t.withBookmark(new Local(directory)).getBookmark());
-        assertNull(t.withBookmark(new Local("/e")).getBookmark());
+        final Local folder = new DownloadDirectoryFinder().find(host);
+        assertEquals("b", Transfer.withBookmark(new Local(directory), folder).getBookmark());
+        assertNull(Transfer.withBookmark(new Local("/e"), folder).getBookmark());
     }
 
     @Test
     public void testParentWithBookmarkOfMissingHostDownloadFolder() {
         final Host host = new Host(new TestProtocol());
         host.setDownloadFolder(new Local("/d").setBookmark("b"));
-        final Transfer t = new DownloadTransfer(host, new Path("/t", EnumSet.of(Path.Type.file)), new Local("/d", "t"));
         // Download folder of bookmark not found falls back to default download folder
-        assertNull(t.withBookmark(new Local("/d")).getBookmark());
+        assertNull(Transfer.withBookmark(new Local("/d"), new DownloadDirectoryFinder().find(host)).getBookmark());
     }
 
     @Test
@@ -127,15 +132,62 @@ public class TransferTest {
         PreferencesFactory.get().setProperty("queue.download.folder", "/d");
         PreferencesFactory.get().setProperty("queue.download.folder.bookmark", "b");
         try {
-            final Transfer t = new DownloadTransfer(new Host(new TestProtocol()), new Path("/t", EnumSet.of(Path.Type.file)), new Local("/d", "t"));
-            assertEquals("b", t.withBookmark(new Local("/d")).getBookmark());
-            assertNull(t.withBookmark(new Local("/e")).getBookmark());
+            final Local folder = new DownloadDirectoryFinder().find(new Host(new TestProtocol()));
+            assertEquals("b", Transfer.withBookmark(new Local("/d"), folder).getBookmark());
+            assertNull(Transfer.withBookmark(new Local("/e"), folder).getBookmark());
             // Keep bookmark already set
-            assertEquals("c", t.withBookmark(new Local("/d").setBookmark("c")).getBookmark());
+            assertEquals("c", Transfer.withBookmark(new Local("/d").setBookmark("c"), folder).getBookmark());
         }
         finally {
             PreferencesFactory.get().deleteProperty("queue.download.folder");
             PreferencesFactory.get().deleteProperty("queue.download.folder.bookmark");
         }
+    }
+
+    @Test
+    public void testParentInDownloadFolder() {
+        final Local folder = new Local("/d").setBookmark("b");
+        // Access is granted to descendants. Lock must be obtained for folder the bookmark was created for
+        assertSame(folder, Transfer.withBookmark(new Local("/d/s"), folder));
+        assertSame(folder, Transfer.withBookmark(new Local("/d/s/t"), folder));
+        final Local sibling = new Local("/dd/s");
+        assertSame(sibling, Transfer.withBookmark(sibling, folder));
+        final Local parent = new Local("/");
+        assertSame(parent, Transfer.withBookmark(parent, folder));
+        // No bookmark saved
+        final Local child = new Local("/d/s");
+        assertSame(child, Transfer.withBookmark(child, new Local("/d")));
+    }
+
+    @Test
+    public void testLockSharedParentOnce() throws Exception {
+        final AtomicInteger locked = new AtomicInteger();
+        final AtomicInteger released = new AtomicInteger();
+        final List<TransferItem> roots = new ArrayList<>();
+        for(String name : Arrays.asList("a", "b", "c")) {
+            roots.add(new TransferItem(new Path("/" + name, EnumSet.of(Path.Type.file)), new NullLocal("/d", name) {
+                @Override
+                public Local getParent() {
+                    return new NullLocal("/d") {
+                        @Override
+                        public Object lock(final boolean interactive) {
+                            return locked.incrementAndGet();
+                        }
+
+                        @Override
+                        public void release(final Object lock) {
+                            released.incrementAndGet();
+                        }
+                    };
+                }
+            }));
+        }
+        final Host host = new Host(new TestProtocol());
+        final Transfer t = new DownloadTransfer(host, roots);
+        final NullSession session = new NullSession(host);
+        t.pre(session, null, Collections.emptyMap(), null, new DisabledTransferErrorCallback(), new DisabledProgressListener(), new DisabledConnectionCallback());
+        assertEquals(1, locked.get());
+        t.post(session, null, Collections.emptyMap(), new DisabledTransferErrorCallback(), new DisabledProgressListener(), new DisabledConnectionCallback());
+        assertEquals(1, released.get());
     }
 }

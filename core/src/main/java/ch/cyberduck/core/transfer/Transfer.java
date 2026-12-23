@@ -324,12 +324,16 @@ public abstract class Transfer implements Serializable {
      */
     public void pre(final Session<?> source, final Session<?> destination, final Map<TransferItem, TransferStatus> files,
                     final TransferPathFilter filter, final TransferErrorCallback error, final ProgressListener listener, final ConnectionCallback callback) throws BackgroundException {
+        final Local folder = Type.download == this.getType() ? new DownloadDirectoryFinder().find(host) : null;
         for(TransferItem item : roots) {
             try {
                 switch(this.getType()) {
                     case download:
-                        final Local directory = this.withBookmark(item.local.getParent());
-                        locks.put(directory, directory.lock(true));
+                        final Local directory = withBookmark(item.local.getParent(), folder);
+                        // Multiple files may share the same parent folder
+                        if(!locks.containsKey(directory)) {
+                            locks.put(directory, directory.lock(true));
+                        }
                         break;
                     case upload:
                         locks.put(item.local, item.local.lock(true));
@@ -343,20 +347,23 @@ public abstract class Transfer implements Serializable {
     }
 
     /**
-     * The parent folder of a file to download carries no security scoped bookmark. Use the bookmark saved for
-     * the download folder suggested for the bookmark if it matches.
+     * The parent folder of a file to download carries no security scoped bookmark. Use the download folder with its
+     * saved bookmark instead if it is the same folder or contains it, as access is granted to all descendants.
      *
      * @param directory Parent folder of file to download
-     * @return Folder with bookmark set if known
+     * @param folder    Download folder suggested for the bookmark
+     * @return Folder to obtain lock for
      */
-    protected Local withBookmark(final Local directory) {
+    protected static Local withBookmark(final Local directory, final Local folder) {
         if(null != directory.getBookmark()) {
             return directory;
         }
-        final Local folder = new DownloadDirectoryFinder().find(host);
-        if(directory.equals(folder) && null != folder.getBookmark()) {
+        if(null == folder.getBookmark()) {
+            return directory;
+        }
+        if(directory.equals(folder) || directory.isChild(folder)) {
             log.debug("Use bookmark of download folder {} for {}", folder, directory);
-            return directory.setBookmark(folder.getBookmark());
+            return folder;
         }
         return directory;
     }
