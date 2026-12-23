@@ -22,6 +22,7 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitLibrary;
 import org.rococoa.cocoa.appkit.NSButton;
 import org.rococoa.cocoa.appkit.NSWindow;
 
@@ -74,7 +75,7 @@ public abstract class SheetController extends WindowController implements InputV
         window.endEditingFor(null);
         if(!this.validate(option)) {
             log.warn("Failed validation with option {}", option);
-            AppKitFunctionsLibrary.beep();
+            AppKitLibrary.INSTANCE.NSBeep();
             return;
         }
         handlers.forEach(h -> h.closed(window, option));

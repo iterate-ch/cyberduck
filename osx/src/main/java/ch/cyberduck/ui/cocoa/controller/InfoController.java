@@ -17,7 +17,6 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.AbstractTableDelegate;
 import ch.cyberduck.binding.Action;
-import ch.cyberduck.binding.AppKitFunctionsLibrary;
 import ch.cyberduck.binding.Delegate;
 import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.HyperlinkAttributedStringFactory;
@@ -81,29 +80,7 @@ import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Rococoa;
 import org.rococoa.cocoa.CGFloat;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSApplication;
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSCell;
-import org.rococoa.cocoa.appkit.NSColor;
-import org.rococoa.cocoa.appkit.NSComboBoxCell;
-import org.rococoa.cocoa.appkit.NSFont;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSImageView;
-import org.rococoa.cocoa.appkit.NSMenuItem;
-import org.rococoa.cocoa.appkit.NSPopUpButton;
-import org.rococoa.cocoa.appkit.NSProgressIndicator;
-import org.rococoa.cocoa.appkit.NSTabViewItem;
-import org.rococoa.cocoa.appkit.NSTableColumn;
-import org.rococoa.cocoa.appkit.NSTableView;
-import org.rococoa.cocoa.appkit.NSTableViewColumnAutoresizingStyle;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSTextFieldCell;
-import org.rococoa.cocoa.appkit.NSToolbar;
-import org.rococoa.cocoa.appkit.NSToolbarSizeMode;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import org.rococoa.cocoa.appkit.NSWindowToolbarStyle;
+import org.rococoa.cocoa.appkit.*;
 import org.rococoa.cocoa.foundation.FoundationConstants;
 import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSInteger;
@@ -2310,7 +2287,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void octalPermissionsInputDidEndEditing(NSNotification sender) {
         final Permission permission = this.getPermissionFromOctalField();
         if(null == permission) {
-            AppKitFunctionsLibrary.beep();
+            AppKitLibrary.INSTANCE.NSBeep();
             this.initPermissions();
         }
         else {
@@ -2350,7 +2327,7 @@ public class InfoController extends ToolbarWindowController implements QLPreview
     public void recursiveButtonClicked(final NSButton sender) {
         final Permission permission = this.getPermissionFromOctalField();
         if(null == permission) {
-            AppKitFunctionsLibrary.beep();
+            AppKitLibrary.INSTANCE.NSBeep();
             this.initPermissions();
         }
         else {
