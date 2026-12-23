@@ -34,6 +34,33 @@ public class PcloudSessionTest extends AbstractPcloudTest {
     }
 
     @Test
+    public void testLoginWithoutApiHostname() throws Exception {
+        // Saved access token found when connecting without bookmark such as from command line
+        final PcloudSession session = this.connect(null);
+        try {
+            assertEquals(this.getApiHostname(), session.getApiHostname());
+            assertEquals(this.getApiHostname(), session.getHost().getProperty(PcloudSession.API_HOSTNAME_PROPERTY));
+            assertNotNull(session.getFeature(Quota.class).get().used);
+        }
+        finally {
+            session.close();
+        }
+    }
+
+    @Test
+    public void testLoginWithApiHostnameOfOtherRegion() throws Exception {
+        final String other = StringUtils.equals("api.pcloud.com", this.getApiHostname()) ? "eapi.pcloud.com" : "api.pcloud.com";
+        final PcloudSession session = this.connect(other);
+        try {
+            assertEquals(this.getApiHostname(), session.getApiHostname());
+            assertNotNull(session.getFeature(Quota.class).get().used);
+        }
+        finally {
+            session.close();
+        }
+    }
+
+    @Test
     public void testQuota() throws Exception {
         final Quota.Space quota = session.getFeature(Quota.class).get();
         assertNotNull(quota.used);

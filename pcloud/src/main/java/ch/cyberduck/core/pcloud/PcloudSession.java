@@ -61,6 +61,17 @@ public class PcloudSession extends HttpSession<CloseableHttpClient> {
      */
     public static final String API_HOSTNAME_PROPERTY = "pcloud.api.hostname";
 
+    /**
+     * API hosts for data regions in United States and Europe
+     */
+    private static final String US_API_HOSTNAME = "api.pcloud.com";
+    private static final String EU_API_HOSTNAME = "eapi.pcloud.com";
+
+    /**
+     * Invalid access token. Also returned for valid token of account in other data region
+     */
+    private static final int INVALID_ACCESS_TOKEN = 2094;
+
     private final PcloudFileidProvider fileid = new PcloudFileidProvider(this);
 
     private PcloudOAuth2RequestInterceptor authorizationService;
@@ -114,6 +125,24 @@ public class PcloudSession extends HttpSession<CloseableHttpClient> {
     private PcloudUserInfoResponse userinfo() throws BackgroundException {
         try {
             return new PcloudApiClient(this).get("userinfo", PcloudUserInfoResponse.class);
+        }
+        catch(PcloudApiException e) {
+            if(INVALID_ACCESS_TOKEN == e.getCode()) {
+                // Access token is only valid for API host of data region of account. Saved tokens are found
+                // without API hostname when not connecting with bookmark
+                final String previous = this.getApiHostname();
+                final String other = StringUtils.equalsIgnoreCase(previous, US_API_HOSTNAME) ? EU_API_HOSTNAME : US_API_HOSTNAME;
+                log.warn("Retry with API host {} of other data region after failure {}", other, e.getMessage());
+                host.setProperty(API_HOSTNAME_PROPERTY, other);
+                try {
+                    return new PcloudApiClient(this).get("userinfo", PcloudUserInfoResponse.class);
+                }
+                catch(IOException f) {
+                    log.warn("Failure {} with API host {}. Restore {}", f.getMessage(), other, previous);
+                    host.setProperty(API_HOSTNAME_PROPERTY, previous);
+                }
+            }
+            throw new PcloudExceptionMappingService(fileid).map(e);
         }
         catch(IOException e) {
             throw new PcloudExceptionMappingService(fileid).map(e);

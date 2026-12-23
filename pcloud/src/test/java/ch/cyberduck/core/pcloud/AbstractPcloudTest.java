@@ -59,13 +59,32 @@ public class AbstractPcloudTest extends VaultTest {
 
     @Before
     public void setup() throws Exception {
+        // API host for data region of test account otherwise saved with bookmark after authorization
+        session = this.connect(this.getApiHostname());
+        fileid = (PcloudFileidProvider) session.getFeature(ch.cyberduck.core.features.FileIdProvider.class);
+    }
+
+    /**
+     * @return API host for data region of test account
+     */
+    protected String getApiHostname() {
+        return StringUtils.defaultIfBlank(PROPERTIES.get("pcloud.api.hostname"), "eapi.pcloud.com");
+    }
+
+    /**
+     * Connect with saved access token
+     *
+     * @param apiHostname API host property or null when not set
+     */
+    protected PcloudSession connect(final String apiHostname) throws Exception {
         final ProtocolFactory factory = new ProtocolFactory(new HashSet<>(Collections.singleton(new PcloudProtocol())));
         final Profile profile = new ProfilePlistReader(factory).read(
                 this.getClass().getResourceAsStream("/pCloud.cyberduckprofile"));
         final Host host = new Host(profile, profile.getDefaultHostname(), new Credentials(PROPERTIES.get("pcloud.user")));
-        // API host for data region of test account otherwise saved with bookmark after authorization
-        host.setProperty(PcloudSession.API_HOSTNAME_PROPERTY, StringUtils.defaultIfBlank(PROPERTIES.get("pcloud.api.hostname"), "eapi.pcloud.com"));
-        session = new PcloudSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
+        if(apiHostname != null) {
+            host.setProperty(PcloudSession.API_HOSTNAME_PROPERTY, apiHostname);
+        }
+        final PcloudSession session = new PcloudSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         final LoginConnectionService login = new LoginConnectionService(new DisabledLoginCallback() {
             @Override
             public Credentials prompt(final Host bookmark, final String title, final String reason, final LoginOptions options) {
@@ -75,7 +94,7 @@ public class AbstractPcloudTest extends VaultTest {
         }, HostKeyCallback.noop,
                 new TestPasswordStore(), ProgressListener.noop);
         login.check(session, CancelCallback.noop);
-        fileid = (PcloudFileidProvider) session.getFeature(ch.cyberduck.core.features.FileIdProvider.class);
+        return session;
     }
 
     /**
