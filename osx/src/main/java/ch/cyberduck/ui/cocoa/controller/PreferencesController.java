@@ -59,23 +59,7 @@ import org.rococoa.ID;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.CGFloat;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSApplication;
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSColor;
-import org.rococoa.cocoa.appkit.NSFont;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSMenuItem;
-import org.rococoa.cocoa.appkit.NSOpenPanel;
-import org.rococoa.cocoa.appkit.NSPopUpButton;
-import org.rococoa.cocoa.appkit.NSSlider;
-import org.rococoa.cocoa.appkit.NSStepper;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSTextStorage;
-import org.rococoa.cocoa.appkit.NSTextView;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import org.rococoa.cocoa.appkit.NSWindowToolbarStyle;
+import org.rococoa.cocoa.appkit.*;
 import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSNotification;
@@ -1322,12 +1306,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.incrementalDownloadCheckbox = b;
         this.incrementalDownloadCheckbox.setTarget(this.id());
         this.incrementalDownloadCheckbox.setAction(Foundation.selector("incrementalDownloadCheckboxClicked:"));
-        this.incrementalDownloadCheckbox.setState(preferences.getBoolean("queue.download.incremental") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.incrementalDownloadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.download.incremental") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void incrementalDownloadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().longValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.download.incremental", enabled);
     }
 
@@ -1338,12 +1322,12 @@ public class PreferencesController extends ToolbarWindowController {
         this.incrementalUploadCheckbox = b;
         this.incrementalUploadCheckbox.setTarget(this.id());
         this.incrementalUploadCheckbox.setAction(Foundation.selector("incrementalUploadCheckboxClicked:"));
-        this.incrementalUploadCheckbox.setState(preferences.getBoolean("queue.upload.incremental") ? NSCell.NSOnState : NSCell.NSOffState);
+        this.incrementalUploadCheckbox.setState(new NSInteger(preferences.getBoolean("queue.upload.incremental") ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
     public void incrementalUploadCheckboxClicked(final NSButton sender) {
-        boolean enabled = sender.state() == NSCell.NSOnState;
+        boolean enabled = sender.state().longValue() == AppKitConstants.NSOnState;
         preferences.setProperty("queue.upload.incremental", enabled);
     }
 

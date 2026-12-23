@@ -15,21 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.AbstractTableDelegate;
-import ch.cyberduck.binding.Action;
-import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.AppKitFactory;
-import ch.cyberduck.binding.BundleController;
-import ch.cyberduck.binding.Delegate;
-import ch.cyberduck.binding.FoundationFactory;
-import ch.cyberduck.binding.MenuValidation;
-import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.OutlineViewDelegate;
-import ch.cyberduck.binding.PasteboardSupport;
-import ch.cyberduck.binding.SheetCallback;
-import ch.cyberduck.binding.TableViewDelegate;
-import ch.cyberduck.binding.ToolbarDelegate;
-import ch.cyberduck.binding.WindowController;
+import ch.cyberduck.binding.*;
 import ch.cyberduck.binding.quicklook.QLPreviewPanel;
 import ch.cyberduck.binding.quicklook.QLPreviewPanelController;
 import ch.cyberduck.core.*;
@@ -132,66 +118,8 @@ import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
 import org.rococoa.cocoa.CGFloat;
-import org.rococoa.cocoa.appkit.AppKitConstants;
-import org.rococoa.cocoa.appkit.NSAlert;
-import org.rococoa.cocoa.appkit.NSApplication;
-import org.rococoa.cocoa.appkit.NSApplicationTerminateReply;
-import org.rococoa.cocoa.appkit.NSButton;
-import org.rococoa.cocoa.appkit.NSCell;
-import org.rococoa.cocoa.appkit.NSColor;
-import org.rococoa.cocoa.appkit.NSComboBox;
-import org.rococoa.cocoa.appkit.NSDragOperation;
-import org.rococoa.cocoa.appkit.NSDraggingInfo;
-import org.rococoa.cocoa.appkit.NSEvent;
-import org.rococoa.cocoa.appkit.NSFont;
-import org.rococoa.cocoa.appkit.NSImage;
-import org.rococoa.cocoa.appkit.NSImageCell;
-import org.rococoa.cocoa.appkit.NSLayoutAttribute;
-import org.rococoa.cocoa.appkit.NSLayoutManager;
-import org.rococoa.cocoa.appkit.NSMenu;
-import org.rococoa.cocoa.appkit.NSMenuItem;
-import org.rococoa.cocoa.appkit.NSOpenPanel;
-import org.rococoa.cocoa.appkit.NSOutlineView;
-import org.rococoa.cocoa.appkit.NSPasteboard;
-import org.rococoa.cocoa.appkit.NSPopUpButton;
-import org.rococoa.cocoa.appkit.NSProgressIndicator;
-import org.rococoa.cocoa.appkit.NSSavePanel;
-import org.rococoa.cocoa.appkit.NSSearchField;
-import org.rococoa.cocoa.appkit.NSSegmentedCell;
-import org.rococoa.cocoa.appkit.NSSegmentedControl;
-import org.rococoa.cocoa.appkit.NSTabView;
-import org.rococoa.cocoa.appkit.NSTableColumn;
-import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
-import org.rococoa.cocoa.appkit.NSTableView;
-import org.rococoa.cocoa.appkit.NSTableViewGridLineStyle;
-import org.rococoa.cocoa.appkit.NSTableViewSelectionHighlightStyle;
-import org.rococoa.cocoa.appkit.NSText;
-import org.rococoa.cocoa.appkit.NSTextField;
-import org.rococoa.cocoa.appkit.NSTextFieldCell;
-import org.rococoa.cocoa.appkit.NSTitlebarAccessoryViewController;
-import org.rococoa.cocoa.appkit.NSTitlebarSeparatorStyle;
-import org.rococoa.cocoa.appkit.NSToolbar;
-import org.rococoa.cocoa.appkit.NSToolbarItem;
-import org.rococoa.cocoa.appkit.NSView;
-import org.rococoa.cocoa.appkit.NSWindow;
-import org.rococoa.cocoa.appkit.NSWindowCollectionBehavior;
-import org.rococoa.cocoa.appkit.NSWindowToolbarStyle;
-import org.rococoa.cocoa.foundation.FoundationConstants;
-import org.rococoa.cocoa.foundation.NSArray;
-import org.rococoa.cocoa.foundation.NSData;
-import org.rococoa.cocoa.foundation.NSDictionary;
-import org.rococoa.cocoa.foundation.NSEnumerator;
-import org.rococoa.cocoa.foundation.NSIndexSet;
-import org.rococoa.cocoa.foundation.NSInteger;
-import org.rococoa.cocoa.foundation.NSMutableArray;
-import org.rococoa.cocoa.foundation.NSNotification;
-import org.rococoa.cocoa.foundation.NSNotificationCenter;
-import org.rococoa.cocoa.foundation.NSObject;
-import org.rococoa.cocoa.foundation.NSPoint;
-import org.rococoa.cocoa.foundation.NSSize;
-import org.rococoa.cocoa.foundation.NSString;
-import org.rococoa.cocoa.foundation.NSUInteger;
-import org.rococoa.cocoa.foundation.NSURL;
+import org.rococoa.cocoa.appkit.*;
+import org.rococoa.cocoa.foundation.*;
 
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
@@ -3686,8 +3614,8 @@ public class BrowserController extends WindowController implements ToolbarDelega
             item.setState(new NSInteger(this.getFilter() instanceof NullFilter ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
         }
         else if(action.equals(Foundation.selector("tableHeaderMenuItemClicked:"))) {
-            item.setState(preferences.getBoolean(String.format("browser.column.%s", item.representedObject())) ? NSCell.NSOnState : NSCell.NSOffState);
-            return !BrowserColumn.filename.name().equals(item.representedObject());
+            item.setState(new NSInteger(preferences.getBoolean(String.format("browser.column.%s", item.representedObject())) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            return !BrowserColumn.filename.name().equals(Objects.toString(item.representedObject(), null));
         }
         else if(action.equals(BrowserToolbarFactory.BrowserToolbarItem.encoding.action())) {
             if(this.isMounted()) {
