@@ -29,6 +29,7 @@ import ch.cyberduck.core.eue.io.swagger.client.api.GetUserSharesApi;
 import ch.cyberduck.core.eue.io.swagger.client.api.UserInfoApi;
 import ch.cyberduck.core.eue.io.swagger.client.model.UserSharesModel;
 import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.*;
 import ch.cyberduck.core.http.CustomServiceUnavailableRetryStrategy;
 import ch.cyberduck.core.http.DefaultHttpRateLimiter;
@@ -140,7 +141,13 @@ public class EueSession extends HttpSession<CloseableHttpClient> {
                             log.warn("Pause for {} seconds because of traffic hint", seconds);
                         }
                     }, preferences.getInteger("eue.limit.hint.second"));
-                    pause.await();
+                    try {
+                        pause.await();
+                    }
+                    catch(ConnectionCanceledException e) {
+                        // Keep response already completed by server. Interrupt status of thread is preserved
+                        log.warn("Interrupted pause because of traffic hint {}", hint.get());
+                    }
                 }
             }
         });
