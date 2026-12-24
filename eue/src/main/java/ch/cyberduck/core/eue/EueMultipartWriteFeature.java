@@ -37,9 +37,9 @@ import ch.cyberduck.core.threading.BackgroundExceptionCallable;
 import ch.cyberduck.core.threading.DefaultRetryCallable;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.binary.Hex;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
 import org.apache.http.client.entity.EntityBuilder;
@@ -156,15 +156,13 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                     result.set(stream.getStatus());
                 }
                 else {
+                    final byte[] digest = DigestUtils.sha256(content);
+                    final String hash = Hex.encodeHexString(digest);
                     new DefaultRetryCallable<EueUploadHelper.UploadResponse>(session.getHost(), new BackgroundExceptionCallable<EueUploadHelper.UploadResponse>() {
                         @Override
                         public EueUploadHelper.UploadResponse call() throws BackgroundException {
                             final CloseableHttpClient client = session.getClient();
                             try {
-                                final String hash = new SHA256ChecksumCompute()
-                                        .compute(new ByteArrayInputStream(content), new TransferStatus()).hash;
-                                messageDigest.update(Hex.decodeHex(hash));
-                                messageDigest.update(ChunkListSHA256ChecksumCompute.intToBytes(content.length));
                                 final HttpPut request = new HttpPut(String.format("%s&x_offset=%d&x_sha256=%s&x_size=%d",
                                         uploadUri, offset, hash, content.length));
                                 request.setEntity(EntityBuilder.create().setBinary(content).build());
@@ -190,7 +188,7 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                                     EntityUtils.consumeQuietly(response.getEntity());
                                 }
                             }
-                            catch(IOException | DecoderException e) {
+                            catch(IOException e) {
                                 throw new BackgroundException(e);
                             }
                             return null;
@@ -205,6 +203,9 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                             return false;
                         }
                     }.call();
+                    // Add part only once regardless of the number of attempts to upload
+                    messageDigest.update(digest);
+                    messageDigest.update(ChunkListSHA256ChecksumCompute.intToBytes(content.length));
                     offset += len;
                 }
             }
