@@ -267,7 +267,7 @@ public class BrickOAuth2AuthorizationServiceTest {
     }
 
     private OAuth2AuthorizationCodeProvider provider() throws Exception {
-        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class);
+        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class, CALLS_REAL_METHODS);
         when(provider.prompt(any(), any(), anyString(), anyString(), anyString())).thenReturn("code");
         return provider;
     }

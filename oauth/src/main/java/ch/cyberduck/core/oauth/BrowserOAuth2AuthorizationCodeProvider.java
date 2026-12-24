@@ -46,19 +46,35 @@ public class BrowserOAuth2AuthorizationCodeProvider implements OAuth2Authorizati
 
     @Override
     public String prompt(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
+        return this.authorize(bookmark, prompt, authorizationCodeUrl, redirectUri, state).getCode();
+    }
+
+    /**
+     * Delegate to provider for redirect URI and keep additional parameters received with the redirect
+     */
+    @Override
+    public OAuth2AuthorizationResponse authorize(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
         log.debug("Evaluate redirect URI {}", redirectUri);
         if(StringUtils.endsWith(URIEncoder.decode(redirectUri), ":oauth") || StringUtils.contains(redirectUri, "://oauth")) {
-            return new CustomSchemeHandlerOAuth2AuthorizationCodeProvider().prompt(bookmark, prompt, authorizationCodeUrl, redirectUri, state);
+            return this.customScheme().authorize(bookmark, prompt, authorizationCodeUrl, redirectUri, state);
         }
         try {
             if(InetAddress.getByName(new URI(redirectUri).getHost()).isLoopbackAddress()) {
-                return new LoopbackOAuth2AuthorizationCodeProvider().prompt(bookmark, prompt, authorizationCodeUrl, redirectUri, state);
+                return this.loopback().authorize(bookmark, prompt, authorizationCodeUrl, redirectUri, state);
             }
         }
         catch(URISyntaxException | UnknownHostException e) {
             log.warn("Invalid redirect URI {}", redirectUri);
         }
         log.debug("Prompt for authentication code for state {}", state);
-        return new PromptOAuth2AuthorizationCodeProvider().prompt(bookmark, prompt, authorizationCodeUrl, redirectUri, state);
+        return new PromptOAuth2AuthorizationCodeProvider().authorize(bookmark, prompt, authorizationCodeUrl, redirectUri, state);
+    }
+
+    protected OAuth2AuthorizationCodeProvider customScheme() {
+        return new CustomSchemeHandlerOAuth2AuthorizationCodeProvider();
+    }
+
+    protected OAuth2AuthorizationCodeProvider loopback() {
+        return new LoopbackOAuth2AuthorizationCodeProvider();
     }
 }

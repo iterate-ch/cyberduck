@@ -37,4 +37,12 @@ public class PromptOAuth2AuthorizationCodeProvider extends BrowserOAuth2Authoriz
         bookmark.getCredentials().setSaved(input.isSaved());
         return input.getPassword();
     }
+
+    /**
+     * No additional parameters available for code pasted by user
+     */
+    @Override
+    public OAuth2AuthorizationResponse authorize(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
+        return new OAuth2AuthorizationResponse(this.prompt(bookmark, prompt, authorizationCodeUrl, redirectUri, state));
+    }
 }

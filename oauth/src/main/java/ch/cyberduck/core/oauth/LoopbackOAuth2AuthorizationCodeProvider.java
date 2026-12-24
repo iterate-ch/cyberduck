@@ -36,7 +36,10 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -51,15 +54,25 @@ public class LoopbackOAuth2AuthorizationCodeProvider extends BrowserOAuth2Author
 
     @Override
     public String prompt(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
+        return this.authorize(bookmark, prompt, authorizationCodeUrl, redirectUri, state).getCode();
+    }
+
+    @Override
+    public OAuth2AuthorizationResponse authorize(final Host bookmark, final LoginCallback prompt, final String authorizationCodeUrl, final String redirectUri, final String state) throws BackgroundException {
         final CountDownLatch signal = new CountDownLatch(1);
         final OAuth2TokenListenerRegistry registry = OAuth2TokenListenerRegistry.get();
-        final AtomicReference<String> authenticationCode = new AtomicReference<>();
+        final AtomicReference<OAuth2AuthorizationResponse> authorization = new AtomicReference<>(new OAuth2AuthorizationResponse(null));
         registry.register(state, new OAuth2TokenListener() {
             @Override
             public void callback(final String code) {
-                log.info("Callback with code {}", code);
+                this.callback(code, Collections.emptyMap());
+            }
+
+            @Override
+            public void callback(final String code, final Map<String, String> parameters) {
+                log.info("Callback with {} code", StringUtils.isBlank(code) ? "missing" : "authorization");
                 if(!StringUtils.isBlank(code)) {
-                    authenticationCode.set(code);
+                    authorization.set(new OAuth2AuthorizationResponse(code, parameters));
                 }
                 // Released by the callback handler once the response is written
             }
@@ -77,6 +90,7 @@ public class LoopbackOAuth2AuthorizationCodeProvider extends BrowserOAuth2Author
                     final List<NameValuePair> pairs = URLEncodedUtils.parse(exchange.getRequestURI(), StandardCharsets.UTF_8);
                     String callbackState = StringUtils.EMPTY;
                     String code = StringUtils.EMPTY;
+                    final Map<String, String> parameters = new HashMap<>();
                     for(NameValuePair pair : pairs) {
                         if(StringUtils.equals(pair.getName(), "state")) {
                             callbackState = pair.getValue();
@@ -84,9 +98,10 @@ public class LoopbackOAuth2AuthorizationCodeProvider extends BrowserOAuth2Author
                         if(StringUtils.equals(pair.getName(), "code")) {
                             code = pair.getValue();
                         }
+                        parameters.putIfAbsent(pair.getName(), pair.getValue());
                     }
                     final OAuth2TokenListenerRegistry oauth = OAuth2TokenListenerRegistry.get();
-                    if(oauth.notify(callbackState, code)) {
+                    if(oauth.notify(callbackState, code, parameters)) {
                         try {
                             final String successUrl = bookmark.getProtocol().getOAuthSuccessUrl();
                             // Keep the authorization code and state on the loopback callback.
@@ -122,7 +137,7 @@ public class LoopbackOAuth2AuthorizationCodeProvider extends BrowserOAuth2Author
                 prompt.await(signal, bookmark, String.format("%s %s", LocaleFactory.localizedString("Login", "Login"), BookmarkNameProvider.toString(bookmark, true)),
                         LocaleFactory.localizedString("Open web browser to authenticate and obtain an authorization code", "Credentials"));
                 bookmark.getCredentials().setSaved(new LoginOptions().save);
-                return authenticationCode.get();
+                return authorization.get();
             }
             finally {
                 // Callback response already written before the signal was released

@@ -399,10 +399,24 @@ namespace Ch.Cyberduck.Ui.Controller
 
             if (Logger.isDebugEnabled())
             {
-                Logger.debug($"Notify OAuth with {state} ({code})");
+                Logger.debug($"Notify OAuth with {state}");
             }
 
-            OAuth2TokenListenerRegistry.get().notify(state, code);
+            // Pass all query parameters of the redirect such as the API hostname for pCloud
+            var parameters = new java.util.HashMap();
+            if (result.IsAbsoluteUri)
+            {
+                var query = HttpUtility.ParseQueryString(result.Query);
+                foreach (string key in query.AllKeys)
+                {
+                    if (key != null)
+                    {
+                        parameters.put(key, query.Get(key));
+                    }
+                }
+            }
+
+            OAuth2TokenListenerRegistry.get().notify(state, code, parameters);
             return true;
 
             // Local find-method of getting OAuth-parameters

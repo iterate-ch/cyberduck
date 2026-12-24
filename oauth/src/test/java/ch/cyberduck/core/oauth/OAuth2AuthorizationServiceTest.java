@@ -88,7 +88,7 @@ public class OAuth2AuthorizationServiceTest {
         final AtomicReference<String> tokenRequestRedirectUri = new AtomicReference<>();
         final AtomicReference<String> promptedRedirectUri = new AtomicReference<>();
         final Host host = new Host(new TestProtocol());
-        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class);
+        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class, CALLS_REAL_METHODS);
         final OAuth2AuthorizationService service = new OAuth2AuthorizationService(new MockHttpTransport(), host,
                 "http://localhost/token", "http://localhost/authorize", "client", null, Collections.emptyList(), true,
                 new DisabledLoginCallback(), provider) {

@@ -331,6 +331,7 @@ public interface Protocol extends FeatureFactory, Comparable<Protocol>, Serializ
         ctera,
         box,
         deepbox,
+        pcloud,
         none
     }
 

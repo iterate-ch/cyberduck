@@ -142,7 +142,7 @@ public class BrickSessionTest {
         server.start();
         final Host host = this.httpHost(server);
         host.getCredentials().setPassword("manual-key").setOauth(OAuthTokens.EMPTY);
-        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class);
+        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class, CALLS_REAL_METHODS);
         final BrickSession session = new BrickSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         try(MockedStatic<PasswordStoreFactory> passwords = mockStatic(PasswordStoreFactory.class, withSettings().mockMaker("mock-maker-inline"));
             MockedStatic<OAuth2AuthorizationCodeProviderFactory> codes = mockStatic(OAuth2AuthorizationCodeProviderFactory.class, withSettings().mockMaker("mock-maker-inline"))) {
@@ -378,7 +378,7 @@ public class BrickSessionTest {
         final Host host = this.httpHost(proxy);
         host.setHostname("unresolvable.invalid");
         host.getCredentials().setOauth(OAuthTokens.EMPTY);
-        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class);
+        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class, CALLS_REAL_METHODS);
         when(provider.prompt(any(), any(), anyString(), anyString(), anyString())).thenReturn("code");
         final BrickSession session = new BrickSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()) {
             @Override
@@ -430,7 +430,7 @@ public class BrickSessionTest {
         try(MockedStatic<PasswordStoreFactory> factory = mockStatic(PasswordStoreFactory.class, withSettings().mockMaker("mock-maker-inline"))) {
             factory.when(PasswordStoreFactory::get).thenReturn(mock(HostPasswordStore.class));
             final BrickOAuth2AuthorizationService service = spy(new BrickOAuth2AuthorizationService(new MockHttpTransport(), host,
-                    LoginCallback.noop, CancelCallback.noop, mock(OAuth2AuthorizationCodeProvider.class)));
+                    LoginCallback.noop, CancelCallback.noop, mock(OAuth2AuthorizationCodeProvider.class, CALLS_REAL_METHODS)));
             doReturn(new OAuthTokens("replacement-key", null, Long.MAX_VALUE)).when(service).authorize(any());
             return service;
         }

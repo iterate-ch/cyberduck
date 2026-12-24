@@ -276,11 +276,22 @@ public class OAuth2AuthorizationService {
         // Direct the user to an authorization page to grant access to their protected data.
         final String authorizationCodeUrl = authorizationCodeUrlBuilder.build();
         log.debug("Open browser with URL {}", authorizationCodeUrl);
-        final String authorizationCode = provider.prompt(host, prompt, authorizationCodeUrl, redirectUri, state);
-        if(StringUtils.isBlank(authorizationCode)) {
+        final OAuth2AuthorizationResponse authorization = provider.authorize(host, prompt, authorizationCodeUrl, redirectUri, state);
+        if(null == authorization || StringUtils.isBlank(authorization.getCode())) {
             throw new LoginCanceledException();
         }
-        return this.exchangeToken(flow, authorizationCode, redirectUri);
+        return this.exchangeToken(flow, authorization, redirectUri);
+    }
+
+    /**
+     * Exchanges authorization code for access and refresh tokens. Override to evaluate additional parameters
+     * received with the redirect from the authorization server.
+     *
+     * @param authorization Authorization code with all query parameters of the redirect
+     * @param redirectUri   Redirect URI used in authorization request
+     */
+    protected IdTokenResponse exchangeToken(final AuthorizationCodeFlow flow, final OAuth2AuthorizationResponse authorization, final String redirectUri) throws BackgroundException {
+        return this.exchangeToken(flow, authorization.getCode(), redirectUri);
     }
 
     /**
@@ -338,7 +349,7 @@ public class OAuth2AuthorizationService {
      */
     protected IdTokenResponse exchangeToken(final AuthorizationCodeFlow flow, final String authorizationCode, final String redirectUri) throws BackgroundException {
         try {
-            log.debug("Request tokens for authentication code {}", authorizationCode);
+            log.debug("Request tokens for authentication code");
             // Swap the given authorization token for access/refresh tokens
             return flow.newTokenRequest(authorizationCode)
                     .setRedirectUri(URIEncoder.decode(redirectUri)).setScopes(scopes.isEmpty() ? null : scopes)

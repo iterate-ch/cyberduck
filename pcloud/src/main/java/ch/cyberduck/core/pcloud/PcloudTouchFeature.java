@@ -1,0 +1,58 @@
+package ch.cyberduck.core.pcloud;
+
+/*
+ * Copyright (c) 2002-2026 iterate GmbH. All rights reserved.
+ * https://cyberduck.io/
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+import ch.cyberduck.core.LocaleFactory;
+import ch.cyberduck.core.Path;
+import ch.cyberduck.core.exception.BackgroundException;
+import ch.cyberduck.core.exception.InvalidFilenameException;
+import ch.cyberduck.core.pcloud.model.PcloudMetadata;
+import ch.cyberduck.core.shared.DefaultTouchFeature;
+
+import org.apache.commons.lang3.StringUtils;
+
+import java.text.MessageFormat;
+import java.util.Optional;
+
+public class PcloudTouchFeature extends DefaultTouchFeature<PcloudMetadata> {
+
+    public PcloudTouchFeature(final PcloudSession session) {
+        super(session);
+    }
+
+    @Override
+    public void preflight(final Path workdir, final Optional<String> filename) throws BackgroundException {
+        if(filename.isPresent()) {
+            if(!validate(filename.get())) {
+                throw new InvalidFilenameException(MessageFormat.format(LocaleFactory.localizedString("Cannot create {0}", "Error"), filename.get()));
+            }
+        }
+        super.preflight(workdir, filename);
+    }
+
+    /**
+     * @return False for names with path delimiters or reserved names
+     */
+    public static boolean validate(final String filename) {
+        if(StringUtils.isEmpty(filename)) {
+            return false;
+        }
+        if(StringUtils.containsAny(filename, '/', '\\')) {
+            return false;
+        }
+        return !StringUtils.equalsAny(filename, ".", "..");
+    }
+}

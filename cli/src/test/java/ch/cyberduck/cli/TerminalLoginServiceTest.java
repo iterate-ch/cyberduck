@@ -89,7 +89,7 @@ public class TerminalLoginServiceTest {
         final BrickSession session = new BrickSession(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         final TerminalPromptReader reader = spy(new DisabledTerminalPromptReader());
         final LoginCallback prompt = new TerminalLoginCallback(reader);
-        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class);
+        final OAuth2AuthorizationCodeProvider provider = mock(OAuth2AuthorizationCodeProvider.class, CALLS_REAL_METHODS);
         try(MockedStatic<PasswordStoreFactory> passwords = mockStatic(PasswordStoreFactory.class, withSettings().mockMaker("mock-maker-inline"));
             MockedStatic<OAuth2AuthorizationCodeProviderFactory> codes = mockStatic(OAuth2AuthorizationCodeProviderFactory.class, withSettings().mockMaker("mock-maker-inline"))) {
             passwords.when(PasswordStoreFactory::get).thenReturn(mock(HostPasswordStore.class));

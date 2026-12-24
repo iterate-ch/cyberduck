@@ -32,4 +32,19 @@ public interface OAuth2AuthorizationCodeProvider {
      * @return Authentication code
      */
     String prompt(Host bookmark, LoginCallback prompt, String authorizationCodeRequestUrl, String redirectUri, String state) throws BackgroundException;
+
+    /**
+     * Prompt for authentication code and return additional parameters received with the redirect
+     *
+     * @param bookmark                    Host
+     * @param prompt                      User input
+     * @param authorizationCodeRequestUrl URL to query for code
+     * @param redirectUri                 Redirect URI
+     * @param state                       Custom state
+     * @return Authentication code with all query parameters of the redirect
+     */
+    default OAuth2AuthorizationResponse authorize(final Host bookmark, final LoginCallback prompt, final String authorizationCodeRequestUrl,
+                                                  final String redirectUri, final String state) throws BackgroundException {
+        return new OAuth2AuthorizationResponse(this.prompt(bookmark, prompt, authorizationCodeRequestUrl, redirectUri, state));
+    }
 }
