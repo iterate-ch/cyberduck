@@ -117,7 +117,7 @@ public class CopyController extends ProxyController {
             parent.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(final int returncode) {
-                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                         // Never show again.
                         preferences.setProperty("browser.copy.confirm", false);
                     }

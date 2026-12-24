@@ -531,7 +531,7 @@ public class TransferController extends WindowController implements TransferList
             this.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(int returncode) {
-                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                         // Never show again.
                         preferences.setProperty("queue.size.warn", Integer.MAX_VALUE);
                     }
@@ -864,7 +864,7 @@ public class TransferController extends WindowController implements TransferList
         }
         else if(action.equals(TransferToolbarFactory.TransferToolbarItem.connections.action())) {
             item.setState(new NSInteger(StringUtils.equals(Objects.toString(item.representedObject(), null), preferences.getProperty("queue.connections.limit")) ?
-                AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+                AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         }
         return toolbarValidator.validate(action);
     }
@@ -902,21 +902,21 @@ public class TransferController extends WindowController implements TransferList
                     final Transfer transfer = collection.get(index.intValue());
                     if(BandwidthThrottle.UNLIMITED == transfer.getBandwidth().getRate()) {
                         if(BandwidthThrottle.UNLIMITED == bytes) {
-                            item.setState(new NSInteger(selected > 1 ? AppKitConstants.NSMixedState : AppKitConstants.NSOnState));
+                            item.setState(new NSInteger(selected > 1 ? AppKitConstants.NSControlStateValueMixed : AppKitConstants.NSControlStateValueOn));
                             break;
                         }
                         else {
-                            item.setState(new NSInteger(AppKitConstants.NSOffState));
+                            item.setState(new NSInteger(AppKitConstants.NSControlStateValueOff));
                         }
                     }
                     else {
                         final int bandwidth = (int) transfer.getBandwidth().getRate();
                         if(bytes == bandwidth) {
-                            item.setState(new NSInteger(selected > 1 ? AppKitConstants.NSMixedState : AppKitConstants.NSOnState));
+                            item.setState(new NSInteger(selected > 1 ? AppKitConstants.NSControlStateValueMixed : AppKitConstants.NSControlStateValueOn));
                             break;
                         }
                         else {
-                            item.setState(new NSInteger(AppKitConstants.NSOffState));
+                            item.setState(new NSInteger(AppKitConstants.NSControlStateValueOff));
                         }
                     }
                 }

@@ -67,12 +67,12 @@ public class ConnectionController extends BookmarkContainerController {
         this.keychainCheckbox.setTarget(this.id());
         this.keychainCheckbox.setAction(Foundation.selector("keychainCheckboxClicked:"));
         this.keychainCheckbox.setEnabled(options.keychain);
-        this.keychainCheckbox.setState(new NSInteger(bookmark.getCredentials().isSaved() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        this.keychainCheckbox.setState(new NSInteger(bookmark.getCredentials().isSaved() ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
     }
 
     @Action
     public void keychainCheckboxClicked(final NSButton sender) {
-        bookmark.getCredentials().setSaved(sender.state().intValue() == AppKitConstants.NSOnState);
+        bookmark.getCredentials().setSaved(sender.state().intValue() == AppKitConstants.NSControlStateValueOn);
     }
 
     @Override

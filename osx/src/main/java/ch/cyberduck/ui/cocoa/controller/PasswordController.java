@@ -76,7 +76,7 @@ public class PasswordController extends AlertController {
         alert.setShowsSuppressionButton(options.keychain);
         if(options.keychain) {
             alert.suppressionButton().setTitle(LocaleFactory.localizedString("Save Password", "Keychain"));
-            alert.suppressionButton().setState(new NSInteger(credentials.isSaved() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            alert.suppressionButton().setState(new NSInteger(credentials.isSaved() ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         }
         return alert;
     }
@@ -90,7 +90,7 @@ public class PasswordController extends AlertController {
     @Action
     public void suppressionButtonClicked(final NSButton sender) {
         super.suppressionButtonClicked(sender);
-        credentials.setSaved(sender.state().intValue() == AppKitConstants.NSOnState);
+        credentials.setSaved(sender.state().intValue() == AppKitConstants.NSControlStateValueOn);
     }
 
     @Action

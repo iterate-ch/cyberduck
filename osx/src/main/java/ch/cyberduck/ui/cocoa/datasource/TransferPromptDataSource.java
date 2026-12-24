@@ -202,7 +202,7 @@ public abstract class TransferPromptDataSource extends OutlineDataSource {
         if(identifier.equals(Column.include.name())) {
             final TransferItem file = cache.lookup(new NSObjectTransferItemReference(item));
             final int state = Rococoa.cast(value, NSNumber.class).intValue();
-            this.setSelected(file, state == AppKitConstants.NSOnState);
+            this.setSelected(file, state == AppKitConstants.NSControlStateValueOn);
         }
     }
 

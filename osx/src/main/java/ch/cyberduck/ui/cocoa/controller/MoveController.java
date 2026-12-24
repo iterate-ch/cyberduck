@@ -128,7 +128,7 @@ public class MoveController extends ProxyController {
             parent.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(final int returncode) {
-                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                         // Never show again.
                         preferences.setProperty("browser.move.confirm", false);
                     }

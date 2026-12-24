@@ -2931,7 +2931,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             uploadPanelHiddenFilesCheckbox = NSButton.buttonWithTitle_target_action(LocaleFactory.localizedString("Show Hidden Files"),
                     this.id(), Foundation.selector("uploadPanelSetShowHiddenFiles:"));
             uploadPanelHiddenFilesCheckbox.setButtonType(new NSUInteger(AppKitConstants.NSSwitchButton));
-            uploadPanelHiddenFilesCheckbox.setState(new NSInteger(AppKitConstants.NSOffState));
+            uploadPanelHiddenFilesCheckbox.setState(new NSInteger(AppKitConstants.NSControlStateValueOff));
             uploadPanelHiddenFilesCheckbox.sizeToFit();
             uploadPanel.setAccessoryView(uploadPanelHiddenFilesCheckbox);
         }
@@ -2940,7 +2940,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void uploadPanelSetShowHiddenFiles(ID sender) {
-        uploadPanel.setShowsHiddenFiles(uploadPanelHiddenFilesCheckbox.state().intValue() == AppKitConstants.NSOnState);
+        uploadPanel.setShowsHiddenFiles(uploadPanelHiddenFilesCheckbox.state().intValue() == AppKitConstants.NSControlStateValueOn);
     }
 
     @Action
@@ -3090,13 +3090,13 @@ public class BrowserController extends WindowController implements ToolbarDelega
 
     @Action
     public void showHiddenFilesClicked(final NSMenuItem sender) {
-        if(sender.state().intValue() == AppKitConstants.NSOnState) {
+        if(sender.state().intValue() == AppKitConstants.NSControlStateValueOn) {
             this.setShowHiddenFiles(false);
-            sender.setState(new NSInteger(AppKitConstants.NSOffState));
+            sender.setState(new NSInteger(AppKitConstants.NSControlStateValueOff));
         }
-        else if(sender.state().intValue() == AppKitConstants.NSOffState) {
+        else if(sender.state().intValue() == AppKitConstants.NSControlStateValueOff) {
             this.setShowHiddenFiles(true);
-            sender.setState(new NSInteger(AppKitConstants.NSOnState));
+            sender.setState(new NSInteger(AppKitConstants.NSControlStateValueOn));
         }
         this.reload();
     }
@@ -3490,7 +3490,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
                 this.alert(alert, new SheetCallback.DelegatingSheetCallback(new SheetCallback() {
                     @Override
                     public void callback(final int returncode) {
-                        if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                        if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                             // Never show again.
                             preferences.setProperty("browser.disconnect.confirm", false);
                         }
@@ -3623,28 +3623,28 @@ public class BrowserController extends WindowController implements ToolbarDelega
             }
         }
         else if(action.equals(Foundation.selector("showHiddenFilesClicked:"))) {
-            item.setState(new NSInteger(this.getFilter() instanceof NullFilter ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            item.setState(new NSInteger(this.getFilter() instanceof NullFilter ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         }
         else if(action.equals(Foundation.selector("tableHeaderMenuItemClicked:"))) {
-            item.setState(new NSInteger(preferences.getBoolean(String.format("browser.column.%s", item.representedObject())) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            item.setState(new NSInteger(preferences.getBoolean(String.format("browser.column.%s", item.representedObject())) ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
             return !BrowserColumn.filename.name().equals(Objects.toString(item.representedObject(), null));
         }
         else if(action.equals(BrowserToolbarFactory.BrowserToolbarItem.encoding.action())) {
             if(this.isMounted()) {
                 item.setState(new NSInteger(pool.getHost().getEncoding().equalsIgnoreCase(
-                        item.title()) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+                        item.title()) ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
             }
             else {
                 item.setState(new NSInteger(preferences.getProperty("browser.charset.encoding").equalsIgnoreCase(
-                        item.title()) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+                        item.title()) ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
             }
         }
         else if(action.equals(Foundation.selector("browserSwitchMenuClicked:"))) {
             if(item.tag().intValue() == preferences.getInteger("browser.view")) {
-                item.setState(new NSInteger(AppKitConstants.NSOnState));
+                item.setState(new NSInteger(AppKitConstants.NSControlStateValueOn));
             }
             else {
-                item.setState(new NSInteger(AppKitConstants.NSOffState));
+                item.setState(new NSInteger(AppKitConstants.NSControlStateValueOff));
             }
         }
         else if(action.equals(Foundation.selector("archiveMenuClicked:"))) {

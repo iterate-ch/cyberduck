@@ -142,7 +142,7 @@ public abstract class AlertController extends SheetController implements InputVa
 
     @Action
     public void suppressionButtonClicked(final NSButton sender) {
-        suppressed = sender.state().intValue() == AppKitConstants.NSOnState;
+        suppressed = sender.state().intValue() == AppKitConstants.NSControlStateValueOn;
         log.debug("Suppression state set to {}", suppressed);
     }
 

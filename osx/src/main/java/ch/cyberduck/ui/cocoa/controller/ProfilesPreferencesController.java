@@ -427,7 +427,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         public void setCheckbox(final NSButton checkbox) {
             this.checkbox = checkbox;
-            this.checkbox.setState(new NSInteger(AppKitConstants.NSOnState));
+            this.checkbox.setState(new NSInteger(AppKitConstants.NSControlStateValueOn));
             this.checkbox.setTarget(this.id());
             this.checkbox.setAction(Foundation.selector("profileCheckboxClicked:"));
             this.checkbox.setEnabled(!description.isBundled());
@@ -435,7 +435,7 @@ public class ProfilesPreferencesController extends BundleController {
                     && host.getProtocol().getIdentifier().equals(description.getIdentifier()))) {
                 this.checkbox.setEnabled(false);
             }
-            this.checkbox.setState(new NSInteger(description.isInstalled() && description.isEnabled() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            this.checkbox.setState(new NSInteger(description.isInstalled() && description.isEnabled() ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         }
 
         public void setHelpButton(final NSButton helpButton) {
@@ -447,7 +447,7 @@ public class ProfilesPreferencesController extends BundleController {
 
         @Action
         public void profileCheckboxClicked(final NSButton sender) {
-            boolean enabled = sender.state().intValue() == AppKitConstants.NSOnState;
+            boolean enabled = sender.state().intValue() == AppKitConstants.NSControlStateValueOn;
             if(enabled) {
                 this.background(new AbstractBackgroundAction<Void>() {
                     @Override

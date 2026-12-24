@@ -304,12 +304,12 @@ public abstract class WindowController extends BundleController implements Windo
      * @param select Selected
      */
     protected void setState(final NSButton toggle, final boolean select) {
-        if(select && AppKitConstants.NSOffState == toggle.state().intValue()
-                || !select && AppKitConstants.NSOnState == toggle.state().intValue()) {
+        if(select && AppKitConstants.NSControlStateValueOff == toggle.state().intValue()
+                || !select && AppKitConstants.NSControlStateValueOn == toggle.state().intValue()) {
             // Synchronize state
             toggle.performClick(null);
         }
-        toggle.setState(new NSInteger(select ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        toggle.setState(new NSInteger(select ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
     }
 
     @Action

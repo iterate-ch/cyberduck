@@ -600,17 +600,17 @@ public abstract class BookmarkController extends SheetController implements TabV
         this.anonymousCheckbox.setAction(Foundation.selector("anonymousCheckboxClicked:"));
         this.addObserver(bookmark -> {
             anonymousCheckbox.setEnabled(options.anonymous);
-            anonymousCheckbox.setState(new NSInteger(bookmark.getCredentials().isAnonymousLogin() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            anonymousCheckbox.setState(new NSInteger(bookmark.getCredentials().isAnonymousLogin() ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         });
     }
 
     @Action
     public void anonymousCheckboxClicked(final NSButton sender) {
-        if(sender.state().intValue() == AppKitConstants.NSOnState) {
+        if(sender.state().intValue() == AppKitConstants.NSControlStateValueOn) {
             bookmark.getCredentials().setUsername(HostPreferencesFactory.get(bookmark).getProperty("connection.login.anon.name"));
             bookmark.getCredentials().setPassword(HostPreferencesFactory.get(bookmark).getProperty("connection.login.anon.pass"));
         }
-        if(sender.state().intValue() == AppKitConstants.NSOffState) {
+        if(sender.state().intValue() == AppKitConstants.NSControlStateValueOff) {
             this.resetAnonymousLogin();
         }
         this.update();

@@ -334,7 +334,7 @@ public class MainController extends BundleController implements ApplicationDeleg
             NSMenuItem item = this.columnMenu.addItemWithTitle_action_keyEquivalent(entry.getValue(),
                 Foundation.selector("columnMenuClicked:"), StringUtils.EMPTY);
             final String identifier = entry.getKey();
-            item.setState(new NSInteger(preferences.getBoolean(identifier) ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            item.setState(new NSInteger(preferences.getBoolean(identifier) ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
             item.setRepresentedObject(NSString.stringWithString(identifier).id());
         }
     }
@@ -343,7 +343,7 @@ public class MainController extends BundleController implements ApplicationDeleg
     public void columnMenuClicked(final NSMenuItem sender) {
         final String identifier = Objects.toString(sender.representedObject(), null);
         final boolean enabled = !preferences.getBoolean(identifier);
-        sender.setState(new NSInteger(enabled ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+        sender.setState(new NSInteger(enabled ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         preferences.setProperty(identifier, enabled);
         BrowserController.updateBrowserTableColumns();
     }
@@ -980,7 +980,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                 alert.setShowsSuppressionButton(true);
                 alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                 int choice = this.alert(new SystemAlertController(alert));
-                if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                     // Never show again.
                     preferences.setProperty("defaulthandler.reminder", false);
                 }
@@ -1103,7 +1103,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                     alert.setShowsSuppressionButton(true);
                     alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                     int choice = this.alert(new SystemAlertController(alert));
-                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                         // Never show again.
                         preferences.setProperty("browser.disconnect.confirm", false);
                     }
@@ -1386,7 +1386,7 @@ public class MainController extends BundleController implements ApplicationDeleg
                 alert.suppressionButton().setTitle(LocaleFactory.localizedString("Don't ask again", "Configuration"));
                 alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
                 int choice = MainController.this.alert(new SystemAlertController(alert)); //alternate
-                if(alert.suppressionButton().state().intValue() == AppKitConstants.NSOnState) {
+                if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                     // Never show again.
                     preferences.setProperty(t.getConfiguration(), true);
                 }

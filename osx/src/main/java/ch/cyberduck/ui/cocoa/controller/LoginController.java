@@ -96,7 +96,7 @@ public class LoginController extends AlertController {
         alert.setShowsSuppressionButton(options.keychain);
         if(options.keychain) {
             alert.suppressionButton().setTitle(LocaleFactory.localizedString("Save Password", "Keychain"));
-            alert.suppressionButton().setState(new NSInteger(bookmark.getCredentials().isSaved() ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
+            alert.suppressionButton().setState(new NSInteger(bookmark.getCredentials().isSaved() ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
         }
         return alert;
     }
@@ -189,7 +189,7 @@ public class LoginController extends AlertController {
     @Override
     public void suppressionButtonClicked(final NSButton sender) {
         super.suppressionButtonClicked(sender);
-        bookmark.getCredentials().setSaved(sender.state().intValue() == AppKitConstants.NSOnState);
+        bookmark.getCredentials().setSaved(sender.state().intValue() == AppKitConstants.NSControlStateValueOn);
     }
 
     @Action
