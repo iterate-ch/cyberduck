@@ -15,7 +15,7 @@
   ~ GNU General Public License for more details.
   -->
 <project name="Cyberduck CLI Linux" basedir="."
-         xmlns:unless="ant:unless">
+         xmlns:if="ant:if" xmlns:unless="ant:unless">
 
     <import file="../../build.xml"/>
 
@@ -65,6 +65,12 @@
         <condition property="is-app-image">
             <equals arg1="${type}" arg2="app-image"/>
         </condition>
+        <condition property="is-deb">
+            <equals arg1="${type}" arg2="deb"/>
+        </condition>
+        <condition property="is-rpm">
+            <equals arg1="${type}" arg2="rpm"/>
+        </condition>
         <echo message="Create native ${type} bundle"/>
         <exec executable="${java.home}/bin/jpackage" failonerror="true">
             <arg value="--name"/>
@@ -111,10 +117,10 @@
             <arg value="cyberduck.io"/>
             <arg value="--license-file" unless:true="${is-app-image}"/>
             <arg value="${license}" unless:true="${is-app-image}"/>
-            <arg value="--linux-deb-maintainer" unless:true="${is-app-image}"/>
-            <arg value="&lt;feedback@cyberduck.io&gt;" unless:true="${is-app-image}"/>
-            <arg value="--linux-rpm-license-type" unless:true="${is-app-image}"/>
-            <arg value="GPL" unless:true="${is-app-image}"/>
+            <arg value="--linux-deb-maintainer" if:true="${is-deb}"/>
+            <arg value="&lt;feedback@cyberduck.io&gt;" if:true="${is-deb}"/>
+            <arg value="--linux-rpm-license-type" if:true="${is-rpm}"/>
+            <arg value="GPL" if:true="${is-rpm}"/>
             <arg value="--type"/>
             <arg value="${type}"/>
             <arg value="--verbose"/>
