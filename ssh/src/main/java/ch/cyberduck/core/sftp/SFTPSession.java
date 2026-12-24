@@ -156,10 +156,7 @@ public class SFTPSession extends Session<SSHClient> {
             final Host proxy = host.getJumphost();
             if(null != proxy) {
                 log.info("Connect using jump host configuration {}", proxy);
-                final SSHClient hop = this.toClient(key, configuration);
-                hop.connect(proxy.getHostname(), proxy.getPort());
-                // Authenticate with jump host
-                this.authenticate(hop, proxy, prompt, CancelCallback.noop);
+                final SSHClient hop = this.hop(key, prompt, configuration, proxy);
                 log.debug("Authenticated with jump host {}", proxy);
                 final DirectConnection tunnel = hop.newDirectConnection(
                         new OpenSSHHostnameConfigurator().getHostname(host.getHostname()), host.getPort());
@@ -186,6 +183,53 @@ public class SFTPSession extends Session<SSHClient> {
                 proxycommand.close();
             }
             throw new SFTPExceptionMappingService().map(e);
+        }
+    }
+
+    /**
+     * Connect and authenticate with jump host. Prompt for credentials and retry when authentication fails as possibly
+     * no authentication method prompts for input, e.g. with only public key authentication allowed by the jump host
+     * and no private key configured.
+     *
+     * @param proxy Jump host configuration
+     * @return Client authenticated with jump host
+     * @throws LoginCanceledException Login prompt for jump host canceled by user
+     */
+    private SSHClient hop(final HostKeyCallback key, final LoginCallback prompt, final Config configuration, final Host proxy) throws BackgroundException, IOException {
+        SSHClient hop = null;
+        while(true) {
+            if(null == hop || !hop.isConnected()) {
+                hop = this.toClient(key, configuration);
+                hop.connect(proxy.getHostname(), proxy.getPort());
+            }
+            try {
+                this.authenticate(hop, proxy, prompt, CancelCallback.noop);
+                return hop;
+            }
+            catch(LoginFailureException e) {
+                log.warn("Login failed for jump host {}", proxy);
+                final Credentials credentials = proxy.getCredentials();
+                final Credentials input;
+                try {
+                    input = prompt.prompt(proxy, credentials.getUsername(),
+                            String.format("%s %s", LocaleFactory.localizedString("Login", "Login"), proxy.getHostname()),
+                            e.getDetail(),
+                            new LoginOptions(proxy.getProtocol()));
+                }
+                catch(LoginCanceledException c) {
+                    c.addSuppressed(e);
+                    try {
+                        hop.close();
+                    }
+                    catch(IOException f) {
+                        log.warn("Failure {} closing connection to jump host {}", f, proxy);
+                    }
+                    throw c;
+                }
+                credentials.setUsername(input.getUsername());
+                credentials.setPassword(input.getPassword());
+                credentials.setIdentity(input.getIdentity());
+            }
         }
     }
 
