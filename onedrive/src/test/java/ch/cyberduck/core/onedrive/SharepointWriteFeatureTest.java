@@ -32,6 +32,7 @@ import ch.cyberduck.core.onedrive.features.GraphDirectoryFeature;
 import ch.cyberduck.core.onedrive.features.GraphFindFeature;
 import ch.cyberduck.core.onedrive.features.GraphReadFeature;
 import ch.cyberduck.core.onedrive.features.GraphTouchFeature;
+import ch.cyberduck.core.onedrive.features.GraphVersioningFeature;
 import ch.cyberduck.core.onedrive.features.GraphWriteFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.IntegrationTest;
@@ -91,6 +92,58 @@ public class SharepointWriteFeatureTest extends AbstractSharepointTest {
         assertEquals(content.length, IOUtils.copyLarge(new ByteArrayInputStream(content), overwrite));
         overwrite.close();
         assertEquals(new GraphAttributesFinderFeature(session, fileid).toAttributes(overwrite.getStatus()), new GraphAttributesFinderFeature(session, fileid).find(file));
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testOverwriteDocumentTimestamp() throws Exception {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        final SharepointListService list = new SharepointListService(session, fileid);
+        final Path container = list.list(new Path(list.getDefaultSite(), DRIVES_CONTAINER, EnumSet.of(Path.Type.directory)), new DisabledListProgressListener()).get(0);
+        final Path file = new Path(container, String.format("%s.docx", new AlphanumericRandomStringService().random()), EnumSet.of(Path.Type.file));
+        // Valid document required as only these are rewritten by the server in a SharePoint library
+        final byte[] content = IOUtils.toByteArray(this.getClass().getResourceAsStream("/document.docx"));
+        final StatusOutputStream<DriveItem.Metadata> out = feature.write(file, new TransferStatus()
+                .setLength(content.length)
+                .setModified(1695161463000L), ConnectionCallback.noop);
+        out.write(content);
+        out.close();
+        assertEquals(1695161463000L, new GraphAttributesFinderFeature(session, fileid).find(file).getModificationDate());
+        final TransferStatus status = new TransferStatus()
+                .setExists(true)
+                .setLength(content.length)
+                .setModified(1695165063000L);
+        final StatusOutputStream<DriveItem.Metadata> overwrite = feature.write(file, status, ConnectionCallback.noop);
+        overwrite.write(content);
+        overwrite.close();
+        // Must not set timestamp again
+        overwrite.close();
+        assertTrue(status.isComplete());
+        assertEquals(1695165063000L, status.getResponse().getModificationDate());
+        final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
+        assertEquals(status.getResponse(), attributes);
+        assertEquals(status.getResponse().getETag(), attributes.getETag());
+        assertEquals(1695165063000L, attributes.getModificationDate());
+        // Single additional version from setting timestamp
+        assertEquals(2, new GraphVersioningFeature(session, fileid).list(file, new DisabledListProgressListener()).size());
+        new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testWriteTimestampEmptyFile() throws Exception {
+        final GraphWriteFeature feature = new GraphWriteFeature(session, fileid);
+        final SharepointListService list = new SharepointListService(session, fileid);
+        final Path container = list.list(new Path(list.getDefaultSite(), DRIVES_CONTAINER, EnumSet.of(Path.Type.directory)), new DisabledListProgressListener()).get(0);
+        final TransferStatus status = new TransferStatus()
+                .setLength(0L)
+                .setCreated(1695159781000L)
+                .setModified(1695161463000L);
+        final Path file = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        feature.write(file, status, ConnectionCallback.noop).close();
+        final PathAttributes attributes = new GraphAttributesFinderFeature(session, fileid).find(file);
+        assertEquals(0L, attributes.getSize());
+        assertEquals(1695159781000L, attributes.getCreationDate());
+        assertEquals(1695161463000L, attributes.getModificationDate());
         new GraphDeleteFeature(session, fileid).delete(Collections.singletonList(file), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

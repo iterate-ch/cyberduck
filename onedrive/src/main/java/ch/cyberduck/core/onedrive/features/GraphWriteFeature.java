@@ -34,6 +34,7 @@ import ch.cyberduck.core.threading.DefaultRetryCallable;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.io.output.ProxyOutputStream;
+import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.nuxeo.onedrive.client.Files;
@@ -87,14 +88,41 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
             else {
                 info = null;
             }
-            final UploadSession upload = Files.createUploadSession(item, info);
+            UploadSession upload = Files.createUploadSession(item, info);
+            // Setting the timestamp causes the server to rewrite an existing document in a SharePoint library
+            // which invalidates the session just created
+            final boolean invalidated = null != info && status.isExists() && !this.isValid(upload);
+            if(invalidated) {
+                log.warn("Create new upload session without timestamp for {}", file);
+                upload = Files.createUploadSession(item);
+            }
             final ChunkedOutputStream proxy = new ChunkedOutputStream(upload, file, status);
             final int partsize = HostPreferencesFactory.get(session.getHost()).getInteger("onedrive.upload.multipart.partsize.minimum")
                     * HostPreferencesFactory.get(session.getHost()).getInteger("onedrive.upload.multipart.partsize.factor");
             return new HttpResponseOutputStream<DriveItem.Metadata>(new MemorySegementingOutputStream(new UploadSessionOutputStream(upload, proxy), partsize), new GraphAttributesFinderFeature(session, fileid), status) {
+                private final AtomicBoolean close = new AtomicBoolean();
+
                 @Override
                 public DriveItem.Metadata getStatus() {
                     return proxy.getStatus();
+                }
+
+                @Override
+                public void close() throws IOException {
+                    if(close.getAndSet(true)) {
+                        log.warn("Skip double close of stream {}", this);
+                        return;
+                    }
+                    super.close();
+                    // Timestamp is not set with upload session, which is not used for empty file
+                    if(null != info && (0L == status.getLength() || invalidated && null != proxy.getStatus())) {
+                        try {
+                            new GraphTimestampFeature(session, fileid).setTimestamp(file, status);
+                        }
+                        catch(BackgroundException e) {
+                            log.warn("Failure {} setting timestamp for {}", e, file);
+                        }
+                    }
                 }
             };
         }
@@ -109,9 +137,19 @@ public class GraphWriteFeature implements Write<DriveItem.Metadata> {
         }
     }
 
+    private boolean isValid(final UploadSession upload) throws IOException {
+        try {
+            upload.getUploadStatus();
+            return true;
+        }
+        catch(OneDriveAPIException e) {
+            return HttpStatus.SC_NOT_FOUND != e.getResponseCode();
+        }
+    }
+
     @Override
     public EnumSet<Flags> features(final Path file) {
-        return EnumSet.of(Flags.timestamp);
+        return file.isFile() ? EnumSet.of(Flags.timestamp) : EnumSet.noneOf(Flags.class);
     }
 
     private static final class UploadSessionOutputStream extends ProxyOutputStream {
