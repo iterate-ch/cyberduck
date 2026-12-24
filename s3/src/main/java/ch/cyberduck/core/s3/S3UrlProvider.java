@@ -36,6 +36,7 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.DefaultUrlProvider;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.conn.util.InetAddressUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jets3t.service.utils.ServiceUtils;
@@ -145,7 +146,7 @@ public class S3UrlProvider implements UrlProvider {
         }
         else {
             final String hostname = this.getHostnameForBucket(containerService.getContainer(file));
-            if(hostname.startsWith(containerService.getContainer(file).getName())) {
+            if(!StringUtils.equals(hostname, session.getHost().getHostname())) {
                 url.append(hostname);
                 if(port != scheme.getPort()) {
                     url.append(":").append(port);
@@ -198,20 +199,27 @@ public class S3UrlProvider implements UrlProvider {
     }
 
     private String getHostnameForBucket(final Path bucket) {
+        final String hostname = session.getHost().getHostname();
         if(!ServiceUtils.isBucketNameValidDNSName(bucket.getName())) {
-            return session.getHost().getHostname();
+            return hostname;
+        }
+        if(InetAddressUtils.isIPv4Address(hostname) || InetAddressUtils.isIPv6Address(hostname)) {
+            // Virtual host style requests are disabled for IP addresses
+            return hostname;
+        }
+        if(StringUtils.isNotBlank(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+            // Bucket name is already part of hostname
+            return hostname;
         }
         // Not applicable to AWS China partition
-        if(S3Session.isAwsStandardHostname(session.getHost().getHostname())) {
+        if(S3Session.isAwsStandardHostname(hostname)) {
             final String region = this.getRegionForBucket(bucket);
             if(StringUtils.isNotBlank(region)) {
                 return String.format("%s.%s", bucket.getName(), RequestEntityRestStorageService.createRegionSpecificEndpoint(session.getHost(), region));
             }
         }
-        if(StringUtils.equals(session.getHost().getHostname(), session.getHost().getProtocol().getDefaultHostname())) {
-            return String.format("%s.%s", bucket.getName(), session.getHost().getHostname());
-        }
-        return session.getHost().getHostname();
+        // Virtual host style matching requests to any endpoint
+        return String.format("%s.%s", bucket.getName(), hostname);
     }
 
     private final class PresignedUrl extends DescriptiveUrl {

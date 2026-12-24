@@ -122,6 +122,50 @@ public class S3UrlProviderTest extends AbstractS3Test {
     }
 
     @Test
+    public void testHttpURLThirdpartyVirtualHost() {
+        final Host host = new Host(new S3Protocol(), "s3.example.com");
+        final Iterator<DescriptiveUrl> http = new S3UrlProvider(new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()), Collections.emptyMap()).toUrl(new Path("/bucket/dir/key",
+                EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator();
+        assertEquals("https://bucket.s3.example.com/dir/key", http.next().getUrl());
+        assertEquals("http://bucket.s3.example.com/dir/key", http.next().getUrl());
+    }
+
+    @Test
+    public void testHttpURLThirdpartyVirtualHostDisabled() {
+        final Host host = new Host(new S3Protocol(), "s3.example.com");
+        host.setProperty("s3.bucket.virtualhost.disable", String.valueOf(true));
+        final Iterator<DescriptiveUrl> http = new S3UrlProvider(new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()), Collections.emptyMap()).toUrl(new Path("/bucket/dir/key",
+                EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator();
+        assertEquals("https://s3.example.com/bucket/dir/key", http.next().getUrl());
+    }
+
+    @Test
+    public void testHttpURLThirdpartyInvalidDNSBucketName() {
+        final Host host = new Host(new S3Protocol(), "s3.example.com");
+        final Iterator<DescriptiveUrl> http = new S3UrlProvider(new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()), Collections.emptyMap()).toUrl(new Path("/Bucket_Name/key",
+                EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator();
+        assertEquals("https://s3.example.com/Bucket_Name/key", http.next().getUrl());
+    }
+
+    @Test
+    public void testHttpURLIPAddress() {
+        final Host host = new Host(new S3Protocol(), "192.168.1.1");
+        final Iterator<DescriptiveUrl> http = new S3UrlProvider(new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()), Collections.emptyMap()).toUrl(new Path("/bucket/key",
+                EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator();
+        assertEquals("https://192.168.1.1/bucket/key", http.next().getUrl());
+    }
+
+    @Test
+    public void testHttpURLBucketInHostname() {
+        final Host host = new Host(new S3Protocol(), "bucket.s3.amazonaws.com");
+        final Iterator<DescriptiveUrl> http = new S3UrlProvider(new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()), Collections.emptyMap()).toUrl(new Path("/dir/key",
+                EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator();
+        assertEquals("https://bucket.s3.amazonaws.com/dir/key", http.next().getUrl());
+        assertEquals("https://bucket.s3.amazonaws.com/bu/key", new S3UrlProvider(new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager()), Collections.emptyMap()).toUrl(new Path("/bu/key",
+                EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator().next().getUrl());
+    }
+
+    @Test
     @RunOn(S3TestServer.AWS)
     public void testHttpUriCustomPort() {
         session.getHost().setPort(8443);
