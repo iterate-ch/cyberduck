@@ -18,7 +18,6 @@ package ch.cyberduck.core.storegate;
 import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.MultipartWrite;
 import ch.cyberduck.core.http.HttpRange;
@@ -28,7 +27,6 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.storegate.io.swagger.client.ApiException;
 import ch.cyberduck.core.storegate.io.swagger.client.JSON;
 import ch.cyberduck.core.storegate.io.swagger.client.model.File;
-import ch.cyberduck.core.threading.BackgroundActionState;
 import ch.cyberduck.core.threading.BackgroundExceptionCallable;
 import ch.cyberduck.core.threading.DefaultRetryCallable;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -152,11 +150,6 @@ public class StoregateMultipartWriteFeature implements MultipartWrite<File> {
                                         throw new StoregateExceptionMappingService(fileid).map("Upload {0} failed", failure, file);
                                 }
                             }
-                            catch(BackgroundException e) {
-                                new StoregateWriteFeature(session, fileid).cancel(file, location);
-                                canceled.set(e);
-                                throw e;
-                            }
                             finally {
                                 EntityUtils.consumeQuietly(response.getEntity());
                             }
@@ -166,18 +159,18 @@ public class StoregateMultipartWriteFeature implements MultipartWrite<File> {
                         }
                         return null; //Void
                     }
-                }, overall) {
-                    @Override
-                    public boolean retry(final BackgroundException failure, final ProgressListener progress, final BackgroundActionState cancel) {
-                        if(super.retry(failure, progress, cancel)) {
-                            canceled.set(null);
-                            return true;
-                        }
-                        return false;
-                    }
-                }.call();
+                }, overall).call();
             }
             catch(BackgroundException e) {
+                // Do not complete upload with missing content when closing stream
+                if(canceled.compareAndSet(null, e)) {
+                    try {
+                        new StoregateWriteFeature(session, fileid).cancel(file, location);
+                    }
+                    catch(BackgroundException f) {
+                        log.warn("Ignore failure {} canceling upload {}", f, location);
+                    }
+                }
                 throw new IOException(e.getMessage(), e);
             }
         }
