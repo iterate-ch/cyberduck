@@ -309,7 +309,7 @@ public abstract class WindowController extends BundleController implements Windo
             // Synchronize state
             toggle.performClick(null);
         }
-        toggle.setState(new NSInteger(new NSInteger(select ? AppKitConstants.NSOnState : AppKitConstants.NSOffState)));
+        toggle.setState(new NSInteger(select ? AppKitConstants.NSOnState : AppKitConstants.NSOffState));
     }
 
     @Action
