@@ -133,7 +133,7 @@
             <dependency>
                 <groupId>ch.iterate.s3</groupId>
                 <artifactId>jets3t</artifactId>
-                <version>0.9.42</version>
+                <version>0.9.43</version>
             </dependency>
             <dependency>
                 <groupId>com.auth0</groupId>
