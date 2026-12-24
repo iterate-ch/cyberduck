@@ -66,7 +66,6 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.InterruptedIOException;
 import java.io.Reader;
 import java.net.URI;
 import java.text.MessageFormat;
@@ -125,7 +124,7 @@ public class EueSession extends HttpSession<CloseableHttpClient> {
         });
         configuration.addInterceptorLast(new HttpResponseInterceptor() {
             @Override
-            public void process(final HttpResponse response, final HttpContext context) throws IOException {
+            public void process(final HttpResponse response, final HttpContext context) {
                 final Optional<Header> hint = Arrays.asList(response.getAllHeaders()).stream()
                         .filter(header -> "X-UI-TRAFFIC-HINT".equalsIgnoreCase(header.getName())).findFirst();
                 if(hint.isPresent()) {
@@ -146,10 +145,8 @@ public class EueSession extends HttpSession<CloseableHttpClient> {
                         pause.await();
                     }
                     catch(ConnectionCanceledException e) {
-                        // Not retried in request retry handler
-                        final InterruptedIOException f = new InterruptedIOException(e.getMessage());
-                        f.initCause(e);
-                        throw f;
+                        // Keep response already completed by server. Interrupt status of thread is preserved
+                        log.warn("Interrupted pause because of traffic hint {}", hint.get());
                     }
                 }
             }
