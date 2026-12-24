@@ -80,6 +80,17 @@
                     <plugin>
                         <artifactId>maven-antrun-plugin</artifactId>
                     </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.cyclonedx</groupId>
+                        <artifactId>cyclonedx-maven-plugin</artifactId>
+                        <configuration>
+                            <outputName>duck-${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}.${git.commitsCount}-linux-${os.arch}.cdx</outputName>
+                        </configuration>
+                    </plugin>
                 </plugins>
             </build>
         </profile>
