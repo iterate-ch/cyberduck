@@ -33,7 +33,6 @@ import org.apache.http.client.methods.HttpRequestBase;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.auth.BasicScheme;
-import org.apache.http.impl.client.BasicAuthCache;
 import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.message.BasicHeader;
@@ -72,7 +71,7 @@ public class DAVClient extends SardineImpl {
 
     private final String uri;
 
-    private final BasicAuthCache authCache = new BasicAuthCache();
+    private final DAVAuthCache authCache = new DAVAuthCache();
     private final CredentialsProvider authProvider = new BasicCredentialsProvider();
 
     public DAVClient(final String uri, final HttpClientBuilder http) {
