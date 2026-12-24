@@ -18,16 +18,16 @@ package ch.cyberduck.core.serializer.impl.jna;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.serializer.Deserializer;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,7 +45,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
 
     @Override
     public String stringForKey(final String key) {
-        final NSObject value = dict.objectForKey(key);
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -80,7 +80,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
 
     @Override
     public NSDictionary objectForKey(final String key) {
-        final NSObject value = dict.objectForKey(key);
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -94,7 +94,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
     @Override
     @SuppressWarnings("unchecked")
     public <T> List<T> listForKey(final String key) {
-        final NSObject value = dict.objectForKey(key);
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -119,7 +119,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
 
     @Override
     public Map<String, String> mapForKey(final String key) {
-        final NSObject value = dict.objectForKey(key);
+        final NSObject value = dict.objectForKey(NSString.stringWithString(key).id());
         if(null == value) {
             return null;
         }
@@ -130,7 +130,7 @@ public class PlistDeserializer implements Deserializer<NSDictionary> {
             final Map<String, String> list = new HashMap<>();
             while((next = enumerator.nextObject()) != null) {
                 final String k = Rococoa.cast(next, NSString.class).toString();
-                list.put(k, Rococoa.cast(dict.objectForKey(k), NSString.class).toString());
+                list.put(k, Rococoa.cast(dict.objectForKey(NSString.stringWithString(k).id()), NSString.class).toString());
             }
             return list;
         }

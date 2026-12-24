@@ -17,13 +17,6 @@ package ch.cyberduck.core.urlhandler;
 
 
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSError;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSURL;
 import ch.cyberduck.core.local.Application;
 import ch.cyberduck.core.local.ApplicationFinder;
 import ch.cyberduck.core.local.ApplicationFinderFactory;
@@ -31,6 +24,13 @@ import ch.cyberduck.core.local.ApplicationFinderFactory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSBundle;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSError;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSURL;
 
 import java.util.ArrayList;
 import java.util.List;

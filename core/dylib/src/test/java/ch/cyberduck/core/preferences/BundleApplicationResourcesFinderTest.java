@@ -14,12 +14,12 @@
 
 package ch.cyberduck.core.preferences;
 
-import ch.cyberduck.binding.foundation.NSBundle;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.NotfoundException;
 
 import org.junit.Ignore;
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSBundle;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;

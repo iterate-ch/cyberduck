@@ -16,10 +16,12 @@ package ch.cyberduck.core.sparkle;
  */
 
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.updater.UpdateChecker;
 import ch.cyberduck.core.updater.UpdateChecker.Handler;
+
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.text.MessageFormat;
 
@@ -36,7 +38,7 @@ public class MenuItemSparkleUpdateHandler extends ProxyController implements Han
         menu.setTitle(String.format("%s. %s",
                 MessageFormat.format(LocaleFactory.localizedString("Version {0} is now available", "Updater"), item.getDisplayVersionString()),
                 String.format("%s…", LocaleFactory.localizedString("Install and Relaunch", "Updater"))));
-        menu.setRepresentedObject(item.getRevision());
+        menu.setRepresentedObject(NSString.stringWithString(item.getRevision()).id());
         return false;
     }
 }

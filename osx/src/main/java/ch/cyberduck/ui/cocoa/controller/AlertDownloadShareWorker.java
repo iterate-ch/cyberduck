@@ -5,13 +5,11 @@
 package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.AlertController;
+import ch.cyberduck.binding.AppKitFactory;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.ProxyController;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.binding.SystemAlertController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.NSAttributedString;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.PasswordCallback;
@@ -20,6 +18,10 @@ import ch.cyberduck.core.features.Share;
 import ch.cyberduck.core.worker.DownloadShareWorker;
 import ch.cyberduck.ui.pasteboard.PasteboardService;
 import ch.cyberduck.ui.pasteboard.PasteboardServiceFactory;
+
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSView;
 
 import java.text.MessageFormat;
 
@@ -37,13 +39,13 @@ public final class AlertDownloadShareWorker<Options> extends DownloadShareWorker
     @Override
     public void cleanup(final DescriptiveUrl url) {
         if(null != url) {
-            final AlertController alert = new SystemAlertController(NSAlert.alert(LocaleFactory.localizedString("Create Download Share", "Share"),
+            final AlertController alert = new SystemAlertController(AppKitFactory.alert(LocaleFactory.localizedString("Create Download Share", "Share"),
                     MessageFormat.format(LocaleFactory.localizedString("You have successfully created a share link for {0}.", "SDS"), file.getName()),
                     LocaleFactory.localizedString("Continue", "Credentials"),
                     DescriptiveUrl.EMPTY != url ? LocaleFactory.localizedString("Copy", "Main") : null,
                     null)) {
                 @Override
-                public NSView getAccessoryView(final NSAlert alert) {
+                public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
                     if(DescriptiveUrl.EMPTY == url) {
                         return null;
                     }
@@ -51,7 +53,7 @@ public final class AlertDownloadShareWorker<Options> extends DownloadShareWorker
                     field.setEditable(false);
                     field.setSelectable(true);
                     field.cell().setWraps(false);
-                    field.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(url.getUrl(), TRUNCATE_MIDDLE_ATTRIBUTES));
+                    field.setAttributedStringValue(FoundationFactory.attributedString(url.getUrl(), TRUNCATE_MIDDLE_ATTRIBUTES));
                     return field;
                 }
             };

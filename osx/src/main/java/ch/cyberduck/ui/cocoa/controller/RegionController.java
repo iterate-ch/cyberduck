@@ -16,13 +16,8 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSPopUpButton;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.StringAppender;
@@ -30,14 +25,25 @@ import ch.cyberduck.core.features.Location;
 import ch.cyberduck.core.resources.IconCacheFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Set;
 
 public class RegionController extends AlertController {
 
     @Outlet
-    private final NSPopUpButton regionPopup = NSPopUpButton.buttonPullsDown(false);
+    private final NSPopUpButton regionPopup = NSPopUpButton.alloc().initWithFrame_pullsDown(new NSRect(0, 26), false);
 
     private final Host bookmark;
     private final String title;
@@ -58,8 +64,8 @@ public class RegionController extends AlertController {
 
     @Override
     public NSAlert loadAlert() {
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        final NSAlert alert = NSAlert.new_();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setIcon(IconCacheFactory.<NSImage>get().iconNamed(bookmark.getProtocol().disk(), 64));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
@@ -68,14 +74,14 @@ public class RegionController extends AlertController {
         return alert;
     }
 
-    public NSView getAccessoryView(final NSAlert alert) {
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
         regions.stream().sorted(Comparator.comparing(Location.Name::toString)).forEach(region -> {
             regionPopup.addItemWithTitle(region.toString());
             final NSMenuItem item = regionPopup.itemWithTitle(region.toString());
-            item.setRepresentedObject(region.getIdentifier());
+            item.setRepresentedObject(NSString.stringWithString(region.getIdentifier()).id());
             if(!StringUtils.equals(region.getIdentifier(), region.toString())) {
-                final NSMutableAttributedString description = NSMutableAttributedString.create(item.title());
-                description.appendAttributedString(NSMutableAttributedString.create(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
+                final NSMutableAttributedString description = FoundationFactory.mutableAttributedString(item.title());
+                description.appendAttributedString(FoundationFactory.mutableAttributedString(String.format("\n%s", region.getIdentifier()), MENU_HELP_FONT_ATTRIBUTES));
                 item.setAttributedTitle(description);
             }
             if(region.equals(defaultRegion)) {
@@ -92,7 +98,7 @@ public class RegionController extends AlertController {
     public void callback(final int returncode) {
         switch(returncode) {
             case DEFAULT_OPTION:
-                callback.callback(new Location.Name(regionPopup.selectedItem().representedObject()));
+                callback.callback(new Location.Name(Objects.toString(regionPopup.selectedItem().representedObject(), null)));
                 break;
         }
     }

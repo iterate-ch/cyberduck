@@ -15,8 +15,8 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSToolbarItem;
-import ch.cyberduck.binding.foundation.NSArray;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.foundation.NSArray;
 
 public interface ToolbarFactory {
     /**

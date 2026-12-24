@@ -15,11 +15,11 @@ package ch.cyberduck.core.preferences;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
 import ch.cyberduck.core.AlphanumericRandomStringService;
 
 import org.apache.commons.lang3.StringUtils;
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.FoundationLibrary;
 
 import java.util.Arrays;
 import java.util.List;
@@ -135,7 +135,7 @@ public class UserDefaultsPreferencesTest {
         UserDefaultsPreferences p = new UserDefaultsPreferences();
         p.load();
         p.setDefaults();
-        final String tmpdir = FoundationKitFunctions.library.NSTemporaryDirectory();
+        final String tmpdir = FoundationLibrary.INSTANCE.NSTemporaryDirectory();
         assertTrue(StringUtils.startsWith(p.getProperty("tmp.dir"), tmpdir));
         assertNotEquals(tmpdir, p.getProperty("tmp.dir"));
     }

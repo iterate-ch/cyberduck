@@ -17,13 +17,6 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.BundleController;
 import ch.cyberduck.binding.Outlet;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSImageView;
-import ch.cyberduck.binding.application.NSProgressIndicator;
-import ch.cyberduck.binding.application.NSTableCellView;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSTokenField;
-import ch.cyberduck.binding.foundation.NSMutableArray;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.preferences.PreferencesFactory;
@@ -32,7 +25,14 @@ import ch.cyberduck.core.threading.BackgroundAction;
 import ch.cyberduck.core.threading.BackgroundActionListener;
 import ch.cyberduck.ui.cocoa.view.BookmarkCell;
 
-import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSImageView;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSTableCellView;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTokenField;
+import org.rococoa.cocoa.foundation.NSMutableArray;
+import org.rococoa.cocoa.foundation.NSString;
 
 public class HostController extends BundleController implements BackgroundActionListener {
 
@@ -128,8 +128,8 @@ public class HostController extends BundleController implements BackgroundAction
         bookmarkIconView.setImage(IconCacheFactory.<NSImage>get().iconNamed(host.getProtocol().disk(), size));
         this.updateField(nicknameField, BookmarkNameProvider.toString(host));
         final NSMutableArray labels = NSMutableArray.array();
-        host.getLabels().forEach(labels::addObject);
-        labelsField.setObjectValue(labels);
+        host.getLabels().forEach(label -> labels.addObject(NSString.stringWithString(label).id()));
+        labelsField.setObjectValue(labels.id());
         hostnameField.setHidden(size == BookmarkCell.SMALL_BOOKMARK_SIZE);
         this.updateField(hostnameField, host.getHostname());
         usernameField.setHidden(size == BookmarkCell.SMALL_BOOKMARK_SIZE || size == BookmarkCell.MEDIUM_BOOKMARK_SIZE);

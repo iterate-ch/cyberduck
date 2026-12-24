@@ -17,15 +17,10 @@ package ch.cyberduck.ui.cocoa.controller;
 
 import ch.cyberduck.binding.Action;
 import ch.cyberduck.binding.Delegate;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.*;
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.LocaleFactory;
@@ -55,19 +50,50 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
+import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSButtonCell;
+import org.rococoa.cocoa.appkit.NSCell;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSImageCell;
+import org.rococoa.cocoa.appkit.NSLayoutManager;
+import org.rococoa.cocoa.appkit.NSOutlineView;
+import org.rococoa.cocoa.appkit.NSPopUpButton;
+import org.rococoa.cocoa.appkit.NSPopover;
+import org.rococoa.cocoa.appkit.NSPopoverBehavior;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.appkit.NSTableViewGridLineStyle;
+import org.rococoa.cocoa.appkit.NSTextAlignment;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextFieldCell;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSViewController;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSAttributedString;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSRectEdge;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.text.MessageFormat;
 import java.util.EnumSet;
+import java.util.Objects;
 
 public abstract class TransferPromptController extends SheetController implements TransferPrompt, ProgressListener, TranscriptListener {
     private static final Logger log = LogManager.getLogger(TransferPromptController.class);
 
-    private static final NSAttributedString UNKNOWN_STRING = NSAttributedString.attributedStringWithAttributes(
+    private static final NSAttributedString UNKNOWN_STRING = FoundationFactory.attributedString(
             LocaleFactory.localizedString("Unknown"),
             TRUNCATE_MIDDLE_ATTRIBUTES);
 
@@ -76,13 +102,13 @@ public abstract class TransferPromptController extends SheetController implement
     protected final Cache<TransferItem> cache
             = new ReverseLookupCache<>(new TransferItemCache(Integer.MAX_VALUE), Integer.MAX_VALUE);
 
-    protected final NSButtonCell buttonCellPrototype = NSButtonCell.buttonCell();
+    protected final NSButtonCell buttonCellPrototype = NSButtonCell.new_();
     protected final NSTextFieldCell outlineCellPrototype = OutlineCell.outlineCell();
-    protected final NSImageCell imageCellPrototype = NSImageCell.imageCell();
-    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.textFieldCell();
+    protected final NSImageCell imageCellPrototype = NSImageCell.new_();
+    protected final NSTextFieldCell textCellPrototype = NSTextFieldCell.new_();
 
     // Setting appearance attributes
-    final NSLayoutManager layoutManager = NSLayoutManager.layoutManager();
+    final NSLayoutManager layoutManager = NSLayoutManager.new_();
 
     private final TableColumnFactory tableColumnsFactory
             = new TableColumnFactory();
@@ -147,10 +173,10 @@ public abstract class TransferPromptController extends SheetController implement
     @Outlet
     public void setDetailsView(final NSView detailsView) {
         this.detailsView = detailsView;
-        this.detailsPopover = NSPopover.create();
+        this.detailsPopover = NSPopover.new_();
         this.detailsPopover.setAnimates(true);
-        this.detailsPopover.setBehavior(NSPopover.NSPopoverBehaviorSemitransient);
-        final NSViewController viewController = NSViewController.create();
+        this.detailsPopover.setBehavior(new NSInteger(NSPopoverBehavior.NSPopoverBehaviorSemitransient));
+        final NSViewController viewController = NSViewController.new_();
         viewController.setView(detailsView);
         this.detailsPopover.setContentViewController(viewController);
     }
@@ -168,7 +194,7 @@ public abstract class TransferPromptController extends SheetController implement
             return;
         }
         // Update the status label at the bottom of the browser window
-        statusLabel.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(message,
+        statusLabel.setAttributedStringValue(FoundationFactory.attributedString(message,
                 TRUNCATE_MIDDLE_ATTRIBUTES));
     }
 
@@ -178,7 +204,7 @@ public abstract class TransferPromptController extends SheetController implement
     public void reload() {
         log.debug("Reload table view");
         browserView.reloadData();
-        statusLabel.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+        statusLabel.setAttributedStringValue(FoundationFactory.attributedString(
                 MessageFormat.format(LocaleFactory.localizedString("{0} Items"), String.valueOf(browserView.numberOfRows())),
                 TRUNCATE_MIDDLE_ATTRIBUTES));
     }
@@ -204,58 +230,58 @@ public abstract class TransferPromptController extends SheetController implement
         this.browserView = view;
         this.browserView.setHeaderView(null);
         this.browserView.setRowHeight(new CGFloat(layoutManager.defaultLineHeightForFont(
-                NSFont.systemFontOfSize(preferences.getFloat("browser.font.size"))).intValue() + 2));
+                NSFont.systemFontOfSize(new CGFloat(preferences.getFloat("browser.font.size")))).intValue() + 2));
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.filename.name());
             c.headerCell().setStringValue(LocaleFactory.localizedString("Filename"));
-            c.setMinWidth(100f);
-            c.setWidth(220f);
-            c.setMaxWidth(800f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask);
+            c.setMinWidth(new CGFloat(100f));
+            c.setWidth(new CGFloat(220f));
+            c.setMaxWidth(new CGFloat(800f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask | NSTableColumnResizingOptions.NSTableColumnUserResizingMask));
             c.setEditable(false);
-            c.setDataCell(outlineCellPrototype);
+            c.setDataCell(outlineCellPrototype.id());
             this.browserView.addTableColumn(c);
             this.browserView.setOutlineTableColumn(c);
         }
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.size.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(50f);
-            c.setWidth(80f);
-            c.setMaxWidth(100f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask | NSTableColumn.NSTableColumnUserResizingMask);
+            c.setMinWidth(new CGFloat(50f));
+            c.setWidth(new CGFloat(80f));
+            c.setMaxWidth(new CGFloat(100f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask | NSTableColumnResizingOptions.NSTableColumnUserResizingMask));
             c.setEditable(false);
-            c.setDataCell(textCellPrototype);
+            c.setDataCell(textCellPrototype.id());
             this.browserView.addTableColumn(c);
         }
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.warning.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(20f);
-            c.setWidth(20f);
-            c.setMaxWidth(20f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setMinWidth(new CGFloat(20f));
+            c.setWidth(new CGFloat(20f));
+            c.setMaxWidth(new CGFloat(20f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
-            c.setDataCell(imageCellPrototype);
-            c.dataCell().setAlignment(TEXT_ALIGNMENT_CENTER);
+            c.setDataCell(imageCellPrototype.id());
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
             this.browserView.addTableColumn(c);
         }
         {
             NSTableColumn c = tableColumnsFactory.create(TransferPromptDataSource.Column.include.name());
             c.headerCell().setStringValue(StringUtils.EMPTY);
-            c.setMinWidth(20f);
-            c.setWidth(20f);
-            c.setMaxWidth(20f);
-            c.setResizingMask(NSTableColumn.NSTableColumnAutoresizingMask);
+            c.setMinWidth(new CGFloat(20f));
+            c.setWidth(new CGFloat(20f));
+            c.setMaxWidth(new CGFloat(20f));
+            c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             final NSButtonCell cell = buttonCellPrototype;
             cell.setTitle(StringUtils.EMPTY);
-            cell.setControlSize(NSCell.NSSmallControlSize);
-            cell.setButtonType(NSButtonCell.NSSwitchButton);
+            cell.setControlSize(new NSUInteger(AppKitConstants.NSSmallControlSize));
+            cell.setButtonType(new NSUInteger(AppKitConstants.NSSwitchButton));
             cell.setAllowsMixedState(false);
             cell.setTarget(this.id());
-            cell.setAlignment(TEXT_ALIGNMENT_CENTER);
-            c.setDataCell(cell);
+            cell.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
+            c.setDataCell(cell.id());
             this.browserView.addTableColumn(c);
         }
         this.browserView.setDataSource(this.browserModel.id());
@@ -297,14 +323,14 @@ public abstract class TransferPromptController extends SheetController implement
                     final TransferItem item = cache.lookup(new NSObjectTransferItemReference(
                             browserView.itemAtRow(browserView.selectedRow())));
                     if(item.local != null) {
-                        localURLField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                        localURLField.setAttributedStringValue(FoundationFactory.attributedString(
                                 item.local.getAbsolute(),
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                         if(item.local.attributes().getSize() == -1) {
                             localSizeField.setAttributedStringValue(UNKNOWN_STRING);
                         }
                         else {
-                            localSizeField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                            localSizeField.setAttributedStringValue(FoundationFactory.attributedString(
                                     SizeFormatterFactory.get().format(item.local.attributes().getSize()),
                                     TRUNCATE_MIDDLE_ATTRIBUTES));
                         }
@@ -312,12 +338,12 @@ public abstract class TransferPromptController extends SheetController implement
                             localModificationField.setAttributedStringValue(UNKNOWN_STRING);
                         }
                         else {
-                            localModificationField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                            localModificationField.setAttributedStringValue(FoundationFactory.attributedString(
                                     UserDateFormatterFactory.get().getLongFormat(item.local.attributes().getModificationDate()),
                                     TRUNCATE_MIDDLE_ATTRIBUTES));
                         }
                     }
-                    remoteURLField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                    remoteURLField.setAttributedStringValue(FoundationFactory.attributedString(
                             new DefaultUrlProvider(transfer.getSource()).toUrl(item.remote, EnumSet.of(DescriptiveUrl.Type.provider)).find(DescriptiveUrl.Type.provider).getUrl(),
                             TRUNCATE_MIDDLE_ATTRIBUTES));
                     final TransferStatus status = browserModel.getStatus(item);
@@ -325,7 +351,7 @@ public abstract class TransferPromptController extends SheetController implement
                         remoteSizeField.setAttributedStringValue(UNKNOWN_STRING);
                     }
                     else {
-                        remoteSizeField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                        remoteSizeField.setAttributedStringValue(FoundationFactory.attributedString(
                                 SizeFormatterFactory.get().format(status.getRemote().getSize()),
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                     }
@@ -333,12 +359,12 @@ public abstract class TransferPromptController extends SheetController implement
                         remoteModificationField.setAttributedStringValue(UNKNOWN_STRING);
                     }
                     else {
-                        remoteModificationField.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(
+                        remoteModificationField.setAttributedStringValue(FoundationFactory.attributedString(
                                 UserDateFormatterFactory.get().getLongFormat(status.getRemote().getModificationDate()),
                                 TRUNCATE_MIDDLE_ATTRIBUTES));
                     }
                     final NSRect selectedRect = browserView.rectOfRow(browserView.selectedRow());
-                    detailsPopover.showRelativeToRect_ofView_preferredEdge(selectedRect, browserView, FoundationKitFunctions.NSRectEdge.NSMaxXEdge);
+                    detailsPopover.showRelativeToRect_ofView_preferredEdge(selectedRect, browserView, new NSUInteger(NSRectEdge.NSMaxXEdge));
                 }
             }
 
@@ -362,7 +388,7 @@ public abstract class TransferPromptController extends SheetController implement
                 if(identifier.equals(TransferPromptDataSource.Column.filename.name())) {
                     (Rococoa.cast(cell, OutlineCell.class)).setIcon(IconCacheFactory.<NSImage>get().fileIcon(file.remote, 16));
                 }
-                if(cell.isKindOfClass(Foundation.getClass(NSTextFieldCell.class.getSimpleName()))) {
+                if(cell.isKindOfClass(ObjCClass.CLASS.classWithName(NSTextFieldCell.class.getSimpleName()))) {
                     if(status.isRejected()) {
                         Rococoa.cast(cell, NSTextFieldCell.class).setTextColor(NSColor.disabledControlTextColor());
                     }
@@ -380,16 +406,16 @@ public abstract class TransferPromptController extends SheetController implement
         this.browserView.setAllowsColumnReordering(true);
         this.browserView.setUsesAlternatingRowBackgroundColors(preferences.getBoolean("browser.alternatingRows"));
         if(preferences.getBoolean("browser.horizontalLines") && preferences.getBoolean("browser.verticalLines")) {
-            this.browserView.setGridStyleMask(new NSUInteger(NSTableView.NSTableViewSolidHorizontalGridLineMask.intValue() | NSTableView.NSTableViewSolidVerticalGridLineMask.intValue()));
+            this.browserView.setGridStyleMask(new NSUInteger(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidHorizontalGridLineMask).intValue() | new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidVerticalGridLineMask).intValue()));
         }
         else if(preferences.getBoolean("browser.verticalLines")) {
-            this.browserView.setGridStyleMask(NSTableView.NSTableViewSolidVerticalGridLineMask);
+            this.browserView.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidVerticalGridLineMask));
         }
         else if(preferences.getBoolean("browser.horizontalLines")) {
-            this.browserView.setGridStyleMask(NSTableView.NSTableViewSolidHorizontalGridLineMask);
+            this.browserView.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewSolidHorizontalGridLineMask));
         }
         else {
-            this.browserView.setGridStyleMask(NSTableView.NSTableViewGridNone);
+            this.browserView.setGridStyleMask(new NSUInteger(NSTableViewGridLineStyle.NSTableViewGridNone));
         }
         this.browserView.sizeToFit();
     }
@@ -446,11 +472,11 @@ public abstract class TransferPromptController extends SheetController implement
 
         for(TransferAction action : TransferAction.forTransfer(transfer.getType())) {
             this.actionPopup.addItemWithTitle(action.getTitle());
-            final NSMutableAttributedString title = NSMutableAttributedString.create(action.getTitle());
-            title.appendAttributedString(NSAttributedString.attributedStringWithAttributes(
+            final NSMutableAttributedString title = FoundationFactory.mutableAttributedString(action.getTitle());
+            title.appendAttributedString(FoundationFactory.attributedString(
                     String.format("\n%s", action.getDescription()), MENU_HELP_FONT_ATTRIBUTES));
             this.actionPopup.lastItem().setAttributedTitle(title);
-            this.actionPopup.lastItem().setRepresentedObject(action.name());
+            this.actionPopup.lastItem().setRepresentedObject(NSString.stringWithString(action.name()).id());
             if(action.equals(defaultAction)) {
                 this.actionPopup.selectItem(actionPopup.lastItem());
             }
@@ -461,7 +487,7 @@ public abstract class TransferPromptController extends SheetController implement
 
     @Action
     public void actionPopupClicked(NSPopUpButton sender) {
-        final TransferAction selected = TransferAction.forName(sender.selectedItem().representedObject());
+        final TransferAction selected = TransferAction.forName(Objects.toString(sender.selectedItem().representedObject(), null));
         if(action.equals(selected)) {
             return;
         }

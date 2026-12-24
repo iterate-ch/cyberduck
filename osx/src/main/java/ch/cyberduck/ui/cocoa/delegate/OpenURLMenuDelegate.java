@@ -18,13 +18,14 @@ package ch.cyberduck.ui.cocoa.delegate;
  * dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSEvent;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.UrlProvider;
 import ch.cyberduck.core.local.BrowserLauncher;
 import ch.cyberduck.core.local.BrowserLauncherFactory;
 import ch.cyberduck.core.pool.SessionPool;
+
+import org.rococoa.cocoa.appkit.AppKitConstants;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -39,7 +40,7 @@ public abstract class OpenURLMenuDelegate extends URLMenuDelegate {
 
     @Override
     protected int getModifierMask() {
-        return NSEvent.NSCommandKeyMask | NSEvent.NSShiftKeyMask;
+        return (int) (AppKitConstants.NSCommandKeyMask | AppKitConstants.NSShiftKeyMask);
     }
 
     @Override

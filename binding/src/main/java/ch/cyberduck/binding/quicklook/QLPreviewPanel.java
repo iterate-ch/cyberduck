@@ -15,12 +15,11 @@ package ch.cyberduck.binding.quicklook;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSPanel;
-import ch.cyberduck.binding.application.NSScreen;
-import ch.cyberduck.binding.foundation.NSDictionary;
-
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
+import org.rococoa.cocoa.appkit.NSPanel;
+import org.rococoa.cocoa.appkit.NSScreen;
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 /**
  * The QLPreviewPanel class implements the Preview Panel - a user interface object that displays the preview of a list of items.<br>

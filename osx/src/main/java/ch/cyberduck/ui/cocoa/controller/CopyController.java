@@ -15,10 +15,9 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallbackFactory;
@@ -31,6 +30,9 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.threading.DefaultMainAction;
 import ch.cyberduck.core.threading.WorkerBackgroundAction;
 import ch.cyberduck.core.worker.CopyWorker;
+
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -105,7 +107,7 @@ public class CopyController extends ProxyController {
             if(iter.hasNext()) {
                 alertText.append(String.format("\n%s …)", Character.toString('\u2022')));
             }
-            final NSAlert alert = NSAlert.alert(LocaleFactory.localizedString("Copy", "Transfer"), //title
+            final NSAlert alert = AppKitFactory.alert(LocaleFactory.localizedString("Copy", "Transfer"), //title
                     alertText.toString(), LocaleFactory.localizedString("Copy", "Transfer"), // default button
                     LocaleFactory.localizedString("Cancel"), //alternative button
                     null //other button
@@ -115,7 +117,7 @@ public class CopyController extends ProxyController {
             parent.alert(alert, new SheetCallback() {
                 @Override
                 public void callback(final int returncode) {
-                    if(alert.suppressionButton().state() == NSCell.NSOnState) {
+                    if(alert.suppressionButton().state().intValue() == AppKitConstants.NSControlStateValueOn) {
                         // Never show again.
                         preferences.setProperty("browser.copy.confirm", false);
                     }

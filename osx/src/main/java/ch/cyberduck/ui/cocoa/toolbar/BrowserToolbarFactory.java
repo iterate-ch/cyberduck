@@ -15,19 +15,9 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.ComboBoxDataSource;
+import ch.cyberduck.binding.FoundationFactory;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSComboBox;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
-import ch.cyberduck.binding.application.NSMenuToolbarItem;
-import ch.cyberduck.binding.application.NSSearchToolbarItem;
-import ch.cyberduck.binding.application.NSSegmentedControl;
-import ch.cyberduck.binding.application.NSToolbarItem;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSString;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.DefaultCharsetProvider;
@@ -44,9 +34,23 @@ import org.apache.commons.lang3.StringUtils;
 import org.rococoa.Foundation;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSComboBox;
+import org.rococoa.cocoa.appkit.NSFocusRingType;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
+import org.rococoa.cocoa.appkit.NSMenuToolbarItem;
+import org.rococoa.cocoa.appkit.NSSearchToolbarItem;
+import org.rococoa.cocoa.appkit.NSSegmentedControl;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.foundation.NSArray;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
+import org.rococoa.cocoa.foundation.NSString;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -59,7 +63,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
     private final ProxyController quickConnectPopupModel = new QuickConnectModel();
     private final AbstractHostCollection bookmarks;
 
-    private final class QuickConnectModel extends ProxyController implements NSComboBox.DataSource {
+    private final class QuickConnectModel extends ProxyController implements ComboBoxDataSource {
         @Override
         public NSInteger numberOfItemsInComboBox(final NSComboBox sender) {
             return new NSInteger(bookmarks.size());
@@ -453,13 +457,13 @@ public class BrowserToolbarFactory implements ToolbarFactory {
      * Keep reference to weak toolbar items. A toolbar may ask again for a kind of toolbar item already supplied to it,
      * in which case this method may return the same toolbar item it returned before
      */
-    private final Map<String, NSToolbarItem> toolbarItems = new HashMap<>();
+    private final Map<String, org.rococoa.cocoa.appkit.NSToolbarItem> toolbarItems = new HashMap<>();
 
     /**
      * Keep reference to items returned for the customization palette until the next request for the same identifier.
      * The toolbar does not retain the item before it is returned from the delegate.
      */
-    private final Map<String, NSToolbarItem> paletteItems = new HashMap<>();
+    private final Map<String, org.rococoa.cocoa.appkit.NSToolbarItem> paletteItems = new HashMap<>();
 
 
     public BrowserToolbarFactory(final BrowserController controller, final AbstractHostCollection bookmarks) {
@@ -468,8 +472,8 @@ public class BrowserToolbarFactory implements ToolbarFactory {
     }
 
     @Override
-    public NSToolbarItem create(final String identifier, final boolean inserted) {
-        final NSToolbarItem item;
+    public org.rococoa.cocoa.appkit.NSToolbarItem create(final String identifier, final boolean inserted) {
+        final org.rococoa.cocoa.appkit.NSToolbarItem item;
         try {
             if(inserted) {
                 if(!toolbarItems.containsKey(identifier)) {
@@ -490,23 +494,23 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setToolTip(browserview.tooltip());
                     item.setTarget(controller.id());
                     item.setAction(browserview.action());
-                    final NSSegmentedControl button = NSSegmentedControl.segmentedControl();
-                    button.setSegmentCount(2); // list, outline
-                    button.setImage_forSegment(BrowserController.BrowserSwitchSegement.list.image(), BrowserController.BrowserSwitchSegement.list.ordinal());
-                    button.setImage_forSegment(BrowserController.BrowserSwitchSegement.outline.image(), BrowserController.BrowserSwitchSegement.outline.ordinal());
+                    final NSSegmentedControl button = NSSegmentedControl.new_();
+                    button.setSegmentCount(new NSInteger(2)); // list, outline
+                    button.setImage_forSegment(BrowserController.BrowserSwitchSegement.list.image(), new NSInteger(BrowserController.BrowserSwitchSegement.list.ordinal()));
+                    button.setImage_forSegment(BrowserController.BrowserSwitchSegement.outline.image(), new NSInteger(BrowserController.BrowserSwitchSegement.outline.ordinal()));
                     button.sizeToFit();
                     button.setTarget(controller.id());
                     button.setAction(browserview.action());
-                    button.setSelectedSegment(preferences.getInteger("browser.view"));
-                    NSMenu menu = NSMenu.menu();
+                    button.setSelectedSegment(new NSInteger(preferences.getInteger("browser.view")));
+                    NSMenu menu = NSMenu.new_();
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(browserview.label(), null, StringUtils.EMPTY);
+                    NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(browserview.label(), null, StringUtils.EMPTY);
                     menu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("List"),
                         Foundation.selector("browserSwitchMenuClicked:"), StringUtils.EMPTY);
-                    menu.itemWithTitle(LocaleFactory.localizedString("List")).setTag(BrowserController.BrowserSwitchSegement.list.ordinal());
+                    menu.itemWithTitle(LocaleFactory.localizedString("List")).setTag(new NSInteger(BrowserController.BrowserSwitchSegement.list.ordinal()));
                     menu.addItemWithTitle_action_keyEquivalent(LocaleFactory.localizedString("Outline"),
                         Foundation.selector("browserSwitchMenuClicked:"), StringUtils.EMPTY);
-                    menu.itemWithTitle(LocaleFactory.localizedString("Outline")).setTag(BrowserController.BrowserSwitchSegement.outline.ordinal());
+                    menu.itemWithTitle(LocaleFactory.localizedString("Outline")).setTag(new NSInteger(BrowserController.BrowserSwitchSegement.outline.ordinal()));
                     toolbarMenu.setSubmenu(menu);
                     item.setView(button);
                     item.setMenuFormRepresentation(toolbarMenu);
@@ -519,10 +523,10 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setImage(tools.image());
                     if(inserted) {
                         // Context menu of browser cannot be shared with item in customization palette
-                        final NSMenu menu = controller.getSelectedBrowserView().menu();
+                        final org.rococoa.cocoa.appkit.NSMenu menu = controller.getSelectedBrowserView().menu();
                         Rococoa.cast(item, NSMenuToolbarItem.class).setMenu(menu);
                         // Add a menu representation for text mode of toolbar
-                        final NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(tools.label(), null, StringUtils.EMPTY);
+                        final NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(tools.label(), null, StringUtils.EMPTY);
                         toolbarMenu.setSubmenu(menu);
                         item.setMenuFormRepresentation(toolbarMenu);
                     }
@@ -532,7 +536,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setLabel(quickconnect.label());
                     item.setPaletteLabel(quickconnect.label());
                     item.setToolTip(quickconnect.tooltip());
-                    final NSComboBox button = NSComboBox.textfieldWithFrame(new NSRect(170, 26));
+                    final NSComboBox button = NSComboBox.alloc().initWithFrame(new NSRect(170, 26));
                     button.setTarget(controller.id());
                     button.setAction(quickconnect.action());
                     button.setCompletes(true);
@@ -540,7 +544,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     button.cell().setSendsActionOnEndEditing(false);
                     button.setUsesDataSource(true);
                     button.setDataSource(quickConnectPopupModel.id());
-                    button.setFocusRingType(NSView.NSFocusRingType.NSFocusRingTypeNone.ordinal());
+                    button.setFocusRingType(new NSUInteger(NSFocusRingType.NSFocusRingTypeNone));
                     button.setNumberOfVisibleItems(bookmarks.size() > 10 ? new NSInteger(10) : new NSInteger(bookmarks.size()));
                     item.setView(button);
                     item.setMaxSize(new NSSize(button.frame().size.width.doubleValue(), button.frame().size.height.doubleValue()));
@@ -551,13 +555,13 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setPaletteLabel(encoding.label());
                     item.setToolTip(encoding.tooltip());
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(LocaleFactory.localizedString(encoding.label()),
+                    NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(LocaleFactory.localizedString(encoding.label()),
                         encoding.action(), StringUtils.EMPTY);
                     final String[] charsets = new DefaultCharsetProvider().availableCharsets();
-                    NSMenu charsetMenu = NSMenu.menu();
+                    NSMenu charsetMenu = NSMenu.new_();
                     for(String charset : charsets) {
                         final NSMenuItem m = charsetMenu.addItemWithTitle_action_keyEquivalent(charset, encoding.action(), StringUtils.EMPTY);
-                        m.setRepresentedObject(charset);
+                        m.setRepresentedObject(NSString.stringWithString(charset).id());
                     }
                     toolbarMenu.setSubmenu(charsetMenu);
                     item.setMenuFormRepresentation(toolbarMenu);
@@ -573,8 +577,8 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     item.setTarget(controller.id());
                     item.setAction(edit.action());
                     // Add a menu representation for text mode of toolbar
-                    NSMenuItem toolbarMenu = NSMenuItem.itemWithTitle(edit.label(), edit.action(), StringUtils.EMPTY);
-                    NSMenu editMenu = NSMenu.menu();
+                    NSMenuItem toolbarMenu = NSMenuItem.alloc().initWithTitle_action_keyEquivalent(edit.label(), edit.action(), StringUtils.EMPTY);
+                    NSMenu editMenu = NSMenu.new_();
                     editMenu.setAutoenablesItems(true);
                     editMenu.setDelegate(controller.getEditMenuDelegate().id());
                     toolbarMenu.setSubmenu(editMenu);
@@ -629,10 +633,10 @@ public class BrowserToolbarFactory implements ToolbarFactory {
                     else {
                         // Copy of segmented control for customization palette
                         final NSSegmentedControl view = controller.getBookmarkSwitchView();
-                        final NSSegmentedControl button = NSSegmentedControl.segmentedControl();
+                        final NSSegmentedControl button = NSSegmentedControl.new_();
                         button.setSegmentCount(view.segmentCount());
-                        for(int i = 0; i < view.segmentCount(); i++) {
-                            button.setImage_forSegment(view.imageForSegment(i), i);
+                        for(int i = 0; i < view.segmentCount().intValue(); i++) {
+                            button.setImage_forSegment(view.imageForSegment(new NSInteger(i)), new NSInteger(i));
                         }
                         button.sizeToFit();
                         item.setView(button);
@@ -674,7 +678,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
      * Update title of encoding toolbar item in window toolbar with current encoding
      */
     public void updateEncoding() {
-        final NSToolbarItem item = toolbarItems.get(encoding.name());
+        final org.rococoa.cocoa.appkit.NSToolbarItem item = toolbarItems.get(encoding.name());
         if(null != item) {
             item.setTitle(this.getEncoding());
         }
@@ -684,27 +688,27 @@ public class BrowserToolbarFactory implements ToolbarFactory {
         return controller.isMounted() ? controller.getSession().getHost().getEncoding() : preferences.getProperty("browser.charset.encoding");
     }
 
-    private NSToolbarItem alloc(final String identifier) {
+    private org.rococoa.cocoa.appkit.NSToolbarItem alloc(final String identifier) {
         switch(BrowserToolbarItem.valueOf(identifier)) {
             case search:
-                return NSSearchToolbarItem.itemWithIdentifier(identifier);
+                return NSSearchToolbarItem.alloc().initWithItemIdentifier(identifier);
             case tools:
             case encoding:
-                return NSMenuToolbarItem.itemWithIdentifier(identifier);
+                return NSMenuToolbarItem.alloc().initWithItemIdentifier(identifier);
             default:
-                return NSToolbarItem.itemWithIdentifier(identifier);
+                return NSToolbarItem.alloc().initWithItemIdentifier(identifier);
         }
     }
 
     @Override
     public NSArray getDefault() {
-        return NSArray.arrayWithObjects(
+        return FoundationFactory.array(
             connect.name(),
             tabswitch.name(),
             tools.name(),
             reload.name(),
             edit.name(),
-            NSToolbarItem.NSToolbarFlexibleSpaceItemIdentifier,
+            AppKitConstants.NSToolbarFlexibleSpaceItemIdentifier().toString(),
             search.name(),
             disconnect.name()
         );
@@ -712,7 +716,7 @@ public class BrowserToolbarFactory implements ToolbarFactory {
 
     @Override
     public NSArray getAllowed() {
-        return NSArray.arrayWithObjects(
+        return FoundationFactory.array(
             tabswitch.name(),
             connect.name(),
             browserview.name(),
@@ -736,10 +740,10 @@ public class BrowserToolbarFactory implements ToolbarFactory {
             cryptomator.name(),
             search.name(),
             disconnect.name(),
-            NSToolbarItem.NSToolbarCustomizeToolbarItemIdentifier,
-            NSToolbarItem.NSToolbarSpaceItemIdentifier,
-            NSToolbarItem.NSToolbarSeparatorItemIdentifier,
-            NSToolbarItem.NSToolbarFlexibleSpaceItemIdentifier
+            AppKitConstants.NSToolbarCustomizeToolbarItemIdentifier().toString(),
+            AppKitConstants.NSToolbarSpaceItemIdentifier().toString(),
+            AppKitConstants.NSToolbarSeparatorItemIdentifier().toString(),
+            AppKitConstants.NSToolbarFlexibleSpaceItemIdentifier().toString()
         );
     }
 }
