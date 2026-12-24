@@ -19,7 +19,6 @@ import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.MimeTypeService;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.features.MultipartWrite;
@@ -42,7 +41,6 @@ import ch.cyberduck.core.sds.io.swagger.client.model.PresignedUrlList;
 import ch.cyberduck.core.sds.io.swagger.client.model.S3FileUploadPart;
 import ch.cyberduck.core.sds.triplecrypt.TripleCryptConverter;
 import ch.cyberduck.core.sds.triplecrypt.TripleCryptExceptionMappingService;
-import ch.cyberduck.core.threading.BackgroundActionState;
 import ch.cyberduck.core.threading.BackgroundExceptionCallable;
 import ch.cyberduck.core.threading.DefaultRetryCallable;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -201,18 +199,11 @@ public class SDSDirectS3MultipartWriteFeature extends AbstractHttpWriteFeature<N
                             throw new SDSExceptionMappingService(nodeid).map("Upload {0} failed", e, file);
                         }
                     }
-                }, overall) {
-                    @Override
-                    public boolean retry(final BackgroundException failure, final ProgressListener progress, final BackgroundActionState cancel) {
-                        if(super.retry(failure, progress, cancel)) {
-                            canceled.set(null);
-                            return true;
-                        }
-                        return false;
-                    }
-                }.call());
+                }, overall).call());
             }
             catch(BackgroundException e) {
+                // Do not complete upload with missing content when closing stream
+                canceled.set(e);
                 throw new IOException(e.getMessage(), e);
             }
         }

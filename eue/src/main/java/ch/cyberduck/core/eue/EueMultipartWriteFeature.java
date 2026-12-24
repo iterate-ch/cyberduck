@@ -16,9 +16,9 @@ package ch.cyberduck.core.eue;
  */
 
 import ch.cyberduck.core.ConnectionCallback;
+import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.eue.io.swagger.client.ApiException;
 import ch.cyberduck.core.eue.io.swagger.client.model.ResourceCreationResponseEntry;
 import ch.cyberduck.core.eue.io.swagger.client.model.UploadType;
@@ -32,7 +32,6 @@ import ch.cyberduck.core.io.HashAlgorithm;
 import ch.cyberduck.core.io.MemorySegementingOutputStream;
 import ch.cyberduck.core.io.SHA256ChecksumCompute;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
-import ch.cyberduck.core.threading.BackgroundActionState;
 import ch.cyberduck.core.threading.BackgroundExceptionCallable;
 import ch.cyberduck.core.threading.DefaultRetryCallable;
 import ch.cyberduck.core.transfer.TransferStatus;
@@ -180,10 +179,6 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                                             throw new EueExceptionMappingService(fileid).map("Upload {0} failed", failure, file);
                                     }
                                 }
-                                catch(BackgroundException e) {
-                                    canceled.set(e);
-                                    throw e;
-                                }
                                 finally {
                                     EntityUtils.consumeQuietly(response.getEntity());
                                 }
@@ -193,16 +188,7 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                             }
                             return null;
                         }
-                    }, overall) {
-                        @Override
-                        public boolean retry(final BackgroundException failure, final ProgressListener progress, final BackgroundActionState cancel) {
-                            if(super.retry(failure, progress, cancel)) {
-                                canceled.set(null);
-                                return true;
-                            }
-                            return false;
-                        }
-                    }.call();
+                    }, overall).call();
                     // Add part only once regardless of the number of attempts to upload
                     messageDigest.update(digest);
                     messageDigest.update(ChunkListSHA256ChecksumCompute.intToBytes(content.length));
@@ -210,7 +196,14 @@ public class EueMultipartWriteFeature implements MultipartWrite<EueWriteFeature.
                 }
             }
             catch(BackgroundException e) {
+                // Do not complete upload with missing content when closing stream
+                canceled.set(e);
                 throw new IOException(e.getMessage(), e);
+            }
+            catch(IOException e) {
+                // Failure in simple upload
+                canceled.set(new DefaultIOExceptionMappingService().map(e));
+                throw e;
             }
         }
 
