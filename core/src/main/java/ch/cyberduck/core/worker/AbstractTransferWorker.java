@@ -366,7 +366,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                                 continue;
                             }
                             // Prompt to continue or abort for application errors with status of file instead of parent
-                            if(error.prompt(new TransferItem(file, local), failed(file, local, failure), failure, table.size())) {
+                            if(ignore(new TransferItem(file, local), failed(file, local, failure), failure)) {
                                 // Continue
                                 log.warn("Ignore transfer failure {}", failure.getMessage());
                                 return null;
@@ -517,7 +517,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                         continue;
                     }
                     // Prompt to continue or abort for application errors with status of directory
-                    if(error.prompt(new TransferItem(directory, local), failed(directory, local, failure), failure, table.size())) {
+                    if(ignore(new TransferItem(directory, local), failed(directory, local, failure), failure)) {
                         // Continue
                         log.warn("Ignore failure listing {}. {}", directory, failure.getMessage());
                         return null;
@@ -720,6 +720,22 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
     }
 
     /**
+     * Prompt to ignore failure unless transfer is already canceled or thread is interrupted
+     *
+     * @param item    File failed to transfer
+     * @param status  Transfer status of file
+     * @param failure Failure transferring file
+     * @return True to ignore failure and continue. False to abort transfer
+     */
+    private boolean ignore(final TransferItem item, final TransferStatus status, final BackgroundException failure) throws BackgroundException {
+        if(this.isCanceled() || Thread.currentThread().isInterrupted()) {
+            log.warn("Skip prompt for failure {} of {} in canceled transfer", failure, item);
+            return false;
+        }
+        return error.prompt(item, status, failure, table.size());
+    }
+
+    /**
      * Status of file failed to prepare to pass to error callback
      *
      * @param file    File to transfer
@@ -895,7 +911,7 @@ public abstract class AbstractTransferWorker extends TransferWorker<Boolean> {
                         log.debug("Cancel retry for segment {} of {}", segment, item);
                         segment.setFailure(failure);
                         // Prompt to continue or abort for application errors
-                        if(error.prompt(item, segment, failure, table.size())) {
+                        if(ignore(item, segment, failure)) {
                             // Continue
                             log.warn("Ignore transfer failure {}", failure.getMessage());
                         }

@@ -33,6 +33,7 @@ import ch.cyberduck.core.transfer.DisabledTransferPrompt;
 import ch.cyberduck.core.transfer.DownloadTransfer;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferAction;
+import ch.cyberduck.core.transfer.TransferErrorCallback;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferOptions;
 import ch.cyberduck.core.transfer.TransferPathFilter;
@@ -49,6 +50,7 @@ import ch.cyberduck.core.vault.DefaultVaultRegistry;
 
 import org.junit.Test;
 
+import java.net.SocketException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -1155,6 +1157,64 @@ public class ConcurrentTransferWorkerTest {
         worker.cleanup(true);
     }
 
+    @Test(timeout = 60000L)
+    public void testNoPromptWhenCanceledInRetryPause() throws Exception {
+        final CountDownLatch paused = new CountDownLatch(1);
+        final List<String> prompts = Collections.synchronizedList(new ArrayList<>());
+        final ConcurrentTransferWorker worker = this.worker(new RetryPauseDownloadTransfer(null), paused, (item, status, failure, pending) -> {
+            prompts.add(item.remote.getName());
+            return false;
+        });
+        final Set<Thread> baseline = transferThreads();
+        final Thread cancel = new Thread(() -> {
+            try {
+                paused.await();
+                worker.cancel();
+            }
+            catch(InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        cancel.start();
+        assertThrows(ConnectionCanceledException.class, () -> worker.run(worker.borrow(ConcurrentTransferWorker.Connection.source)));
+        cancel.join();
+        worker.cleanup(false);
+        assertTrue(baseline.containsAll(awaitTransferThreads(baseline)));
+        assertEquals(Collections.emptyList(), prompts);
+    }
+
+    @Test(timeout = 60000L)
+    public void testNoPromptWhenInterruptedInRetryPause() throws Exception {
+        final CountDownLatch paused = new CountDownLatch(1);
+        final List<String> prompts = Collections.synchronizedList(new ArrayList<>());
+        final ConcurrentTransferWorker worker = this.worker(new RetryPauseDownloadTransfer(paused), paused, (item, status, failure, pending) -> {
+            prompts.add(item.remote.getName());
+            return false;
+        });
+        final Set<Thread> baseline = transferThreads();
+        assertThrows(ConnectionCanceledException.class, () -> worker.run(worker.borrow(ConcurrentTransferWorker.Connection.source)));
+        // Interrupts pause of other file
+        worker.cleanup(false);
+        assertTrue(baseline.containsAll(awaitTransferThreads(baseline)));
+        assertEquals(Collections.singletonList("denied"), prompts);
+    }
+
+    private ConcurrentTransferWorker worker(final Transfer t, final CountDownLatch paused, final TransferErrorCallback error) {
+        final DefaultSessionPool pool = new DefaultSessionPool(new TestLoginConnectionService(), new DisabledX509TrustManager(), new DefaultX509KeyManager(),
+                new DefaultVaultRegistry(new DisabledPasswordCallback()),
+                new DisabledTranscriptListener(), t.getSource());
+        return new ConcurrentTransferWorker(
+                pool, SessionPool.DISCONNECTED, t, new TransferOptions(), new TransferSpeedometer(t), new DisabledTransferPrompt(), error,
+                LoginCallback.noop, new ProgressListener() {
+            @Override
+            public void message(final String message) {
+                if(message.startsWith("Retry again")) {
+                    paused.countDown();
+                }
+            }
+        }, StreamListener.noop, new DisabledNotificationService());
+    }
+
     /**
      * Run transfer with given setting to transfer while listing
      */
@@ -1187,6 +1247,73 @@ public class ConcurrentTransferWorkerTest {
         }, new DisabledTransferErrorCallback(),
                 LoginCallback.noop, ProgressListener.noop, StreamListener.noop, new DisabledNotificationService()
         );
+    }
+
+    /**
+     * Download with a file failing with network error to pause before retry and another denied while first is paused
+     */
+    private static class RetryPauseDownloadTransfer extends DownloadTransfer {
+        private final CountDownLatch paused;
+
+        /**
+         * @param paused Await before failing other file or null to complete it
+         */
+        public RetryPauseDownloadTransfer(final CountDownLatch paused) {
+            super(new Host(new TestProtocol(), "test.cyberduck.ch")
+                            .setProperty("connection.retry", "1").setProperty("connection.retry.delay", "300"),
+                    Arrays.asList(new TransferItem(new Path("/refused", EnumSet.of(Path.Type.file)), new NullLocal("/refused")),
+                            new TransferItem(new Path("/denied", EnumSet.of(Path.Type.file)), new NullLocal("/denied"))));
+            this.paused = paused;
+        }
+
+        @Override
+        public TransferAction action(final Session<?> source, final Session<?> destination, final boolean resumeRequested, final boolean reloadRequested,
+                                     final TransferPrompt prompt, final ListProgressListener listener) {
+            return TransferAction.overwrite;
+        }
+
+        @Override
+        public void transfer(final Session<?> source, final Session<?> destination, final Path file, final Local local, final TransferOptions options,
+                             final TransferStatus segment, final ConnectionCallback prompt,
+                             final ProgressListener progress, final StreamListener listener) throws BackgroundException {
+            if("refused".equals(file.getName())) {
+                throw new ConnectionRefusedException(file.getAbsolute(), new SocketException());
+            }
+            if(paused != null) {
+                try {
+                    paused.await();
+                }
+                catch(InterruptedException e) {
+                    throw new ConnectionCanceledException(e);
+                }
+                throw new AccessDeniedException(file.getAbsolute());
+            }
+        }
+
+        @Override
+        public AbstractDownloadFilter filter(final Session<?> source, final Session<?> destination, final TransferAction action, final ProgressListener listener) {
+            return new AbstractDownloadFilter(new DisabledDownloadSymlinkResolver(), source, null) {
+                @Override
+                public boolean accept(final Path file, final Local local, final TransferStatus parent, final ProgressListener progress) {
+                    return true;
+                }
+
+                @Override
+                public TransferStatus prepare(final Path file, final Local local, final TransferStatus parent, final ProgressListener progress) {
+                    return new TransferStatus();
+                }
+
+                @Override
+                public void apply(final Path file, final Local local, final TransferStatus status, final ProgressListener listener) {
+                    //
+                }
+
+                @Override
+                public void complete(final Path file, final Local local, final TransferStatus status, final ProgressListener listener) {
+                    //
+                }
+            };
+        }
     }
 
     /**
