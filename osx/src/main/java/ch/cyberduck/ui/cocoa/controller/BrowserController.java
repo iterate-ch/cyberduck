@@ -15,7 +15,20 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.*;
+import ch.cyberduck.binding.AbstractTableDelegate;
+import ch.cyberduck.binding.Action;
+import ch.cyberduck.binding.AlertController;
+import ch.cyberduck.binding.AppKitFactory;
+import ch.cyberduck.binding.BundleController;
+import ch.cyberduck.binding.Delegate;
+import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.Outlet;
+import ch.cyberduck.binding.OutlineViewDelegate;
+import ch.cyberduck.binding.PasteboardSupport;
+import ch.cyberduck.binding.SheetCallback;
+import ch.cyberduck.binding.TableViewDelegate;
+import ch.cyberduck.binding.ToolbarDelegate;
+import ch.cyberduck.binding.WindowController;
 import ch.cyberduck.binding.quicklook.QLPreviewPanel;
 import ch.cyberduck.binding.quicklook.QLPreviewPanelController;
 import ch.cyberduck.core.*;
@@ -3191,8 +3204,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         if(s.isEmpty()) {
             s.add(workdir);
         }
-        clipboard.declareTypes_owner(NSArray.arrayWithObject(
-                AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
+        clipboard.declareTypes_owner(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null);
         StringBuilder copy = new StringBuilder();
         Iterator<Path> i = s.iterator();
         while(i.hasNext()) {
@@ -3259,7 +3271,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
         // Writing data for private use when the item gets dragged to the transfer queue.
         pasteboard.addAll(this.getSelectedPaths());
         final NSPasteboard clipboard = NSPasteboard.generalPasteboard();
-        clipboard.declareTypes_owner(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
+        clipboard.declareTypes_owner(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null);
         if(!clipboard.setString_forType(this.getSelectedPath().getAbsolute(), AppKitConstants.NSPasteboardTypeString().toString())) {
             log.error("Error writing path to clipboard");
         }

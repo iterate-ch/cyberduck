@@ -30,7 +30,7 @@ public class WorkspacePasteboardService implements PasteboardService {
             case url:
             case string:
                 final NSPasteboard pboard = NSPasteboard.generalPasteboard();
-                pboard.declareTypes_owner(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null).intValue();
+                pboard.declareTypes_owner(NSArray.arrayWithObject(AppKitConstants.NSPasteboardTypeString().id()), null);
                 if(!pboard.setString_forType(content, AppKitConstants.NSPasteboardTypeString().toString())) {
                     log.error("Error writing content to {}", AppKitConstants.NSPasteboardTypeString().toString());
                 }
