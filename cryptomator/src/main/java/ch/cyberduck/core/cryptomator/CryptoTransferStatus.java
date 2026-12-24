@@ -37,10 +37,19 @@ public class CryptoTransferStatus extends ProxyTransferStatus implements StreamC
         super(proxy);
         this.vault = vault;
         this.file = file;
-        this.setLength(vault.toCiphertextSize(proxy.getOffset(), proxy.getLength()))
-                // Assume single chunk upload
-                .setOffset(0L == proxy.getOffset() ? 0L : vault.toCiphertextSize(0L, proxy.getOffset()))
-                .setMime(null);
+        if(vault instanceof AbstractVault) {
+            final AbstractVault cryptomator = (AbstractVault) vault;
+            validateSegment(cryptomator, proxy);
+            // Segments must start at the beginning of a chunk. Trailing empty chunk only for last segment
+            this.setLength(cryptomator.toCiphertextSize(proxy.getOffset(), proxy.getLength(), isLastSegment(proxy)))
+                    .setOffset(cryptomator.toCiphertextOffset(proxy.getOffset()));
+        }
+        else {
+            this.setLength(vault.toCiphertextSize(proxy.getOffset(), proxy.getLength()))
+                    // Assume single chunk upload
+                    .setOffset(0L == proxy.getOffset() ? 0L : vault.toCiphertextSize(0L, proxy.getOffset()));
+        }
+        this.setMime(null);
         if(proxy.isSegment()) {
             // Retrieve plaintext overall status
             final TransferStatus plaintext = proxy.getParent();
@@ -53,10 +62,52 @@ public class CryptoTransferStatus extends ProxyTransferStatus implements StreamC
         }
     }
 
+    /**
+     * @param status Cleartext transfer status
+     * @return False for a segment that is followed by other segments of the same file
+     */
+    public static boolean isLastSegment(final TransferStatus status) {
+        if(!status.isSegment()) {
+            return true;
+        }
+        final TransferStatus overall = status.getParent();
+        if(null == overall || TransferStatus.UNKNOWN_LENGTH == overall.getLength() || TransferStatus.UNKNOWN_LENGTH == status.getLength()) {
+            return true;
+        }
+        return status.getOffset() + status.getLength() >= overall.getOffset() + overall.getLength();
+    }
+
+    /**
+     * Chunks are encrypted independently for each segment
+     *
+     * @param vault  Vault with chunk size
+     * @param status Cleartext status
+     * @throws IllegalArgumentException Segment does not start at the beginning of a chunk or segment other than last
+     *                                  segment does not end at the end of a chunk
+     */
+    private static void validateSegment(final AbstractVault vault, final TransferStatus status) {
+        if(!status.isSegment()) {
+            return;
+        }
+        final int chunk = vault.getCleartextChunkSize();
+        if(status.getOffset() % chunk != 0) {
+            throw new IllegalArgumentException(String.format("Offset %d of segment not aligned to chunk size %d", status.getOffset(), chunk));
+        }
+        if(!isLastSegment(status) && status.getLength() % chunk != 0) {
+            throw new IllegalArgumentException(String.format("Length %d of segment not aligned to chunk size %d", status.getLength(), chunk));
+        }
+    }
+
     @Override
     public TransferStatus setResponse(final PathAttributes attributes) {
         try {
-            attributes.setSize(vault.toCleartextSize(0L, attributes.getSize()));
+            if(this.isSegment()) {
+                // Response for a segment only has ciphertext of a part of the file without header and trailing chunk
+                attributes.setSize(TransferStatus.UNKNOWN_LENGTH);
+            }
+            else {
+                attributes.setSize(vault.toCleartextSize(0L, attributes.getSize()));
+            }
             attributes.setDisplayname(null);
             if(file.getType().contains(Path.Type.vault)) {
                 attributes.setVaultVersion(vault.getVersion());
