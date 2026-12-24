@@ -37,8 +37,6 @@ import org.rococoa.cocoa.foundation.NSDictionary;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-import com.sun.jna.Platform;
-
 public abstract class BundleController extends ProxyController {
     private static final Logger log = LogManager.getLogger(BundleController.class);
 
@@ -60,18 +58,9 @@ public abstract class BundleController extends ProxyController {
         PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
 
-    /**
-     * NSTextAlignment values depend on the architecture of the process (TARGET_ABI_USES_IOS_VALUES in
-     * TargetConditionals.h). x86_64 uses NSTextAlignmentRight = 1, NSTextAlignmentCenter = 2. arm64 uses the iOS values
-     * NSTextAlignmentRight = 2, NSTextAlignmentCenter = 1.
-     */
-    public static final int TEXT_ALIGNMENT_RIGHT = Platform.isARM() ? 2 : 1;
-
-    public static final int TEXT_ALIGNMENT_CENTER = Platform.isARM() ? 1 : 2;
-
     static {
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.new_();
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(TEXT_ALIGNMENT_RIGHT));
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentRight));
         PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
 

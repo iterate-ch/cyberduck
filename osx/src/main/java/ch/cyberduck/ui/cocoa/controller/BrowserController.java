@@ -1525,7 +1525,7 @@ public class BrowserController extends WindowController implements ToolbarDelega
             c.setMaxWidth((new CGFloat(20)));
             c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setDataCell(imageCellPrototype.id());
-            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
             browserListView.addTableColumn(c);
         }
         {

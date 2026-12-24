@@ -70,6 +70,7 @@ import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
 import org.rococoa.cocoa.appkit.NSTableView;
 import org.rococoa.cocoa.appkit.NSTableViewGridLineStyle;
+import org.rococoa.cocoa.appkit.NSTextAlignment;
 import org.rococoa.cocoa.appkit.NSTextField;
 import org.rococoa.cocoa.appkit.NSTextFieldCell;
 import org.rococoa.cocoa.appkit.NSView;
@@ -262,7 +263,7 @@ public abstract class TransferPromptController extends SheetController implement
             c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             c.setDataCell(imageCellPrototype.id());
-            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
             this.browserView.addTableColumn(c);
         }
         {
@@ -279,7 +280,7 @@ public abstract class TransferPromptController extends SheetController implement
             cell.setButtonType(new NSUInteger(AppKitConstants.NSSwitchButton));
             cell.setAllowsMixedState(false);
             cell.setTarget(this.id());
-            cell.setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            cell.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
             c.setDataCell(cell.id());
             this.browserView.addTableColumn(c);
         }

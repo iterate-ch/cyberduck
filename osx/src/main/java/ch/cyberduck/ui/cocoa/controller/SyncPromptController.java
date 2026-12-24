@@ -27,6 +27,7 @@ import org.rococoa.cocoa.appkit.NSCell;
 import org.rococoa.cocoa.appkit.NSOutlineView;
 import org.rococoa.cocoa.appkit.NSTableColumn;
 import org.rococoa.cocoa.appkit.NSTableColumnResizingOptions;
+import org.rococoa.cocoa.appkit.NSTextAlignment;
 import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
@@ -53,7 +54,7 @@ public class SyncPromptController extends TransferPromptController {
             c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             c.setDataCell(imageCellPrototype.id());
-            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
             view.addTableColumn(c);
         }
         {
@@ -65,7 +66,7 @@ public class SyncPromptController extends TransferPromptController {
             c.setResizingMask(new NSUInteger(NSTableColumnResizingOptions.NSTableColumnAutoresizingMask));
             c.setEditable(false);
             c.setDataCell(imageCellPrototype.id());
-            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(TEXT_ALIGNMENT_CENTER));
+            Rococoa.cast(c.dataCell(), NSCell.class).setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentCenter));
             view.addTableColumn(c);
         }
         view.sizeToFit();
