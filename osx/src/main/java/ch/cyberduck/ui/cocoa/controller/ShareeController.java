@@ -27,7 +27,7 @@ import org.rococoa.cocoa.appkit.NSAlert;
 import org.rococoa.cocoa.appkit.NSImage;
 import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.appkit.NSPopUpButton;
-import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSInteger;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
@@ -79,7 +79,7 @@ public class ShareeController extends AlertController {
                 item.setRepresentedObject(NSString.stringWithString(sharee.getIdentifier()).id());
             }
         });
-        shareePopup.selectItemAtIndex(shareePopup.indexOfItemWithRepresentedObject(NSString.stringWithString(Share.Sharee.world.getIdentifier()).id()));
+        shareePopup.selectItemAtIndex(new NSInteger(0));
         return shareePopup;
     }
 
