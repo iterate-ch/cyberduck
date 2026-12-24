@@ -111,10 +111,6 @@ public class MultipartUploadTokenOutputStream extends OutputStream {
                                                     EntityUtils.toString(response.getEntity())));
                             }
                         }
-                        catch(BackgroundException e) {
-                            canceled.set(e);
-                            throw e;
-                        }
                         finally {
                             EntityUtils.consumeQuietly(response.getEntity());
                         }
@@ -130,6 +126,8 @@ public class MultipartUploadTokenOutputStream extends OutputStream {
             }, overall).call();
         }
         catch(BackgroundException e) {
+            // Do not continue with missing content after final failure
+            canceled.set(e);
             throw new IOException(e.getMessage(), e);
         }
     }

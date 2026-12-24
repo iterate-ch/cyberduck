@@ -64,6 +64,7 @@ public class SDSMultipartWriteFeature implements MultipartWrite<Node> {
         return new HttpResponseOutputStream<Node>(new MemorySegementingOutputStream(proxy, HostPreferencesFactory.get(session.getHost()).getInteger("sds.upload.multipart.chunksize")),
                 new SDSAttributesAdapter(session), status) {
             private final AtomicBoolean close = new AtomicBoolean();
+            private final AtomicBoolean canceled = new AtomicBoolean();
             private final AtomicReference<Node> node = new AtomicReference<>();
 
             @Override
@@ -79,6 +80,10 @@ public class SDSMultipartWriteFeature implements MultipartWrite<Node> {
                         return;
                     }
                     super.close();
+                    if(canceled.get()) {
+                        // Do not complete upload with missing content
+                        return;
+                    }
                     node.set(upload.complete(file, uploadToken, status));
                 }
                 catch(BackgroundException e) {
@@ -92,12 +97,14 @@ public class SDSMultipartWriteFeature implements MultipartWrite<Node> {
 
             @Override
             protected void handleIOException(final IOException e) throws IOException {
-                // Cancel upload on error reply
-                try {
-                    upload.cancel(file, uploadToken);
-                }
-                catch(BackgroundException f) {
-                    log.warn("Failure {} cancelling upload for file {} with upload token {} after failure {}", f, file, uploadToken, e);
+                // Cancel upload once after failure
+                if(canceled.compareAndSet(false, true)) {
+                    try {
+                        upload.cancel(file, uploadToken);
+                    }
+                    catch(BackgroundException f) {
+                        log.warn("Failure {} cancelling upload for file {} with upload token {} after failure {}", f, file, uploadToken, e);
+                    }
                 }
                 throw e;
             }
