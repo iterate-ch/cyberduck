@@ -129,6 +129,7 @@ public class BrickMultipartWriteFeature implements MultipartWrite<FileEntity> {
                             status.setUrl(uploadPartEntity.getUploadUri());
                             status.setParent(overall);
                             status.setSegment(true);
+                            status.setPart(partNumber);
                             final HttpResponseOutputStream<FileEntity> proxy = writer.write(file, status, ConnectionCallback.noop);
                             final byte[] content = Arrays.copyOfRange(b, off, len);
                             try {
