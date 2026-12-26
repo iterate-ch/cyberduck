@@ -23,7 +23,6 @@ import org.apache.http.impl.client.DefaultHttpRequestRetryHandler;
 import org.apache.http.protocol.HttpContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.io.UnrecoverableIOException;
 
 import javax.net.ssl.SSLHandshakeException;
 import java.io.IOException;
@@ -38,7 +37,6 @@ public class ExtendedHttpRequestRetryHandler extends DefaultHttpRequestRetryHand
     private static final Logger log = LogManager.getLogger(ExtendedHttpRequestRetryHandler.class);
 
     private static final List<Class<? extends IOException>> excludes = Arrays.asList(
-            UnrecoverableIOException.class,
             InterruptedIOException.class,
             UnknownHostException.class,
             ConnectException.class,

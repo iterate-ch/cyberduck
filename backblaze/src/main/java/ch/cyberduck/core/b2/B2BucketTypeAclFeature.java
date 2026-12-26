@@ -23,7 +23,6 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.AclPermission;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.jets3t.service.acl.Permission;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -88,7 +87,7 @@ public class B2BucketTypeAclFeature implements AclPermission {
     @Override
     public List<Acl.Role> getAvailableAclRoles(final List<Path> files) {
         return Collections.singletonList(
-                new Acl.Role(Permission.PERMISSION_READ.toString()));
+                new Acl.Role(Acl.Role.READ));
     }
 
     @Override

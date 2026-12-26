@@ -1065,7 +1065,7 @@ application/x-glulx				ulx
 application/x-gnumeric				gnumeric
 application/x-gramps-xml			gramps
 application/x-gtar				gtar
-# application/x-gzip
+application/x-gzip				gz
 application/x-hdf				hdf
 application/x-install-instructions		install
 application/x-iso9660-image			iso
@@ -1215,7 +1215,7 @@ audio/eac3					eac3
 audio/midi					mid midi kar rmi
 # audio/mobile-xmf
 audio/mp4					mp4a
-# audio/mp4a-latm
+audio/mp4a-latm					m4a m4p
 # audio/mpa
 # audio/mpa-robust
 audio/mpeg					mpga mp2 mp2a mp3 m2a m3a
@@ -1323,12 +1323,13 @@ image/cgm					cgm
 image/g3fax					g3
 image/gif					gif
 image/ief					ief
-# image/jp2
+image/jp2					jp2
 image/jpeg					jpeg jpg jpe
 # image/jpm
 # image/jpx
 image/ktx					ktx
 # image/naplps
+image/pict					pict
 image/png					png
 image/prs.btif					btif
 # image/prs.pti
@@ -1368,6 +1369,7 @@ image/x-cmu-raster				ras
 image/x-cmx					cmx
 image/x-freehand				fh fhc fh4 fh5 fh7
 image/x-icon					ico
+image/x-macpaint				pntg pnt mac
 image/x-mrsid-image				sid
 image/x-pcx					pcx
 image/x-pict					pic pct
@@ -1375,6 +1377,7 @@ image/x-portable-anymap				pnm
 image/x-portable-bitmap				pbm
 image/x-portable-graymap			pgm
 image/x-portable-pixmap				ppm
+image/x-quicktime				qtif qti
 image/x-rgb					rgb
 image/x-tga					tga
 image/x-xbitmap					xbm
@@ -1580,6 +1583,7 @@ video/vnd.ms-playready.media.pyv		pyv
 video/vnd.uvvu.mp4				uvu uvvu
 video/vnd.vivo					viv
 video/webm					webm
+video/x-dv					dv dif
 video/x-f4v					f4v
 video/x-fli					fli
 video/x-flv					flv
