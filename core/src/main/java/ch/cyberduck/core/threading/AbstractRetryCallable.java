@@ -98,7 +98,6 @@ public abstract class AbstractRetryCallable<T> implements Callable<T> {
                 @Override
                 public void validate() throws ConnectionCanceledException {
                     if(cancel.isCanceled()) {
-                        log.warn("Abort pausing retry after failure {}", failure.getMessage());
                         throw new ConnectionCanceledException();
                     }
                 }
@@ -109,7 +108,13 @@ public abstract class AbstractRetryCallable<T> implements Callable<T> {
                             new RemainingPeriodFormatter().format(seconds), retry - count));
                 }
             }, delay);
-            pause.await();
+            try {
+                pause.await();
+            }
+            catch(ConnectionCanceledException e) {
+                log.warn("Abort pausing retry after failure {}", failure.getMessage());
+                return false;
+            }
         }
         // Exponential backoff
         if(preferences.getBoolean("connection.retry.backoff.enable")) {

@@ -22,21 +22,13 @@ import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.io.StreamCancelation;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
-import java.util.Timer;
-import java.util.TimerTask;
-import java.util.concurrent.BrokenBarrierException;
-import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 
 public class BackgroundActionPauser {
-    private static final Logger log = LogManager.getLogger(BackgroundActionPauser.class);
-
     /**
      * The delay to wait before execution of the action in seconds
      */
-    private Integer delay;
+    private final Integer delay;
 
     private final Callback callback;
 
@@ -52,58 +44,23 @@ public class BackgroundActionPauser {
         this.delay = delay;
     }
 
-    public void await() {
-        if(0 == delay) {
-            log.info("No pause between retry");
-            return;
-        }
-        final Timer wakeup = new Timer();
-        final CyclicBarrier wait = new CyclicBarrier(2);
-        // Schedule for immediate execution with an interval of 1s
-        wakeup.scheduleAtFixedRate(new PauserTimerTask(wait), 0, 1000);
-        try {
-            // Wait for notify from wakeup timer
-            wait.await();
-        }
-        catch(InterruptedException | BrokenBarrierException e) {
-            log.error(e.getMessage(), e);
-        }
-    }
-
-    private final class PauserTimerTask extends TimerTask {
-        private final CyclicBarrier wait;
-
-        public PauserTimerTask(final CyclicBarrier wait) {
-            this.wait = wait;
-        }
-
-        @Override
-        public void run() {
-            if(0 == delay) {
-                // Cancel the timer repetition
-                this.cancel();
-                return;
-            }
+    /**
+     * Block the calling thread until the delay has elapsed. Notifies callback with remaining delay every second.
+     *
+     * @throws ConnectionCanceledException Canceled in callback or thread is interrupted. The interrupt status of the thread
+     *                                     is preserved.
+     */
+    public void await() throws ConnectionCanceledException {
+        for(int remaining = delay; remaining > 0; remaining--) {
+            callback.validate();
+            callback.progress(remaining);
             try {
-                callback.validate();
+                TimeUnit.SECONDS.sleep(1L);
             }
-            catch(ConnectionCanceledException e) {
-                this.cancel();
-                return;
+            catch(InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ConnectionCanceledException(e);
             }
-            callback.progress(delay--);
-        }
-
-        @Override
-        public boolean cancel() {
-            try {
-                // Notify to return to caller from #pause()
-                wait.await();
-            }
-            catch(InterruptedException | BrokenBarrierException e) {
-                log.error(e.getMessage(), e);
-            }
-            return super.cancel();
         }
     }
 

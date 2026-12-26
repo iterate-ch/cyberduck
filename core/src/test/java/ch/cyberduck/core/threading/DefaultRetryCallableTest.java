@@ -28,9 +28,16 @@ import org.junit.Test;
 
 import java.net.SocketException;
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 public class DefaultRetryCallableTest {
@@ -92,5 +99,41 @@ public class DefaultRetryCallableTest {
         }
         // Initial attempt plus 3 retries
         assertEquals(4, count.get());
+    }
+
+    @Test
+    public void testNoRetryWhenInterruptedInPause() throws Exception {
+        final AtomicInteger count = new AtomicInteger();
+        final AtomicBoolean interrupted = new AtomicBoolean();
+        final AtomicReference<BackgroundException> failure = new AtomicReference<>();
+        final CountDownLatch paused = new CountDownLatch(1);
+        final DefaultRetryCallable<Void> c = new DefaultRetryCallable<>(new Host(new TestProtocol(Scheme.file)), 3, 60, new BackgroundExceptionCallable<Void>() {
+            @Override
+            public Void call() throws BackgroundException {
+                count.incrementAndGet();
+                throw new RetriableAccessDeniedException("d", Duration.ofMillis(1));
+            }
+        }, new ProgressListener() {
+            @Override
+            public void message(final String message) {
+                paused.countDown();
+            }
+        }, new TransferBackgroundActionState(new TransferStatus()));
+        final ExecutorService pool = Executors.newSingleThreadExecutor();
+        pool.execute(() -> {
+            try {
+                c.call();
+            }
+            catch(BackgroundException e) {
+                failure.set(e);
+            }
+            interrupted.set(Thread.currentThread().isInterrupted());
+        });
+        assertTrue(paused.await(10L, TimeUnit.SECONDS));
+        pool.shutdownNow();
+        assertTrue(pool.awaitTermination(10L, TimeUnit.SECONDS));
+        assertTrue(failure.get() instanceof RetriableAccessDeniedException);
+        assertTrue(interrupted.get());
+        assertEquals(1, count.get());
     }
 }
