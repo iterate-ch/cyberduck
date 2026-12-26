@@ -32,7 +32,6 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.RandomUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -40,6 +39,9 @@ import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Optional;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -104,7 +106,8 @@ public class S3MoveFeatureTest extends AbstractS3Test {
         final Path moved = feature.move(directory, renamed, new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
         assertEquals(renamed, moved);
         // Placeholder object created at target
-        assertTrue(session.getClient().isObjectInBucket(container.getName(), new S3PathContainerService(session.getHost()).getKey(renamed)));
+        assertNotNull(session.getClient().headObject(HeadObjectRequest.builder()
+                .bucket(container.getName()).key(new S3PathContainerService(session.getHost()).getKey(renamed)).build()));
         // Directory appears with first descendant moved
         final Path target = feature.move(test, new Path(renamed, test.getName(), EnumSet.of(Path.Type.file)), new TransferStatus(), new Delete.DisabledCallback(), ConnectionCallback.noop);
         assertTrue(new S3FindFeature(session, acl).find(renamed));
@@ -126,7 +129,7 @@ public class S3MoveFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(10);
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(test, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(test, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         // Get new path with updated version id

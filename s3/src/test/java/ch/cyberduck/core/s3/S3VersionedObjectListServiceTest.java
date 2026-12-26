@@ -41,7 +41,6 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.RandomUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -51,6 +50,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.regex.Pattern;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -150,7 +151,7 @@ public class S3VersionedObjectListServiceTest extends AbstractS3Test {
             final byte[] content = RandomUtils.nextBytes(1024);
             final TransferStatus status = new TransferStatus();
             status.setLength(content.length);
-            final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+            final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
             new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
             file.withAttributes(new S3AttributesAdapter(session.getHost()).toAttributes(out.getStatus()));
             assertEquals(content.length, new S3AttributesFinderFeature(session, acl).find(file).getSize());
@@ -165,7 +166,7 @@ public class S3VersionedObjectListServiceTest extends AbstractS3Test {
             final byte[] content = RandomUtils.nextBytes(256);
             final TransferStatus status = new TransferStatus();
             status.setLength(content.length);
-            final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+            final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
             new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
             file.withAttributes(new S3AttributesAdapter(session.getHost()).toAttributes(out.getStatus()));
             assertEquals(content.length, new S3AttributesFinderFeature(session, acl).find(file).getSize());

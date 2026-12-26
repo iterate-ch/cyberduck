@@ -9,17 +9,16 @@ import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
+import ch.cyberduck.core.io.Checksum;
 import ch.cyberduck.core.io.StreamCopier;
+import ch.cyberduck.core.kms.KMSEncryptionFeature;
 import ch.cyberduck.core.shared.DefaultFindFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
-import ch.cyberduck.core.io.Checksum;
-import ch.cyberduck.core.kms.KMSEncryptionFeature;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -30,6 +29,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -44,7 +45,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus();
         status.setLength(-1L);
         final Path file = new Path(container, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         final byte[] content = RandomUtils.nextBytes(6 * 1024 * 1024);
         final ByteArrayInputStream in = new ByteArrayInputStream(content);
         final TransferStatus progress = new TransferStatus();
@@ -55,7 +56,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         out.close();
         assertNotNull(out.getStatus());
         assertEquals(content.length, status.getResponse().getSize());
-        assertEquals(content.length, out.getStatus().getContentLength());
+        assertEquals(content.length, out.getStatus().contentLength().longValue());
         assertTrue(new S3FindFeature(session, acl).find(file));
         final PathAttributes attr = new S3AttributesFinderFeature(session, acl).find(file);
         assertEquals(status.getResponse().getChecksum(), attr.getChecksum());
@@ -77,7 +78,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus().setLength(-1L);
         status.setEncryption(KMSEncryptionFeature.SSE_KMS_DEFAULT);
         final Path file = new Path(container, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         final byte[] content = RandomUtils.nextBytes(6 * 1024 * 1024);
         new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), out);
         out.close();
@@ -95,7 +96,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus();
         status.setLength(-1L);
         final Path file = new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         final byte[] content = RandomUtils.nextBytes(6 * 1024 * 1024);
         final ByteArrayInputStream in = new ByteArrayInputStream(content);
         final TransferStatus progress = new TransferStatus();
@@ -106,7 +107,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         out.close();
         assertNotNull(out.getStatus());
         assertEquals(content.length, status.getResponse().getSize());
-        assertEquals(content.length, out.getStatus().getContentLength());
+        assertEquals(content.length, out.getStatus().contentLength().longValue());
         assertTrue(new S3FindFeature(session, acl).find(file));
         final PathAttributes attr = new S3AttributesFinderFeature(session, acl).find(file);
         assertEquals(status.getResponse().getChecksum(), attr.getChecksum());
@@ -128,7 +129,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus();
         status.setLength(-1L);
         final Path file = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         final ByteArrayInputStream in = new ByteArrayInputStream(content);
         assertEquals(content.length, IOUtils.copyLarge(in, out));
         in.close();
@@ -151,7 +152,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus();
         status.setLength(-1L);
         final Path file = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         final ByteArrayInputStream in = new ByteArrayInputStream(content);
         assertEquals(content.length, IOUtils.copyLarge(in, out));
         in.close();
@@ -179,7 +180,7 @@ public class S3MultipartWriteFeatureTest extends AbstractS3Test {
         metadata.put("k", StringUtils.repeat('a', 4096));
         metadata.put("small", "v");
         final TransferStatus status = new TransferStatus().setLength(-1L).setMetadata(metadata);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(RandomUtils.nextBytes(1024)), out);
         out.close();
         // Entry exceeding limit of user-defined metadata is skipped

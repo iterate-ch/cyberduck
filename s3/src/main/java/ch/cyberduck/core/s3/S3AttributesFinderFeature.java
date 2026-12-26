@@ -33,10 +33,13 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
 
+import software.amazon.awssdk.awscore.exception.AwsServiceException;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 
 public class S3AttributesFinderFeature implements AttributesFinder {
     private static final Logger log = LogManager.getLogger(S3AttributesFinderFeature.class);
@@ -59,7 +62,7 @@ public class S3AttributesFinderFeature implements AttributesFinder {
         if(containerService.isContainer(file)) {
             final PathAttributes attributes = new DefaultPathAttributes();
             log.debug("Read location for bucket {}", file);
-            attributes.setRegion(new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocation(file).getIdentifier());
+            attributes.setRegion(new S3LocationFeature(session, session.getRegionCache()).getLocation(file).getIdentifier());
             return attributes;
         }
         if(file.getType().contains(Path.Type.upload)) {
@@ -73,12 +76,14 @@ public class S3AttributesFinderFeature implements AttributesFinder {
             PathAttributes attr;
             final Path bucket = containerService.getContainer(file);
             try {
-                attr = new S3AttributesAdapter(session.getHost()).toAttributes(session.getClient().getVersionedObjectDetails(
-                        file.attributes().getVersionId(), bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(file)));
+                attr = new S3AttributesAdapter(session.getHost()).toAttributes(session.getClient().headObject(HeadObjectRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .key(containerService.getKey(file))
+                        .versionId(file.attributes().getVersionId()).build()));
             }
-            catch(ServiceException e) {
-                switch(e.getResponseCode()) {
-                    case 405:
+            catch(SdkException e) {
+                switch(e instanceof AwsServiceException ? ((AwsServiceException) e).statusCode() : -1) {
+                    case HttpStatus.SC_METHOD_NOT_ALLOWED:
                         log.debug("Mark file {} as delete marker", file);
                         // Only DELETE method is allowed for delete markers
                         attr = new DefaultPathAttributes();
@@ -91,15 +96,16 @@ public class S3AttributesFinderFeature implements AttributesFinder {
                 log.debug("Determine if {} is latest version for {}", attr.getVersionId(), file);
                 // Determine if latest version
                 try {
-                    final String latest = new S3AttributesAdapter(session.getHost()).toAttributes(session.getClient().getObjectDetails(
-                            bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(file))).getVersionId();
+                    final String latest = new S3AttributesAdapter(session.getHost()).toAttributes(session.getClient().headObject(HeadObjectRequest.builder()
+                            .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                            .key(containerService.getKey(file)).build())).getVersionId();
                     if(null != latest) {
                         log.debug("Found later version {} for {}", latest, file);
                         // Duplicate if not latest version
                         attr.setDuplicate(!latest.equals(attr.getVersionId()));
                     }
                 }
-                catch(ServiceException e) {
+                catch(SdkException e) {
                     final BackgroundException failure = new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, file);
                     if(failure instanceof NotfoundException) {
                         attr.setDuplicate(true);

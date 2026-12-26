@@ -20,8 +20,6 @@ import ch.cyberduck.core.PreferencesUseragentProvider;
 import ch.cyberduck.core.Scheme;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
-import org.apache.http.impl.client.CloseableHttpClient;
-
 import java.net.URI;
 
 import com.spectralogic.ds3client.Ds3Client;
@@ -83,6 +81,6 @@ public class SpectraClientBuilder {
             public String getUserAgent() {
                 return new PreferencesUseragentProvider().get();
             }
-        }, (CloseableHttpClient) session.getClient().getHttpClient()));
+        }, session.getHttpClient()));
     }
 }

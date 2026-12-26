@@ -19,7 +19,6 @@ package ch.cyberduck.core.s3;
 
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
-import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.NotfoundException;
@@ -27,18 +26,21 @@ import ch.cyberduck.core.exception.NotfoundException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.MultipartUploadChunk;
-import org.jets3t.service.S3ServiceException;
-import org.jets3t.service.model.MultipartPart;
-import org.jets3t.service.model.MultipartUpload;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.AbortMultipartUploadRequest;
+import software.amazon.awssdk.services.s3.model.ListMultipartUploadsRequest;
+import software.amazon.awssdk.services.s3.model.ListMultipartUploadsResponse;
+import software.amazon.awssdk.services.s3.model.ListPartsRequest;
+import software.amazon.awssdk.services.s3.model.ListPartsResponse;
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
+import software.amazon.awssdk.services.s3.model.Part;
 
 public class S3DefaultMultipartService implements S3MultipartService {
     /**
@@ -68,13 +70,16 @@ public class S3DefaultMultipartService implements S3MultipartService {
         boolean isTruncated;
         do {
             final Path bucket = containerService.getContainer(file);
-            final MultipartUploadChunk chunk;
+            final ListMultipartUploadsResponse chunk;
             try {
-                chunk = session.getClient().multipartListUploadsChunked(
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(file),
-                        String.valueOf(Path.DELIMITER), nextKeyMarker, nextUploadIdMarker, null, false);
+                chunk = session.getClient().listMultipartUploads(ListMultipartUploadsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .prefix(containerService.getKey(file))
+                        .delimiter(String.valueOf(Path.DELIMITER))
+                        .keyMarker(nextKeyMarker)
+                        .uploadIdMarker(nextUploadIdMarker).build());
             }
-            catch(S3ServiceException e) {
+            catch(SdkException e) {
                 final BackgroundException failure = new S3ExceptionMappingService().map("Upload {0} failed", e, file);
                 if(failure instanceof NotfoundException) {
                     return Collections.emptyList();
@@ -84,18 +89,13 @@ public class S3DefaultMultipartService implements S3MultipartService {
                 }
                 throw failure;
             }
-            uploads.addAll(Arrays.asList(chunk.getUploads()));
+            uploads.addAll(chunk.uploads());
             log.info("Found {} previous multipart uploads for {}", uploads.size(), file);
             // Sort with newest upload first in list
-            uploads.sort(new Comparator<MultipartUpload>() {
-                @Override
-                public int compare(final MultipartUpload o1, final MultipartUpload o2) {
-                    return -o1.getInitiatedDate().compareTo(o2.getInitiatedDate());
-                }
-            });
-            nextKeyMarker = chunk.getPriorLastKey();
-            nextUploadIdMarker = chunk.getPriorLastIdMarker();
-            isTruncated = !chunk.isListingComplete();
+            uploads.sort(Comparator.comparing(MultipartUpload::initiated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
+            nextKeyMarker = StringUtils.trimToNull(chunk.nextKeyMarker());
+            nextUploadIdMarker = StringUtils.trimToNull(chunk.nextUploadIdMarker());
+            isTruncated = Boolean.TRUE.equals(chunk.isTruncated());
         }
         while(isTruncated && nextUploadIdMarker != null);
         if(log.isInfoEnabled()) {
@@ -107,27 +107,40 @@ public class S3DefaultMultipartService implements S3MultipartService {
     }
 
     @Override
-    public List<MultipartPart> list(final MultipartUpload upload) throws BackgroundException {
-        log.info("List completed parts of {}", upload.getUploadId());
+    public List<Part> list(final Path file, final MultipartUpload upload) throws BackgroundException {
+        log.info("List completed parts of {}", upload.uploadId());
         // This operation lists the parts that have been uploaded for a specific multipart upload.
         try {
-            return session.getClient().multipartListParts(upload);
+            final List<Part> parts = new ArrayList<>();
+            Integer marker = null;
+            do {
+                final ListPartsResponse chunk = session.getClient().listParts(ListPartsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), containerService.getContainer(file)))
+                        .key(upload.key())
+                        .uploadId(upload.uploadId())
+                        .partNumberMarker(marker).build());
+                parts.addAll(chunk.parts());
+                marker = Boolean.TRUE.equals(chunk.isTruncated()) ? chunk.nextPartNumberMarker() : null;
+            }
+            while(marker != null);
+            return parts;
         }
-        catch(S3ServiceException e) {
-            throw new S3ExceptionMappingService().map(MessageFormat.format("Upload {0} failed", upload.getObjectKey()), e);
+        catch(SdkException e) {
+            throw new S3ExceptionMappingService().map(MessageFormat.format("Upload {0} failed", upload.key()), e);
         }
     }
 
     @Override
-    public void delete(final MultipartUpload upload) throws BackgroundException {
-        log.info("Delete multipart upload {}", upload.getUploadId());
+    public void delete(final Path file, final MultipartUpload upload) throws BackgroundException {
+        log.info("Delete multipart upload {}", upload.uploadId());
         try {
-            session.getClient().multipartAbortUpload(upload);
+            session.getClient().abortMultipartUpload(AbortMultipartUploadRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), containerService.getContainer(file)))
+                    .key(upload.key())
+                    .uploadId(upload.uploadId()).build());
         }
-        catch(S3ServiceException e) {
-            throw new S3ExceptionMappingService().map("Cannot delete {0}", e,
-                new Path(new Path(PathNormalizer.normalize(upload.getBucketName()), EnumSet.of(Path.Type.directory)),
-                    upload.getObjectKey(), EnumSet.of(Path.Type.file)));
+        catch(SdkException e) {
+            throw new S3ExceptionMappingService().map("Cannot delete {0}", e, file);
         }
     }
 }

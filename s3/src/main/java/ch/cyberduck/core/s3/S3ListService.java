@@ -32,9 +32,10 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.model.MultipartUpload;
 
 import java.util.EnumSet;
+
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
 
 public class S3ListService implements ListService {
     private static final Logger log = LogManager.getLogger(S3ListService.class);
@@ -50,7 +51,7 @@ public class S3ListService implements ListService {
     @Override
     public AttributedList<Path> list(final Path directory, final ListProgressListener listener) throws BackgroundException {
         if(directory.isRoot()) {
-            final String bucket = RequestEntityRestStorageService.findBucketInHostname(session.getHost());
+            final String bucket = S3EndpointResolver.findBucketInHostname(session.getHost());
             if(StringUtils.isEmpty(bucket)) {
                 log.debug("No bucket name in host {}", session.getHost().getHostname());
                 // List all buckets
@@ -98,9 +99,11 @@ public class S3ListService implements ListService {
                 for(MultipartUpload upload : new S3DefaultMultipartService(session).find(directory)) {
                     final PathAttributes attributes = new DefaultPathAttributes();
                     attributes.setHidden(true);
-                    attributes.setVersionId(upload.getUploadId());
-                    attributes.setModificationDate(upload.getInitiatedDate().getTime());
-                    objects.add(new Path(directory, PathNormalizer.name(upload.getObjectKey()), EnumSet.of(Path.Type.file, Path.Type.upload), attributes));
+                    attributes.setVersionId(upload.uploadId());
+                    if(null != upload.initiated()) {
+                        attributes.setModificationDate(upload.initiated().toEpochMilli());
+                    }
+                    objects.add(new Path(directory, PathNormalizer.name(upload.key()), EnumSet.of(Path.Type.file, Path.Type.upload), attributes));
                 }
             }
             catch(AccessDeniedException | InteroperabilityException e) {
@@ -117,7 +120,7 @@ public class S3ListService implements ListService {
     @Override
     public EnumSet<Flags> features(final Path directory) {
         if(directory.isRoot()) {
-            if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+            if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
                 // Listing of buckets without metadata
                 return EnumSet.noneOf(Flags.class);
             }

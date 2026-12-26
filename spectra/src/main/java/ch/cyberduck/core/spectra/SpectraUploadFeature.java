@@ -29,13 +29,13 @@ import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.jets3t.service.model.StorageObject;
-
 import java.security.MessageDigest;
 import java.util.EnumSet;
 import java.util.List;
 
-public class SpectraUploadFeature extends HttpUploadFeature<StorageObject> {
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+
+public class SpectraUploadFeature extends HttpUploadFeature<HeadObjectResponse> {
 
     private final SpectraBulkService bulk;
 
@@ -45,7 +45,7 @@ public class SpectraUploadFeature extends HttpUploadFeature<StorageObject> {
     }
 
     @Override
-    public StorageObject upload(final Write<StorageObject> write, final Path file, final Local local, final BandwidthThrottle throttle,
+    public HeadObjectResponse upload(final Write<HeadObjectResponse> write, final Path file, final Local local, final BandwidthThrottle throttle,
                                 final ProgressListener progress, final StreamListener listener, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
         // Make sure file is available in cache
         final List<TransferStatus> chunks = bulk.query(Transfer.Type.upload, file, status);

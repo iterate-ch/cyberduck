@@ -18,10 +18,10 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.BucketNameValidator;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
-import ch.cyberduck.core.URIEncoder;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.InvalidFilenameException;
@@ -33,16 +33,17 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.acl.AccessControlList;
-import org.jets3t.service.model.StorageObject;
-import org.jets3t.service.utils.ServiceUtils;
 
 import java.text.MessageFormat;
 import java.util.EnumSet;
 import java.util.Optional;
 
-public class S3DirectoryFeature implements Directory<StorageObject> {
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.CreateBucketConfiguration;
+import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+
+public class S3DirectoryFeature implements Directory<HeadObjectResponse> {
     private static final Logger log = LogManager.getLogger(S3DirectoryFeature.class);
 
     private static final String MIMETYPE = "application/x-directory";
@@ -56,18 +57,16 @@ public class S3DirectoryFeature implements Directory<StorageObject> {
     }
 
     @Override
-    public Path mkdir(final Write<StorageObject> writer, final Path folder, final TransferStatus status) throws BackgroundException {
+    public Path mkdir(final Write<HeadObjectResponse> writer, final Path folder, final TransferStatus status) throws BackgroundException {
         if(containerService.isContainer(folder)) {
             final String region = StringUtils.isBlank(status.getRegion()) ?
-                    new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getDefault(folder).getIdentifier() : status.getRegion();
+                    new S3LocationFeature(session, session.getRegionCache()).getDefault(folder).getIdentifier() : status.getRegion();
             log.debug("Create bucket {} in region {}", folder, region);
             if(!HostPreferencesFactory.get(session.getHost()).getBoolean("s3.bucket.virtualhost.disable")) {
-                if(!ServiceUtils.isBucketNameValidDNSName(folder.getName())) {
+                if(!BucketNameValidator.isValidDNSName(folder.getName())) {
                     throw new InteroperabilityException(LocaleFactory.localizedString("Bucket name is not DNS compatible", "S3"));
                 }
             }
-            // ACLs are disabled with Bucket Owner Enforced and requests setting an ACL other than bucket-owner-full-control are rejected
-            final AccessControlList acl = S3AccessControlListFeature.toBucketAccessControlList(status.getAcl());
             try {
                 if(StringUtils.isNotBlank(region)) {
                     if(S3Session.isAwsHostname(session.getHost().getHostname())) {
@@ -79,12 +78,26 @@ public class S3DirectoryFeature implements Directory<StorageObject> {
                     log.warn("Missing region for bucket location");
                 }
                 // Create bucket
-                session.getClient().createBucket(URIEncoder.encode(containerService.getContainer(folder).getName()),
-                        S3LocationFeature.DEFAULT_REGION.getIdentifier().equals(region) ? "US" : region, acl);
+                final Path bucket = containerService.getContainer(folder);
+                final CreateBucketRequest.Builder request = CreateBucketRequest.builder()
+                        .bucket(bucket.getName())
+                        // ACLs are disabled with Bucket Owner Enforced and requests setting an ACL other than bucket-owner-full-control are rejected
+                        .acl(S3AccessControlListFeature.toBucketCannedAcl(status.getAcl()));
+                if(StringUtils.isNotBlank(region) && !S3LocationFeature.DEFAULT_REGION.getIdentifier().equals(region)) {
+                    request.createBucketConfiguration(CreateBucketConfiguration.builder().locationConstraint(region).build());
+                }
+                if(!BucketNameValidator.isValidDNSName(bucket.getName())) {
+                    request.bucket(S3BucketNameInterceptor.PLACEHOLDER).overrideConfiguration(configuration -> configuration
+                            .putExecutionAttribute(S3BucketNameInterceptor.BUCKET_NAME, bucket.getName()));
+                }
+                session.getClient().createBucket(request.build());
+                if(!Acl.EMPTY.equals(status.getAcl()) && !status.getAcl().isCanned()) {
+                    new S3AccessControlListFeature(session).putBucketAcl(bucket, status.getAcl());
+                }
                 // Reset in status to skip setting ACL in upload filter already applied as canned ACL
                 status.setAcl(Acl.EMPTY);
             }
-            catch(ServiceException e) {
+            catch(SdkException e) {
                 throw new S3ExceptionMappingService().map("Cannot create folder {0}", e, folder);
             }
             return folder;
@@ -102,10 +115,10 @@ public class S3DirectoryFeature implements Directory<StorageObject> {
 
     @Override
     public void preflight(final Path workdir, final Optional<String> filename) throws BackgroundException {
-        if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+        if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
             if(workdir.isRoot()) {
                 if(filename.isPresent()) {
-                    if(!ServiceUtils.isBucketNameValidDNSName(filename.get())) {
+                    if(!BucketNameValidator.isValidDNSName(filename.get())) {
                         throw new InvalidFilenameException(MessageFormat.format(LocaleFactory.localizedString("Cannot create folder {0}", "Error"), filename));
                     }
                 }

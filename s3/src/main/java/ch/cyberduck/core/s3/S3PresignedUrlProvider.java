@@ -20,32 +20,28 @@ package ch.cyberduck.core.s3;
 
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
-import ch.cyberduck.core.PathNormalizer;
-import ch.cyberduck.core.Scheme;
-import ch.cyberduck.core.preferences.HostPreferences;
-import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.conn.util.InetAddressUtils;
-import org.jets3t.service.utils.ServiceUtils;
 
-import java.util.Date;
+import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 
-import com.amazonaws.HttpMethod;
-import com.amazonaws.client.builder.AwsClientBuilder;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.AmazonS3ClientBuilder;
+import software.amazon.awssdk.auth.credentials.AwsCredentials;
+import software.amazon.awssdk.http.SdkHttpMethod;
+import software.amazon.awssdk.http.SdkHttpRequest;
+import software.amazon.awssdk.utils.http.SdkHttpUtils;
 
 import static ch.cyberduck.core.s3.S3CredentialsStrategy.toCredentialsProvider;
 
 public class S3PresignedUrlProvider {
 
+    private final S3Session session;
     private final Host host;
-    private final HostPreferences preferences;
 
     public S3PresignedUrlProvider(final S3Session session) {
+        this.session = session;
         this.host = session.getHost();
-        this.preferences = HostPreferencesFactory.get(session.getHost());
     }
 
     /**
@@ -59,50 +55,34 @@ public class S3PresignedUrlProvider {
      * @return a URL signed in such a way as to grant access to an S3 resource to whoever uses it.
      */
     public String create(final Credentials credentials, final String bucketname, final String region, final String key, final String method, final long expiry) {
-        // Allow for non-standard virtual directory paths on the server-side. Credential endpoints and "/" are not a path prefix.
-        String context = host.getProtocol().getContext();
-        if(StringUtils.isNotBlank(context) && !Scheme.isURL(context)) {
-            context = PathNormalizer.normalize(context);
-            if(StringUtils.equals(context, "/")) {
-                context = StringUtils.EMPTY;
-            }
+        final S3EndpointResolver resolver = new S3EndpointResolver(session, session.getRegionCache());
+        final String endpoint;
+        if(S3Session.isAwsStandardHostname(host.getHostname())) {
+            endpoint = S3EndpointResolver.createRegionSpecificEndpoint(host, region);
+        }
+        else if(S3Session.isAwsChinaHostname(host.getHostname())) {
+            endpoint = String.format("%s.cn", S3EndpointResolver.createRegionSpecificEndpoint(host, region));
         }
         else {
-            context = StringUtils.EMPTY;
+            // Keep FIPS and access point endpoints
+            endpoint = host.getHostname();
         }
-        // Keep FIPS and access point endpoints
-        final boolean regional = S3Session.isAwsStandardHostname(host.getHostname()) || S3Session.isAwsChinaHostname(host.getHostname());
-        final String endpoint = regional ?
-                RequestEntityRestStorageService.createRegionSpecificEndpoint(host, region) : host.getHostname();
-        final String serviceEndpoint;
-        final String signingKey;
-        if(!preferences.getBoolean("s3.bucket.virtualhost.disable")
-                && ServiceUtils.isBucketNameValidDNSName(bucketname)
-                && !InetAddressUtils.isIPv4Address(host.getHostname()) && !InetAddressUtils.isIPv6Address(host.getHostname())) {
-            // Virtual-host addressing rewrites the endpoint to bucket.authority and drops any path, so the context has to be part of the key.
-            serviceEndpoint = endpoint;
-            if(StringUtils.isNotEmpty(context)) {
-                final String prefix = StringUtils.removeStart(context, "/");
-                signingKey = StringUtils.isEmpty(key) ? prefix : prefix + "/" + key;
-            }
-            else {
-                signingKey = key;
-            }
+        final URI uri = URI.create(SdkHttpUtils.appendUri(resolver.toUrl(bucketname, endpoint),
+                StringUtils.isEmpty(key) ? StringUtils.EMPTY : SdkHttpUtils.urlEncodeIgnoreSlashes(key)));
+        final SdkHttpRequest request = SdkHttpRequest.builder().method(SdkHttpMethod.fromValue(method)).uri(uri).build();
+        final AwsCredentials identity = S3CredentialsProvider.toCredentials(credentials);
+        if(StringUtils.isBlank(identity.accessKeyId()) || StringUtils.isBlank(identity.secretAccessKey())) {
+            return request.getUri().toString();
         }
-        else {
-            // Path-style keeps a custom endpoint path and canonicalizes it with the resource path.
-            signingKey = key;
-            serviceEndpoint = StringUtils.isEmpty(context) ? endpoint : endpoint + context;
+        final Instant now = Instant.now();
+        switch(session.getSignatureVersion()) {
+            case AWS2:
+                return S3AWS2SignatureRequestInterceptor.presign(request, identity, StringUtils.isBlank(bucketname) || !resolver.isVirtualHostStyle(bucketname) ?
+                        null : bucketname, Instant.ofEpochMilli(expiry)).getUri().toString();
+            default:
+                // Round up for time elapsed since expiry was calculated
+                return S3RequestSigner.presign(request, identity, region, now,
+                        Duration.ofSeconds((long) Math.ceil(Duration.between(now, Instant.ofEpochMilli(expiry)).toMillis() / 1000d))).getUri().toString();
         }
-        final AmazonS3 client = AmazonS3ClientBuilder.standard()
-                // Dualstack resolution replaces the configured endpoint and would drop a context path.
-                .withDualstackEnabled(StringUtils.isEmpty(context)
-                        && regional
-                        && preferences.getBoolean("s3.endpoint.dualstack.enable"))
-                .withPathStyleAccessEnabled(preferences.getBoolean("s3.bucket.virtualhost.disable"))
-                .withEndpointConfiguration(new AwsClientBuilder.EndpointConfiguration(serviceEndpoint, region))
-                .withCredentials(toCredentialsProvider(credentials)).build();
-        return client.generatePresignedUrl(bucketname, signingKey, new Date(expiry), HttpMethod.valueOf(method))
-                .toExternalForm();
     }
 }

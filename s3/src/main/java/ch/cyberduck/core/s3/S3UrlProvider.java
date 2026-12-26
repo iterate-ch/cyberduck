@@ -17,6 +17,7 @@ package ch.cyberduck.core.s3;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import ch.cyberduck.core.BucketNameValidator;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.DescriptiveUrlBag;
@@ -39,7 +40,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.http.conn.util.InetAddressUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.utils.ServiceUtils;
 
 import java.text.MessageFormat;
 import java.util.Calendar;
@@ -188,26 +188,23 @@ public class S3UrlProvider implements UrlProvider {
      * @return Null when unknown
      */
     private String getRegionForBucket(final Path bucket) {
-        if(session.isConnected()) {
-            final String bucketname = bucket.isRoot() ? RequestEntityRestStorageService.findBucketInHostname(session.getHost()) : bucket.getName();
-            final String region = session.getClient().getRegionEndpointCache().getRegionForBucketName(bucketname);
-            if(StringUtils.isNotBlank(region)) {
-                return region;
-            }
+        final String region = session.getRegionCache().get(bucket.isRoot() ? S3EndpointResolver.findBucketInHostname(session.getHost()) : bucket.getName());
+        if(StringUtils.isNotBlank(region)) {
+            return region;
         }
         return session.getHost().getRegion();
     }
 
     private String getHostnameForBucket(final Path bucket) {
         final String hostname = session.getHost().getHostname();
-        if(!ServiceUtils.isBucketNameValidDNSName(bucket.getName())) {
+        if(!BucketNameValidator.isValidDNSName(bucket.getName())) {
             return hostname;
         }
         if(InetAddressUtils.isIPv4Address(hostname) || InetAddressUtils.isIPv6Address(hostname)) {
             // Virtual host style requests are disabled for IP addresses
             return hostname;
         }
-        if(StringUtils.isNotBlank(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+        if(StringUtils.isNotBlank(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
             // Bucket name is already part of hostname
             return hostname;
         }
@@ -215,7 +212,7 @@ public class S3UrlProvider implements UrlProvider {
         if(S3Session.isAwsStandardHostname(hostname)) {
             final String region = this.getRegionForBucket(bucket);
             if(StringUtils.isNotBlank(region)) {
-                return String.format("%s.%s", bucket.getName(), RequestEntityRestStorageService.createRegionSpecificEndpoint(session.getHost(), region));
+                return String.format("%s.%s", bucket.getName(), S3EndpointResolver.createRegionSpecificEndpoint(session.getHost(), region));
             }
         }
         // Virtual host style matching requests to any endpoint
@@ -243,7 +240,7 @@ public class S3UrlProvider implements UrlProvider {
                 return DescriptiveUrl.EMPTY.getUrl();
             }
             final Path bucket = containerService.getContainer(file);
-            final String bucketname = bucket.isRoot() ? RequestEntityRestStorageService.findBucketInHostname(session.getHost()) : bucket.getName();
+            final String bucketname = bucket.isRoot() ? S3EndpointResolver.findBucketInHostname(session.getHost()) : bucket.getName();
             String region = getRegionForBucket(bucket);
             if(StringUtils.isBlank(region)) {
                 // Only for AWS

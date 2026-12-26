@@ -27,7 +27,6 @@ import ch.cyberduck.core.features.Bulk;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.http.DefaultHttpResponseExceptionMappingService;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
-import ch.cyberduck.core.s3.RequestEntityRestStorageService;
 import ch.cyberduck.core.s3.S3PathContainerService;
 import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.core.transfer.Transfer;
@@ -333,10 +332,9 @@ public class SpectraBulkService implements Bulk<Set<UUID>> {
             final Ds3Client ds3Client = new SpectraClientBuilder().wrap(session, session.getHost());
             ds3Client.cancelAllActiveJobsSpectraS3(new CancelAllActiveJobsSpectraS3Request());
             // Clear cache
-            final RequestEntityRestStorageService client = session.getClient();
             final HttpPut request = new HttpPut(String.format("%s://%s:%s/_rest_/cache_filesystem?reclaim", session.getHost().getProtocol().getScheme(),
                     session.getHost().getHostname(), session.getHost().getPort()));
-            final HttpResponse response = client.getHttpClient().execute(request);
+            final HttpResponse response = session.getHttpClient().execute(request);
             if(HttpStatus.SC_NO_CONTENT != response.getStatusLine().getStatusCode()) {
                 EntityUtils.consumeQuietly(response.getEntity());
                 throw new DefaultHttpResponseExceptionMappingService().map(new HttpResponseException(response.getStatusLine().getStatusCode(), response.getStatusLine().getReasonPhrase()));

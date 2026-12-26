@@ -24,12 +24,14 @@ import ch.cyberduck.core.features.Home;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.model.MultipartUpload;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
 import java.util.Collections;
 import java.util.EnumSet;
+
+import software.amazon.awssdk.services.s3.model.CreateMultipartUploadRequest;
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
 
 import static org.junit.Assert.assertNotNull;
 
@@ -57,9 +59,10 @@ public class S3ListServiceTest extends AbstractS3Test {
         final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
         final Path placeholder = new S3DirectoryFeature(session).mkdir(
                 new S3WriteFeature(session, new S3AccessControlListFeature(session)), new Path(bucket, new AsciiRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.placeholder)), new TransferStatus());
-        final MultipartUpload multipart = session.getClient().multipartStartUpload(bucket.getName(), String.format("%s/.", new S3PathContainerService(session.getHost()).getKey(placeholder)), Collections.emptyMap());
+        final MultipartUpload multipart = MultipartUpload.builder().key(String.format("%s.", new S3PathContainerService(session.getHost()).getKey(placeholder)))
+                .uploadId(session.getClient().createMultipartUpload(CreateMultipartUploadRequest.builder().bucket(bucket.getName()).key(String.format("%s.", new S3PathContainerService(session.getHost()).getKey(placeholder))).build()).uploadId()).build();
         assertNotNull(new S3ListService(session, acl).list(placeholder, new DisabledListProgressListener()).find(path -> path.getName().equals(".")));
-        new S3DefaultMultipartService(session).delete(multipart);
+        new S3DefaultMultipartService(session).delete(bucket, multipart);
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(placeholder), new DisabledPasswordCallback(), new Delete.DisabledCallback());
     }
 }

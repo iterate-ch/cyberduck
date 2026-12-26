@@ -15,7 +15,6 @@ package ch.cyberduck.core.s3;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.cache.LRUCache;
@@ -24,22 +23,13 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.NotfoundException;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.util.EntityUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.Collections;
-
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.dataformat.xml.XmlMapper;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.GetObjectLockConfigurationRequest;
+import software.amazon.awssdk.services.s3.model.ObjectLockConfiguration;
+import software.amazon.awssdk.services.s3.model.ObjectLockEnabled;
 
 /**
  * Lookup if a bucket has Object Lock enabled. Uploads to a bucket with Object Lock require a Content-MD5 header.
@@ -49,7 +39,6 @@ public class S3ObjectLockService {
 
     private final S3Session session;
     private final PathContainerService containerService;
-    private final XmlMapper mapper = new XmlMapper();
 
     private final LRUCache<Path, Boolean> cache
             = LRUCache.build(10);
@@ -80,24 +69,15 @@ public class S3ObjectLockService {
 
     private boolean lookup(final Path bucket) throws BackgroundException {
         try {
-            final HttpResponse response = session.getClient().performRestGet(bucket.getName(), null,
-                    Collections.singletonMap("object-lock", StringUtils.EMPTY), null, new int[]{HttpStatus.SC_OK});
-            try (final InputStream in = response.getEntity().getContent()) {
-                return StringUtils.equals("Enabled", StringUtils.trim(mapper.readValue(in, ObjectLockConfiguration.class).enabled));
-            }
-            catch(JsonProcessingException e) {
-                log.warn("Failure parsing object lock configuration for {} {}", bucket.getName(), e.getMessage());
+            final ObjectLockConfiguration configuration = session.getClient().getObjectLockConfiguration(GetObjectLockConfigurationRequest.builder()
+                    .bucket(bucket.getName()).build()).objectLockConfiguration();
+            if(null == configuration) {
                 // Cannot be determined
                 return true;
             }
-            catch(IOException e) {
-                throw new DefaultIOExceptionMappingService().map(e);
-            }
-            finally {
-                EntityUtils.consumeQuietly(response.getEntity());
-            }
+            return ObjectLockEnabled.ENABLED == configuration.objectLockEnabled();
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, bucket);
             }
@@ -112,14 +92,5 @@ public class S3ObjectLockService {
                 return true;
             }
         }
-    }
-
-    /**
-     * Response of GET Bucket ObjectLockConfiguration
-     */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private static final class ObjectLockConfiguration {
-        @JsonProperty("ObjectLockEnabled")
-        public String enabled;
     }
 }

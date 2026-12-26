@@ -131,11 +131,6 @@
                 <version>3.3.0</version>
             </dependency>
             <dependency>
-                <groupId>ch.iterate.s3</groupId>
-                <artifactId>jets3t</artifactId>
-                <version>0.9.43</version>
-            </dependency>
-            <dependency>
                 <groupId>com.auth0</groupId>
                 <artifactId>java-jwt</artifactId>
                 <version>${jwt.version}</version>
@@ -393,6 +388,13 @@
                 <groupId>com.google.http-client</groupId>
                 <artifactId>google-http-client-apache-v2</artifactId>
                 <version>${google-http-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>2.61.7</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>com.amazonaws</groupId>

@@ -17,8 +17,10 @@ package ch.cyberduck.core.s3;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
+import ch.cyberduck.core.Acl;
 import ch.cyberduck.core.ConnectionCallback;
 import ch.cyberduck.core.DefaultPathAttributes;
+import ch.cyberduck.core.Host;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
@@ -32,16 +34,14 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.Constants;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.BaseStorageItem;
-import org.jets3t.service.model.S3Object;
 
 import java.text.MessageFormat;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.CopyObjectResponse;
+import software.amazon.awssdk.services.s3.model.MetadataDirective;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 public class S3CopyFeature implements Copy {
     private static final Logger log = LogManager.getLogger(S3CopyFeature.class);
@@ -58,38 +58,51 @@ public class S3CopyFeature implements Copy {
 
     @Override
     public Path copy(final Path source, final Path target, final TransferStatus status, final ConnectionCallback callback, final StreamListener listener) throws BackgroundException {
-        final S3Object destination = new S3WriteFeature(session, acl).getDetails(target, status);
-        if(acl.getPermission(containerService.getContainer(target)).isEditable()) {
-            destination.setAcl(S3AccessControlListFeature.toObjectAccessControlList(status.getAcl()));
-        }
         final Path bucket = containerService.getContainer(target);
-        destination.setBucketName(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
+        PutObjectRequest destination = new S3WriteFeature(session, acl).getDetails(target, status);
+        // Canned ACL is already set in request and reset in status
+        Acl custom = Acl.EMPTY;
+        if(acl.getPermission(bucket).isEditable()) {
+            custom = status.getAcl();
+            destination = destination.toBuilder().acl(S3AccessControlListFeature.toObjectCannedAcl(custom)).build();
+        }
         final CopyResult result = this.copy(source, destination, status, listener);
+        if(!Acl.EMPTY.equals(custom) && null == S3AccessControlListFeature.toObjectCannedAcl(custom)) {
+            try {
+                acl.putObjectAcl(bucket, destination.key(), custom);
+            }
+            catch(SdkException e) {
+                throw new S3ExceptionMappingService().map("Cannot change permissions of {0}", e, target);
+            }
+        }
         return new Path(target).withAttributes(new DefaultPathAttributes(source.attributes())
                 .setVersionId(HostPreferencesFactory.get(session.getHost()).getBoolean("s3.listing.versioning.enable") ? result.versionId : null)
                 .setETag(StringUtils.remove(result.etag, '"')));
     }
 
-    protected CopyResult copy(final Path source, final S3Object destination, final TransferStatus status, final StreamListener listener) throws BackgroundException {
+    /**
+     * @param destination Description of object to write
+     */
+    protected CopyResult copy(final Path source, final PutObjectRequest destination, final TransferStatus status, final StreamListener listener) throws BackgroundException {
         try {
             // Copying object applying the metadata of the original
-            final Path bucket = containerService.getContainer(source);
-            final Map<String, Object> stringObjectMap = session.getClient().copyVersionedObject(source.attributes().getVersionId(),
-                    bucket.isRoot() ? RequestEntityRestStorageService.findBucketInHostname(session.getHost()) : bucket.getName(),
-                    containerService.getKey(source),
-                    destination.getBucketName(), destination, false);
+            final CopyObjectResponse response = session.getClient().copyObject(S3RequestMapper.toCopy(destination, MetadataDirective.COPY)
+                    .sourceBucket(toSourceBucketName(session.getHost(), containerService.getContainer(source)))
+                    .sourceKey(containerService.getKey(source))
+                    .sourceVersionId(source.attributes().getVersionId()).build());
             listener.sent(status.getLength());
-            // HTTP header names are case-insensitive
-            final Map<String, Object> complete = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            complete.putAll((Map<String, Object>) stringObjectMap.get(Constants.KEY_FOR_COMPLETE_METADATA));
-            return new CopyResult(
-                    (String) complete.get(Constants.AMZ_VERSION_ID),
-                    (String) complete.get(BaseStorageItem.METADATA_HEADER_ETAG)
-            );
+            return new CopyResult(response.versionId(), null == response.copyObjectResult() ? null : response.copyObjectResult().eTag());
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Cannot copy {0}", e, source);
         }
+    }
+
+    /**
+     * @return Actual name of bucket also when part of the hostname
+     */
+    protected static String toSourceBucketName(final Host host, final Path bucket) {
+        return bucket.isRoot() ? S3EndpointResolver.findBucketInHostname(host) : bucket.getName();
     }
 
     @Override

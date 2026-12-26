@@ -29,13 +29,13 @@ import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.s3.AbstractS3Test;
-import ch.cyberduck.core.s3.S3TestServer;
 import ch.cyberduck.core.s3.RunOn;
 import ch.cyberduck.core.s3.S3AccessControlListFeature;
 import ch.cyberduck.core.s3.S3DefaultDeleteFeature;
 import ch.cyberduck.core.s3.S3DirectoryFeature;
 import ch.cyberduck.core.s3.S3FindFeature;
 import ch.cyberduck.core.s3.S3PathContainerService;
+import ch.cyberduck.core.s3.S3TestServer;
 import ch.cyberduck.core.s3.S3TouchFeature;
 import ch.cyberduck.core.s3.S3VersionedObjectListService;
 import ch.cyberduck.core.s3.S3WriteFeature;
@@ -48,6 +48,8 @@ import org.junit.experimental.categories.Category;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Map;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 
 import static org.junit.Assert.*;
 
@@ -100,7 +102,8 @@ public class MoveWorkerTest extends AbstractS3Test {
         assertTrue(new S3FindFeature(session, acl).find(new Path(targetDirectory, sourceFile.getName(), EnumSet.of(Path.Type.file))));
         assertTrue(new S3FindFeature(session, acl).find(targetDirectory));
         // Placeholder object created at target
-        assertTrue(session.getClient().isObjectInBucket(home.getName(), new S3PathContainerService(session.getHost()).getKey(targetDirectory)));
+        assertNotNull(session.getClient().headObject(HeadObjectRequest.builder()
+                .bucket(home.getName()).key(new S3PathContainerService(session.getHost()).getKey(targetDirectory)).build()));
         new DeleteWorker(LoginCallback.noop, Collections.singletonList(targetDirectory), ProgressListener.noop).run(session);
     }
 

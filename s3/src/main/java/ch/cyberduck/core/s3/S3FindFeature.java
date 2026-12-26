@@ -30,7 +30,9 @@ import ch.cyberduck.core.features.Find;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 
 public class S3FindFeature implements Find {
     private static final Logger log = LogManager.getLogger(S3FindFeature.class);
@@ -56,10 +58,12 @@ public class S3FindFeature implements Find {
             if(containerService.isContainer(file)) {
                 try {
                     log.debug("Test if bucket {} is accessible", file);
-                    return session.getClient().isBucketAccessible(containerService.getContainer(file).getName());
+                    session.getClient().headBucket(HeadBucketRequest.builder().bucket(containerService.getContainer(file).getName()).build());
+                    return true;
                 }
-                catch(ServiceException e) {
-                    throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, file);
+                catch(SdkException e) {
+                    log.warn("Failure {} accessing bucket {}", e, file);
+                    return false;
                 }
             }
             if(file.isFile() || file.isPlaceholder()) {

@@ -28,7 +28,6 @@ import ch.cyberduck.core.shared.DefaultFindFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.model.container.ObjectKeyAndVersion;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -37,6 +36,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -126,9 +127,9 @@ public class S3MultipleDeleteFeatureTest extends AbstractS3Test {
     @Test
     public void testDeleteNotFoundKey() throws Exception {
         final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));
-        final List<ObjectKeyAndVersion> keys = new ArrayList<>();
+        final List<ObjectIdentifier> keys = new ArrayList<>();
         for(int i = 0; i < 1010; i++) {
-            keys.add(new ObjectKeyAndVersion(new AlphanumericRandomStringService().random()));
+            keys.add(ObjectIdentifier.builder().key(new AlphanumericRandomStringService().random()).build());
         }
         new S3MultipleDeleteFeature(session, new S3AccessControlListFeature(session)).delete(container, keys, LoginCallback.noop);
     }

@@ -24,7 +24,6 @@ import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.SimplePathPredicate;
-import ch.cyberduck.core.URIEncoder;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.io.Checksum;
@@ -38,14 +37,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.StorageObjectsChunk;
-import org.jets3t.service.VersionOrDeleteMarkersChunk;
-import org.jets3t.service.model.BaseVersionOrDeleteMarker;
-import org.jets3t.service.model.S3Version;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -53,6 +46,14 @@ import java.util.concurrent.Future;
 
 import com.google.common.base.Throwables;
 import com.google.common.util.concurrent.Uninterruptibles;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.CommonPrefix;
+import software.amazon.awssdk.services.s3.model.EncodingType;
+import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectVersionsResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsResponse;
+import software.amazon.awssdk.services.s3.model.ObjectVersion;
 
 public class S3VersionedObjectListService extends S3AbstractListService implements ListService {
     private static final Logger log = LogManager.getLogger(S3VersionedObjectListService.class);
@@ -103,13 +104,18 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
             String lastKey = null;
             boolean hasDirectoryPlaceholder = directory.isRoot() || containerService.isContainer(directory);
             do {
-                final VersionOrDeleteMarkersChunk chunk = session.getClient().listVersionedObjectsChunked(
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), prefix, String.valueOf(Path.DELIMITER),
-                        HostPreferencesFactory.get(session.getHost()).getInteger("s3.listing.chunksize"),
-                        priorLastKey, priorLastVersionId, false);
+                final ListObjectVersionsResponse chunk = session.getClient().listObjectVersions(ListObjectVersionsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .prefix(prefix)
+                        .delimiter(String.valueOf(Path.DELIMITER))
+                        .maxKeys(HostPreferencesFactory.get(session.getHost()).getInteger("s3.listing.chunksize"))
+                        .keyMarker(priorLastKey)
+                        .versionIdMarker(priorLastVersionId)
+                        // Decoded in response by client
+                        .encodingType(EncodingType.URL).build());
                 // Amazon S3 returns object versions in the order in which they were stored, with the most recently stored returned first.
-                for(BaseVersionOrDeleteMarker marker : chunk.getItems()) {
-                    final String key = URIEncoder.decode(marker.getKey());
+                for(S3ObjectVersion marker : S3ObjectVersion.merge(chunk.versions(), chunk.deleteMarkers())) {
+                    final String key = marker.getKey();
                     if(new SimplePathPredicate(PathNormalizer.compose(bucket, key)).test(directory)) {
                         log.debug("Skip placeholder key {}", key);
                         hasDirectoryPlaceholder = true;
@@ -124,20 +130,22 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
                     attr.setRevision(++revision);
                     attr.setDuplicate(!marker.isLatest());
                     attr.setTrashed(marker.isDeleteMarker());
-                    attr.setModificationDate(marker.getLastModified().getTime());
+                    if(null != marker.getLastModified()) {
+                        attr.setModificationDate(marker.getLastModified().toEpochMilli());
+                    }
                     attr.setRegion(bucket.attributes().getRegion());
-                    if(marker instanceof S3Version) {
-                        final S3Version object = (S3Version) marker;
-                        attr.setSize(object.getSize());
-                        if(StringUtils.isNotBlank(object.getEtag())) {
-                            attr.setETag(StringUtils.remove(object.getEtag(), "\""));
+                    if(!marker.isDeleteMarker()) {
+                        final ObjectVersion object = marker.getVersion();
+                        attr.setSize(null == object.size() ? 0L : object.size());
+                        if(StringUtils.isNotBlank(object.eTag())) {
+                            attr.setETag(StringUtils.remove(object.eTag(), "\""));
                             // The ETag will only be the MD5 of the object data when the object is stored as plaintext or encrypted
                             // using SSE-S3. If the object is encrypted using another method (such as SSE-C or SSE-KMS) the ETag is
                             // not the MD5 of the object data.
-                            attr.setChecksum(Checksum.parse(StringUtils.remove(object.getEtag(), "\"")));
+                            attr.setChecksum(Checksum.parse(StringUtils.remove(object.eTag(), "\"")));
                         }
-                        if(StringUtils.isNotBlank(object.getStorageClass())) {
-                            attr.setStorageClass(object.getStorageClass());
+                        if(StringUtils.isNotBlank(object.storageClassAsString())) {
+                            attr.setStorageClass(object.storageClassAsString());
                         }
                     }
                     final Path f = new Path(directory.isDirectory() ? directory : directory.getParent(),
@@ -151,14 +159,13 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
                     objects.add(f);
                     lastKey = key;
                 }
-                final String[] prefixes = chunk.getCommonPrefixes();
                 final List<Future<Path>> folders = new ArrayList<>();
-                for(String common : prefixes) {
-                    if(new SimplePathPredicate(PathNormalizer.compose(bucket, URIEncoder.decode(common))).test(directory)) {
+                for(CommonPrefix common : chunk.commonPrefixes()) {
+                    if(new SimplePathPredicate(PathNormalizer.compose(bucket, common.prefix())).test(directory)) {
                         continue;
                     }
                     log.debug("Handle common prefix {}", common);
-                    folders.add(this.submit(pool, bucket, directory, URIEncoder.decode(common)));
+                    folders.add(this.submit(pool, bucket, directory, common.prefix()));
                 }
                 for(Future<Path> f : folders) {
                     try {
@@ -174,8 +181,8 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
                         throw new DefaultExceptionMappingService().map(Throwables.getRootCause(e));
                     }
                 }
-                priorLastKey = null != chunk.getNextKeyMarker() ? URIEncoder.decode(chunk.getNextKeyMarker()) : null;
-                priorLastVersionId = chunk.getNextVersionIdMarker();
+                priorLastKey = Boolean.TRUE.equals(chunk.isTruncated()) ? StringUtils.trimToNull(chunk.nextKeyMarker()) : null;
+                priorLastVersionId = StringUtils.trimToNull(chunk.nextVersionIdMarker());
                 listener.chunk(directory, objects);
             }
             while(priorLastKey != null);
@@ -186,17 +193,19 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
                     throw new NotfoundException(directory.getAbsolute());
                 }
                 // Handle missing prefix for directory placeholders in Minio
-                final VersionOrDeleteMarkersChunk chunk = session.getClient().listVersionedObjectsChunked(
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                        String.format("%s%s", this.createPrefix(directory.getParent()), directory.getName()),
-                        String.valueOf(Path.DELIMITER), 1, null, null, false);
-                if(Arrays.stream(chunk.getCommonPrefixes()).map(URIEncoder::decode).noneMatch(common -> common.equals(prefix))) {
+                final ListObjectVersionsResponse chunk = session.getClient().listObjectVersions(ListObjectVersionsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .prefix(String.format("%s%s", this.createPrefix(directory.getParent()), directory.getName()))
+                        .delimiter(String.valueOf(Path.DELIMITER))
+                        .maxKeys(1)
+                        .encodingType(EncodingType.URL).build());
+                if(chunk.commonPrefixes().stream().map(CommonPrefix::prefix).noneMatch(common -> common.equals(prefix))) {
                     throw new NotfoundException(directory.getAbsolute());
                 }
             }
             return objects;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Listing directory {0} failed", e, directory);
         }
         finally {
@@ -223,12 +232,15 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
                 attr.setRegion(bucket.attributes().getRegion());
                 final String key = StringUtils.removeEnd(prefix, String.valueOf(Path.DELIMITER));
                 try {
-                    final VersionOrDeleteMarkersChunk versions = session.getClient().listVersionedObjectsChunked(
-                            bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), prefix, null, 1,
-                            null, null, false);
-                    if(versions.getItems().length == 1) {
-                        final BaseVersionOrDeleteMarker version = versions.getItems()[0];
-                        if(URIEncoder.decode(version.getKey()).equals(prefix)) {
+                    final ListObjectVersionsResponse chunk = session.getClient().listObjectVersions(ListObjectVersionsRequest.builder()
+                            .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                            .prefix(prefix)
+                            .maxKeys(1)
+                            .encodingType(EncodingType.URL).build());
+                    final List<S3ObjectVersion> versions = S3ObjectVersion.merge(chunk.versions(), chunk.deleteMarkers());
+                    if(versions.size() == 1) {
+                        final S3ObjectVersion version = versions.get(0);
+                        if(version.getKey().equals(prefix)) {
                             attr.setVersionId(version.getVersionId());
                             if(version.isDeleteMarker()) {
                                 log.debug("Set trashed attribute for prefix {}", key);
@@ -236,17 +248,19 @@ public class S3VersionedObjectListService extends S3AbstractListService implemen
                             }
                         }
                         // No placeholder but objects inside; need to check if all of them are deleted
-                        final StorageObjectsChunk unversioned = session.getClient().listObjectsChunked(
-                                bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), prefix,
-                                null, 1, null, false);
-                        if(unversioned.getObjects().length == 0) {
+                        final ListObjectsResponse unversioned = session.getClient().listObjects(ListObjectsRequest.builder()
+                                .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                                .prefix(prefix)
+                                .maxKeys(1)
+                                .encodingType(EncodingType.URL).build());
+                        if(unversioned.contents().isEmpty()) {
                             log.debug("Set duplicate attribute for prefix {}", key);
                             attr.setDuplicate(true);
                         }
                     }
                     return new Path(directory, PathNormalizer.name(key), EnumSet.of(Path.Type.directory, Path.Type.placeholder), attr);
                 }
-                catch(ServiceException e) {
+                catch(SdkException e) {
                     throw new S3ExceptionMappingService().map("Listing directory {0} failed", e, directory);
                 }
             }

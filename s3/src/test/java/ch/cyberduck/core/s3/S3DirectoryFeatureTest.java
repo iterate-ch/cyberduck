@@ -91,7 +91,7 @@ public class S3DirectoryFeatureTest extends AbstractS3Test {
             test.attributes().setRegion(region.getIdentifier());
             feature.mkdir(new S3WriteFeature(session, new S3AccessControlListFeature(session)), test, new TransferStatus().setRegion(region.getIdentifier()));
             assertTrue(new S3FindFeature(session, acl).find(test));
-            assertEquals(region.getIdentifier(), new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocation(test).getIdentifier());
+            assertEquals(region.getIdentifier(), new S3LocationFeature(session, session.getRegionCache()).getLocation(test).getIdentifier());
             new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
         }
         session.close();
@@ -125,7 +125,7 @@ public class S3DirectoryFeatureTest extends AbstractS3Test {
             test.attributes().setRegion(region.getIdentifier());
             feature.mkdir(new S3WriteFeature(session, new S3AccessControlListFeature(session)), test, new TransferStatus().setRegion(region.getIdentifier()));
             assertTrue(new S3FindFeature(session, acl).find(test));
-            assertEquals(region.getIdentifier(), new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocation(test).getIdentifier());
+            assertEquals(region.getIdentifier(), new S3LocationFeature(session, session.getRegionCache()).getLocation(test).getIdentifier());
             new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
         }
         session.close();

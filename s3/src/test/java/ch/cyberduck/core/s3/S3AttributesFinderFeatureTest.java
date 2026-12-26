@@ -197,8 +197,8 @@ public class S3AttributesFinderFeatureTest extends AbstractS3Test {
         final Path test = new Path(container, "S3 (HTTP).cyberduckprofile", EnumSet.of(Path.Type.file));
         final S3AttributesFinderFeature f = new S3AttributesFinderFeature(session, new S3AccessControlListFeature(session));
         f.find(test);
-        assertTrue(session.getClient().getRegionEndpointCache().containsRegionForBucketName("profiles.cyberduck.io"));
-        assertEquals("eu-west-1", session.getClient().getRegionEndpointCache().getRegionForBucketName("profiles.cyberduck.io"));
+        assertTrue(session.getRegionCache().contains("profiles.cyberduck.io"));
+        assertEquals("eu-west-1", session.getRegionCache().get("profiles.cyberduck.io"));
     }
 
     @Test
@@ -280,8 +280,8 @@ public class S3AttributesFinderFeatureTest extends AbstractS3Test {
     @Test(expected = NotfoundException.class)
     @RunOn(S3TestServer.AWS_VIRTUALHOST)
     public void testDetermineRegionVirtualHostStyle() throws Exception {
-        assertEquals("eu-central-1", session.getClient().getRegionEndpointCache().getRegionForBucketName(""));
-        assertEquals("eu-central-1", session.getClient().getRegionEndpointCache().getRegionForBucketName("test-eu-central-1-cyberduck"));
+        assertEquals("eu-central-1", session.getRegionCache().get(""));
+        assertEquals("eu-central-1", session.getRegionCache().get("test-eu-central-1-cyberduck"));
         final S3AttributesFinderFeature f = new S3AttributesFinderFeature(session, new S3AccessControlListFeature(session));
         final Path file = new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         // No region is cached and must be determined although HEAD request will not allow S3 to return correct region to use in AWS4 signature

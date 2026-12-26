@@ -25,12 +25,13 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.shared.DefaultTouchFeature;
 
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.model.StorageObject;
 
 import java.text.MessageFormat;
 import java.util.Optional;
 
-public class S3TouchFeature extends DefaultTouchFeature<StorageObject> {
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+
+public class S3TouchFeature extends DefaultTouchFeature<HeadObjectResponse> {
 
     private final S3Session session;
 
@@ -41,7 +42,7 @@ public class S3TouchFeature extends DefaultTouchFeature<StorageObject> {
 
     @Override
     public void preflight(final Path workdir, final Optional<String> filename) throws BackgroundException {
-        if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+        if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
             // Creating files is only possible inside a bucket.
             if(workdir.isRoot()) {
                 throw new AccessDeniedException(MessageFormat.format(LocaleFactory.localizedString("Cannot create {0}", "Error"), filename)).withFile(workdir);

@@ -31,15 +31,31 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.S3BucketLoggingStatus;
-import org.jets3t.service.model.StorageBucketLoggingStatus;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.AccessControlPolicy;
+import software.amazon.awssdk.services.s3.model.BucketLoggingStatus;
+import software.amazon.awssdk.services.s3.model.GetBucketAclRequest;
+import software.amazon.awssdk.services.s3.model.GetBucketAclResponse;
+import software.amazon.awssdk.services.s3.model.GetBucketLoggingRequest;
+import software.amazon.awssdk.services.s3.model.Grant;
+import software.amazon.awssdk.services.s3.model.Grantee;
+import software.amazon.awssdk.services.s3.model.LoggingEnabled;
+import software.amazon.awssdk.services.s3.model.Permission;
+import software.amazon.awssdk.services.s3.model.PutBucketAclRequest;
+import software.amazon.awssdk.services.s3.model.PutBucketLoggingRequest;
+import software.amazon.awssdk.services.s3.model.Type;
 
 public class S3LoggingFeature implements Logging {
     private static final Logger log = LogManager.getLogger(S3LoggingFeature.class);
+
+    private static final String GROUP_LOG_DELIVERY = "http://acs.amazonaws.com/groups/s3/LogDelivery";
 
     private final S3Session session;
     private final PathContainerService containerService;
@@ -56,17 +72,13 @@ public class S3LoggingFeature implements Logging {
             return LoggingConfiguration.empty();
         }
         try {
-            final StorageBucketLoggingStatus status
-                    = session.getClient().getBucketLoggingStatusImpl(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
-            if(null == status) {
-                log.warn("Failure parsing logging status for {}", bucket);
-                return LoggingConfiguration.empty();
-            }
-            final LoggingConfiguration configuration = new LoggingConfiguration(status.isLoggingEnabled(),
-                    status.getTargetBucketName());
+            final LoggingEnabled status = session.getClient().getBucketLogging(GetBucketLoggingRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build()).loggingEnabled();
+            final LoggingConfiguration configuration = new LoggingConfiguration(null != status,
+                    null == status ? null : status.targetBucket());
             if(bucket.isRoot()) {
                 configuration.setContainers(Collections.singletonList(
-                        new Path(RequestEntityRestStorageService.findBucketInHostname(session.getHost()), EnumSet.of(Path.Type.volume, Path.Type.directory)))
+                        new Path(S3EndpointResolver.findBucketInHostname(session.getHost()), EnumSet.of(Path.Type.volume, Path.Type.directory)))
                 );
             }
             else {
@@ -80,7 +92,7 @@ public class S3LoggingFeature implements Logging {
             }
             return configuration;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, file);
             }
@@ -91,22 +103,57 @@ public class S3LoggingFeature implements Logging {
         }
     }
 
-
     @Override
     public void setConfiguration(final Path file, final LoggingConfiguration configuration) throws BackgroundException {
         // Logging target bucket
         final Path bucket = containerService.getContainer(file);
         try {
-            final S3BucketLoggingStatus status = new S3BucketLoggingStatus(
-                    StringUtils.isNotBlank(configuration.getLoggingTarget()) ? configuration.getLoggingTarget() :
-                            bucket.isRoot() ? RequestEntityRestStorageService.findBucketInHostname(session.getHost()) : bucket.getName(), null);
+            final BucketLoggingStatus.Builder status = BucketLoggingStatus.builder();
             if(configuration.isEnabled()) {
-                status.setLogfilePrefix(HostPreferencesFactory.get(session.getHost()).getProperty("s3.logging.prefix"));
+                final String target = StringUtils.isNotBlank(configuration.getLoggingTarget()) ? configuration.getLoggingTarget() :
+                        bucket.isRoot() ? S3EndpointResolver.findBucketInHostname(session.getHost()) : bucket.getName();
+                try {
+                    this.grantLogDelivery(target);
+                }
+                catch(SdkException e) {
+                    // ACLs may be disabled with permission granted in bucket policy instead
+                    log.warn("Failure {} updating ACL of target logging bucket {}", e.getMessage(), target);
+                }
+                status.loggingEnabled(LoggingEnabled.builder()
+                        .targetBucket(target)
+                        .targetPrefix(HostPreferencesFactory.get(session.getHost()).getProperty("s3.logging.prefix")).build());
             }
-            session.getClient().setBucketLoggingStatus(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), status, true);
+            session.getClient().putBucketLogging(PutBucketLoggingRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                    .bucketLoggingStatus(status.build()).build());
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Failure to write attributes of {0}", e, file);
         }
+    }
+
+    /**
+     * Allow log delivery group to write to target bucket if not already granted
+     *
+     * @param target Bucket receiving logs
+     */
+    private void grantLogDelivery(final String target) {
+        // Bucket name in hostname
+        final String bucket = StringUtils.equals(S3EndpointResolver.findBucketInHostname(session.getHost()), target) ? session.getHost().getHostname() : target;
+        final GetBucketAclResponse acl = session.getClient().getBucketAcl(GetBucketAclRequest.builder().bucket(bucket).build());
+        final List<Grant> grants = new ArrayList<>(acl.grants());
+        for(Permission permission : Arrays.asList(Permission.WRITE, Permission.READ_ACP)) {
+            if(acl.grants().stream().filter(grant -> null != grant.grantee() && GROUP_LOG_DELIVERY.equals(grant.grantee().uri()))
+                    .noneMatch(grant -> permission == grant.permission())) {
+                grants.add(Grant.builder().grantee(Grantee.builder().type(Type.GROUP).uri(GROUP_LOG_DELIVERY).build()).permission(permission).build());
+            }
+        }
+        if(grants.size() == acl.grants().size()) {
+            log.debug("Target logging bucket {} has the necessary ACL settings", target);
+            return;
+        }
+        log.warn("Update ACL of target logging bucket {}", target);
+        session.getClient().putBucketAcl(PutBucketAclRequest.builder().bucket(bucket)
+                .accessControlPolicy(AccessControlPolicy.builder().owner(acl.owner()).grants(grants).build()).build());
     }
 }

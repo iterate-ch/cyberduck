@@ -30,7 +30,6 @@ import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.model.S3Object;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -38,6 +37,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.StorageClass;
 
 import static org.junit.Assert.*;
 
@@ -47,10 +48,10 @@ public class S3StorageClassFeatureTest extends AbstractS3Test {
     @Test
     @RunOn(S3TestServer.AWS)
     public void testGetClasses() {
-        assertArrayEquals(Collections.singletonList(S3Object.STORAGE_CLASS_STANDARD).toArray(),
+        assertArrayEquals(Collections.singletonList(StorageClass.STANDARD.toString()).toArray(),
                 new S3StorageClassFeature(new S3Session(new Host(new S3Protocol()), new DisabledX509TrustManager(), new DefaultX509KeyManager()), new S3AccessControlListFeature(session)).getClasses(Home.root()).toArray());
-        assertArrayEquals(Arrays.asList(S3Object.STORAGE_CLASS_STANDARD, "INTELLIGENT_TIERING",
-                        S3Object.STORAGE_CLASS_INFREQUENT_ACCESS, "ONEZONE_IA", S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY, S3Object.STORAGE_CLASS_GLACIER, "GLACIER_IR", "DEEP_ARCHIVE").toArray(),
+        assertArrayEquals(Arrays.asList(StorageClass.STANDARD.toString(), "INTELLIGENT_TIERING",
+                        StorageClass.STANDARD_IA.toString(), "ONEZONE_IA", StorageClass.REDUCED_REDUNDANCY.toString(), StorageClass.GLACIER.toString(), "GLACIER_IR", "DEEP_ARCHIVE").toArray(),
                 new S3StorageClassFeature(session, new S3AccessControlListFeature(session)).getClasses(Home.root()).toArray());
     }
 
@@ -67,14 +68,14 @@ public class S3StorageClassFeatureTest extends AbstractS3Test {
     public void testSetClassFile() throws Exception {
         final S3StorageClassFeature feature = new S3StorageClassFeature(session, new S3AccessControlListFeature(session));
         final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.volume, Path.Type.directory));
-        assertEquals(S3Object.STORAGE_CLASS_STANDARD, feature.getClass(container));
+        assertEquals(StorageClass.STANDARD.toString(), feature.getClass(container));
         final Path test = new S3TouchFeature(session).touch(new S3WriteFeature(session, new S3AccessControlListFeature(session)), new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), new TransferStatus());
-        assertEquals(S3Object.STORAGE_CLASS_STANDARD, feature.getClass(test));
-        feature.setClass(test, S3Object.STORAGE_CLASS_INFREQUENT_ACCESS);
-        assertEquals(S3Object.STORAGE_CLASS_INFREQUENT_ACCESS, feature.getClass(test));
-        feature.setClass(test, S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY);
-        assertEquals(S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY, feature.getClass(test));
-        assertEquals(S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY, new S3AttributesFinderFeature(session, new S3AccessControlListFeature(session)).find(test).getStorageClass());
+        assertEquals(StorageClass.STANDARD.toString(), feature.getClass(test));
+        feature.setClass(test, StorageClass.STANDARD_IA.toString());
+        assertEquals(StorageClass.STANDARD_IA.toString(), feature.getClass(test));
+        feature.setClass(test, StorageClass.REDUCED_REDUNDANCY.toString());
+        assertEquals(StorageClass.REDUCED_REDUNDANCY.toString(), feature.getClass(test));
+        assertEquals(StorageClass.REDUCED_REDUNDANCY.toString(), new S3AttributesFinderFeature(session, new S3AccessControlListFeature(session)).find(test).getStorageClass());
         new S3DefaultDeleteFeature(session, new S3AccessControlListFeature(session)).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 
@@ -86,9 +87,9 @@ public class S3StorageClassFeatureTest extends AbstractS3Test {
         status.setStorageClass("GLACIER");
         final Path test = new S3TouchFeature(session).touch(new S3WriteFeature(session, new S3AccessControlListFeature(session)), new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file)), status);
         final S3StorageClassFeature feature = new S3StorageClassFeature(session, new S3AccessControlListFeature(session));
-        assertEquals(S3Object.STORAGE_CLASS_GLACIER, feature.getClass(test));
+        assertEquals(StorageClass.GLACIER.toString(), feature.getClass(test));
         try {
-            feature.setClass(test, S3Object.STORAGE_CLASS_STANDARD);
+            feature.setClass(test, StorageClass.STANDARD.toString());
         }
         finally {
             new S3DefaultDeleteFeature(session, new S3AccessControlListFeature(session)).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
@@ -103,11 +104,11 @@ public class S3StorageClassFeatureTest extends AbstractS3Test {
         final Path test = new S3DirectoryFeature(session).mkdir(
                 new S3WriteFeature(session, new S3AccessControlListFeature(session)), new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory)), new TransferStatus());
         final S3StorageClassFeature feature = new S3StorageClassFeature(session, acl);
-        assertEquals(S3Object.STORAGE_CLASS_STANDARD, feature.getClass(test));
-        feature.setClass(test, S3Object.STORAGE_CLASS_INFREQUENT_ACCESS);
-        assertEquals(S3Object.STORAGE_CLASS_INFREQUENT_ACCESS, feature.getClass(test));
-        feature.setClass(test, S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY);
-        assertEquals(S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY, feature.getClass(test));
+        assertEquals(StorageClass.STANDARD.toString(), feature.getClass(test));
+        feature.setClass(test, StorageClass.STANDARD_IA.toString());
+        assertEquals(StorageClass.STANDARD_IA.toString(), feature.getClass(test));
+        feature.setClass(test, StorageClass.REDUCED_REDUNDANCY.toString());
+        assertEquals(StorageClass.REDUCED_REDUNDANCY.toString(), feature.getClass(test));
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

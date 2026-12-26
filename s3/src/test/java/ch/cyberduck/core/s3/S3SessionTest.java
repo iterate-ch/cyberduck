@@ -33,11 +33,9 @@ import ch.cyberduck.core.ssl.X509TrustManager;
 import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.utils.SignatureUtils;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
-import java.net.URI;
 import java.net.UnknownHostException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
@@ -165,7 +163,7 @@ public class S3SessionTest extends AbstractS3Test {
         }
         catch(BackgroundException e) {
             assertTrue(e.getCause() instanceof UnknownHostException);
-            assertFalse(session.getClient().getDisableDnsBuckets());
+            assertFalse(new S3EndpointResolver(session, session.getRegionCache()).isVirtualHostDisabled());
             throw e;
         }
     }
@@ -200,8 +198,8 @@ public class S3SessionTest extends AbstractS3Test {
     public void testBucketVirtualHostStyleCustomHost() throws Exception {
         final Host host = new Host(new S3Protocol(), "test-eu-central-1-cyberduck");
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
-        assertFalse(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop)
-                .getDisableDnsBuckets());
+        session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop);
+        assertFalse(new S3EndpointResolver(session, session.getRegionCache()).isVirtualHostDisabled());
     }
 
     @Test
@@ -211,8 +209,8 @@ public class S3SessionTest extends AbstractS3Test {
                 PROPERTIES.get("s3.user"), PROPERTIES.get("s3.secret")
         ));
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
-        assertFalse(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop)
-                .getDisableDnsBuckets());
+        session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop);
+        assertFalse(new S3EndpointResolver(session, session.getRegionCache()).isVirtualHostDisabled());
         session.login(LoginCallback.noop, CancelCallback.noop);
     }
 
@@ -342,6 +340,6 @@ public class S3SessionTest extends AbstractS3Test {
 
     @Test
     public void testVpcHostname() {
-        assertEquals("eu-west-1", SignatureUtils.awsRegionForRequest(URI.create("https://vpce-1.s3.eu-west-1.vpce.amazonaws.com")));
+        assertEquals("eu-west-1", S3EndpointResolver.findRegionInHostname("vpce-1.s3.eu-west-1.vpce.amazonaws.com"));
     }
 }

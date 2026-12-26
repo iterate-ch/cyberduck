@@ -19,11 +19,12 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Read;
+import ch.cyberduck.core.s3.S3EndpointResolver;
+import ch.cyberduck.core.s3.S3ExceptionMappingService;
 import ch.cyberduck.core.s3.S3PathContainerService;
+import ch.cyberduck.core.s3.S3ResponseInputStream;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferStatus;
-
-import org.jets3t.service.ServiceException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,10 +33,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.sync.ResponseTransformer;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 
 public class SpectraReadFeature implements Read {
 
@@ -65,24 +67,16 @@ public class SpectraReadFeature implements Read {
                 @Override
                 public InputStream open() throws IOException {
                     try {
-                        return session.getClient().getObjectImpl(
-                                        false,
-                                        containerService.getContainer(file).getName(),
-                                        containerService.getKey(file),
-                                        null,
-                                        null,
-                                        null,
-                                        null,
-                                        null,
-                                        null,
-                                        file.attributes().getVersionId(),
-                                        new HashMap<>(),
-                                        chunk.getParameters().entrySet().stream()
-                                                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().toString())))
-                                .getDataInputStream();
+                        return new S3ResponseInputStream(session.getClient().getObject(GetObjectRequest.builder()
+                                .bucket(S3EndpointResolver.toBucketName(session.getHost(), containerService.getContainer(file)))
+                                .key(containerService.getKey(file))
+                                .versionId(file.attributes().getVersionId())
+                                .overrideConfiguration(configuration -> chunk.getParameters().forEach(
+                                        (name, value) -> configuration.putRawQueryParameter(name, value.toString()))).build(), ResponseTransformer.toInputStream()), chunk);
                     }
-                    catch(ServiceException e) {
-                        throw new IOException(e.getMessage(), e);
+                    catch(SdkException e) {
+                        final BackgroundException failure = new S3ExceptionMappingService().map("Download {0} failed", e, file);
+                        throw new IOException(failure.getDetail(), failure);
                     }
                 }
             });

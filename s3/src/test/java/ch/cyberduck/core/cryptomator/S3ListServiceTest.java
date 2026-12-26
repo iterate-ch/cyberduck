@@ -35,7 +35,6 @@ import ch.cyberduck.core.vault.VaultVersion;
 import ch.cyberduck.core.worker.DeleteWorker;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.model.MultipartUpload;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
@@ -43,6 +42,9 @@ import org.junit.runners.Parameterized;
 
 import java.util.Collections;
 import java.util.EnumSet;
+
+import software.amazon.awssdk.services.s3.model.CreateMultipartUploadRequest;
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
 
 import static org.junit.Assert.*;
 
@@ -67,14 +69,15 @@ public class S3ListServiceTest extends AbstractS3Test {
         session.withRegistry(new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator));
         final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
         final Path encrypted = cryptomator.encrypt(session, test);
-        final MultipartUpload multipart = session.getClient().multipartStartUpload(home.getName(),
-                new S3PathContainerService(session.getHost()).getKey(encrypted), Collections.emptyMap());
+        final MultipartUpload multipart = MultipartUpload.builder().key(new S3PathContainerService(session.getHost()).getKey(encrypted))
+                .uploadId(session.getClient().createMultipartUpload(CreateMultipartUploadRequest.builder().bucket(home.getName())
+                        .key(new S3PathContainerService(session.getHost()).getKey(encrypted)).build()).uploadId()).build();
         final AttributedList<Path> list = new CryptoListService(session, new S3ListService(session, acl), cryptomator).list(vault, new DisabledListProgressListener());
         assertEquals(1, list.size());
         final Path upload = list.get(0);
         assertEquals(test.getName(), upload.getName());
         assertTrue(upload.getType().contains(Path.Type.upload));
-        new S3DefaultMultipartService(session).delete(multipart);
+        new S3DefaultMultipartService(session).delete(home, multipart);
         session.getRegistry().clear();
         new DeleteWorker(LoginCallback.noop, Collections.singletonList(vault), ProgressListener.noop).run(session);
     }

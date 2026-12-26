@@ -21,7 +21,6 @@ package ch.cyberduck.core.s3;
 import ch.cyberduck.core.Acl;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Path;
-import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
@@ -35,21 +34,29 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.Constants;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.S3Object;
-import org.jets3t.service.utils.RestUtils;
 
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.CopyObjectResponse;
+import software.amazon.awssdk.services.s3.model.MetadataDirective;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 public class S3MetadataFeature implements Metadata {
     private static final Logger log = LogManager.getLogger(S3MetadataFeature.class);
 
-    private static final String METADATA_PREFIX = "x-amz-meta-";
+    static final String METADATA_PREFIX = "x-amz-meta-";
+
+    /**
+     * Standard HTTP headers stored with object
+     */
+    private static final Set<String> HEADERS = new HashSet<>(Arrays.asList(
+            "content-type", "content-md5", "content-length", "content-language", "expires", "cache-control",
+            "content-disposition", "content-encoding"));
 
     private final S3Session session;
     private final PathContainerService containerService;
@@ -87,42 +94,39 @@ public class S3MetadataFeature implements Metadata {
         try {
             // Metadata written with entries exceeding limits removed
             status.setMetadata(filter(session.getHost(), file, status.getMetadata()));
-            final S3Object target = new S3Object(containerService.getKey(file));
-            target.replaceAllMetadata(new HashMap<>(status.getMetadata()));
             if(Acl.EMPTY == status.getAcl()) {
                 status.setAcl(acl.getPermission(file));
             }
-            // Apply non-standard ACL
-            target.setAcl(S3AccessControlListFeature.toObjectAccessControlList(status.getAcl()));
             if(null == status.getStorageClass()) {
                 status.setStorageClass(new S3StorageClassFeature(session, acl).getClass(file));
             }
-            target.setStorageClass(status.getStorageClass());
             if(Encryption.Algorithm.NONE == status.getEncryption()) {
                 status.setEncryption(new S3EncryptionFeature(session, acl).getEncryption(file));
             }
-            target.setServerSideEncryptionAlgorithm(status.getEncryption().algorithm);
-            // Set custom key id stored in KMS
-            target.setServerSideEncryptionKmsKeyId(status.getEncryption().key);
             final Path bucket = containerService.getContainer(file);
-            final Map<String, Object> result = session.getClient().updateObjectMetadata(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), target);
-            // Size is unchanged by copy in place
-            target.setContentLength(file.attributes().getSize());
-            // New ETag and modification date from copy result
-            if(result.get("ETag") instanceof String) {
-                target.setETag((String) result.get("ETag"));
+            final PutObjectRequest target = S3RequestMapper.withEncryption(S3RequestMapper.withMetadata(PutObjectRequest.builder(), status.getMetadata()), status.getEncryption())
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                    .key(containerService.getKey(file))
+                    .acl(S3AccessControlListFeature.toObjectCannedAcl(status.getAcl()))
+                    .storageClass(status.getStorageClass()).build();
+            // Copy in place
+            final CopyObjectResponse response = session.getClient().copyObject(S3RequestMapper.toCopy(target, MetadataDirective.REPLACE)
+                    .sourceBucket(S3CopyFeature.toSourceBucketName(session.getHost(), bucket))
+                    .sourceKey(containerService.getKey(file)).build());
+            if(null == S3AccessControlListFeature.toObjectCannedAcl(status.getAcl())) {
+                // Apply non-standard ACL
+                acl.putObjectAcl(bucket, containerService.getKey(file), status.getAcl());
             }
-            if(result.get("Last-Modified") instanceof Date) {
-                target.setLastModifiedDate((Date) result.get("Last-Modified"));
-            }
-            final PathAttributes attributes = new S3AttributesAdapter(session.getHost()).toAttributes(target);
-            // HTTP header names are case-insensitive
-            final Map<String, Object> complete = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            complete.putAll((Map<String, Object>) result.get(Constants.KEY_FOR_COMPLETE_METADATA));
-            attributes.setVersionId((String) complete.get(Constants.AMZ_VERSION_ID));
-            status.setResponse(attributes);
+            status.setResponse(new S3AttributesAdapter(session.getHost()).toAttributes(S3RequestMapper.toReply(target)
+                    // Size is unchanged by copy in place
+                    .contentLength(file.attributes().getSize())
+                    // New ETag and modification date from copy result
+                    .eTag(null == response.copyObjectResult() ? null : response.copyObjectResult().eTag())
+                    .lastModified(null == response.copyObjectResult() ? null : response.copyObjectResult().lastModified())
+                    .build())
+                    .setVersionId(response.versionId()));
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             final BackgroundException failure = new S3ExceptionMappingService().map("Failure to write attributes of {0}", e, file);
             if(file.isDirectory()) {
                 if(failure instanceof NotfoundException) {
@@ -158,7 +162,7 @@ public class S3MetadataFeature implements Metadata {
      */
     private static boolean isHeader(final String key) {
         final String name = StringUtils.lowerCase(key);
-        if(RestUtils.HTTP_HEADER_METADATA_NAMES.contains(name)) {
+        if(HEADERS.contains(name)) {
             return true;
         }
         return StringUtils.startsWith(name, "x-amz-") && !StringUtils.startsWith(name, METADATA_PREFIX);
