@@ -43,6 +43,7 @@ import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.s3.S3BucketListService;
 import ch.cyberduck.core.s3.S3CredentialsStrategy;
+import ch.cyberduck.core.s3.S3EndpointResolver;
 import ch.cyberduck.core.s3.S3PathContainerService;
 import ch.cyberduck.core.s3.S3Protocol;
 import ch.cyberduck.core.s3.S3Session;
@@ -53,7 +54,6 @@ import ch.cyberduck.core.ssl.X509TrustManager;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.utils.ServiceUtils;
 
 import java.net.URI;
 import java.text.MessageFormat;
@@ -357,7 +357,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                 .withTrustedSigners(new TrustedSigners().withEnabled(false).withQuantity(0))
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         // Make bucket name fully qualified
-        final String loggingTarget = ServiceUtils.generateS3HostnameForBucket(distribution.getLoggingContainer(),
+        final String loggingTarget = S3EndpointResolver.toHostname(distribution.getLoggingContainer(),
                 false, new S3Protocol().getDefaultHostname());
         log.debug("Set logging target for {} to {}", distribution, loggingTarget);
         config.setLogging(new StreamingLoggingConfig()
@@ -396,7 +396,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                 .withDefaultRootObject(distribution.getIndexDocument())
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         // Make bucket name fully qualified
-        final String loggingTarget = ServiceUtils.generateS3HostnameForBucket(distribution.getLoggingContainer(),
+        final String loggingTarget = S3EndpointResolver.toHostname(distribution.getLoggingContainer(),
                 false, new S3Protocol().getDefaultHostname());
         log.debug("Set logging target for {} to {}", distribution, loggingTarget);
         config.setLogging(new LoggingConfig()
@@ -449,7 +449,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         if(distribution.isLogging()) {
             // Make bucket name fully qualified
-            final String loggingTarget = ServiceUtils.generateS3HostnameForBucket(distribution.getLoggingContainer(),
+            final String loggingTarget = S3EndpointResolver.toHostname(distribution.getLoggingContainer(),
                     false, new S3Protocol().getDefaultHostname());
             log.debug("Set logging target for {} to {}", distribution, loggingTarget);
             config.setLogging(new LoggingConfig()
@@ -477,7 +477,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         if(distribution.isLogging()) {
             // Make bucket name fully qualified
-            final String loggingTarget = ServiceUtils.generateS3HostnameForBucket(distribution.getLoggingContainer(),
+            final String loggingTarget = S3EndpointResolver.toHostname(distribution.getLoggingContainer(),
                     false, new S3Protocol().getDefaultHostname());
             log.debug("Set logging target for {} to {}", distribution, loggingTarget);
             config.setLogging(new LoggingConfig()
@@ -501,7 +501,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         if(distribution.isLogging()) {
             // Make bucket name fully qualified
-            final String loggingTarget = ServiceUtils.generateS3HostnameForBucket(distribution.getLoggingContainer(),
+            final String loggingTarget = S3EndpointResolver.toHostname(distribution.getLoggingContainer(),
                     false, new S3Protocol().getDefaultHostname());
             log.debug("Set logging target for {} to {}", distribution, loggingTarget);
             config.setLogging(new StreamingLoggingConfig()
@@ -524,7 +524,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
                 .withDefaultRootObject(distribution.getIndexDocument() != null ? distribution.getIndexDocument() : StringUtils.EMPTY)
                 .withAliases(new Aliases().withItems(distribution.getCNAMEs()).withQuantity(distribution.getCNAMEs().length));
         // Make bucket name fully qualified
-        final String loggingTarget = ServiceUtils.generateS3HostnameForBucket(distribution.getLoggingContainer(),
+        final String loggingTarget = S3EndpointResolver.toHostname(distribution.getLoggingContainer(),
                 false, new S3Protocol().getDefaultHostname());
         log.debug("Set logging target for {} to {}", distribution, loggingTarget);
         config.setLogging(new LoggingConfig()
@@ -579,7 +579,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
             distribution.setCNAMEs(configuration.getAliases().getItems().toArray(new String[configuration.getAliases().getItems().size()]));
             distribution.setLogging(configuration.getLogging().isEnabled());
             distribution.setLoggingContainer(StringUtils.isNotBlank(configuration.getLogging().getBucket()) ?
-                    ServiceUtils.findBucketNameInHostname(configuration.getLogging().getBucket(), new S3Protocol().getDefaultHostname()) : null);
+                    S3EndpointResolver.findBucketInHostname(configuration.getLogging().getBucket(), new S3Protocol().getDefaultHostname()) : null);
             if(this.getFeature(Purge.class, method) != null) {
                 distribution.setInvalidationStatus(this.readInvalidationStatus(client, distribution));
             }
@@ -619,7 +619,7 @@ public class CloudFrontDistributionConfiguration implements DistributionConfigur
             distribution.setCNAMEs(configuration.getAliases().getItems().toArray(new String[configuration.getAliases().getItems().size()]));
             distribution.setLogging(configuration.getLogging().isEnabled());
             distribution.setLoggingContainer(StringUtils.isNotBlank(configuration.getLogging().getBucket()) ?
-                    ServiceUtils.findBucketNameInHostname(configuration.getLogging().getBucket(), new S3Protocol().getDefaultHostname()) : null);
+                    S3EndpointResolver.findBucketInHostname(configuration.getLogging().getBucket(), new S3Protocol().getDefaultHostname()) : null);
             if(StringUtils.isNotBlank(configuration.getDefaultRootObject())) {
                 distribution.setIndexDocument(configuration.getDefaultRootObject());
             }

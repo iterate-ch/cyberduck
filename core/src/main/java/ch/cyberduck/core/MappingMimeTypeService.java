@@ -20,19 +20,26 @@ package ch.cyberduck.core;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.utils.Mimetypes;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MappingMimeTypeService implements MimeTypeService {
     private static final Logger log = LogManager.getLogger(MappingMimeTypeService.class);
 
-    private static final Mimetypes types
-        = Mimetypes.getInstance();
-
     private static final String MIME_FILE = "core.mime.types";
+
+    /**
+     * Filename extension to media type
+     */
+    private static final Map<String, String> types = new HashMap<>();
 
     static {
         try {
@@ -41,15 +48,31 @@ public class MappingMimeTypeService implements MimeTypeService {
             if(!resources.hasMoreElements()) {
                 log.warn("No file {} in classpath {}", MIME_FILE, loader);
             }
-            while(resources.hasMoreElements()) {
+            else {
                 final URL url = resources.nextElement();
                 log.info("Loading MIME types from {}", url);
-                types.loadAndReplaceMimetypes(url.openStream());
-                break;
+                try(InputStream in = url.openStream()) {
+                    load(in);
+                }
             }
         }
         catch(IOException e) {
             log.error("Failure loading core.mime.types. {}", e.getMessage());
+        }
+    }
+
+    private static void load(final InputStream in) throws IOException {
+        final BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        String line;
+        while((line = reader.readLine()) != null) {
+            if(StringUtils.startsWith(StringUtils.trim(line), "#")) {
+                continue;
+            }
+            // Media type followed by list of filename extensions
+            final String[] tokens = StringUtils.split(line);
+            for(int i = 1; i < tokens.length; i++) {
+                types.put(tokens[i], tokens[0]);
+            }
         }
     }
 
@@ -59,6 +82,10 @@ public class MappingMimeTypeService implements MimeTypeService {
             return DEFAULT_CONTENT_TYPE;
         }
         // Reads from core.mime.types in classpath
-        return types.getMimetype(StringUtils.lowerCase(filename));
+        final int separator = StringUtils.lastIndexOf(filename, '.');
+        if(separator > 0) {
+            return types.getOrDefault(StringUtils.lowerCase(filename.substring(separator + 1)), DEFAULT_CONTENT_TYPE);
+        }
+        return DEFAULT_CONTENT_TYPE;
     }
 }

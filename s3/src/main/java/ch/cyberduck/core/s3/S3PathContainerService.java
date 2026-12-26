@@ -31,7 +31,7 @@ public class S3PathContainerService extends DirectoryDelimiterPathContainerServi
 
     @Override
     public boolean isContainer(final Path file) {
-        if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(host))) {
+        if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(host))) {
             return super.isContainer(file);
         }
         return false;

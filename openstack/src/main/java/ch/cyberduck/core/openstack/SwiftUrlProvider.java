@@ -39,7 +39,6 @@ import org.apache.commons.codec.binary.Hex;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.Constants;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -63,6 +62,8 @@ import ch.iterate.openstack.swift.model.Region;
 
 public class SwiftUrlProvider implements UrlProvider {
     private static final Logger log = LogManager.getLogger(SwiftUrlProvider.class);
+
+    private static final String HMAC_SHA1_ALGORITHM = "HmacSHA1";
 
     private final PathContainerService containerService
             = new DefaultPathContainerService();
@@ -197,9 +198,9 @@ public class SwiftUrlProvider implements UrlProvider {
         private String sign(final String secret, final String body) throws NoSuchAlgorithmException, InvalidKeyException {
             // Acquire an HMAC/SHA1 from the raw key bytes.
             final SecretKeySpec signingKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8),
-                    Constants.HMAC_SHA1_ALGORITHM);
+                    HMAC_SHA1_ALGORITHM);
             // Acquire the MAC instance and initialize with the signing key.
-            final Mac mac = Mac.getInstance(Constants.HMAC_SHA1_ALGORITHM);
+            final Mac mac = Mac.getInstance(HMAC_SHA1_ALGORITHM);
             mac.init(signingKey);
             return Hex.encodeHexString(mac.doFinal(body.getBytes(StandardCharsets.UTF_8)));
         }

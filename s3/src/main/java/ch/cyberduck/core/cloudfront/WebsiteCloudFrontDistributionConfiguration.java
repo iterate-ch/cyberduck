@@ -18,6 +18,7 @@ package ch.cyberduck.core.cloudfront;
  * dkocher@cyberduck.ch
  */
 
+import ch.cyberduck.core.BucketNameValidator;
 import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallback;
@@ -38,11 +39,6 @@ import ch.cyberduck.core.ssl.X509KeyManager;
 import ch.cyberduck.core.ssl.X509TrustManager;
 
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.S3ServiceException;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.S3WebsiteConfig;
-import org.jets3t.service.model.WebsiteConfig;
-import org.jets3t.service.utils.ServiceUtils;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -51,6 +47,13 @@ import java.util.EnumSet;
 import java.util.List;
 
 import com.amazonaws.services.cloudfront.model.OriginProtocolPolicy;
+import software.amazon.awssdk.awscore.exception.AwsServiceException;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.DeleteBucketWebsiteRequest;
+import software.amazon.awssdk.services.s3.model.GetBucketWebsiteRequest;
+import software.amazon.awssdk.services.s3.model.IndexDocument;
+import software.amazon.awssdk.services.s3.model.PutBucketWebsiteRequest;
+import software.amazon.awssdk.services.s3.model.WebsiteConfiguration;
 
 public class WebsiteCloudFrontDistributionConfiguration extends CloudFrontDistributionConfiguration {
 
@@ -70,7 +73,7 @@ public class WebsiteCloudFrontDistributionConfiguration extends CloudFrontDistri
      */
     @Override
     public List<Distribution.Method> getMethods(final Path file) {
-        if(!ServiceUtils.isBucketNameValidDNSName(containerService.getContainer(file).getName())) {
+        if(!BucketNameValidator.isValidDNSName(containerService.getContainer(file).getName())) {
             // Disable website configuration if bucket name is not DNS compatible
             return super.getMethods(file);
         }
@@ -98,21 +101,23 @@ public class WebsiteCloudFrontDistributionConfiguration extends CloudFrontDistri
     public Distribution read(final Path container, final Distribution.Method method, final LoginCallback prompt) throws BackgroundException {
         if(Distribution.WEBSITE.equals(method)) {
             try {
-                final WebsiteConfig configuration = session.getClient().getWebsiteConfig(container.getName());
+                final IndexDocument document = session.getClient().getBucketWebsite(GetBucketWebsiteRequest.builder()
+                        .bucket(container.getName()).build()).indexDocument();
                 final Distribution distribution = new Distribution(method, this.getOrigin(container, method),
-                    configuration.isWebsiteConfigActive());
+                    null != document);
                 distribution.setStatus(LocaleFactory.localizedString("Deployed", "S3"));
                 // http://example-bucket.s3-website-us-east-1.amazonaws.com/
                 distribution.setUrl(URI.create(String.format("%s://%s", method.getScheme(), this.getWebsiteHostname(container))));
-                distribution.setIndexDocument(configuration.getIndexDocumentSuffix());
+                distribution.setIndexDocument(null == document ? null : document.suffix());
                 distribution.setContainers(new S3BucketListService(session).list(
                     new Path(String.valueOf(Path.DELIMITER), EnumSet.of(Path.Type.volume, Path.Type.directory)), new DisabledListProgressListener()).toList());
                 return distribution;
             }
-            catch(ServiceException e) {
+            catch(SdkException e) {
                 // Not found. Website configuration not enabled.
                 final Distribution distribution = new Distribution(method, this.getOrigin(container, method), false);
-                distribution.setStatus(e.getErrorMessage());
+                distribution.setStatus(e instanceof AwsServiceException && null != ((AwsServiceException) e).awsErrorDetails() ?
+                        ((AwsServiceException) e).awsErrorDetails().errorMessage() : e.getMessage());
                 distribution.setUrl(URI.create(String.format("%s://%s", method.getScheme(), this.getWebsiteHostname(container))));
                 return distribution;
             }
@@ -132,14 +137,17 @@ public class WebsiteCloudFrontDistributionConfiguration extends CloudFrontDistri
                         suffix = PathNormalizer.name(distribution.getIndexDocument());
                     }
                     // Enable website endpoint
-                    session.getClient().setWebsiteConfig(container.getName(), new S3WebsiteConfig(suffix));
+                    session.getClient().putBucketWebsite(PutBucketWebsiteRequest.builder()
+                            .bucket(container.getName())
+                            .websiteConfiguration(WebsiteConfiguration.builder()
+                                    .indexDocument(IndexDocument.builder().suffix(suffix).build()).build()).build());
                 }
                 else {
                     // Disable website endpoint
-                    session.getClient().deleteWebsiteConfig(container.getName());
+                    session.getClient().deleteBucketWebsite(DeleteBucketWebsiteRequest.builder().bucket(container.getName()).build());
                 }
             }
-            catch(S3ServiceException e) {
+            catch(SdkException e) {
                 throw new S3ExceptionMappingService().map("Cannot write website configuration", e);
             }
         }
@@ -183,7 +191,7 @@ public class WebsiteCloudFrontDistributionConfiguration extends CloudFrontDistri
      */
     protected String getWebsiteHostname(final Path bucket) throws BackgroundException {
         // Geographical location
-        final Location.Name location = new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocation(bucket);
+        final Location.Name location = new S3LocationFeature(session, session.getRegionCache()).getLocation(bucket);
         // US Standard
         final String endpoint;
         if(Location.unknown == location) {

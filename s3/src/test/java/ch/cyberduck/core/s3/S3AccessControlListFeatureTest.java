@@ -29,14 +29,16 @@ import ch.cyberduck.core.shared.DefaultFindFeature;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.acl.AccessControlList;
-import org.jets3t.service.model.StorageOwner;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Locale;
+
+import software.amazon.awssdk.services.s3.model.AccessControlPolicy;
+import software.amazon.awssdk.services.s3.model.Owner;
 
 import static org.junit.Assert.*;
 
@@ -199,44 +201,51 @@ public class S3AccessControlListFeatureTest extends AbstractS3Test {
 
     @Test
     public void testCannedLists() {
-        assertSame(Acl.CANNED_PRIVATE, S3AccessControlListFeature.toAcl(AccessControlList.REST_CANNED_PRIVATE));
-        assertSame(Acl.CANNED_PUBLIC_READ, S3AccessControlListFeature.toAcl(AccessControlList.REST_CANNED_PUBLIC_READ));
-        assertSame(Acl.CANNED_PUBLIC_READ_WRITE, S3AccessControlListFeature.toAcl(AccessControlList.REST_CANNED_PUBLIC_READ_WRITE));
-        assertSame(Acl.CANNED_AUTHENTICATED_READ, S3AccessControlListFeature.toAcl(AccessControlList.REST_CANNED_AUTHENTICATED_READ));
-        assertSame(Acl.CANNED_BUCKET_OWNER_FULLCONTROL, S3AccessControlListFeature.toAcl(AccessControlList.REST_CANNED_BUCKET_OWNER_FULLCONTROL));
-        assertSame(Acl.CANNED_BUCKET_OWNER_READ, S3AccessControlListFeature.toAcl(AccessControlList.REST_CANNED_BUCKET_OWNER_READ));
+        for(Acl acl : Arrays.asList(Acl.CANNED_PRIVATE, Acl.CANNED_PUBLIC_READ, Acl.CANNED_PUBLIC_READ_WRITE, Acl.CANNED_AUTHENTICATED_READ,
+                Acl.CANNED_BUCKET_OWNER_FULLCONTROL, Acl.CANNED_BUCKET_OWNER_READ)) {
+            assertEquals(acl.getCannedString(), S3AccessControlListFeature.toObjectCannedAcl(acl));
+        }
+        assertNull(S3AccessControlListFeature.toObjectCannedAcl(Acl.EMPTY));
+        assertNull(S3AccessControlListFeature.toBucketCannedAcl(Acl.EMPTY));
+        // Not applicable to buckets
+        assertEquals("private", S3AccessControlListFeature.toBucketCannedAcl(Acl.CANNED_BUCKET_OWNER_FULLCONTROL));
+        assertEquals("private", S3AccessControlListFeature.toBucketCannedAcl(Acl.CANNED_BUCKET_OWNER_READ));
+        assertEquals("public-read", S3AccessControlListFeature.toBucketCannedAcl(Acl.CANNED_PUBLIC_READ));
+    }
 
-        assertSame(AccessControlList.REST_CANNED_PRIVATE, S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_PRIVATE));
-        assertEquals(Acl.CANNED_PRIVATE.getCannedString(), S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_PRIVATE).getValueForRESTHeaderACL());
+    @Test
+    public void testOwnerFullControl() {
+        final Acl acl = new Acl(new Acl.Owner("o"), new Acl.Role(Acl.Role.FULL));
+        assertEquals("private", S3AccessControlListFeature.toObjectCannedAcl(acl));
+        acl.addAll(new Acl.CanonicalUser("o"), new Acl.Role(Acl.Role.FULL));
+        assertEquals("private", S3AccessControlListFeature.toObjectCannedAcl(acl));
+        acl.addAll(new Acl.CanonicalUser("b"), new Acl.Role(Acl.Role.FULL));
+        assertNull(S3AccessControlListFeature.toObjectCannedAcl(acl));
+        // Missing identifier
+        assertNull(S3AccessControlListFeature.toObjectCannedAcl(new Acl(new Acl.Owner(""), new Acl.Role(Acl.Role.FULL))));
+    }
 
-        assertSame(AccessControlList.REST_CANNED_PUBLIC_READ, S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_PUBLIC_READ));
-        assertEquals(Acl.CANNED_PUBLIC_READ.getCannedString(), S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_PUBLIC_READ).getValueForRESTHeaderACL());
-
-        assertSame(AccessControlList.REST_CANNED_PUBLIC_READ_WRITE, S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_PUBLIC_READ_WRITE));
-        assertEquals(Acl.CANNED_PUBLIC_READ_WRITE.getCannedString(), S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_PUBLIC_READ_WRITE).getValueForRESTHeaderACL());
-
-        assertSame(AccessControlList.REST_CANNED_AUTHENTICATED_READ, S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_AUTHENTICATED_READ));
-        assertEquals(Acl.CANNED_AUTHENTICATED_READ.getCannedString(), S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_AUTHENTICATED_READ).getValueForRESTHeaderACL());
-
-        assertSame(AccessControlList.REST_CANNED_BUCKET_OWNER_FULLCONTROL, S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_BUCKET_OWNER_FULLCONTROL));
-        assertEquals(Acl.CANNED_BUCKET_OWNER_FULLCONTROL.getCannedString(), S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_BUCKET_OWNER_FULLCONTROL).getValueForRESTHeaderACL());
-
-        assertSame(AccessControlList.REST_CANNED_BUCKET_OWNER_READ, S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_BUCKET_OWNER_READ));
-        assertEquals(Acl.CANNED_BUCKET_OWNER_READ.getCannedString(), S3AccessControlListFeature.toObjectAccessControlList(Acl.CANNED_BUCKET_OWNER_READ).getValueForRESTHeaderACL());
+    @Test
+    public void testRoundtrip() {
+        final Acl acl = new Acl(new Acl.Owner("80b9982b7b08045ee86680cc47f43c84bf439494a89ece22b5330f8a49477cf6"), new Acl.Role(Acl.Role.FULL));
+        acl.addAll(new Acl.GroupUser(Acl.GroupUser.EVERYONE), new Acl.Role(Acl.Role.READ));
+        acl.addAll(new Acl.GroupUser(Acl.GroupUser.AUTHENTICATED), new Acl.Role("READ_ACP"));
+        acl.addAll(new Acl.CanonicalUser("b"), new Acl.Role(Acl.Role.WRITE));
+        final AccessControlPolicy policy = S3AccessControlListFeature.toAccessControlPolicy(acl);
+        assertEquals("80b9982b7b08045ee86680cc47f43c84bf439494a89ece22b5330f8a49477cf6", policy.owner().id());
+        assertEquals(acl, S3AccessControlListFeature.toAcl(policy.owner(), policy.grants()));
     }
 
     @Test
     public void testInvalidOwnerFromServer() {
         final S3AccessControlListFeature f = new S3AccessControlListFeature(session);
-        final AccessControlList list = new AccessControlList();
-        list.setOwner(new StorageOwner("", ""));
-        assertEquals(Acl.EMPTY, S3AccessControlListFeature.toAcl(list));
+        assertEquals(Acl.EMPTY, S3AccessControlListFeature.toAcl(Owner.builder().id("").displayName("").build(), Collections.emptyList()));
     }
 
     @Test
     public void testInvalidOwner() {
-        assertNull(S3AccessControlListFeature.toObjectAccessControlList(Acl.EMPTY));
-        assertNull(S3AccessControlListFeature.toObjectAccessControlList(new Acl(new Acl.UserAndRole(new Acl.Owner(""), new Acl.Role(Acl.Role.FULL)))));
+        assertNull(S3AccessControlListFeature.toAccessControlPolicy(Acl.EMPTY));
+        assertNull(S3AccessControlListFeature.toAccessControlPolicy(new Acl(new Acl.UserAndRole(new Acl.Owner(""), new Acl.Role(Acl.Role.FULL)))));
     }
 
     @Test

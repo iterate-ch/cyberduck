@@ -35,7 +35,6 @@ import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -44,6 +43,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -98,7 +99,7 @@ public class S3VersioningFeatureTest extends AbstractS3Test {
             final byte[] content = RandomUtils.nextBytes(245);
             final TransferStatus status = new TransferStatus().setLength(content.length);
             final S3MultipartWriteFeature writer = new S3MultipartWriteFeature(session, acl);
-            final HttpResponseOutputStream<StorageObject> out = writer.write(ignored, status, ConnectionCallback.noop);
+            final HttpResponseOutputStream<HeadObjectResponse> out = writer.write(ignored, status, ConnectionCallback.noop);
             new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         }
         final PathAttributes initialAttributes = new DefaultPathAttributes(test.attributes());
@@ -107,7 +108,7 @@ public class S3VersioningFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
         final S3MultipartWriteFeature writer = new S3MultipartWriteFeature(session, acl);
-        final HttpResponseOutputStream<StorageObject> out = writer.write(test, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = writer.write(test, status, ConnectionCallback.noop);
         assertNotNull(out);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         final PathAttributes updated = new S3AttributesFinderFeature(session, acl).find(new Path(test).withAttributes(PathAttributes.EMPTY));

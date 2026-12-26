@@ -17,22 +17,14 @@ import ch.cyberduck.core.threading.DefaultRetryCallable;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpHeaders;
 import org.apache.http.entity.ByteArrayEntity;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.MultipartCompleted;
-import org.jets3t.service.model.MultipartPart;
-import org.jets3t.service.model.MultipartUpload;
-import org.jets3t.service.model.S3Object;
-import org.jets3t.service.model.StorageObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -40,7 +32,15 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-public class S3MultipartWriteFeature implements MultipartWrite<StorageObject> {
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.CompleteMultipartUploadRequest;
+import software.amazon.awssdk.services.s3.model.CompleteMultipartUploadResponse;
+import software.amazon.awssdk.services.s3.model.CompletedMultipartUpload;
+import software.amazon.awssdk.services.s3.model.CompletedPart;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+
+public class S3MultipartWriteFeature implements MultipartWrite<HeadObjectResponse> {
     private static final Logger log = LogManager.getLogger(S3MultipartWriteFeature.class);
 
     private final PathContainerService containerService;
@@ -54,35 +54,31 @@ public class S3MultipartWriteFeature implements MultipartWrite<StorageObject> {
     }
 
     @Override
-    public HttpResponseOutputStream<StorageObject> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
-        final S3Object object = new S3WriteFeature(session, acl).getDetails(file, status);
+    public HttpResponseOutputStream<HeadObjectResponse> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+        final PutObjectRequest object = new S3WriteFeature(session, acl).getDetails(file, status);
         // ID for the initiated multipart upload.
-        final MultipartUpload multipart;
+        final String multipart;
         try {
-            final Path bucket = containerService.getContainer(file);
-            multipart = session.getClient().multipartStartUpload(
-                    bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), object);
-            log.debug("Multipart upload started for {} with ID {}", multipart.getObjectKey(), multipart.getUploadId());
-            multipart.setBucketName(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
+            multipart = session.getClient().createMultipartUpload(S3RequestMapper.toMultipartUpload(object)).uploadId();
+            log.debug("Multipart upload started for {} with ID {}", object.key(), multipart);
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Upload {0} failed", e, file);
         }
         final MultipartOutputStream proxy = new MultipartOutputStream(multipart, file, status);
-        return new HttpResponseOutputStream<StorageObject>(new MemorySegementingOutputStream(proxy,
+        return new HttpResponseOutputStream<HeadObjectResponse>(new MemorySegementingOutputStream(proxy,
                 HostPreferencesFactory.get(session.getHost()).getInteger("s3.upload.multipart.size")),
                 new S3AttributesAdapter(session.getHost()), status) {
             @Override
-            public StorageObject getStatus() {
+            public HeadObjectResponse getStatus() {
+                final HeadObjectResponse.Builder reply = S3RequestMapper.toReply(object);
                 if(proxy.getResponse() != null) {
                     log.debug("Received response {}", proxy.getResponse());
-                    object.setContentLength(proxy.getOffset());
-                    object.setETag(proxy.getResponse().getEtag());
-                    if(proxy.getResponse().getVersionId() != null) {
-                        object.addMetadata(S3Object.S3_VERSION_ID, proxy.getResponse().getVersionId());
-                    }
+                    reply.contentLength(proxy.getOffset())
+                            .eTag(proxy.getResponse().eTag())
+                            .versionId(proxy.getResponse().versionId());
                 }
-                return object;
+                return reply.build();
             }
         };
     }
@@ -91,20 +87,20 @@ public class S3MultipartWriteFeature implements MultipartWrite<StorageObject> {
         /**
          * Completed parts
          */
-        private final List<MultipartPart> completed
+        private final List<CompletedPart> completed
                 = new ArrayList<>();
 
-        private final MultipartUpload multipart;
+        private final String multipart;
         private final Path file;
         private final TransferStatus overall;
         private final AtomicBoolean close = new AtomicBoolean();
-        private final AtomicReference<ServiceException> canceled = new AtomicReference<>();
-        private final AtomicReference<MultipartCompleted> response = new AtomicReference<>();
+        private final AtomicReference<SdkException> canceled = new AtomicReference<>();
+        private final AtomicReference<CompleteMultipartUploadResponse> response = new AtomicReference<>();
 
         private Long offset = 0L;
         private int partNumber;
 
-        public MultipartOutputStream(final MultipartUpload multipart, final Path file, final TransferStatus status) {
+        public MultipartOutputStream(final String multipart, final Path file, final TransferStatus status) {
             this.multipart = multipart;
             this.file = file;
             this.overall = status;
@@ -118,32 +114,28 @@ public class S3MultipartWriteFeature implements MultipartWrite<StorageObject> {
         @Override
         public void write(final byte[] content, final int off, final int len) throws IOException {
             try {
-                completed.add(new DefaultRetryCallable<MultipartPart>(session.getHost(), new BackgroundExceptionCallable<MultipartPart>() {
+                completed.add(new DefaultRetryCallable<CompletedPart>(session.getHost(), new BackgroundExceptionCallable<CompletedPart>() {
                     @Override
-                    public MultipartPart call() throws BackgroundException {
+                    public CompletedPart call() throws BackgroundException {
                         final Map<String, String> parameters = new HashMap<>();
-                        parameters.put("uploadId", multipart.getUploadId());
+                        parameters.put("uploadId", multipart);
                         parameters.put("partNumber", String.valueOf(++partNumber));
                         final TransferStatus status = new TransferStatus().setParameters(parameters).setLength(len);
                         status.setParent(overall);
                         status.setSegment(true);
-                        final S3Object part = new S3WriteFeature(session, acl).getDetails(file, status);
-                        part.addMetadata(HttpHeaders.CONTENT_MD5, ChecksumComputeFactory.get(HashAlgorithm.md5).compute(new ByteArrayInputStream(content, off, len), status).base64);
+                        final S3WriteFeature writer = new S3WriteFeature(session, acl);
+                        final PutObjectRequest part = writer.getDetails(file, status).toBuilder()
+                                .contentMD5(ChecksumComputeFactory.get(HashAlgorithm.md5).compute(new ByteArrayInputStream(content, off, len), status).base64).build();
+                        final HeadObjectResponse response;
                         try {
-                            final Path bucket = containerService.getContainer(file);
-                            session.getClient().putObjectWithRequestEntityImpl(
-                                    bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), part,
-                                    new ByteArrayEntity(content, off, len), parameters);
+                            response = writer.write(part, new ByteArrayEntity(content, off, len), status);
                         }
-                        catch(ServiceException e) {
+                        catch(SdkException e) {
                             canceled.set(e);
                             throw new S3ExceptionMappingService().map("Upload {0} failed", e, file);
                         }
-                        log.debug("Saved object {} with checksum {}", file, part.getETag());
-                        return new MultipartPart(partNumber,
-                                null == part.getLastModifiedDate() ? new Date(System.currentTimeMillis()) : part.getLastModifiedDate(),
-                                null == part.getETag() ? StringUtils.EMPTY : part.getETag(),
-                                part.getContentLength());
+                        log.debug("Saved object {} with checksum {}", file, response.eTag());
+                        return CompletedPart.builder().partNumber(partNumber).eTag(StringUtils.defaultString(response.eTag())).build();
                     }
                 }, overall) {
                     @Override
@@ -176,19 +168,25 @@ public class S3MultipartWriteFeature implements MultipartWrite<StorageObject> {
                 if(completed.isEmpty()) {
                     this.write(new byte[0]);
                 }
-                final MultipartCompleted complete = session.getClient().multipartCompleteUpload(multipart, completed);
-                log.debug("Completed multipart upload for {} with checksum {}", complete.getObjectKey(), complete.getEtag());
+                final Path bucket = containerService.getContainer(file);
+                final CompleteMultipartUploadResponse complete = session.getClient().completeMultipartUpload(CompleteMultipartUploadRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .key(containerService.getKey(file))
+                        .uploadId(multipart)
+                        .multipartUpload(CompletedMultipartUpload.builder().parts(completed).build()).build());
+                log.debug("Completed multipart upload for {} with checksum {}", complete.key(), complete.eTag());
                 response.set(complete);
             }
-            catch(ServiceException e) {
-                throw new IOException(e.getErrorMessage(), new S3ExceptionMappingService().map(e));
+            catch(SdkException e) {
+                final BackgroundException failure = new S3ExceptionMappingService().map(e);
+                throw new IOException(failure.getDetail(), failure);
             }
             finally {
                 close.set(true);
             }
         }
 
-        public MultipartCompleted getResponse() {
+        public CompleteMultipartUploadResponse getResponse() {
             return response.get();
         }
 

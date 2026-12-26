@@ -42,7 +42,7 @@ public class S3SearchFeature implements Search {
     @Override
     public AttributedList<Path> search(final Path workdir, final Filter<Path> regex, final ListProgressListener listener) throws BackgroundException {
         if(workdir.isRoot()) {
-            if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+            if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
                 final AttributedList<Path> result = new AttributedList<>();
                 final AttributedList<Path> buckets = new S3BucketListService(session).list(workdir, listener);
                 for(Path bucket : buckets) {

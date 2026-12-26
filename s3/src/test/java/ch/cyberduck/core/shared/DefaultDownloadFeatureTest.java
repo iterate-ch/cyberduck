@@ -36,8 +36,6 @@ import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
-import org.jets3t.service.model.S3Object;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -46,6 +44,8 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNotNull;
@@ -62,7 +62,7 @@ public class DefaultDownloadFeatureTest extends AbstractS3Test {
         {
             final byte[] content = RandomUtils.nextBytes(39864);
             final TransferStatus writeStatus = new TransferStatus().setLength(content.length);
-            final StatusOutputStream<StorageObject> out = new S3WriteFeature(session, acl).write(test, writeStatus, ConnectionCallback.noop);
+            final StatusOutputStream<HeadObjectResponse> out = new S3WriteFeature(session, acl).write(test, writeStatus, ConnectionCallback.noop);
             assertNotNull(out);
             new StreamCopier(writeStatus, writeStatus).withLimit((long) content.length).transfer(new ByteArrayInputStream(content), out);
             out.close();
@@ -70,11 +70,11 @@ public class DefaultDownloadFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(39864);
         {
             final TransferStatus writeStatus = new TransferStatus().setLength(content.length);
-            final StatusOutputStream<StorageObject> out = new S3WriteFeature(session, acl).write(test, writeStatus, ConnectionCallback.noop);
+            final StatusOutputStream<HeadObjectResponse> out = new S3WriteFeature(session, acl).write(test, writeStatus, ConnectionCallback.noop);
             assertNotNull(out);
             new StreamCopier(writeStatus, writeStatus).withLimit((long) content.length).transfer(new ByteArrayInputStream(content), out);
             out.close();
-            test.attributes().setVersionId(((S3Object) out.getStatus()).getVersionId());
+            test.attributes().setVersionId(out.getStatus().versionId());
             final Local local = new Local(System.getProperty("java.io.tmpdir"), UUID.randomUUID().toString());
             final TransferStatus readStatus = new TransferStatus().setLength(content.length);
             new DefaultDownloadFeature(session).download(

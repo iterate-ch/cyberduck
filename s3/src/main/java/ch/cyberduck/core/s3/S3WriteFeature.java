@@ -23,38 +23,32 @@ import ch.cyberduck.core.Header;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.BackgroundException;
-import ch.cyberduck.core.features.Encryption;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.http.AbstractHttpWriteFeature;
 import ch.cyberduck.core.http.DelayedHttpEntityCallable;
 import ch.cyberduck.core.http.HttpResponseOutputStream;
 import ch.cyberduck.core.io.Checksum;
-import ch.cyberduck.core.io.ChecksumCompute;
-import ch.cyberduck.core.io.ChecksumComputeFactory;
-import ch.cyberduck.core.io.HashAlgorithm;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpEntity;
+import org.apache.http.HttpHeaders;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.S3Object;
-import org.jets3t.service.model.StorageObject;
 
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-public class S3WriteFeature extends AbstractHttpWriteFeature<StorageObject> implements Write<StorageObject> {
+import software.amazon.awssdk.awscore.AwsRequestOverrideConfiguration;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
+import software.amazon.awssdk.services.s3.model.UploadPartResponse;
+
+public class S3WriteFeature extends AbstractHttpWriteFeature<HeadObjectResponse> implements Write<HeadObjectResponse> {
     private static final Logger log = LogManager.getLogger(S3WriteFeature.class);
-
-    /**
-     * Value for header {@code x-amz-content-sha256} to exclude the payload from the request signature. No hash of the
-     * file contents must be calculated prior to the transfer.
-     */
-    private static final String UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD";
 
     private final PathContainerService containerService;
     private final S3Session session;
@@ -66,24 +60,19 @@ public class S3WriteFeature extends AbstractHttpWriteFeature<StorageObject> impl
     }
 
     @Override
-    public HttpResponseOutputStream<StorageObject> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
-        final S3Object object = this.getDetails(file, status);
-        final DelayedHttpEntityCallable<StorageObject> command = new DelayedHttpEntityCallable<StorageObject>(file) {
+    public HttpResponseOutputStream<HeadObjectResponse> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+        final PutObjectRequest object = this.getDetails(file, status);
+        final DelayedHttpEntityCallable<HeadObjectResponse> command = new DelayedHttpEntityCallable<HeadObjectResponse>(file) {
             @Override
-            public StorageObject call(final HttpEntity entity) throws BackgroundException {
+            public HeadObjectResponse call(final HttpEntity entity) throws BackgroundException {
                 try {
-                    final RequestEntityRestStorageService client = session.getClient();
-                    final Path bucket = containerService.getContainer(file);
-                    client.putObjectWithRequestEntityImpl(
-                            bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), object, entity,
-                            status.getParameters().entrySet().stream()
-                                    .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().toString())));
-                    log.debug("Saved object {} with checksum {}", file, object.getETag());
+                    final HeadObjectResponse response = S3WriteFeature.this.write(object, entity, status);
+                    log.debug("Saved object {} with checksum {}", file, response.eTag());
+                    return response;
                 }
-                catch(ServiceException e) {
+                catch(SdkException e) {
                     throw new S3ExceptionMappingService().map("Upload {0} failed", e, file);
                 }
-                return object;
             }
 
             @Override
@@ -95,71 +84,89 @@ public class S3WriteFeature extends AbstractHttpWriteFeature<StorageObject> impl
     }
 
     /**
+     * Write object or part of multipart upload when set in parameters
+     *
+     * @param object Description of object
+     * @param entity Content
+     * @param status Transfer status with request parameters
+     */
+    protected HeadObjectResponse write(final PutObjectRequest object, final HttpEntity entity, final TransferStatus status) {
+        final Map<String, ?> parameters = status.getParameters();
+        final HeadObjectResponse.Builder reply = S3RequestMapper.toReply(object)
+                .contentLength(TransferStatus.UNKNOWN_LENGTH == status.getLength() ? null : (Long) status.getLength());
+        if(parameters.containsKey("uploadId") && parameters.containsKey("partNumber")) {
+            final UploadPartResponse response = session.getClient().uploadPart(S3RequestMapper.toUploadPart(object,
+                            parameters.get("uploadId").toString(), Integer.valueOf(parameters.get("partNumber").toString())),
+                    HttpEntityContentStreamProvider.toRequestBody(entity));
+            return reply.eTag(response.eTag()).build();
+        }
+        final PutObjectRequest.Builder request = object.toBuilder();
+        if(!parameters.isEmpty()) {
+            final AwsRequestOverrideConfiguration.Builder configuration = object.overrideConfiguration()
+                    .map(AwsRequestOverrideConfiguration::toBuilder).orElseGet(AwsRequestOverrideConfiguration::builder);
+            parameters.forEach((name, value) -> configuration.putRawQueryParameter(name, value.toString()));
+            request.overrideConfiguration(configuration.build());
+        }
+        final PutObjectResponse response = session.getClient().putObject(request.build(), HttpEntityContentStreamProvider.toRequestBody(entity));
+        if(StringUtils.isNotBlank(response.serverSideEncryptionAsString())) {
+            // Default encryption of bucket
+            reply.serverSideEncryption(response.serverSideEncryptionAsString()).ssekmsKeyId(response.ssekmsKeyId());
+        }
+        return reply.eTag(response.eTag()).versionId(response.versionId()).build();
+    }
+
+    /**
      * Add default metadata
      */
-    protected S3Object getDetails(final Path file, final TransferStatus status) {
-        final S3Object object = new S3Object(containerService.getKey(file)) {
-            @Override
-            public long getContentLength() {
-                if(status.getLength() != TransferStatus.UNKNOWN_LENGTH) {
-                    return status.getLength();
-                }
-                return super.getContentLength();
-            }
-        };
-        final String mime = status.getMime();
-        if(StringUtils.isNotBlank(mime)) {
-            object.setContentType(mime);
-        }
+    protected PutObjectRequest getDetails(final Path file, final TransferStatus status) {
+        final Map<String, String> headers = new HashMap<>();
         final Checksum checksum = status.getChecksum();
         switch(checksum.algorithm) {
             case sha256:
                 if(!status.isSegment()) {
                     // Additional optional checksum verified by the server and stored with the object for integrity
-                    object.addMetadata("x-amz-checksum-sha256", checksum.base64);
+                    headers.put("x-amz-checksum-sha256", checksum.base64);
                 }
                 // Payload hash for the request signature
-                object.addMetadata("x-amz-content-sha256", checksum.hash);
+                headers.put(S3RequestSigner.X_AMZ_CONTENT_SHA256, checksum.hash);
                 break;
             case md5:
                 // Verified by the server and required for upload to a bucket with Object Lock
-                object.addMetadata("Content-MD5", checksum.base64);
-                object.addMetadata("x-amz-content-sha256", UNSIGNED_PAYLOAD);
+                headers.put(HttpHeaders.CONTENT_MD5, checksum.base64);
+                headers.put(S3RequestSigner.X_AMZ_CONTENT_SHA256, S3RequestSigner.UNSIGNED_PAYLOAD);
                 break;
             default:
                 // No checksum calculated prior to the transfer or algorithm not supported. Exclude payload from the
                 // request signature and do not send an additional checksum for the server to verify.
-                object.addMetadata("x-amz-content-sha256", UNSIGNED_PAYLOAD);
+                headers.put(S3RequestSigner.X_AMZ_CONTENT_SHA256, S3RequestSigner.UNSIGNED_PAYLOAD);
         }
+        final PutObjectRequest.Builder object = PutObjectRequest.builder()
+                .bucket(S3EndpointResolver.toBucketName(session.getHost(), containerService.getContainer(file)))
+                .key(containerService.getKey(file))
+                .contentType(StringUtils.trimToNull(status.getMime()));
         if(StringUtils.isNotBlank(status.getStorageClass())) {
-            object.setStorageClass(status.getStorageClass());
+            object.storageClass(status.getStorageClass());
         }
-        final Encryption.Algorithm encryption = status.getEncryption();
-        object.setServerSideEncryptionAlgorithm(encryption.algorithm);
-        // If the x-amz-server-side-encryption is present and has the value of aws:kms, this header specifies the ID of the
-        // AWS Key Management Service (KMS) master encryption key that was used for the object.
-        object.setServerSideEncryptionKmsKeyId(encryption.key);
+        S3RequestMapper.withEncryption(object, status.getEncryption());
         final Map<String, String> metadata = new HashMap<>(status.getMetadata());
         if(status.getAcl().isCanned()) {
             log.debug("Set canned ACL {} for {}", status.getAcl(), file);
-            object.setAcl(S3AccessControlListFeature.toObjectAccessControlList(status.getAcl()));
+            object.acl(S3AccessControlListFeature.toObjectCannedAcl(status.getAcl()));
             // Reset in status to skip setting ACL in upload filter already applied as canned ACL
             status.setAcl(Acl.EMPTY);
         }
         if(status.getModified() != null) {
             // Interoperable with rsync
             final Header header = S3TimestampFeature.toHeader(S3TimestampFeature.METADATA_MODIFICATION_DATE, status.getModified());
-            metadata.put(String.format("%s%s", session.getRestMetadataPrefix(), header.getName()), header.getValue());
+            metadata.put(String.format("%s%s", S3MetadataFeature.METADATA_PREFIX, header.getName()), header.getValue());
         }
         if(status.getCreated() != null) {
             // Interoperable with rsync
             final Header header = S3TimestampFeature.toHeader(S3TimestampFeature.METADATA_CREATION_DATE, status.getCreated());
-            metadata.put(String.format("%s%s", session.getRestMetadataPrefix(), header.getName()), header.getValue());
+            metadata.put(String.format("%s%s", S3MetadataFeature.METADATA_PREFIX, header.getName()), header.getValue());
         }
-        for(Map.Entry<String, String> m : S3MetadataFeature.filter(session.getHost(), file, metadata).entrySet()) {
-            object.addMetadata(m.getKey(), m.getValue());
-        }
-        return object;
+        headers.putAll(S3MetadataFeature.filter(session.getHost(), file, metadata));
+        return S3RequestMapper.withMetadata(object, headers).build();
     }
 
     @Override

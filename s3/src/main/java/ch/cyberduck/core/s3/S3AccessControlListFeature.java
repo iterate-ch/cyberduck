@@ -34,21 +34,30 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.acl.AccessControlList;
-import org.jets3t.service.acl.CanonicalGrantee;
-import org.jets3t.service.acl.EmailAddressGrantee;
-import org.jets3t.service.acl.GrantAndPermission;
-import org.jets3t.service.acl.GroupGrantee;
-import org.jets3t.service.acl.Permission;
-import org.jets3t.service.model.OwnershipControlsConfig;
-import org.jets3t.service.model.StorageOwner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.AccessControlPolicy;
+import software.amazon.awssdk.services.s3.model.GetBucketAclRequest;
+import software.amazon.awssdk.services.s3.model.GetBucketAclResponse;
+import software.amazon.awssdk.services.s3.model.GetBucketOwnershipControlsRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectAclRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectAclResponse;
+import software.amazon.awssdk.services.s3.model.Grant;
+import software.amazon.awssdk.services.s3.model.Grantee;
+import software.amazon.awssdk.services.s3.model.ObjectOwnership;
+import software.amazon.awssdk.services.s3.model.Owner;
+import software.amazon.awssdk.services.s3.model.OwnershipControls;
+import software.amazon.awssdk.services.s3.model.OwnershipControlsRule;
+import software.amazon.awssdk.services.s3.model.Permission;
+import software.amazon.awssdk.services.s3.model.PutBucketAclRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectAclRequest;
+import software.amazon.awssdk.services.s3.model.Type;
 
 public class S3AccessControlListFeature implements AclPermission {
     private static final Logger log = LogManager.getLogger(S3AccessControlListFeature.class);
@@ -61,6 +70,9 @@ public class S3AccessControlListFeature implements AclPermission {
             Acl.CANNED_BUCKET_OWNER_FULLCONTROL,
             Acl.CANNED_AUTHENTICATED_READ)
     );
+
+    private static final String GROUP_ALL_USERS = "http://acs.amazonaws.com/groups/global/AllUsers";
+    private static final String GROUP_AUTHENTICATED_USERS = "http://acs.amazonaws.com/groups/global/AuthenticatedUsers";
 
     private final S3Session session;
     private final PathContainerService containerService;
@@ -85,16 +97,20 @@ public class S3AccessControlListFeature implements AclPermission {
 
     private boolean readBucketOwnerEnforced(final Path bucket) throws BackgroundException {
         try {
-            final OwnershipControlsConfig controls = session.getClient().getBucketOwnershipControls(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
-            for(OwnershipControlsConfig.Rule rule : controls.getRules()) {
-                if(rule.getOwnership() == OwnershipControlsConfig.ObjectOwnership.BUCKET_OWNER_ENFORCED) {
+            final OwnershipControls controls = session.getClient().getBucketOwnershipControls(GetBucketOwnershipControlsRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build()).ownershipControls();
+            if(null == controls) {
+                return false;
+            }
+            for(OwnershipControlsRule rule : controls.rules()) {
+                if(rule.objectOwnership() == ObjectOwnership.BUCKET_OWNER_ENFORCED) {
                     log.debug("Bucket owner enforced policy set with disabled ACLs for bucket {}", bucket);
                     return true;
                 }
             }
             return false;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, bucket);
             }
@@ -140,7 +156,9 @@ public class S3AccessControlListFeature implements AclPermission {
                 // bucket's existing ACL already allows write access by the anonymous user.
                 // In general, you can only access the ACL of a bucket if the ACL already in place
                 // for that bucket (in S3) allows you to do so.
-                acl = S3AccessControlListFeature.toAcl(session.getClient().getBucketAcl(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName()));
+                final GetBucketAclResponse response = session.getClient().getBucketAcl(GetBucketAclRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build());
+                acl = S3AccessControlListFeature.toAcl(response.owner(), response.grants());
                 if(this.isBucketOwnerEnforced(bucket)) {
                     acl.setEditable(false);
                 }
@@ -150,12 +168,15 @@ public class S3AccessControlListFeature implements AclPermission {
                     // ACLs are disabled and cannot be set on objects
                     return Acl.EMPTY;
                 }
-                acl = S3AccessControlListFeature.toAcl(session.getClient().getVersionedObjectAcl(file.attributes().getVersionId(),
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(file)));
+                final GetObjectAclResponse response = session.getClient().getObjectAcl(GetObjectAclRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .key(containerService.getKey(file))
+                        .versionId(file.attributes().getVersionId()).build());
+                acl = S3AccessControlListFeature.toAcl(response.owner(), response.grants());
             }
             return acl;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             final BackgroundException failure = new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, file);
             if(file.isDirectory()) {
                 if(failure instanceof NotfoundException) {
@@ -180,16 +201,14 @@ public class S3AccessControlListFeature implements AclPermission {
         try {
             final Path bucket = containerService.getContainer(file);
             if(containerService.isContainer(file)) {
-                session.getClient().putBucketAcl(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                        toBucketAccessControlList(status.getAcl()));
+                this.putBucketAcl(bucket, status.getAcl());
             }
             else {
                 // Read owner from bucket
-                session.getClient().putObjectAcl(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(file),
-                        toObjectAccessControlList(status.getAcl()));
+                this.putObjectAcl(bucket, containerService.getKey(file), status.getAcl());
             }
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             final BackgroundException failure = new S3ExceptionMappingService().map("Cannot change permissions of {0}", e, file);
             if(file.isDirectory()) {
                 if(failure instanceof NotfoundException) {
@@ -201,154 +220,179 @@ public class S3AccessControlListFeature implements AclPermission {
         }
     }
 
-    protected static AccessControlList toBucketAccessControlList(final Acl acl) {
-        if(Acl.CANNED_BUCKET_OWNER_FULLCONTROL.equals(acl)) {
-            return AccessControlList.REST_CANNED_PRIVATE;
+    /**
+     * @param bucket Bucket
+     * @param acl    Canned or custom ACL
+     */
+    protected void putBucketAcl(final Path bucket, final Acl acl) {
+        final PutBucketAclRequest.Builder request = PutBucketAclRequest.builder()
+                .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket));
+        final String canned = toBucketCannedAcl(acl);
+        if(null != canned) {
+            // Canned ACL is sent as header with empty body as the XML representation requires an owner
+            session.getClient().putBucketAcl(request.acl(canned).build());
+            return;
         }
-        if(Acl.CANNED_BUCKET_OWNER_READ.equals(acl)) {
-            return AccessControlList.REST_CANNED_PRIVATE;
+        final AccessControlPolicy policy = toAccessControlPolicy(acl);
+        if(null == policy) {
+            log.warn("Skip writing ACL {} for {}", acl, bucket);
+            return;
         }
-        return toAccessControlList(acl);
+        session.getClient().putBucketAcl(request.accessControlPolicy(policy).build());
     }
 
-    protected static AccessControlList toObjectAccessControlList(final Acl acl) {
-        if(Acl.CANNED_BUCKET_OWNER_FULLCONTROL.equals(acl)) {
-            return AccessControlList.REST_CANNED_BUCKET_OWNER_FULLCONTROL;
+    /**
+     * @param bucket Bucket
+     * @param key    Object key
+     * @param acl    Canned or custom ACL
+     */
+    protected void putObjectAcl(final Path bucket, final String key, final Acl acl) {
+        final PutObjectAclRequest.Builder request = PutObjectAclRequest.builder()
+                .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).key(key);
+        final String canned = toObjectCannedAcl(acl);
+        if(null != canned) {
+            // Canned ACL is sent as header with empty body as the XML representation requires an owner
+            session.getClient().putObjectAcl(request.acl(canned).build());
+            return;
         }
-        if(Acl.CANNED_BUCKET_OWNER_READ.equals(acl)) {
-            return AccessControlList.REST_CANNED_BUCKET_OWNER_READ;
+        final AccessControlPolicy policy = toAccessControlPolicy(acl);
+        if(null == policy) {
+            log.warn("Skip writing ACL {} for {}", acl, key);
+            return;
         }
-        return toAccessControlList(acl);
+        session.getClient().putObjectAcl(request.accessControlPolicy(policy).build());
+    }
+
+    /**
+     * @return Value for header <code>x-amz-acl</code> or null if not a canned ACL
+     */
+    protected static String toBucketCannedAcl(final Acl acl) {
+        if(Acl.CANNED_BUCKET_OWNER_FULLCONTROL.equals(acl) || Acl.CANNED_BUCKET_OWNER_READ.equals(acl)) {
+            // Only applicable to objects
+            return Acl.CANNED_PRIVATE.getCannedString();
+        }
+        return toObjectCannedAcl(acl);
+    }
+
+    /**
+     * @return Value for header <code>x-amz-acl</code> or null if not a canned ACL
+     */
+    protected static String toObjectCannedAcl(final Acl acl) {
+        if(acl.isCanned()) {
+            return acl.getCannedString();
+        }
+        final List<Acl.UserAndRole> grants = acl.asList();
+        if(!grants.isEmpty()) {
+            final String owner = grants.stream().map(Acl.UserAndRole::getUser).filter(user -> user instanceof Acl.Owner)
+                    .map(Acl.User::getIdentifier).filter(StringUtils::isNotBlank).findFirst().orElse(null);
+            if(null != owner && grants.stream().allMatch(grant -> (grant.getUser() instanceof Acl.Owner || grant.getUser() instanceof Acl.CanonicalUser)
+                    && StringUtils.equals(owner, grant.getUser().getIdentifier())
+                    && StringUtils.equals(Acl.Role.FULL, grant.getRole().getName()))) {
+                // Same as canned ACL. Writing XML representation is not supported by all providers
+                return Acl.CANNED_PRIVATE.getCannedString();
+            }
+        }
+        return null;
     }
 
     /**
      * Convert ACL for writing to service.
      *
      * @param acl Edited ACL
-     * @return ACL to write to server
+     * @return ACL to write to server or null if owner is missing
      */
-    protected static AccessControlList toAccessControlList(final Acl acl) {
+    protected static AccessControlPolicy toAccessControlPolicy(final Acl acl) {
         if(Acl.EMPTY.equals(acl)) {
             // Selected "None" in preferences
             return null;
         }
-        if(Acl.CANNED_PRIVATE.equals(acl)) {
-            return AccessControlList.REST_CANNED_PRIVATE;
-        }
-        if(Acl.CANNED_AUTHENTICATED_READ.equals(acl)) {
-            return AccessControlList.REST_CANNED_AUTHENTICATED_READ;
-        }
-        if(Acl.CANNED_PUBLIC_READ.equals(acl)) {
-            return AccessControlList.REST_CANNED_PUBLIC_READ;
-        }
-        if(Acl.CANNED_PUBLIC_READ_WRITE.equals(acl)) {
-            return AccessControlList.REST_CANNED_PUBLIC_READ_WRITE;
-        }
-        final AccessControlList list = new AccessControlList();
+        Owner owner = null;
+        // Skip duplicates
+        final Set<Grant> grants = new LinkedHashSet<>();
         for(Acl.UserAndRole userAndRole : acl.asList()) {
             if(!userAndRole.isValid()) {
                 continue;
             }
-            if(userAndRole.getUser() instanceof Acl.Owner) {
-                list.setOwner(new StorageOwner(userAndRole.getUser().getIdentifier(),
-                        userAndRole.getUser().getDisplayName()));
+            final Acl.User user = userAndRole.getUser();
+            final String permission = userAndRole.getRole().getName();
+            if(user instanceof Acl.Owner) {
+                owner = Owner.builder().id(user.getIdentifier()).displayName(user.getDisplayName()).build();
             }
-            else if(userAndRole.getUser() instanceof Acl.EmailUser) {
-                list.grantPermission(new EmailAddressGrantee(userAndRole.getUser().getIdentifier()),
-                        Permission.parsePermission(userAndRole.getRole().getName()));
+            else if(user instanceof Acl.EmailUser) {
+                grants.add(toGrant(Grantee.builder().type(Type.AMAZON_CUSTOMER_BY_EMAIL).emailAddress(user.getIdentifier()), permission));
             }
-            else if(userAndRole.getUser() instanceof Acl.GroupUser) {
+            else if(user instanceof Acl.GroupUser) {
                 // Handle special cases
-                if(userAndRole.getUser().getIdentifier().equals(Acl.GroupUser.EVERYONE)) {
-                    list.grantPermission(GroupGrantee.ALL_USERS,
-                            Permission.parsePermission(userAndRole.getRole().getName()));
+                if(user.getIdentifier().equals(Acl.GroupUser.EVERYONE)) {
+                    grants.add(toGrant(Grantee.builder().type(Type.GROUP).uri(GROUP_ALL_USERS), permission));
                 }
-                else if(userAndRole.getUser().getIdentifier().equals(Acl.GroupUser.AUTHENTICATED)) {
-                    list.grantPermission(GroupGrantee.AUTHENTICATED_USERS,
-                            Permission.parsePermission(userAndRole.getRole().getName()));
+                else if(user.getIdentifier().equals(Acl.GroupUser.AUTHENTICATED)) {
+                    grants.add(toGrant(Grantee.builder().type(Type.GROUP).uri(GROUP_AUTHENTICATED_USERS), permission));
                 }
                 else {
                     // Generic mappings
-                    list.grantPermission(new GroupGrantee(userAndRole.getUser().getIdentifier()),
-                            Permission.parsePermission(userAndRole.getRole().getName()));
+                    grants.add(toGrant(Grantee.builder().type(Type.GROUP).uri(user.getIdentifier()), permission));
                 }
             }
-            else if(userAndRole.getUser() instanceof Acl.CanonicalUser) {
-                list.grantPermission(new CanonicalGrantee(userAndRole.getUser().getIdentifier()),
-                        Permission.parsePermission(userAndRole.getRole().getName()));
+            else if(user instanceof Acl.CanonicalUser) {
+                grants.add(toGrant(Grantee.builder().type(Type.CANONICAL_USER).id(user.getIdentifier()), permission));
             }
             else {
-                log.warn("Unsupported user {}", userAndRole.getUser());
+                log.warn("Unsupported user {}", user);
             }
         }
-        if(null == list.getOwner()) {
+        if(null == owner) {
             log.warn("Missing owner in {}", acl);
             return null;
         }
-        return list;
+        return AccessControlPolicy.builder().owner(owner).grants(grants).build();
+    }
+
+    private static Grant toGrant(final Grantee.Builder grantee, final String permission) {
+        return Grant.builder().grantee(grantee.build()).permission(permission).build();
     }
 
     /**
-     * @param list ACL from server
+     * @param owner  Owner from server
+     * @param grants Grants from server
      * @return Editable ACL
      */
-    protected static Acl toAcl(final AccessControlList list) {
-        if(null == list) {
+    protected static Acl toAcl(final Owner owner, final List<Grant> grants) {
+        if(null == owner) {
+            log.warn("Missing owner in ACL {}", grants);
             return Acl.EMPTY;
         }
-        if(AccessControlList.REST_CANNED_PRIVATE == list) {
-            return Acl.CANNED_PRIVATE;
-        }
-        if(AccessControlList.REST_CANNED_PUBLIC_READ == list) {
-            return Acl.CANNED_PUBLIC_READ;
-        }
-        if(AccessControlList.REST_CANNED_PUBLIC_READ_WRITE == list) {
-            return Acl.CANNED_PUBLIC_READ_WRITE;
-        }
-        if(AccessControlList.REST_CANNED_AUTHENTICATED_READ == list) {
-            return Acl.CANNED_AUTHENTICATED_READ;
-        }
-        if(AccessControlList.REST_CANNED_BUCKET_OWNER_FULLCONTROL == list) {
-            return Acl.CANNED_BUCKET_OWNER_FULLCONTROL;
-        }
-        if(AccessControlList.REST_CANNED_BUCKET_OWNER_READ == list) {
-            return Acl.CANNED_BUCKET_OWNER_READ;
-        }
-        if(null == list.getOwner()) {
-            log.warn(new StringBuilder().append("Missing owner in ACL ").append(list).toString());
+        final Acl.Owner user = new Acl.Owner(owner.id(), owner.displayName());
+        if(!user.isValid()) {
+            log.warn("Invalid owner {} in ACL", owner);
             return Acl.EMPTY;
         }
-        final Acl.Owner owner = new Acl.Owner(list.getOwner().getId(), list.getOwner().getDisplayName());
-        if(!owner.isValid()) {
-            log.warn("Invalid owner {} in ACL", list.getOwner());
-            return Acl.EMPTY;
-        }
-        final Acl acl = new Acl(owner, new Acl.Role(Permission.PERMISSION_FULL_CONTROL.toString(), false));
-        for(GrantAndPermission grant : list.getGrantAndPermissions()) {
-            final Acl.Role role = new Acl.Role(grant.getPermission().toString());
-            if(null == grant.getGrantee()) {
+        final Acl acl = new Acl(user, new Acl.Role(Permission.FULL_CONTROL.toString(), false));
+        for(Grant grant : grants) {
+            final Acl.Role role = new Acl.Role(grant.permissionAsString());
+            final Grantee grantee = grant.grantee();
+            if(null == grantee) {
                 log.warn("Missing grantee in ACL {}", grant);
                 continue;
             }
-            if(grant.getGrantee() instanceof CanonicalGrantee) {
-                acl.addAll(new Acl.CanonicalUser(grant.getGrantee().getIdentifier(),
-                        ((CanonicalGrantee) grant.getGrantee()).getDisplayName(), false), role);
-            }
-            else if(grant.getGrantee() instanceof EmailAddressGrantee) {
-                acl.addAll(new Acl.EmailUser(grant.getGrantee().getIdentifier()), role);
-            }
-            else if(grant.getGrantee() instanceof GroupGrantee) {
+            if(StringUtils.isNotBlank(grantee.uri())) {
                 // Handle special cases
-                if(grant.getGrantee().getIdentifier().equals(GroupGrantee.ALL_USERS.getIdentifier())) {
+                if(grantee.uri().equals(GROUP_ALL_USERS)) {
                     acl.addAll(new Acl.GroupUser(Acl.GroupUser.EVERYONE), role);
                 }
-                else if(grant.getGrantee().getIdentifier().equals(GroupGrantee.AUTHENTICATED_USERS.getIdentifier())) {
+                else if(grantee.uri().equals(GROUP_AUTHENTICATED_USERS)) {
                     acl.addAll(new Acl.GroupUser(Acl.GroupUser.AUTHENTICATED), role);
                 }
                 else {
                     // Generic mappings
-                    acl.addAll(new Acl.GroupUser(grant.getGrantee().getIdentifier()), role);
+                    acl.addAll(new Acl.GroupUser(grantee.uri()), role);
                 }
+            }
+            else if(StringUtils.isNotBlank(grantee.emailAddress())) {
+                acl.addAll(new Acl.EmailUser(grantee.emailAddress()), role);
+            }
+            else {
+                acl.addAll(new Acl.CanonicalUser(grantee.id(), grantee.displayName(), false), role);
             }
         }
         return acl;
@@ -357,11 +401,11 @@ public class S3AccessControlListFeature implements AclPermission {
     @Override
     public List<Acl.Role> getAvailableAclRoles(final List<Path> files) {
         return Arrays.asList(
-                new Acl.Role(Permission.PERMISSION_FULL_CONTROL.toString()),
-                new Acl.Role(Permission.PERMISSION_READ.toString()),
-                new Acl.Role(Permission.PERMISSION_WRITE.toString()),
-                new Acl.Role(Permission.PERMISSION_READ_ACP.toString()),
-                new Acl.Role(Permission.PERMISSION_WRITE_ACP.toString())
+                new Acl.Role(Permission.FULL_CONTROL.toString()),
+                new Acl.Role(Permission.READ.toString()),
+                new Acl.Role(Permission.WRITE.toString()),
+                new Acl.Role(Permission.READ_ACP.toString()),
+                new Acl.Role(Permission.WRITE_ACP.toString())
         );
     }
 

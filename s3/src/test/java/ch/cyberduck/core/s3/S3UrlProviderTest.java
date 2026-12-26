@@ -22,6 +22,8 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Iterator;
 
+import software.amazon.awssdk.services.s3.S3Client;
+
 import static org.junit.Assert.*;
 
 @Category(TestcontainerTest.class)
@@ -36,7 +38,7 @@ public class S3UrlProviderTest extends AbstractS3Test {
             }
         }, new S3Protocol().getDefaultHostname()), new DisabledX509TrustManager(), new DefaultX509KeyManager()) {
             @Override
-            public RequestEntityRestStorageService getClient() {
+            public S3Client getClient() {
                 try {
                     return this.connect(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop);
                 }
@@ -54,7 +56,7 @@ public class S3UrlProviderTest extends AbstractS3Test {
     @RunOn(S3TestServer.AWS)
     public void testWebURL() throws Exception {
         // Region is read from cache only
-        new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocation("test-eu-west-1-cyberduck");
+        new S3LocationFeature(session, session.getRegionCache()).getLocation("test-eu-west-1-cyberduck");
         {
             final DescriptiveUrlBag list = new S3UrlProvider(session, Collections.emptyMap()).toUrl(new Path("/test-eu-west-1-cyberduck/key",
                     EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http));
@@ -95,7 +97,7 @@ public class S3UrlProviderTest extends AbstractS3Test {
     @RunOn(S3TestServer.AWS)
     public void testHttpURL() throws Exception {
         // Region is read from cache only
-        new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocation("test-eu-west-1-cyberduck");
+        new S3LocationFeature(session, session.getRegionCache()).getLocation("test-eu-west-1-cyberduck");
         final Iterator<DescriptiveUrl> http = new S3UrlProvider(session, Collections.emptyMap()).toUrl(new Path("/test-eu-west-1-cyberduck/key",
                 EnumSet.of(Path.Type.file)), EnumSet.of(DescriptiveUrl.Type.http)).iterator();
         assertEquals("https://test-eu-west-1-cyberduck.s3.dualstack.eu-west-1.amazonaws.com/key", http.next().getUrl());
@@ -182,7 +184,7 @@ public class S3UrlProviderTest extends AbstractS3Test {
         final S3Session session = new S3Session(new Host(new S3Protocol(), new S3Protocol().getDefaultHostname(),
                 new Credentials("anonymous", null)), new DisabledX509TrustManager(), new DefaultX509KeyManager()) {
             @Override
-            public RequestEntityRestStorageService getClient() {
+            public S3Client getClient() {
                 try {
                     return this.connect(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop);
                 }
@@ -202,7 +204,7 @@ public class S3UrlProviderTest extends AbstractS3Test {
         final S3Session session = new S3Session(new Host(new S3Protocol(), "s.greenqloud.com",
                 new Credentials("k", "s")), new DisabledX509TrustManager(), new DefaultX509KeyManager()) {
             @Override
-            public RequestEntityRestStorageService getClient() {
+            public S3Client getClient() {
                 try {
                     return this.connect(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop);
                 }

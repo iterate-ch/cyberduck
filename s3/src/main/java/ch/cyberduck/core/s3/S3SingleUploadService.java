@@ -26,11 +26,11 @@ import ch.cyberduck.core.io.ChecksumComputeFactory;
 import ch.cyberduck.core.io.HashAlgorithm;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.jets3t.service.model.StorageObject;
-
 import java.util.EnumSet;
 
-public class S3SingleUploadService extends HttpUploadFeature<StorageObject> {
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+
+public class S3SingleUploadService extends HttpUploadFeature<HeadObjectResponse> {
 
     private final S3ObjectLockService objectlock;
     private final PathContainerService containerService;

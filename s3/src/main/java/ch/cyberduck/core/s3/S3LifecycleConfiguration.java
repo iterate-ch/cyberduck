@@ -23,6 +23,7 @@ import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
+import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.features.Lifecycle;
 import ch.cyberduck.core.lifecycle.LifecycleConfiguration;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
@@ -31,8 +32,17 @@ import ch.cyberduck.core.preferences.PreferencesFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.LifecycleConfig;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.BucketLifecycleConfiguration;
+import software.amazon.awssdk.services.s3.model.DeleteBucketLifecycleRequest;
+import software.amazon.awssdk.services.s3.model.ExpirationStatus;
+import software.amazon.awssdk.services.s3.model.GetBucketLifecycleConfigurationRequest;
+import software.amazon.awssdk.services.s3.model.GetBucketLifecycleConfigurationResponse;
+import software.amazon.awssdk.services.s3.model.LifecycleExpiration;
+import software.amazon.awssdk.services.s3.model.LifecycleRule;
+import software.amazon.awssdk.services.s3.model.PutBucketLifecycleConfigurationRequest;
+import software.amazon.awssdk.services.s3.model.Transition;
 
 public class S3LifecycleConfiguration implements Lifecycle {
     private static final Logger log = LogManager.getLogger(S3LifecycleConfiguration.class);
@@ -50,27 +60,29 @@ public class S3LifecycleConfiguration implements Lifecycle {
         final Path bucket = containerService.getContainer(file);
         try {
             if(configuration.getTransition() != null || configuration.getExpiration() != null) {
-                final LifecycleConfig config = new LifecycleConfig();
                 // Unique identifier for the rule. The value cannot be longer than 255 characters. When you specify an empty prefix, the rule applies to all objects in the bucket
-                final LifecycleConfig.Rule rule = config.newRule(
-                        String.format("%s-%s", PreferencesFactory.get().getProperty("application.name"), new AlphanumericRandomStringService().random()),
-                        StringUtils.EMPTY, true);
+                final LifecycleRule.Builder rule = LifecycleRule.builder()
+                        .id(String.format("%s-%s", PreferencesFactory.get().getProperty("application.name"), new AlphanumericRandomStringService().random()))
+                        .prefix(StringUtils.EMPTY)
+                        .status(ExpirationStatus.ENABLED);
                 if(configuration.getTransition() != null) {
-                    final LifecycleConfig.Transition transition = rule.newTransition();
-                    transition.setDays(configuration.getTransition());
-                    transition.setStorageClass(HostPreferencesFactory.get(session.getHost()).getProperty("s3.lifecycle.transition.class"));
+                    rule.transitions(Transition.builder()
+                            .days(configuration.getTransition())
+                            .storageClass(HostPreferencesFactory.get(session.getHost()).getProperty("s3.lifecycle.transition.class")).build());
                 }
                 if(configuration.getExpiration() != null) {
-                    final LifecycleConfig.Expiration expiration = rule.newExpiration();
-                    expiration.setDays(configuration.getExpiration());
+                    rule.expiration(LifecycleExpiration.builder().days(configuration.getExpiration()).build());
                 }
-                session.getClient().setLifecycleConfig(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), config);
+                session.getClient().putBucketLifecycleConfiguration(PutBucketLifecycleConfigurationRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .lifecycleConfiguration(BucketLifecycleConfiguration.builder().rules(rule.build()).build()).build());
             }
             else {
-                session.getClient().deleteLifecycleConfig(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
+                session.getClient().deleteBucketLifecycle(DeleteBucketLifecycleRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build());
             }
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Failure to write attributes of {0}", e, bucket);
         }
     }
@@ -83,29 +95,29 @@ public class S3LifecycleConfiguration implements Lifecycle {
             return LifecycleConfiguration.empty();
         }
         try {
-            final LifecycleConfig status = session.getClient().getLifecycleConfig(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
-            if(null == status) {
-                log.warn("Failure parsing lifecycle config for {}", bucket);
-                return LifecycleConfiguration.empty();
-            }
+            final GetBucketLifecycleConfigurationResponse status = session.getClient().getBucketLifecycleConfiguration(GetBucketLifecycleConfigurationRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build());
             Integer transition = null;
             Integer expiration = null;
-            String storageClass = null;
-            for(LifecycleConfig.Rule rule : status.getRules()) {
-                if(StringUtils.isBlank(rule.getPrefix())) {
-                    if(rule.getTransition() != null) {
-                        transition = rule.getTransition().getDays();
+            for(LifecycleRule rule : status.rules()) {
+                if(StringUtils.isBlank(rule.prefix()) && (null == rule.filter() || StringUtils.isBlank(rule.filter().prefix()))) {
+                    for(Transition t : rule.transitions()) {
+                        transition = t.days();
                     }
-                    if(rule.getExpiration() != null) {
-                        expiration = rule.getExpiration().getDays();
+                    if(rule.expiration() != null) {
+                        expiration = rule.expiration().days();
                     }
                 }
             }
             return new LifecycleConfiguration(transition, expiration);
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, bucket);
+            }
+            catch(NotfoundException n) {
+                log.debug("No lifecycle configuration for {}", bucket);
+                return LifecycleConfiguration.empty();
             }
             catch(AccessDeniedException | InteroperabilityException l) {
                 log.warn("Missing permission to read lifecycle configuration for {} {}", bucket, e.getMessage());

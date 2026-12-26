@@ -41,7 +41,6 @@ import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.impl.rest.httpclient.RegionEndpointCache;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -58,32 +57,32 @@ public class S3LocationFeatureTest extends AbstractS3Test {
     @Test(expected = NotfoundException.class)
     @RunOn(S3TestServer.AWS)
     public void testNotfound() throws Exception {
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
+        final S3RegionCache cache = session.getRegionCache();
         final S3LocationFeature feature = new S3LocationFeature(session, cache);
         final String bucket = new AsciiRandomStringService().random().toLowerCase();
         feature.getLocation(new Path(bucket, EnumSet.of(Path.Type.volume, Path.Type.directory)));
-        assertNull(cache.getRegionForBucketName(bucket));
+        assertNull(cache.get(bucket));
     }
 
     @Test
     @RunOn(S3TestServer.AWS)
     public void testGetLocation() throws Exception {
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
+        final S3RegionCache cache = session.getRegionCache();
         final S3LocationFeature feature = new S3LocationFeature(session, cache);
         assertEquals(new S3LocationFeature.S3Region("eu-west-1"), feature.getLocation(
             new Path("test-eu-west-1-cyberduck", EnumSet.of(Path.Type.volume, Path.Type.directory))
         ));
-        assertEquals("eu-west-1", cache.getRegionForBucketName("test-eu-west-1-cyberduck"));
+        assertEquals("eu-west-1", cache.get("test-eu-west-1-cyberduck"));
         assertEquals(new S3LocationFeature.S3Region("eu-central-1"), feature.getLocation(
             new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.volume, Path.Type.directory))
         ));
-        assertEquals("eu-central-1", cache.getRegionForBucketName("test-eu-central-1-cyberduck"));
+        assertEquals("eu-central-1", cache.get("test-eu-central-1-cyberduck"));
         assertEquals(new S3LocationFeature.S3Region("us-east-1"), feature.getLocation(
             new Path("test-us-east-1-cyberduck", EnumSet.of(Path.Type.volume, Path.Type.directory))
         ));
-        assertEquals("us-east-1", cache.getRegionForBucketName("test-us-east-1-cyberduck"));
+        assertEquals("us-east-1", cache.get("test-us-east-1-cyberduck"));
         assertEquals(new S3LocationFeature.S3Region("us-east-1"), feature.getLocation(Home.root()));
-        assertEquals("us-east-1", cache.getRegionForBucketName(""));
+        assertEquals("us-east-1", cache.get(""));
     }
 
     @Test
@@ -102,21 +101,21 @@ public class S3LocationFeatureTest extends AbstractS3Test {
         }, HostKeyCallback.noop,
                 new DisabledPasswordStore(), ProgressListener.noop);
         login.check(session, CancelCallback.noop);
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
+        final S3RegionCache cache = session.getRegionCache();
         assertEquals(unknown, new S3LocationFeature(session, cache).getLocation(new Path("/", EnumSet.of(Path.Type.directory))));
-        assertNull(cache.getRegionForBucketName(""));
-        assertNull(cache.getRegionForBucketName("dist.springframework.org"));
+        assertNull(cache.get(""));
+        assertNull(cache.get("dist.springframework.org"));
         session.close();
     }
 
     @Test
     @RunOn(S3TestServer.AWS)
     public void testGetLocationAWS4SignatureFrankfurt() throws Exception {
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
+        final S3RegionCache cache = session.getRegionCache();
         assertEquals(new S3LocationFeature.S3Region("eu-central-1"), new S3LocationFeature(session, cache).getLocation(
                 new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory))
         ));
-        assertEquals("eu-central-1", cache.getRegionForBucketName("test-eu-central-1-cyberduck"));
+        assertEquals("eu-central-1", cache.get("test-eu-central-1-cyberduck"));
     }
 
     @Test
@@ -136,20 +135,20 @@ public class S3LocationFeatureTest extends AbstractS3Test {
         final S3Session session = new S3Session(host, new DisabledX509TrustManager(), new DefaultX509KeyManager());
         assertNotNull(session.open(new DisabledProxyFinder(), HostKeyCallback.noop, LoginCallback.noop, CancelCallback.noop));
         session.login(LoginCallback.noop, CancelCallback.noop);
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
+        final S3RegionCache cache = session.getRegionCache();
         assertEquals(new S3LocationFeature.S3Region("eu-central-1"), new S3LocationFeature(session, cache).getLocation(
                 new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory))
         ));
-        assertEquals("eu-central-1", cache.getRegionForBucketName("test-eu-central-1-cyberduck"));
+        assertEquals("eu-central-1", cache.get("test-eu-central-1-cyberduck"));
         session.close();
     }
 
     @Test
     @RunOn(S3TestServer.AWS_VIRTUALHOST)
     public void testAccessBucketNameInHostname() throws Exception {
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
+        final S3RegionCache cache = session.getRegionCache();
         assertEquals(new S3LocationFeature.S3Region("eu-central-1"), new S3LocationFeature(session, cache).getLocation(Home.root()));
-        assertEquals("eu-central-1", cache.getRegionForBucketName(""));
+        assertEquals("eu-central-1", cache.get(""));
     }
 
     @Test
@@ -178,6 +177,6 @@ public class S3LocationFeatureTest extends AbstractS3Test {
     @Test
     @RunOn(S3TestServer.AWS_VIRTUALHOST)
     public void testVirtualhost() {
-        assertTrue(new S3LocationFeature(session, session.getClient().getRegionEndpointCache()).getLocations(Home.root()).isEmpty());
+        assertTrue(new S3LocationFeature(session, session.getRegionCache()).getLocations(Home.root()).isEmpty());
     }
 }

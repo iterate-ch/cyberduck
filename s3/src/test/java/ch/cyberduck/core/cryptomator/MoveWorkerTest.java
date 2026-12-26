@@ -70,6 +70,9 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
 
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+
 import static org.junit.Assert.*;
 
 @Category(TestcontainerTest.class)
@@ -262,8 +265,10 @@ public class MoveWorkerTest extends AbstractS3Test {
         final Path clearFile = new Path(clearSubFolder, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         new S3TouchFeature(session).touch(new S3WriteFeature(session, acl), clearFile, new TransferStatus());
         assertTrue(new S3FindFeature(session, acl).find(clearFile));
-        assertFalse(session.getClient().isObjectInBucket(home.getName(), clearFolder.getName() + "/"));
-        assertFalse(session.getClient().isObjectInBucket(home.getName(), clearFolder.getName() + "/" + clearSubFolder.getName() + "/"));
+        assertThrows(NoSuchKeyException.class, () -> session.getClient().headObject(HeadObjectRequest.builder()
+                .bucket(home.getName()).key(clearFolder.getName() + "/").build()));
+        assertThrows(NoSuchKeyException.class, () -> session.getClient().headObject(HeadObjectRequest.builder()
+                .bucket(home.getName()).key(clearFolder.getName() + "/" + clearSubFolder.getName() + "/").build()));
         final DefaultVaultProvider provider = new DefaultVaultProvider(session);
         provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
         final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));

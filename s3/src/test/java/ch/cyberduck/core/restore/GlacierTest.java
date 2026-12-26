@@ -28,22 +28,20 @@ import ch.cyberduck.core.s3.RunOn;
 import ch.cyberduck.core.s3.S3AccessControlListFeature;
 import ch.cyberduck.core.s3.S3AttributesFinderFeature;
 import ch.cyberduck.core.s3.S3DefaultDeleteFeature;
-import ch.cyberduck.core.s3.S3LocationFeature;
 import ch.cyberduck.core.s3.S3TestServer;
 import ch.cyberduck.core.s3.S3WriteFeature;
-import ch.cyberduck.core.ssl.DefaultX509KeyManager;
-import ch.cyberduck.core.ssl.DisabledX509TrustManager;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.RandomUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.EnumSet;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.assertEquals;
 
@@ -60,11 +58,11 @@ public class GlacierTest extends AbstractS3Test {
         status.setStorageClass("GLACIER");
         status.setLength(content.length);
         final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
-        final HttpResponseOutputStream<StorageObject> out = new S3WriteFeature(session, acl).write(test, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = new S3WriteFeature(session, acl).write(test, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         assertEquals("GLACIER", new S3AttributesFinderFeature(session, acl).find(test).getStorageClass());
-        final Glacier feature = new Glacier(session, new S3LocationFeature(session), new DisabledX509TrustManager(), new DefaultX509KeyManager());
+        final Glacier feature = new Glacier(session);
         feature.restore(test, LoginCallback.noop);
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(test), new DisabledPasswordCallback(), new Delete.DisabledCallback());
     }

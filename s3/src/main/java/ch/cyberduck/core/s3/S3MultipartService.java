@@ -18,10 +18,10 @@ package ch.cyberduck.core.s3;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.BackgroundException;
 
-import org.jets3t.service.model.MultipartPart;
-import org.jets3t.service.model.MultipartUpload;
-
 import java.util.List;
+
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
+import software.amazon.awssdk.services.s3.model.Part;
 
 public interface S3MultipartService {
 
@@ -37,17 +37,19 @@ public interface S3MultipartService {
     /**
      * List completed parts
      *
+     * @param file   File or directory containing file
      * @param upload Pending multipart upload
      * @return Completed parts for multipart upload
      * @throws BackgroundException Network or API failure
      */
-    List<MultipartPart> list(MultipartUpload upload) throws BackgroundException;
+    List<Part> list(Path file, MultipartUpload upload) throws BackgroundException;
 
     /**
      * Delete multipart upload
      *
+     * @param file   File or directory containing file
      * @param upload Pending multipart upload
      * @throws BackgroundException Network or API failure
      */
-    void delete(MultipartUpload upload) throws BackgroundException;
+    void delete(Path file, MultipartUpload upload) throws BackgroundException;
 }

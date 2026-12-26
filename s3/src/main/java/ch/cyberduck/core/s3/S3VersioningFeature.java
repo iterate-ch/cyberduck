@@ -42,11 +42,19 @@ import ch.cyberduck.core.features.Versioning;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.S3BucketVersioningStatus;
-import org.jets3t.service.model.S3Object;
 
 import java.util.EnumSet;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetBucketVersioningRequest;
+import software.amazon.awssdk.services.s3.model.GetBucketVersioningResponse;
+import software.amazon.awssdk.services.s3.model.MFADelete;
+import software.amazon.awssdk.services.s3.model.MFADeleteStatus;
+import software.amazon.awssdk.services.s3.model.MetadataDirective;
+import software.amazon.awssdk.services.s3.model.PutBucketVersioningRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 public class S3VersioningFeature implements Versioning {
     private static final Logger log = LogManager.getLogger(S3VersioningFeature.class);
@@ -79,21 +87,18 @@ public class S3VersioningFeature implements Versioning {
                     else {
                         // Enable versioning if not already active.
                         log.debug("Enable bucket versioning with MFA {} for {}", factor.getUsername(), bucket);
-                        session.getClient().enableBucketVersioningWithMFA(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                                factor.getUsername(), factor.getPassword());
+                        this.setConfiguration(bucket, true, true, factor);
                     }
                 }
                 else {
                     log.debug("Suspend bucket versioning with MFA {} for {}", factor.getUsername(), bucket);
-                    session.getClient().suspendBucketVersioningWithMFA(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                            factor.getUsername(), factor.getPassword());
+                    this.setConfiguration(bucket, false, false, factor);
                 }
                 if(configuration.isEnabled() && !configuration.isMultifactor()) {
                     log.debug("Disable MFA {} for {}", factor.getUsername(), bucket);
                     // User has choosen to disable MFA
                     final Credentials factor2 = this.getToken(prompt);
-                    session.getClient().disableMFAForVersionedBucket(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                            factor2.getUsername(), factor2.getPassword());
+                    this.setConfiguration(bucket, true, false, factor2);
                 }
             }
             else {
@@ -101,8 +106,7 @@ public class S3VersioningFeature implements Versioning {
                     if(configuration.isMultifactor()) {
                         final Credentials factor = this.getToken(prompt);
                         log.debug("Enable bucket versioning with MFA {} for {}", factor.getUsername(), bucket);
-                        session.getClient().enableBucketVersioningWithMFA(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                                factor.getUsername(), factor.getPassword());
+                        this.setConfiguration(bucket, true, true, factor);
                     }
                     else {
                         if(current.isEnabled()) {
@@ -110,20 +114,32 @@ public class S3VersioningFeature implements Versioning {
                         }
                         else {
                             log.debug("Enable bucket versioning for {}", bucket);
-                            session.getClient().enableBucketVersioning(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
+                            this.setConfiguration(bucket, true, false, null);
                         }
                     }
                 }
                 else {
                     log.debug("Susped bucket versioning for {}", bucket);
-                    session.getClient().suspendBucketVersioning(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
+                    this.setConfiguration(bucket, false, false, null);
                 }
             }
             cache.remove(bucket);
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Failure to write attributes of {0}", e, bucket);
         }
+    }
+
+    /**
+     * @param factor Serial number and token code for multi-factor authentication or null
+     */
+    private void setConfiguration(final Path bucket, final boolean enabled, final boolean multifactor, final Credentials factor) {
+        session.getClient().putBucketVersioning(PutBucketVersioningRequest.builder()
+                .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                .mfa(null == factor ? null : String.format("%s %s", factor.getUsername(), factor.getPassword()))
+                .versioningConfiguration(software.amazon.awssdk.services.s3.model.VersioningConfiguration.builder()
+                        .status(enabled ? BucketVersioningStatus.ENABLED : BucketVersioningStatus.SUSPENDED)
+                        .mfaDelete(multifactor ? MFADelete.ENABLED : MFADelete.DISABLED).build()).build());
     }
 
     @Override
@@ -133,18 +149,14 @@ public class S3VersioningFeature implements Versioning {
             return cache.get(bucket);
         }
         try {
-            final S3BucketVersioningStatus status
-                    = session.getClient().getBucketVersioningStatus(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName());
-            if(null == status) {
-                log.warn("Failure parsing versioning status for {}", bucket);
-                return VersioningConfiguration.empty();
-            }
-            final VersioningConfiguration configuration = new VersioningConfiguration(status.isVersioningEnabled(),
-                    status.isMultiFactorAuthDeleteRequired());
+            final GetBucketVersioningResponse status = session.getClient().getBucketVersioning(GetBucketVersioningRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build());
+            final VersioningConfiguration configuration = new VersioningConfiguration(BucketVersioningStatus.ENABLED == status.status(),
+                    MFADeleteStatus.ENABLED == status.mfaDelete());
             cache.put(bucket, configuration);
             return configuration;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Cannot read container configuration", e);
             }
@@ -169,30 +181,34 @@ public class S3VersioningFeature implements Versioning {
     public void revert(final Path file) throws BackgroundException {
         if(file.isFile()) {
             try {
-                final S3Object destination = new S3Object(containerService.getKey(file));
                 // Keep same storage class
                 final PathAttributes attributes = new S3AttributesFinderFeature(session, acl).find(file);
-                destination.setStorageClass(attributes.getStorageClass());
-                destination.setServerSideEncryptionAlgorithm(attributes.getEncryption().algorithm);
-                // Set custom key id stored in KMS
-                destination.setServerSideEncryptionKmsKeyId(attributes.getEncryption().key);
-                // Apply non-standard ACL
+                final Path bucket = containerService.getContainer(file);
+                final PutObjectRequest.Builder destination = S3RequestMapper.withEncryption(PutObjectRequest.builder(), attributes.getEncryption())
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .key(containerService.getKey(file))
+                        .storageClass(attributes.getStorageClass());
                 final Acl list = acl.getPermission(file);
                 if(list.isEditable()) {
-                    destination.setAcl(S3AccessControlListFeature.toObjectAccessControlList(list));
+                    destination.acl(S3AccessControlListFeature.toObjectCannedAcl(list));
                 }
-                final Path bucket = containerService.getContainer(file);
-                final String bucketname = bucket.isRoot() ? RequestEntityRestStorageService.findBucketInHostname(session.getHost()) : bucket.getName();
-                session.getClient().copyVersionedObject(file.attributes().getVersionId(),
-                        bucketname, containerService.getKey(file), bucketname, destination, false);
+                session.getClient().copyObject(S3RequestMapper.toCopy(destination.build(), MetadataDirective.COPY)
+                        .sourceBucket(S3CopyFeature.toSourceBucketName(session.getHost(), bucket))
+                        .sourceKey(containerService.getKey(file))
+                        .sourceVersionId(file.attributes().getVersionId()).build());
+                if(list.isEditable() && null == S3AccessControlListFeature.toObjectCannedAcl(list)) {
+                    // Apply non-standard ACL
+                    acl.putObjectAcl(bucket, containerService.getKey(file), list);
+                }
                 if(file.getParent().attributes().isTrashed()) {
                     // revert placeholder
-                    session.getClient().deleteVersionedObject(
-                            file.getParent().attributes().getVersionId(),
-                            bucketname, containerService.getKey(file.getParent()));
+                    session.getClient().deleteObject(DeleteObjectRequest.builder()
+                            .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                            .key(containerService.getKey(file.getParent()))
+                            .versionId(file.getParent().attributes().getVersionId()).build());
                 }
             }
-            catch(ServiceException e) {
+            catch(SdkException e) {
                 throw new S3ExceptionMappingService().map("Cannot revert file", e, file);
             }
         }

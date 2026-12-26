@@ -27,12 +27,14 @@ import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.RootListService;
 import ch.cyberduck.core.exception.BackgroundException;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.StorageBucket;
 
 import java.util.EnumSet;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.Bucket;
 
 public class S3BucketListService implements RootListService {
     private static final Logger log = LogManager.getLogger(S3BucketListService.class);
@@ -55,18 +57,14 @@ public class S3BucketListService implements RootListService {
         try {
             final AttributedList<Path> buckets = new AttributedList<>();
             // List all buckets owned
-            for(StorageBucket b : session.getClient().listAllBuckets()) {
+            for(Bucket b : session.getClient().listBuckets().buckets()) {
                 final PathAttributes attr = new DefaultPathAttributes();
-                final Path bucket = new Path(PathNormalizer.normalize(b.getName()), EnumSet.of(Path.Type.volume, Path.Type.directory), attr);
-                if(b.getOwner() != null) {
-                    // Null if the owner is not available
-                    attr.setOwner(b.getOwner().getId());
+                final Path bucket = new Path(PathNormalizer.normalize(b.name()), EnumSet.of(Path.Type.volume, Path.Type.directory), attr);
+                if(b.creationDate() != null) {
+                    attr.setCreationDate(b.creationDate().toEpochMilli());
                 }
-                if(b.getCreationDate() != null) {
-                    attr.setCreationDate(b.getCreationDate().getTime());
-                }
-                if(b.isLocationKnown()) {
-                    attr.setRegion(b.getLocation());
+                if(StringUtils.isNotBlank(b.bucketRegion())) {
+                    attr.setRegion(b.bucketRegion());
                 }
                 else {
                     attr.setRegion(region.getIdentifier());
@@ -76,7 +74,7 @@ public class S3BucketListService implements RootListService {
             listener.chunk(directory, buckets);
             return buckets;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Listing directory {0} failed", e, directory);
         }
     }

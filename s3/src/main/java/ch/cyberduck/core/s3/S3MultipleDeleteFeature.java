@@ -31,16 +31,22 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.model.MultipartUpload;
-import org.jets3t.service.model.MultipleDeleteResult;
-import org.jets3t.service.model.container.ObjectKeyAndVersion;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.DeleteBucketRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
+import software.amazon.awssdk.services.s3.model.S3Error;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 public class S3MultipleDeleteFeature implements Delete {
     private static final Logger log = LogManager.getLogger(S3MultipleDeleteFeature.class);
@@ -62,7 +68,7 @@ public class S3MultipleDeleteFeature implements Delete {
     }
 
     public void delete(final Map<Path, TransferStatus> files, final PasswordCallback prompt, final Callback callback) throws BackgroundException {
-        final Map<Path, List<ObjectKeyAndVersion>> map = new HashMap<>();
+        final Map<Path, List<ObjectIdentifier>> map = new HashMap<>();
         final List<Path> containers = new ArrayList<>();
         for(Path file : files.keySet()) {
             if(containerService.isContainer(file)) {
@@ -74,17 +80,17 @@ public class S3MultipleDeleteFeature implements Delete {
             if(file.getType().contains(Path.Type.upload)) {
                 // In-progress multipart upload
                 try {
-                    multipartService.delete(new MultipartUpload(file.attributes().getVersionId(),
-                            bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(file)));
+                    multipartService.delete(file, MultipartUpload.builder()
+                            .key(containerService.getKey(file)).uploadId(file.attributes().getVersionId()).build());
                 }
                 catch(NotfoundException ignored) {
                     log.warn("Ignore failure deleting multipart upload {}", file);
                 }
             }
             else {
-                final List<ObjectKeyAndVersion> keys = new ArrayList<>();
+                final List<ObjectIdentifier> keys = new ArrayList<>();
                 // Always returning 204 even if the key does not exist. Does not return 404 for non-existing keys
-                keys.add(new ObjectKeyAndVersion(containerService.getKey(file), file.attributes().getVersionId()));
+                keys.add(ObjectIdentifier.builder().key(containerService.getKey(file)).versionId(file.attributes().getVersionId()).build());
                 if(map.containsKey(bucket)) {
                     map.get(bucket).addAll(keys);
                 }
@@ -94,9 +100,9 @@ public class S3MultipleDeleteFeature implements Delete {
             }
         }
         // Iterate over all containers and delete list of keys
-        for(Map.Entry<Path, List<ObjectKeyAndVersion>> entry : map.entrySet()) {
+        for(Map.Entry<Path, List<ObjectIdentifier>> entry : map.entrySet()) {
             final Path container = entry.getKey();
-            final List<ObjectKeyAndVersion> keys = entry.getValue();
+            final List<ObjectIdentifier> keys = entry.getValue();
             this.delete(container, keys, prompt);
         }
         for(Path file : containers) {
@@ -104,10 +110,10 @@ public class S3MultipleDeleteFeature implements Delete {
             // Finally delete bucket itself
             try {
                 final String bucket = containerService.getContainer(file).getName();
-                session.getClient().deleteBucket(bucket);
-                session.getClient().getRegionEndpointCache().removeRegionForBucketName(bucket);
+                session.getClient().deleteBucket(DeleteBucketRequest.builder().bucket(bucket).build());
+                session.getRegionCache().remove(bucket);
             }
-            catch(ServiceException e) {
+            catch(SdkException e) {
                 throw new S3ExceptionMappingService().map("Cannot delete {0}", e, file);
             }
         }
@@ -119,59 +125,43 @@ public class S3MultipleDeleteFeature implements Delete {
      * @param prompt Password input
      * @throws ch.cyberduck.core.exception.ConnectionCanceledException Authentication canceled for MFA delete
      */
-    protected void delete(final Path bucket, final List<ObjectKeyAndVersion> keys, final PasswordCallback prompt)
+    protected void delete(final Path bucket, final List<ObjectIdentifier> keys, final PasswordCallback prompt)
             throws BackgroundException {
         try {
             if(versioningService.getConfiguration(bucket).isMultifactor()) {
                 final Credentials mfa = versioningService.getToken(prompt);
-                final String multiFactorSerialNumber = mfa.getUsername();
-                final String multiFactorAuthCode = mfa.getPassword();
-                final MultipleDeleteResult result = session.getClient().deleteMultipleObjectsWithMFA(bucket.getName(),
-                        keys.toArray(new ObjectKeyAndVersion[keys.size()]),
-                        multiFactorSerialNumber,
-                        multiFactorAuthCode,
-                        // Only include errors in response
-                        true);
-                if(result.hasErrors()) {
-                    for(MultipleDeleteResult.ErrorResult error : result.getErrorResults()) {
-                        if(StringUtils.equals("ObjectNotFound", error.getErrorCode())) {
-                            // Ignore failure deleting placeholder
-                            continue;
-                        }
-                        final ServiceException failure = new ServiceException();
-                        failure.setErrorCode(error.getErrorCode());
-                        failure.setErrorMessage(error.getMessage());
-                        throw new S3ExceptionMappingService().map("Cannot delete {0}", failure,
-                                new Path(bucket, error.getKey(), EnumSet.of(Path.Type.file)));
-                    }
-                }
+                this.delete(bucket, keys, String.format("%s %s", mfa.getUsername(), mfa.getPassword()));
             }
             else {
                 // Request contains a list of up to 1000 keys that you want to delete
-                for(List<ObjectKeyAndVersion> partition : new Partition<>(keys,
+                for(List<ObjectIdentifier> partition : new Partition<>(keys,
                         HostPreferencesFactory.get(session.getHost()).getInteger("s3.delete.multiple.partition"))) {
-                    final MultipleDeleteResult result = session.getClient().deleteMultipleObjects(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                            partition.toArray(new ObjectKeyAndVersion[partition.size()]),
-                            // Only include errors in response
-                            true);
-                    if(result.hasErrors()) {
-                        for(MultipleDeleteResult.ErrorResult error : result.getErrorResults()) {
-                            if(StringUtils.equals("ObjectNotFound", error.getErrorCode())) {
-                                // Ignore failure deleting placeholder
-                                continue;
-                            }
-                            final ServiceException failure = new ServiceException();
-                            failure.setErrorCode(error.getErrorCode());
-                            failure.setErrorMessage(error.getMessage());
-                            throw new S3ExceptionMappingService().map("Cannot delete {0}", failure,
-                                    new Path(bucket, error.getKey(), EnumSet.of(Path.Type.file)));
-                        }
-                    }
+                    this.delete(bucket, partition, (String) null);
                 }
             }
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Cannot delete {0}", e, bucket);
+        }
+    }
+
+    /**
+     * @param mfa Serial number and token code or null
+     */
+    private void delete(final Path bucket, final List<ObjectIdentifier> keys, final String mfa) throws BackgroundException {
+        final DeleteObjectsResponse response = session.getClient().deleteObjects(DeleteObjectsRequest.builder()
+                .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                .mfa(mfa)
+                // Only include errors in response
+                .delete(software.amazon.awssdk.services.s3.model.Delete.builder().objects(keys).quiet(true).build()).build());
+        for(S3Error error : response.errors()) {
+            if(StringUtils.equals("ObjectNotFound", error.code())) {
+                // Ignore failure deleting placeholder
+                continue;
+            }
+            throw new S3ExceptionMappingService().map("Cannot delete {0}", S3Exception.builder().awsErrorDetails(
+                            AwsErrorDetails.builder().errorCode(error.code()).errorMessage(error.message()).build()).build(),
+                    new Path(bucket, error.key(), EnumSet.of(Path.Type.file)));
         }
     }
 }

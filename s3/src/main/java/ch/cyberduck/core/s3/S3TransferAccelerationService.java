@@ -25,11 +25,13 @@ import ch.cyberduck.core.exception.ConnectionCanceledException;
 import ch.cyberduck.core.features.TransferAcceleration;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.S3ServiceException;
-import org.jets3t.service.model.AccelerateConfig;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.BucketAccelerateStatus;
+import software.amazon.awssdk.services.s3.model.GetBucketAccelerateConfigurationRequest;
+import software.amazon.awssdk.services.s3.model.PutBucketAccelerateConfigurationRequest;
 
 public class S3TransferAccelerationService implements TransferAcceleration {
     private static final Logger log = LogManager.getLogger(S3TransferAccelerationService.class);
@@ -48,9 +50,10 @@ public class S3TransferAccelerationService implements TransferAcceleration {
     public boolean getStatus(final Path file) throws BackgroundException {
         final Path bucket = containerService.getContainer(file);
         try {
-            return session.getClient().getAccelerateConfig(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName()).isEnabled();
+            return BucketAccelerateStatus.ENABLED == session.getClient().getBucketAccelerateConfiguration(GetBucketAccelerateConfigurationRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build()).status();
         }
-        catch(S3ServiceException failure) {
+        catch(SdkException failure) {
             throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", failure, bucket);
         }
     }
@@ -59,9 +62,12 @@ public class S3TransferAccelerationService implements TransferAcceleration {
     public void setStatus(final Path file, final boolean enabled) throws BackgroundException {
         final Path bucket = containerService.getContainer(file);
         try {
-            session.getClient().setAccelerateConfig(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), new AccelerateConfig(enabled));
+            session.getClient().putBucketAccelerateConfiguration(PutBucketAccelerateConfigurationRequest.builder()
+                    .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                    .accelerateConfiguration(configuration -> configuration.status(enabled ?
+                            BucketAccelerateStatus.ENABLED : BucketAccelerateStatus.SUSPENDED)).build());
         }
-        catch(S3ServiceException failure) {
+        catch(SdkException failure) {
             throw new S3ExceptionMappingService().map("Failure to write attributes of {0}", failure, bucket);
         }
     }

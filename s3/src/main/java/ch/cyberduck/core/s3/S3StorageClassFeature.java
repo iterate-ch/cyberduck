@@ -28,10 +28,11 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.model.S3Object;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+
+import software.amazon.awssdk.services.s3.model.StorageClass;
 
 public class S3StorageClassFeature implements Redundancy {
 
@@ -64,7 +65,7 @@ public class S3StorageClassFeature implements Redundancy {
         // S3 returns this header for all objects except for Standard storage class objects.
         final String redundancy = new S3AttributesFinderFeature(session, acl).find(file).getStorageClass();
         if(StringUtils.isBlank(redundancy)) {
-            return S3Object.STORAGE_CLASS_STANDARD;
+            return StorageClass.STANDARD.toString();
         }
         return redundancy;
     }

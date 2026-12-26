@@ -25,13 +25,13 @@ import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.jets3t.service.model.StorageObject;
-
 import java.text.MessageFormat;
 import java.util.Collections;
 import java.util.Optional;
 
-public class SpectraTouchFeature extends DefaultTouchFeature<StorageObject> {
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+
+public class SpectraTouchFeature extends DefaultTouchFeature<HeadObjectResponse> {
 
     private final SpectraSession session;
 
@@ -41,7 +41,7 @@ public class SpectraTouchFeature extends DefaultTouchFeature<StorageObject> {
     }
 
     @Override
-    public Path touch(final Write<StorageObject> writer, final Path file, final TransferStatus status) throws BackgroundException {
+    public Path touch(final Write<HeadObjectResponse> writer, final Path file, final TransferStatus status) throws BackgroundException {
         final SpectraBulkService bulk = new SpectraBulkService(session);
         bulk.pre(Transfer.Type.upload, Collections.singletonMap(new TransferItem(file), status), ConnectionCallback.noop);
         return super.touch(writer, file, status);

@@ -15,7 +15,6 @@ package ch.cyberduck.core.s3;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.cache.LRUCache;
@@ -27,24 +26,16 @@ import ch.cyberduck.core.exception.RetriableAccessDeniedException;
 import ch.cyberduck.core.features.Encryption;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.util.EntityUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.dataformat.xml.XmlMapper;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.GetBucketEncryptionRequest;
+import software.amazon.awssdk.services.s3.model.ServerSideEncryptionByDefault;
+import software.amazon.awssdk.services.s3.model.ServerSideEncryptionConfiguration;
+import software.amazon.awssdk.services.s3.model.ServerSideEncryptionRule;
 
 /**
  * Lookup default encryption configured for a bucket. Objects uploaded with an explicit
@@ -58,7 +49,6 @@ public class S3BucketEncryptionService {
 
     private final S3Session session;
     private final PathContainerService containerService;
-    private final XmlMapper mapper = new XmlMapper();
 
     private final LRUCache<Path, Optional<Encryption.Algorithm>> cache
             = LRUCache.build(10);
@@ -75,7 +65,7 @@ public class S3BucketEncryptionService {
     public Optional<Encryption.Algorithm> getDefault(final Path file) throws BackgroundException {
         final Path bucket = containerService.getContainer(file);
         if(bucket.isRoot()) {
-            if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+            if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
                 // Account root with no bucket
                 return Optional.empty();
             }
@@ -96,22 +86,9 @@ public class S3BucketEncryptionService {
      */
     protected Optional<Encryption.Algorithm> lookup(final Path bucket) throws BackgroundException {
         try {
-            final HttpResponse response = this.request(bucket);
-            try (final InputStream in = response.getEntity().getContent()) {
-                return this.parse(in);
-            }
-            catch(JsonProcessingException e) {
-                log.warn("Failure parsing encryption configuration for {} {}", bucket.getName(), e.getMessage());
-                return Optional.empty();
-            }
-            catch(IOException e) {
-                throw new DefaultIOExceptionMappingService().map(e);
-            }
-            finally {
-                EntityUtils.consumeQuietly(response.getEntity());
-            }
+            return this.parse(this.request(bucket));
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, bucket);
             }
@@ -136,25 +113,25 @@ public class S3BucketEncryptionService {
      *
      * @param bucket Bucket or root when bucket name is in hostname
      */
-    protected HttpResponse request(final Path bucket) throws ServiceException {
-        return session.getClient().performRestGet(bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), null,
-                Collections.singletonMap("encryption", StringUtils.EMPTY), null, new int[]{HttpStatus.SC_OK});
+    protected ServerSideEncryptionConfiguration request(final Path bucket) {
+        return session.getClient().getBucketEncryption(GetBucketEncryptionRequest.builder()
+                .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket)).build()).serverSideEncryptionConfiguration();
     }
 
-    protected Optional<Encryption.Algorithm> parse(final InputStream in) throws IOException {
-        final ServerSideEncryptionConfiguration configuration = mapper.readValue(in, ServerSideEncryptionConfiguration.class);
-        if(null == configuration.rules) {
+    protected Optional<Encryption.Algorithm> parse(final ServerSideEncryptionConfiguration configuration) {
+        if(null == configuration) {
             return Optional.empty();
         }
-        for(Rule rule : configuration.rules) {
-            if(null == rule.defaults) {
+        for(ServerSideEncryptionRule rule : configuration.rules()) {
+            final ServerSideEncryptionByDefault defaults = rule.applyServerSideEncryptionByDefault();
+            if(null == defaults) {
                 continue;
             }
-            if(StringUtils.isBlank(rule.defaults.algorithm)) {
+            if(StringUtils.isBlank(defaults.sseAlgorithmAsString())) {
                 continue;
             }
-            return Optional.of(new BucketDefaultAlgorithm(StringUtils.trim(rule.defaults.algorithm),
-                    StringUtils.trimToNull(rule.defaults.key)));
+            return Optional.of(new BucketDefaultAlgorithm(StringUtils.trim(defaults.sseAlgorithmAsString()),
+                    StringUtils.trimToNull(defaults.kmsMasterKeyID())));
         }
         return Optional.empty();
     }
@@ -185,29 +162,5 @@ public class S3BucketEncryptionService {
             }
             return S3EncryptionFeature.SSE_AES256.getDescription();
         }
-    }
-
-    /**
-     * Response of GET Bucket encryption
-     */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private static final class ServerSideEncryptionConfiguration {
-        @JsonProperty("Rule")
-        @JacksonXmlElementWrapper(useWrapping = false)
-        public List<Rule> rules;
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private static final class Rule {
-        @JsonProperty("ApplyServerSideEncryptionByDefault")
-        public ApplyServerSideEncryptionByDefault defaults;
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private static final class ApplyServerSideEncryptionByDefault {
-        @JsonProperty("SSEAlgorithm")
-        public String algorithm;
-        @JsonProperty("KMSMasterKeyID")
-        public String key;
     }
 }

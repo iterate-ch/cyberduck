@@ -35,11 +35,12 @@ import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.model.StorageObject;
 
 import java.util.EnumSet;
 
-public class S3ThresholdUploadService implements Upload<StorageObject> {
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+
+public class S3ThresholdUploadService implements Upload<HeadObjectResponse> {
     private static final Logger log = LogManager.getLogger(S3ThresholdUploadService.class);
 
     private final S3Session session;
@@ -67,7 +68,7 @@ public class S3ThresholdUploadService implements Upload<StorageObject> {
     }
 
     @Override
-    public StorageObject upload(final Write<StorageObject> write, final Path file, Local local, final BandwidthThrottle throttle, final ProgressListener progress, final StreamListener listener,
+    public HeadObjectResponse upload(final Write<HeadObjectResponse> write, final Path file, Local local, final BandwidthThrottle throttle, final ProgressListener progress, final StreamListener listener,
                                 final TransferStatus status, final ConnectionCallback prompt) throws BackgroundException {
         if(this.threshold(status)) {
             try {

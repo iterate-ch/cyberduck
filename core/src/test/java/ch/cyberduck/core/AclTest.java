@@ -17,7 +17,6 @@ package ch.cyberduck.core;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import org.jets3t.service.acl.Permission;
 import org.junit.Test;
 
 import java.util.List;
@@ -52,12 +51,12 @@ public class AclTest {
 
     @Test
     public void testOwner() {
-        final Acl acl = new Acl(new Acl.Owner("a", "d"), new Acl.Role(Permission.PERMISSION_FULL_CONTROL.toString()));
-        acl.addAll(new Acl.CanonicalUser("a", "d", false), new Acl.Role(Permission.PERMISSION_FULL_CONTROL.toString()));
+        final Acl acl = new Acl(new Acl.Owner("a", "d"), new Acl.Role(Acl.Role.FULL));
+        acl.addAll(new Acl.CanonicalUser("a", "d", false), new Acl.Role(Acl.Role.FULL));
         final List<Acl.UserAndRole> list = acl.asList();
         assertFalse(list.isEmpty());
         assertEquals(2, list.size());
-        assertTrue(list.contains(new Acl.UserAndRole(new Acl.Owner("a", "d"), new Acl.Role(Permission.PERMISSION_FULL_CONTROL.toString()))));
-        assertTrue(list.contains(new Acl.UserAndRole(new Acl.CanonicalUser("a", "d", false), new Acl.Role(Permission.PERMISSION_FULL_CONTROL.toString()))));
+        assertTrue(list.contains(new Acl.UserAndRole(new Acl.Owner("a", "d"), new Acl.Role(Acl.Role.FULL))));
+        assertTrue(list.contains(new Acl.UserAndRole(new Acl.CanonicalUser("a", "d", false), new Acl.Role(Acl.Role.FULL))));
     }
 }

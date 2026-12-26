@@ -18,6 +18,7 @@ package ch.cyberduck.core.googlestorage;
  */
 
 import ch.cyberduck.core.Acl;
+import ch.cyberduck.core.BucketNameValidator;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.PathContainerService;
@@ -28,7 +29,6 @@ import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.utils.ServiceUtils;
 
 import java.io.IOException;
 import java.text.MessageFormat;
@@ -103,7 +103,7 @@ public class GoogleStorageDirectoryFeature implements Directory<StorageObject> {
                 if(StringUtils.contains(filename.get(), "google")) {
                     throw new InvalidFilenameException(MessageFormat.format(LocaleFactory.localizedString("Cannot create folder {0}", "Error"), filename));
                 }
-                if(!ServiceUtils.isBucketNameValidDNSName(filename.get())) {
+                if(!BucketNameValidator.isValidDNSName(filename.get())) {
                     throw new InvalidFilenameException(MessageFormat.format(LocaleFactory.localizedString("Cannot create folder {0}", "Error"), filename));
                 }
             }

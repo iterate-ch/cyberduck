@@ -26,13 +26,14 @@ import ch.cyberduck.test.IntegrationTest;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -46,7 +47,7 @@ public class SpectraMultipleDeleteFeatureTest extends AbstractSpectraTest {
                 new SpectraWriteFeature(session), new Path(new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory, Path.Type.volume)), new TransferStatus());
         final Path test = new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
         final byte[] content = RandomUtils.nextBytes(1024);
-        final HttpResponseOutputStream<StorageObject> out = new SpectraWriteFeature(session).write(test, new TransferStatus().setLength(content.length), ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = new SpectraWriteFeature(session).write(test, new TransferStatus().setLength(content.length), ConnectionCallback.noop);
         IOUtils.write(content, out);
         out.close();
         assertTrue(new SpectraFindFeature(session).find(test));

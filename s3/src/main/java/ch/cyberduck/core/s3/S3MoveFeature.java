@@ -31,13 +31,14 @@ import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.io.StreamListener;
 import ch.cyberduck.core.transfer.TransferStatus;
 
-import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.VersionOrDeleteMarkersChunk;
-import org.jets3t.service.model.BaseVersionOrDeleteMarker;
-
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.EncodingType;
+import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectVersionsResponse;
 
 public class S3MoveFeature implements Move {
 
@@ -64,11 +65,15 @@ public class S3MoveFeature implements Move {
             try {
                 // Find version id of moved delete marker
                 final Path bucket = containerService.getContainer(renamed);
-                final VersionOrDeleteMarkersChunk marker = session.getClient().listVersionedObjectsChunked(
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), containerService.getKey(renamed),
-                        String.valueOf(Path.DELIMITER), 1, null, null, false);
-                if(marker.getItems().length == 1) {
-                    final BaseVersionOrDeleteMarker markerObject = marker.getItems()[0];
+                final ListObjectVersionsResponse chunk = session.getClient().listObjectVersions(ListObjectVersionsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .prefix(containerService.getKey(renamed))
+                        .delimiter(String.valueOf(Path.DELIMITER))
+                        .maxKeys(1)
+                        .encodingType(EncodingType.URL).build());
+                final List<S3ObjectVersion> versions = S3ObjectVersion.merge(chunk.versions(), chunk.deleteMarkers());
+                if(versions.size() == 1) {
+                    final S3ObjectVersion markerObject = versions.get(0);
                     target.attributes().setVersionId(markerObject.getVersionId()).setTrashed(true);
                     delete.delete(Collections.singletonMap(source, status), connectionCallback, callback);
                 }
@@ -76,7 +81,7 @@ public class S3MoveFeature implements Move {
                     throw new NotfoundException(String.format("Unable to find delete marker %s", renamed.getName()));
                 }
             }
-            catch(ServiceException e) {
+            catch(SdkException e) {
                 throw new S3ExceptionMappingService().map("Failure to read attributes of {0}", e, renamed);
             }
         }

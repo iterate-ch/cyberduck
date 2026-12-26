@@ -26,8 +26,6 @@ import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.Constants;
-import org.jets3t.service.model.S3Object;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -36,6 +34,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.StorageClass;
 
 import static org.junit.Assert.*;
 
@@ -64,9 +64,6 @@ public class S3MetadataFeatureTest extends AbstractS3Test {
         assertEquals("cyberduck", metadata.get("app"));
         assertTrue(metadata.containsKey("Content-Type"));
         assertEquals("text/plain", metadata.get("Content-Type"));
-        assertFalse(metadata.containsKey(Constants.KEY_FOR_USER_METADATA));
-        assertFalse(metadata.containsKey(Constants.KEY_FOR_SERVICE_METADATA));
-        assertFalse(metadata.containsKey(Constants.KEY_FOR_COMPLETE_METADATA));
         feature.setMetadata(test, Collections.emptyMap());
         assertFalse(feature.getMetadata(test).containsKey("app"));
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(test), LoginCallback.noop, new Delete.DisabledCallback());
@@ -122,8 +119,8 @@ public class S3MetadataFeatureTest extends AbstractS3Test {
         assertEquals(reference, feature.getMetadata(test));
 
         final S3StorageClassFeature storage = new S3StorageClassFeature(session, acls);
-        storage.setClass(test, S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY);
-        assertEquals(S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY, storage.getClass(test));
+        storage.setClass(test, StorageClass.REDUCED_REDUNDANCY.toString());
+        assertEquals(StorageClass.REDUCED_REDUNDANCY.toString(), storage.getClass(test));
         assertEquals(reference, feature.getMetadata(test));
 
         final S3EncryptionFeature encryption = new S3EncryptionFeature(session, acls);
@@ -141,7 +138,7 @@ public class S3MetadataFeatureTest extends AbstractS3Test {
         assertEquals(v, metadata.get("test"));
         assertEquals(reference.size() + 1, metadata.size());
 
-        assertEquals(S3Object.STORAGE_CLASS_REDUCED_REDUNDANCY, storage.getClass(test));
+        assertEquals(StorageClass.REDUCED_REDUNDANCY.toString(), storage.getClass(test));
         assertEquals("AES256", encryption.getEncryption(test).algorithm);
         assertEquals(acl, acls.getPermission(test));
 

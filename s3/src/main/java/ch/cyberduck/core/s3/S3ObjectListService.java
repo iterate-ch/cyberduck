@@ -27,7 +27,6 @@ import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.PathNormalizer;
 import ch.cyberduck.core.SimplePathPredicate;
-import ch.cyberduck.core.URIEncoder;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.NotfoundException;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
@@ -35,12 +34,15 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.StorageObjectsChunk;
-import org.jets3t.service.model.StorageObject;
 
-import java.util.Arrays;
 import java.util.EnumSet;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.CommonPrefix;
+import software.amazon.awssdk.services.s3.model.EncodingType;
+import software.amazon.awssdk.services.s3.model.ListObjectsRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsResponse;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 public class S3ObjectListService extends S3AbstractListService implements ListService {
     private static final Logger log = LogManager.getLogger(S3ObjectListService.class);
@@ -89,18 +91,23 @@ public class S3ObjectListService extends S3AbstractListService implements ListSe
             do {
                 // Read directory listing in chunks. List results are always returned
                 // in lexicographic (alphabetical) order.
-                final StorageObjectsChunk chunk = session.getClient().listObjectsChunked(
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(), prefix, delimiter,
-                        chunksize, priorLastKey, false);
+                final ListObjectsResponse chunk = session.getClient().listObjects(ListObjectsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .prefix(prefix)
+                        .delimiter(delimiter)
+                        .maxKeys(chunksize)
+                        .marker(priorLastKey)
+                        // Decoded in response by client
+                        .encodingType(EncodingType.URL).build());
 
-                for(StorageObject object : chunk.getObjects()) {
-                    final String key = URIEncoder.decode(object.getKey());
+                for(S3Object object : chunk.contents()) {
+                    final String key = object.key();
                     if(new SimplePathPredicate(PathNormalizer.compose(bucket, key)).test(directory)) {
                         log.debug("Skip placeholder key {}", key);
                         hasDirectoryPlaceholder = true;
                         continue;
                     }
-                    final EnumSet<Path.Type> types = object.getKey().endsWith(String.valueOf(Path.DELIMITER))
+                    final EnumSet<Path.Type> types = key.endsWith(String.valueOf(Path.DELIMITER))
                             ? EnumSet.of(Path.Type.directory) : EnumSet.of(Path.Type.file);
                     final Path f;
                     final PathAttributes attr = new S3AttributesAdapter(session.getHost()).toAttributes(object);
@@ -117,10 +124,9 @@ public class S3ObjectListService extends S3AbstractListService implements ListSe
                     }
                     objects.add(f);
                 }
-                final String[] prefixes = chunk.getCommonPrefixes();
-                for(String common : prefixes) {
+                for(CommonPrefix common : chunk.commonPrefixes()) {
                     log.debug("Handle common prefix {}", common);
-                    final String key = StringUtils.removeEnd(URIEncoder.decode(common), String.valueOf(Path.DELIMITER));
+                    final String key = StringUtils.removeEnd(common.prefix(), String.valueOf(Path.DELIMITER));
                     if(new SimplePathPredicate(PathNormalizer.compose(bucket, key)).test(directory)) {
                         continue;
                     }
@@ -137,7 +143,7 @@ public class S3ObjectListService extends S3AbstractListService implements ListSe
                     }
                     objects.add(f);
                 }
-                priorLastKey = null != chunk.getPriorLastKey() ? URIEncoder.decode(chunk.getPriorLastKey()) : null;
+                priorLastKey = toMarker(chunk);
                 listener.chunk(directory, objects);
             }
             while(priorLastKey != null);
@@ -148,18 +154,39 @@ public class S3ObjectListService extends S3AbstractListService implements ListSe
                     throw new NotfoundException(directory.getAbsolute());
                 }
                 // Handle missing prefix for directory placeholders in Minio
-                final StorageObjectsChunk chunk = session.getClient().listObjectsChunked(
-                        bucket.isRoot() ? StringUtils.EMPTY : bucket.getName(),
-                        String.format("%s%s", this.createPrefix(directory.getParent()), directory.getName()), delimiter, 1, null);
-                if(Arrays.stream(chunk.getCommonPrefixes()).map(URIEncoder::decode).noneMatch(common -> common.equals(prefix))) {
+                final ListObjectsResponse chunk = session.getClient().listObjects(ListObjectsRequest.builder()
+                        .bucket(S3EndpointResolver.toBucketName(session.getHost(), bucket))
+                        .prefix(String.format("%s%s", this.createPrefix(directory.getParent()), directory.getName()))
+                        .delimiter(delimiter)
+                        .maxKeys(1)
+                        .encodingType(EncodingType.URL).build());
+                if(chunk.commonPrefixes().stream().map(CommonPrefix::prefix).noneMatch(common -> common.equals(prefix))) {
                     throw new NotfoundException(directory.getAbsolute());
                 }
             }
             return objects;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             throw new S3ExceptionMappingService().map("Listing directory {0} failed", e, directory);
         }
+    }
+
+    /**
+     * @return Marker to request next chunk or null if listing is complete
+     */
+    private static String toMarker(final ListObjectsResponse chunk) {
+        if(!Boolean.TRUE.equals(chunk.isTruncated())) {
+            return null;
+        }
+        if(StringUtils.isNotEmpty(chunk.nextMarker())) {
+            return chunk.nextMarker();
+        }
+        // Only returned when delimiter is set. Use last key returned
+        if(chunk.contents().isEmpty()) {
+            log.warn("Unable to determine next marker for truncated listing {}", chunk);
+            return null;
+        }
+        return chunk.contents().get(chunk.contents().size() - 1).key();
     }
 
     @Override

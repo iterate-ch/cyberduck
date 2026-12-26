@@ -28,8 +28,6 @@ import ch.cyberduck.core.features.Delete;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.model.MultipartUpload;
-import org.jets3t.service.model.S3Object;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -37,6 +35,9 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import static org.junit.Assert.*;
 
@@ -56,7 +57,7 @@ public class S3DefaultMultipartServiceTest extends AbstractS3Test {
         final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));
         final S3DefaultMultipartService service = new S3DefaultMultipartService(session);
         for(MultipartUpload multipart : service.find(container)) {
-            service.delete(multipart);
+            service.delete(container, multipart);
         }
     }
 
@@ -70,12 +71,13 @@ public class S3DefaultMultipartServiceTest extends AbstractS3Test {
         final S3DefaultMultipartService service = new S3DefaultMultipartService(session);
         assertTrue(service.find(directory).isEmpty());
         final Path file = new Path(directory, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
-        final S3Object object = new S3WriteFeature(session, acl).getDetails(file, new TransferStatus());
-        final MultipartUpload first = session.getClient().multipartStartUpload(container.getName(), object);
+        final PutObjectRequest object = new S3WriteFeature(session, acl).getDetails(file, new TransferStatus());
+        final MultipartUpload first = MultipartUpload.builder().key(object.key())
+                .uploadId(session.getClient().createMultipartUpload(S3RequestMapper.toMultipartUpload(object)).uploadId()).build();
         assertNotNull(first);
         assertFalse(service.find(directory).isEmpty());
         assertTrue(service.find(new Path(container, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory))).isEmpty());
-        assertEquals(first.getUploadId(), service.find(directory).iterator().next().getUploadId());
+        assertEquals(first.uploadId(), service.find(directory).iterator().next().uploadId());
         // Depends on s3.upload.multipart.lookup=true
         assertTrue(new S3FindFeature(session, acl).find(file));
         final Path upload = new S3ListService(session, acl).list(directory, new DisabledListProgressListener()).find(new SimplePathPredicate(file));
@@ -86,14 +88,15 @@ public class S3DefaultMultipartServiceTest extends AbstractS3Test {
         assertNotEquals(PathAttributes.EMPTY, new S3AttributesFinderFeature(session, acl).find(upload));
         // Make sure timestamp is later.
         Thread.sleep(2000L);
-        final MultipartUpload second = session.getClient().multipartStartUpload(container.getName(), object);
+        final MultipartUpload second = MultipartUpload.builder().key(object.key())
+                .uploadId(session.getClient().createMultipartUpload(S3RequestMapper.toMultipartUpload(object)).uploadId()).build();
         assertNotNull(second);
         final MultipartUpload multipart = service.find(file).iterator().next();
         assertNotNull(multipart);
-        assertEquals(second.getUploadId(), multipart.getUploadId());
+        assertEquals(second.uploadId(), multipart.uploadId());
         assertNotNull(multipart);
-        service.delete(first);
-        service.delete(second);
+        service.delete(file, first);
+        service.delete(file, second);
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(directory), LoginCallback.noop, new Delete.DisabledCallback());
     }
 

@@ -29,26 +29,27 @@ import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.impl.rest.httpclient.RegionEndpointCache;
 
 import java.util.Collections;
 import java.util.Set;
+
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.GetBucketLocationRequest;
 
 public class S3LocationFeature implements Location {
     private static final Logger log = LogManager.getLogger(S3LocationFeature.class);
 
     private final S3Session session;
     private final PathContainerService containerService;
-    private final RegionEndpointCache cache;
+    private final S3RegionCache cache;
 
     public static final S3Region DEFAULT_REGION = new S3Region("us-east-1");
 
     public S3LocationFeature(final S3Session session) {
-        this(session, new RegionEndpointCache());
+        this(session, new S3RegionCache());
     }
 
-    public S3LocationFeature(final S3Session session, final RegionEndpointCache cache) {
+    public S3LocationFeature(final S3Session session, final S3RegionCache cache) {
         this.session = session;
         this.cache = cache;
         this.containerService = new S3PathContainerService(session.getHost());
@@ -61,7 +62,7 @@ public class S3LocationFeature implements Location {
 
     @Override
     public Set<Name> getLocations(final Path file) {
-        if(StringUtils.isNotEmpty(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
+        if(StringUtils.isNotEmpty(S3EndpointResolver.findBucketInHostname(session.getHost()))) {
             log.debug("Return empty set for hostname {}", session.getHost());
             // Connected to single bucket
             return Collections.emptySet();
@@ -80,8 +81,8 @@ public class S3LocationFeature implements Location {
             return new S3Region(session.getHost().getRegion());
         }
         try {
-            if(cache.containsRegionForBucketName(bucketname)) {
-                return new S3Region(cache.getRegionForBucketName(bucketname));
+            if(cache.contains(bucketname)) {
+                return new S3Region(cache.get(bucketname));
             }
             if(session.getHost().getCredentials().isAnonymousLogin()) {
                 // To use this implementation of the operation, you must be the bucket owner
@@ -89,7 +90,10 @@ public class S3LocationFeature implements Location {
                 return Location.unknown;
             }
             log.debug("Query location for bucket {}", bucketname);
-            final String location = session.getClient().getBucketLocation(bucketname);
+            final String location = session.getClient().getBucketLocation(GetBucketLocationRequest.builder()
+                    .bucket(StringUtils.isBlank(bucketname) ? session.getHost().getHostname() : bucketname)
+                    .overrideConfiguration(configuration -> configuration.endpointProvider(
+                            new S3EndpointResolver(session, cache).withoutRegionLookup())).build()).locationConstraintAsString();
             final S3Region region;
             if(StringUtils.isBlank(location)) {
                 log.warn("No region known for bucket {}", bucketname);
@@ -113,20 +117,10 @@ public class S3LocationFeature implements Location {
                         break;
                 }
             }
-            if(StringUtils.isBlank(bucketname)) {
-                if(StringUtils.isNotBlank(RequestEntityRestStorageService.findBucketInHostname(session.getHost()))) {
-                    cache.putRegionForBucketName(RequestEntityRestStorageService.findBucketInHostname(session.getHost()), region.getIdentifier());
-                }
-                else {
-                    cache.putRegionForBucketName(bucketname, region.getIdentifier());
-                }
-            }
-            else {
-                cache.putRegionForBucketName(bucketname, region.getIdentifier());
-            }
+            cache.put(session.getHost(), bucketname, region.getIdentifier());
             return region;
         }
-        catch(ServiceException e) {
+        catch(SdkException e) {
             try {
                 throw new S3ExceptionMappingService().map("Cannot read bucket location", e);
             }

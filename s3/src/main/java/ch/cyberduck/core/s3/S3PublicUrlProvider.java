@@ -23,8 +23,6 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Share;
 import ch.cyberduck.core.shared.DefaultUrlProvider;
 
-import org.jets3t.service.acl.Permission;
-
 import java.util.EnumSet;
 
 public class S3PublicUrlProvider implements Share<Void, Void> {
@@ -50,7 +48,7 @@ public class S3PublicUrlProvider implements Share<Void, Void> {
     public DescriptiveUrl toDownloadUrl(final Path file, final Sharee sharee, final Void options, final PasswordCallback callback) throws BackgroundException {
         final Acl permission = acl.getPermission(file);
         final Acl.GroupUser everyone = new Acl.GroupUser(Acl.GroupUser.EVERYONE);
-        final Acl.Role read = new Acl.Role(Permission.PERMISSION_READ.toString());
+        final Acl.Role read = new Acl.Role(Acl.Role.READ);
         if(!permission.asList().contains(new Acl.UserAndRole(everyone, read))) {
             permission.addAll(everyone, read);
             acl.setPermission(file, permission);

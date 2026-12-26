@@ -33,7 +33,6 @@ import ch.cyberduck.core.threading.CancelCallback;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.test.TestcontainerTest;
 
-import org.jets3t.service.impl.rest.httpclient.RegionEndpointCache;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -299,12 +298,12 @@ public class S3ObjectListServiceTest extends AbstractS3Test {
         final S3DirectoryFeature feature = new S3DirectoryFeature(session);
         feature.mkdir(new S3WriteFeature(session, new S3AccessControlListFeature(session)), bucket, new TransferStatus().setRegion("eu-central-1"));
         // Populate incorrect region in cache
-        final RegionEndpointCache cache = session.getClient().getRegionEndpointCache();
-        assertEquals("eu-central-1", cache.getRegionForBucketName(bucket.getName()));
-        cache.putRegionForBucketName(bucket.getName(), "eu-west-1");
+        final S3RegionCache cache = session.getRegionCache();
+        assertEquals("eu-central-1", cache.get(bucket.getName()));
+        cache.put(bucket.getName(), "eu-west-1");
         assertNotSame(AttributedList.emptyList(), new S3ObjectListService(session, acl).list(bucket, new DisabledListProgressListener()));
-        assertEquals("eu-central-1", cache.getRegionForBucketName(bucket.getName()));
-        assertFalse(session.getClient().getConfiguration().getBoolProperty("s3service.disable-dns-buckets", true));
+        assertEquals("eu-central-1", cache.get(bucket.getName()));
+        assertFalse(new S3EndpointResolver(session, cache).isVirtualHostDisabled());
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(bucket), LoginCallback.noop, new Delete.DisabledCallback());
     }
 

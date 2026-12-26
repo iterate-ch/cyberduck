@@ -28,7 +28,6 @@ import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -36,8 +35,10 @@ import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.HashSet;
+import java.util.Map;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -56,7 +57,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(RandomUtils.nextInt(1, 2096));
         status.setLength(content.length);
         status.setAcl(Acl.CANNED_PUBLIC_READ);
-        final HttpResponseOutputStream<StorageObject> out = new S3WriteFeature(session, new S3AccessControlListFeature(session)).write(test, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = new S3WriteFeature(session, new S3AccessControlListFeature(session)).write(test, status, ConnectionCallback.noop);
         new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), out);
         out.close();
         assertTrue(new S3FindFeature(session, new S3AccessControlListFeature(session)).find(test));
@@ -74,7 +75,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(RandomUtils.nextInt(1, 2096));
         status.setLength(content.length);
         final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
-        final HttpResponseOutputStream<StorageObject> out = new S3WriteFeature(session, acl).write(test, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = new S3WriteFeature(session, acl).write(test, status, ConnectionCallback.noop);
         new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), out);
         out.close();
         test.withAttributes(new S3AttributesAdapter(session.getHost()).toAttributes(out.getStatus()));
@@ -114,7 +115,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(RandomUtils.nextInt(1, 2096));
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         final PathAttributes attr = new S3AttributesFinderFeature(session, new S3AccessControlListFeature(session)).find(file);
@@ -151,7 +152,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(RandomUtils.nextInt(1, 2096));
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         final PathAttributes attr = new S3AttributesFinderFeature(session, new S3AccessControlListFeature(session)).find(file);
@@ -170,7 +171,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(1024);
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         assertEquals(content.length, status.getResponse().getSize());
@@ -189,7 +190,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(1024);
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         assertEquals(content.length, status.getResponse().getSize());
@@ -208,7 +209,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         final byte[] content = RandomUtils.nextBytes(RandomUtils.nextInt(1, 2096));
         final TransferStatus status = new TransferStatus();
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         assertNotNull(status.getResponse().getVersionId());
@@ -233,7 +234,7 @@ public class S3WriteFeatureTest extends AbstractS3Test {
         metadata.put("k", StringUtils.repeat('a', 4096));
         metadata.put("small", "v");
         final TransferStatus status = new TransferStatus().setLength(content.length).setMetadata(metadata);
-        final HttpResponseOutputStream<StorageObject> out = feature.write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = feature.write(file, status, ConnectionCallback.noop);
         new StreamCopier(status, status).transfer(new ByteArrayInputStream(content), out);
         out.close();
         // Entry exceeding limit of user-defined metadata is skipped

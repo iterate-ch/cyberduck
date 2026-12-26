@@ -35,8 +35,6 @@ import ch.cyberduck.test.TestcontainerTest;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
-import org.jets3t.service.model.S3Object;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -44,6 +42,8 @@ import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -80,11 +80,11 @@ public class DefaultAttributesFinderFeatureTest extends AbstractS3Test {
         final TransferStatus status = new TransferStatus();
         final byte[] content = RandomUtils.nextBytes(12);
         status.setLength(content.length);
-        final HttpResponseOutputStream<StorageObject> out = new S3WriteFeature(session, acl).write(file, status, ConnectionCallback.noop);
+        final HttpResponseOutputStream<HeadObjectResponse> out = new S3WriteFeature(session, acl).write(file, status, ConnectionCallback.noop);
         IOUtils.copy(new ByteArrayInputStream(content), out);
         out.close();
         assertEquals(initialVersion, f.find(file.withAttributes(new DefaultPathAttributes(file.attributes()).setVersionId(initialVersion))).getVersionId());
-        final String newVersion = ((S3Object) out.getStatus()).getVersionId();
+        final String newVersion = out.getStatus().versionId();
         assertEquals(newVersion, f.find(file.withAttributes(new DefaultPathAttributes(file.attributes()).setVersionId(newVersion))).getVersionId());
         assertNotEquals(initialVersion, f.find(file.withAttributes(new DefaultPathAttributes(file.attributes()).setVersionId(newVersion))).getVersionId());
         assertEquals(new S3AttributesAdapter(session.getHost()).toAttributes(out.getStatus()).getVersionId(), f.find(file).getVersionId());

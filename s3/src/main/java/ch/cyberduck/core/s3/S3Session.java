@@ -20,6 +20,7 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Credentials;
+import ch.cyberduck.core.DefaultIOExceptionMappingService;
 import ch.cyberduck.core.DisabledListProgressListener;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.HostKeyCallback;
@@ -62,7 +63,6 @@ import ch.cyberduck.core.sts.STSAssumeRoleWithWebIdentityCredentialsStrategy;
 import ch.cyberduck.core.sts.STSAuthorizationService;
 import ch.cyberduck.core.sts.STSGetSessionTokenCredentialsStrategy;
 import ch.cyberduck.core.threading.CancelCallback;
-import ch.cyberduck.core.xml.SecureXMLReaderFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpEntity;
@@ -71,21 +71,17 @@ import org.apache.http.HttpHeaders;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
 import org.apache.http.HttpRequestInterceptor;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpPut;
+import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.protocol.HTTP;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.protocol.HttpCoreContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jets3t.service.ServiceException;
-import org.jets3t.service.impl.rest.XmlResponsesSaxParser;
-import org.jets3t.service.impl.rest.httpclient.RegionEndpointCache;
-import org.jets3t.service.utils.SignatureUtils;
-import org.xml.sax.SAXException;
 
+import java.io.IOException;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -95,12 +91,20 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.amazonaws.auth.profile.internal.BasicProfile;
+import software.amazon.awssdk.awscore.retry.AwsRetryStrategy;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.http.auth.aws.signer.AwsV4HttpSigner;
+import software.amazon.awssdk.http.auth.spi.scheme.AuthSchemeOption;
+import software.amazon.awssdk.profiles.ProfileFile;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
 
 import static ch.cyberduck.core.s3.S3CredentialsConfigurator.toSsoPredicate;
-import static com.amazonaws.services.s3.Headers.REQUESTER_PAYS_HEADER;
-import static com.amazonaws.services.s3.Headers.S3_ALTERNATE_DATE;
 
-public class S3Session extends HttpSession<RequestEntityRestStorageService> {
+public class S3Session extends HttpSession<S3Client> {
     private static final Logger log = LogManager.getLogger(S3Session.class);
 
     private static final String AWS_REGION = "[a-z]{2}(?:-[a-z]+)+-[0-9]+";
@@ -119,9 +123,9 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
     private final Versioning versioning = preferences.getBoolean("s3.versioning.enable")
             ? new S3VersioningFeature(this, acl) : null;
 
-    private final RegionEndpointCache regions = new RegionEndpointCache();
+    private final S3RegionCache regions = new S3RegionCache();
 
-    private final Glacier glacier = new Glacier(this, new S3LocationFeature(this, regions), trust, key);
+    private final Glacier glacier = new Glacier(this);
 
     private final Encryption encryption = S3Session.isAwsHostname(host.getHostname())
             ? new KMSEncryptionFeature(this, new S3LocationFeature(this, regions), acl, trust, key) : null;
@@ -144,6 +148,7 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
     private final CloudFrontDistributionConfigurationPreloader scheduler = new CloudFrontDistributionConfigurationPreloader(this);
 
     private S3CredentialsStrategy authentication;
+    private CloseableHttpClient http;
 
     private final S3Protocol.AuthenticationHeaderSignatureVersion authenticationHeaderSignatureVersion
             = S3Protocol.AuthenticationHeaderSignatureVersion.getDefault(host.getProtocol());
@@ -162,24 +167,33 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
     public void disconnect() throws BackgroundException {
         try {
             if(client != null) {
-                client.shutdown();
+                client.close();
+            }
+            if(http != null) {
+                http.close();
             }
         }
-        catch(ServiceException e) {
-            throw new S3ExceptionMappingService().map(e);
+        catch(IOException e) {
+            throw new DefaultIOExceptionMappingService().map(e);
         }
         finally {
+            http = null;
             super.disconnect();
         }
     }
 
-    protected XmlResponsesSaxParser getXmlResponseSaxParser() throws ServiceException {
-        try {
-            return new XmlResponsesSaxParser(client.getConfiguration(), false, SecureXMLReaderFactory.create());
-        }
-        catch(SAXException e) {
-            throw new ServiceException("Failed to initialize a SAX XMLReader", e);
-        }
+    /**
+     * @return Regions of buckets previously looked up
+     */
+    public S3RegionCache getRegionCache() {
+        return regions;
+    }
+
+    /**
+     * @return HTTP client used to send requests or null if not connected
+     */
+    public CloseableHttpClient getHttpClient() {
+        return http;
     }
 
     public S3CredentialsStrategy getAuthentication() {
@@ -211,13 +225,19 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         return "x-amz-meta-";
     }
 
+    /**
+     * @return Builder for HTTP client with connection pool shared for all requests
+     */
+    protected HttpClientBuilder configure(final ProxyFinder proxy, final LoginCallback prompt) {
+        return builder.build(proxy, this, prompt);
+    }
+
     @Override
-    protected RequestEntityRestStorageService connect(final ProxyFinder proxy, final HostKeyCallback hostkey, final LoginCallback prompt, final CancelCallback cancel) throws BackgroundException {
-        final HttpClientBuilder configuration = builder.build(proxy, this, prompt);
+    protected S3Client connect(final ProxyFinder proxy, final HostKeyCallback hostkey, final LoginCallback prompt, final CancelCallback cancel) throws BackgroundException {
+        final HttpClientBuilder configuration = this.configure(proxy, prompt);
         authentication = this.configureCredentialsStrategy(configuration, prompt, cancel);
         log.debug("Configured authentication strategy {}", authentication);
-        configuration.setServiceUnavailableRetryStrategy(new CustomServiceUnavailableRetryStrategy(host,
-                new S3AuthenticationResponseInterceptor(authentication)));
+        configuration.setServiceUnavailableRetryStrategy(new CustomServiceUnavailableRetryStrategy(host));
         if(preferences.getBoolean("s3.upload.expect-continue")) {
             final String header = HTTP.EXPECT_DIRECTIVE;
             log.debug("Add request handler for {}", header);
@@ -237,23 +257,6 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
                 }
             });
         }
-        if(preferences.getBoolean("s3.bucket.requesterpays")) {
-            // Only for AWS
-            if(S3Session.isAwsHostname(host.getHostname())) {
-                final String header = REQUESTER_PAYS_HEADER;
-                log.debug("Add request handler for {}", header);
-                configuration.addInterceptorLast(new HttpRequestInterceptor() {
-                    @Override
-                    public void process(final HttpRequest request, final HttpContext context) {
-                        // Downloading Objects in Requester Pays Buckets
-                        if(HttpGet.METHOD_NAME.equals(request.getRequestLine().getMethod()) || HttpPost.METHOD_NAME.equals(request.getRequestLine().getMethod())) {
-                            // For GET and POST requests, include x-amz-request-payer: requester in the header
-                            request.addHeader(header, "requester");
-                        }
-                    }
-                });
-            }
-        }
         configuration.addInterceptorLast(new HttpRequestInterceptor() {
             @Override
             public void process(final HttpRequest request, final HttpContext context) {
@@ -269,23 +272,41 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
                 }
             }
         });
-        configuration.addInterceptorLast(new HttpRequestInterceptor() {
-            @Override
-            public void process(final HttpRequest request, final HttpContext context) {
-                request.setHeader(S3_ALTERNATE_DATE, SignatureUtils.formatAwsFlavouredISO8601Date(client.getCurrentTimeWithOffset()));
-            }
-        });
-        switch(authenticationHeaderSignatureVersion) {
-            case AWS4HMACSHA256:
-                configuration.addInterceptorLast(new S3AWS4SignatureRequestInterceptor(this));
-                break;
-            case AWS2:
-                configuration.addInterceptorLast(new S3AWS2SignatureRequestInterceptor(this));
-                break;
+        if(S3Protocol.AuthenticationHeaderSignatureVersion.AWS2 == authenticationHeaderSignatureVersion) {
+            configuration.addInterceptorLast(new S3AWS2SignatureRequestInterceptor(this));
         }
-        final RequestEntityRestStorageService client = new RequestEntityRestStorageService(this, configuration);
-        client.setRegionEndpointCache(regions);
-        return client;
+        http = configuration.build();
+        final S3EndpointResolver resolver = new S3EndpointResolver(this, regions);
+        final S3RequestSigner signer = new S3RequestSigner(host, authenticationHeaderSignatureVersion, this.getRestHeaderPrefix());
+        final ClientOverrideConfiguration.Builder override = ClientOverrideConfiguration.builder()
+                // Skip loading configuration from AWS CLI
+                .defaultProfileFile(ProfileFile.aggregator().build())
+                .retryStrategy(AwsRetryStrategy.doNotRetry())
+                .addExecutionInterceptor(new S3BucketNameInterceptor());
+        if(preferences.getBoolean("s3.bucket.requesterpays")) {
+            // Only for AWS
+            if(S3Session.isAwsHostname(host.getHostname())) {
+                log.debug("Add request handler for {}", S3RequesterPaysInterceptor.REQUESTER_PAYS_HEADER);
+                override.addExecutionInterceptor(new S3RequesterPaysInterceptor());
+            }
+        }
+        return new S3RecoveringClient(S3Client.builder()
+                .httpClient(new CyberduckSdkHttpClient(http, this.getRestHeaderPrefix()))
+                .credentialsProvider(new S3CredentialsProvider(this::getAuthentication))
+                .endpointProvider(resolver)
+                .putAuthScheme(signer)
+                .authSchemeProvider(params -> Collections.singletonList(AuthSchemeOption.builder().schemeId(signer.schemeId())
+                        .putSignerProperty(AwsV4HttpSigner.SERVICE_SIGNING_NAME, "s3")
+                        .putSignerProperty(AwsV4HttpSigner.REGION_NAME, S3LocationFeature.DEFAULT_REGION.getIdentifier()).build()))
+                // Required but only used as a default. Region for signature is determined for every request
+                .region(Region.US_EAST_1)
+                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
+                .serviceConfiguration(S3Configuration.builder()
+                        .chunkedEncodingEnabled(false)
+                        .expectContinueEnabled(false).build())
+                .overrideConfiguration(override.build())
+                .build(), this, resolver, regions);
     }
 
     @Deprecated
@@ -322,8 +343,6 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
                     }
                     final OAuth2RequestInterceptor oauth = new RegisterClientOAuth2RequestInterceptor(configuration.build(), host, trust, key, prompt, cancel)
                             .setFlowType(OAuth2AuthorizationService.FlowType.AuthorizationCode);
-                    log.debug("Add interceptor {}", oauth);
-                    configuration.addInterceptorLast(oauth);
                     final IdentityCenterCredentialsStrategy strategy = new IdentityCenterCredentialsStrategy(
                             oauth, host, trust, key, prompt, cancel);
                     log.debug("Return authenticator {}", strategy);
@@ -340,8 +359,6 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
             if(host.getProtocol().getAuthorization() != null) {
                 oauth.setFlowType(OAuth2AuthorizationService.FlowType.valueOf(host.getProtocol().getAuthorization()));
             }
-            log.debug("Add interceptor {}", oauth);
-            configuration.addInterceptorLast(oauth);
             final S3CredentialsStrategy strategy
                     = new STSAssumeRoleWithWebIdentityCredentialsStrategy(oauth, host, trust, key, prompt, cancel);
             log.debug("Return authenticator {}", strategy);
@@ -396,7 +413,7 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
             // Default STS endpoint in commercial partition rejects GovCloud credentials
             final boolean sts = !S3Session.isAwsGovCloudHostname(host.getHostname())
                     || !StringUtils.equals(S3Protocol.DEFAULT_STS_ENDPOINT, host.getProtocol().getSTSEndpoint());
-            if(sts && StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(host))) {
+            if(sts && StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(host))) {
                 if(!credentials.isAnonymousLogin()) {
                     // Returns details about the IAM user or role whose credentials are used to call the operation.
                     // No permissions are required to perform this operation.
@@ -405,7 +422,7 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
                 }
             }
         }
-        if(home.isRoot() && StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(host))) {
+        if(home.isRoot() && StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(host))) {
             log.debug("Skip querying region for {}", home);
             new S3ListService(this, acl).list(home, new DisabledListProgressListener());
         }
@@ -562,7 +579,7 @@ public class S3Session extends HttpSession<RequestEntityRestStorageService> {
         }
         if(type == Scheduler.class) {
             if(preferences.getBoolean("s3.cloudfront.preload.enable")) {
-                if(StringUtils.isEmpty(RequestEntityRestStorageService.findBucketInHostname(host))) {
+                if(StringUtils.isEmpty(S3EndpointResolver.findBucketInHostname(host))) {
                     return (T) scheduler;
                 }
             }

@@ -47,7 +47,6 @@ import ch.cyberduck.test.TestcontainerTest;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
 import org.cryptomator.cryptolib.api.FileHeader;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
@@ -58,6 +57,8 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.*;
 
@@ -89,7 +90,7 @@ public class S3SingleUploadServiceTest extends AbstractS3Test {
         writeStatus.setLength(content.length);
         final BytecountStreamListener count = new BytecountStreamListener();
         final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
-        final CryptoUploadFeature<StorageObject> m = new CryptoUploadFeature<>(session,
+        final CryptoUploadFeature<HeadObjectResponse> m = new CryptoUploadFeature<>(session,
                 new S3SingleUploadService(session),
                 cryptomator);
         m.upload(new CryptoWriteFeature<>(session, new S3WriteFeature(session, acl), cryptomator), test, local, new BandwidthThrottle(BandwidthThrottle.UNLIMITED), ProgressListener.noop, count, writeStatus, null);

@@ -60,7 +60,6 @@ import ch.cyberduck.test.VaultTest;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.CountingOutputStream;
-import org.jets3t.service.model.StorageObject;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
@@ -71,6 +70,8 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -100,13 +101,13 @@ public class SpectraSingleTransferWorkerTest extends VaultTest {
             new DefaultX509KeyManager()) {
             final SpectraWriteFeature write = new SpectraWriteFeature(this) {
                 @Override
-                public HttpResponseOutputStream<StorageObject> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
-                    final HttpResponseOutputStream<StorageObject> proxy = super.write(file, status, callback);
+                public HttpResponseOutputStream<HeadObjectResponse> write(final Path file, final TransferStatus status, final ConnectionCallback callback) throws BackgroundException {
+                    final HttpResponseOutputStream<HeadObjectResponse> proxy = super.write(file, status, callback);
                     if(failed.get()) {
                         // Second attempt successful
                         return proxy;
                     }
-                    return new HttpResponseOutputStream<StorageObject>(new CountingOutputStream(proxy) {
+                    return new HttpResponseOutputStream<HeadObjectResponse>(new CountingOutputStream(proxy) {
                         @Override
                         protected void afterWrite(final int n) throws IOException {
                             super.afterWrite(n);
@@ -120,7 +121,7 @@ public class SpectraSingleTransferWorkerTest extends VaultTest {
                         }
                     }, new S3AttributesAdapter(host), status) {
                         @Override
-                        public StorageObject getStatus() throws BackgroundException {
+                        public HeadObjectResponse getStatus() throws BackgroundException {
                             return proxy.getStatus();
                         }
 

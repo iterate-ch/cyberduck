@@ -22,7 +22,6 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Share;
 
-import org.jets3t.service.acl.Permission;
 
 import java.util.EnumSet;
 
@@ -48,7 +47,7 @@ public class GoogleStoragePublicUrlProvider implements Share<Void, Void> {
         final GoogleStorageAccessControlListFeature acl = new GoogleStorageAccessControlListFeature(session);
         final Acl permission = acl.getPermission(file);
         final Acl.GroupUser everyone = new Acl.GroupUser(Acl.GroupUser.EVERYONE);
-        final Acl.Role read = new Acl.Role(Permission.PERMISSION_READ.toString());
+        final Acl.Role read = new Acl.Role(Acl.Role.READ);
         if(!permission.asList().contains(new Acl.UserAndRole(everyone, read))) {
             permission.addAll(everyone, read);
             acl.setPermission(file, permission);
