@@ -214,7 +214,7 @@ public class S3EndpointResolver implements S3EndpointProvider {
             region = findRegionInHostname(hostname);
             if(region != null) {
                 log.debug("Cache region {} for bucket {}", region, name);
-                regions.put(name, region);
+                cacheRegion(host, regions, name, region);
             }
         }
         if(null == region) {
@@ -261,6 +261,23 @@ public class S3EndpointResolver implements S3EndpointProvider {
      */
     public static String toBucketName(final Host host, final Path container) {
         return container.isRoot() ? host.getHostname() : container.getName();
+    }
+
+    /**
+     * When the bucket name is part of the hostname the region is saved for both the name of the bucket and the empty name
+     * used for requests with no container in path.
+     *
+     * @param bucket Bucket name or empty string
+     */
+    protected static void cacheRegion(final Host host, final S3RegionCache regions, final String bucket, final String region) {
+        regions.put(bucket, region);
+        final String container = findBucketInHostname(host);
+        if(StringUtils.isNotBlank(container)) {
+            if(StringUtils.isBlank(bucket) || StringUtils.equals(container, bucket)) {
+                regions.put(container, region);
+                regions.put(StringUtils.EMPTY, region);
+            }
+        }
     }
 
     public static String createRegionSpecificEndpoint(final Host host, final String region) {

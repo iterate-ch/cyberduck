@@ -26,6 +26,7 @@ import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.exception.InteroperabilityException;
 import ch.cyberduck.core.exception.LoginFailureException;
 import ch.cyberduck.core.features.Delete;
+import ch.cyberduck.core.features.Home;
 import ch.cyberduck.core.io.Checksum;
 import ch.cyberduck.core.io.HashAlgorithm;
 import ch.cyberduck.core.io.StatusOutputStream;
@@ -502,5 +503,18 @@ public class S3RequestTest {
         assertTrue(new String(server.requests.get(1).body, StandardCharsets.UTF_8).contains("http://acs.amazonaws.com/groups/s3/LogDelivery"));
         assertEquals("/?logging", server.last().uri.replaceAll("=$", ""));
         assertTrue(new String(server.last().body, StandardCharsets.UTF_8).contains("<TargetBucket>logs</TargetBucket>"));
+    }
+
+    @Test
+    public void testRegionCacheBucketInHostname() throws Exception {
+        final S3Session session = server.open(new S3Protocol(), "bucket.s3.amazonaws.com", Collections.emptyMap());
+        server.respond(200, "<LocationConstraint xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">eu-central-1</LocationConstraint>");
+        final S3LocationFeature feature = new S3LocationFeature(session, session.getRegionCache());
+        assertEquals("eu-central-1", feature.getLocation(Home.root()).getIdentifier());
+        assertEquals("eu-central-1", session.getRegionCache().get(""));
+        assertEquals("eu-central-1", session.getRegionCache().get("bucket"));
+        // No additional request
+        assertEquals("eu-central-1", feature.getLocation(Home.root()).getIdentifier());
+        assertEquals(1, server.requests.size());
     }
 }

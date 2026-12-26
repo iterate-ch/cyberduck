@@ -149,7 +149,7 @@ public class S3RecoveringClient extends DelegatingS3Client {
             return false;
         }
         log.warn("Update region for bucket {} from {} to {}", bucket, previous, region);
-        regions.put(bucket, region);
+        S3EndpointResolver.cacheRegion(host, regions, bucket, region);
         return true;
     }
 
