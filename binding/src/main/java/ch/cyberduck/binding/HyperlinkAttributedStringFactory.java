@@ -15,16 +15,21 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSMutableAttributedString;
-import ch.cyberduck.binding.foundation.NSNumber;
-import ch.cyberduck.binding.foundation.NSRange;
 import ch.cyberduck.core.DescriptiveUrl;
 import ch.cyberduck.core.Local;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSUnderlineStyle;
+import org.rococoa.cocoa.foundation.NSAttributedString;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSMutableAttributedString;
+import org.rococoa.cocoa.foundation.NSNumber;
+import org.rococoa.cocoa.foundation.NSRange;
+import org.rococoa.cocoa.foundation.NSString;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 /**
@@ -36,9 +41,9 @@ public final class HyperlinkAttributedStringFactory {
         super();
     }
 
-    public static NSAttributedString create(final DescriptiveUrl url) {
+    public static org.rococoa.cocoa.foundation.NSAttributedString create(final DescriptiveUrl url) {
         if(url.equals(DescriptiveUrl.EMPTY)) {
-            return NSAttributedString.attributedString(StringUtils.EMPTY);
+            return FoundationFactory.attributedString(StringUtils.EMPTY);
         }
         return create(url.getUrl());
     }
@@ -47,26 +52,26 @@ public final class HyperlinkAttributedStringFactory {
      * @param url URL
      * @return Clickable and underlined string to put into textfield.
      */
-    public static NSAttributedString create(final String url) {
+    public static org.rococoa.cocoa.foundation.NSAttributedString create(final String url) {
         if(null == url) {
-            return NSAttributedString.attributedString(StringUtils.EMPTY);
+            return FoundationFactory.attributedString(StringUtils.EMPTY);
         }
         return create(url, url);
     }
 
-    public static NSAttributedString create(final String title, final Local file) {
+    public static org.rococoa.cocoa.foundation.NSAttributedString create(final String title, final Local file) {
         if(null == file) {
-            return NSAttributedString.attributedString(title);
+            return FoundationFactory.attributedString(title);
         }
-        return create(NSMutableAttributedString.create(title,
+        return create(FoundationFactory.mutableAttributedString(title,
                 BundleController.TRUNCATE_MIDDLE_ATTRIBUTES), String.format("file://%s", file.getAbsolute()));
     }
 
-    public static NSAttributedString create(final String title, final String url) {
+    public static org.rococoa.cocoa.foundation.NSAttributedString create(final String title, final String url) {
         if(null == url) {
-            return NSAttributedString.attributedString(title);
+            return FoundationFactory.attributedString(title);
         }
-        return create(NSMutableAttributedString.create(title,
+        return create(FoundationFactory.mutableAttributedString(title,
                 BundleController.TRUNCATE_MIDDLE_ATTRIBUTES), url);
     }
 
@@ -75,20 +80,20 @@ public final class HyperlinkAttributedStringFactory {
      * @param hyperlink URL
      * @return Clickable and underlined string to put into text field.
      */
-    private static NSAttributedString create(final NSMutableAttributedString value, final String hyperlink) {
-        final NSRange range = NSRange.NSMakeRange(new NSUInteger(0), value.length());
+    private static org.rococoa.cocoa.foundation.NSAttributedString create(final NSMutableAttributedString value, final String hyperlink) {
+        final NSRange range = FoundationFactory.range(new NSUInteger(0), value.length());
         value.beginEditing();
-        value.addAttributeInRange(NSMutableAttributedString.LinkAttributeName,
-                hyperlink, range);
+        value.addAttribute_value_range(AppKitConstants.NSLinkAttributeName().toString(),
+                NSString.stringWithString(hyperlink).id(), range);
         // make the text appear in blue
-        value.addAttributeInRange(NSMutableAttributedString.ForegroundColorAttributeName,
-                NSColor.blueColor(), range);
+        value.addAttribute_value_range(AppKitConstants.NSForegroundColorAttributeName().toString(),
+                NSColor.blueColor().id(), range);
         // system font
-        value.addAttributeInRange(NSMutableAttributedString.FontAttributeName,
-                NSFont.systemFontOfSize(NSFont.smallSystemFontSize()), range);
+        value.addAttribute_value_range(AppKitConstants.NSFontAttributeName().toString(),
+                NSFont.systemFontOfSize(new CGFloat(NSFont.smallSystemFontSize().doubleValue())).id(), range);
         // next make the text appear with an underline
-        value.addAttributeInRange(NSMutableAttributedString.UnderlineStyleAttributeName,
-                NSNumber.numberWithInt(NSMutableAttributedString.SingleUnderlineStyle), range);
+        value.addAttribute_value_range(AppKitConstants.NSUnderlineStyleAttributeName().toString(),
+                NSNumber.numberWithInteger(new NSInteger(NSUnderlineStyle.NSUnderlineStyleSingle)).id(), range);
         value.endEditing();
         return value;
     }

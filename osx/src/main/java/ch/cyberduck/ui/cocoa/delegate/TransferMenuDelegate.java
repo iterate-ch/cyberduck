@@ -19,9 +19,6 @@ package ch.cyberduck.ui.cocoa.delegate;
  */
 
 import ch.cyberduck.binding.Action;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.LocalFactory;
 import ch.cyberduck.core.local.RevealServiceFactory;
 import ch.cyberduck.core.resources.IconCacheFactory;
@@ -30,10 +27,15 @@ import ch.cyberduck.core.transfer.TransferItem;
 
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class TransferMenuDelegate extends AbstractMenuDelegate {
 
@@ -58,7 +60,7 @@ public class TransferMenuDelegate extends AbstractMenuDelegate {
         final List<TransferItem> items = transfer.getRoots();
         final TransferItem entry = new ArrayList<TransferItem>(items).get(index.intValue());
         if(entry.local != null) {
-            item.setRepresentedObject(entry.local.getAbsolute());
+            item.setRepresentedObject(NSString.stringWithString(entry.local.getAbsolute()).id());
             if(entry.local.exists()) {
                 item.setEnabled(true);
                 item.setTarget(this.id());
@@ -70,7 +72,7 @@ public class TransferMenuDelegate extends AbstractMenuDelegate {
             }
         }
         else {
-            item.setRepresentedObject(entry.remote.getAbsolute());
+            item.setRepresentedObject(NSString.stringWithString(entry.remote.getAbsolute()).id());
         }
         item.setImage(IconCacheFactory.<NSImage>get().fileIcon(entry.remote, 16));
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);
@@ -78,7 +80,7 @@ public class TransferMenuDelegate extends AbstractMenuDelegate {
 
     @Action
     public void menuItemClicked(final NSMenuItem sender) {
-        RevealServiceFactory.get().reveal(LocalFactory.get(sender.representedObject()));
+        RevealServiceFactory.get().reveal(LocalFactory.get(Objects.toString(sender.representedObject(), null)));
     }
 
     @Override

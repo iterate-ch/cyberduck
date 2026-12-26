@@ -15,7 +15,6 @@ package ch.cyberduck.core.importer;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
@@ -31,6 +30,7 @@ import ch.cyberduck.core.serializer.impl.jna.PlistDeserializer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.foundation.NSDictionary;
 
 public class Transmit5BookmarkCollection extends ThirdpartyBookmarkCollection {
     private static final Logger log = LogManager.getLogger(Transmit5BookmarkCollection.class);

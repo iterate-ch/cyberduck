@@ -18,12 +18,14 @@ package ch.cyberduck.core.serializer.impl.jna;
  *  dkocher@cyberduck.ch
  */
 
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSMutableArray;
-import ch.cyberduck.binding.foundation.NSMutableDictionary;
-import ch.cyberduck.binding.foundation.NSNumber;
 import ch.cyberduck.core.Serializable;
 import ch.cyberduck.core.serializer.Serializer;
+
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSMutableArray;
+import org.rococoa.cocoa.foundation.NSMutableDictionary;
+import org.rococoa.cocoa.foundation.NSNumber;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.Collection;
 import java.util.Map;
@@ -42,44 +44,44 @@ public class PlistSerializer implements Serializer<NSDictionary> {
 
     @Override
     public void setStringForKey(final String value, final String key) {
-        dict.setObjectForKey(value, key);
+        dict.setObject_forKey(NSString.stringWithString(value).id(), NSString.stringWithString(key).id());
     }
 
     @Override
     public void setObjectForKey(final Serializable value, final String key) {
-        dict.setObjectForKey(value.serialize(new PlistSerializer()), key);
+        dict.setObject_forKey(value.<NSDictionary>serialize(new PlistSerializer()).id(), NSString.stringWithString(key).id());
     }
 
     @Override
     public <O extends Serializable> void setListForKey(final Collection<O> value, final String key) {
         final NSMutableArray list = NSMutableArray.array();
         for(Serializable serializable : value) {
-            list.addObject(serializable.serialize(new PlistSerializer()));
+            list.addObject(serializable.<NSDictionary>serialize(new PlistSerializer()).id());
         }
-        dict.setObjectForKey(list, key);
+        dict.setObject_forKey(list.id(), NSString.stringWithString(key).id());
     }
 
     @Override
     public void setStringListForKey(final Collection<String> value, final String key) {
         final NSMutableArray list = NSMutableArray.array();
         for(String serializable : value) {
-            list.addObject(serializable);
+            list.addObject(NSString.stringWithString(serializable).id());
         }
-        dict.setObjectForKey(list, key);
+        dict.setObject_forKey(list.id(), NSString.stringWithString(key).id());
     }
 
     @Override
     public void setMapForKey(final Map<String, String> value, final String key) {
         final NSMutableDictionary map = NSMutableDictionary.dictionary();
         for(Map.Entry<String, String> entry : value.entrySet()) {
-            map.setObjectForKey(entry.getValue(), entry.getKey());
+            map.setObject_forKey(NSString.stringWithString(entry.getValue()).id(), NSString.stringWithString(entry.getKey()).id());
         }
-        dict.setObjectForKey(map, key);
+        dict.setObject_forKey(map.id(), NSString.stringWithString(key).id());
     }
 
     @Override
     public void setBooleanForKey(final boolean value, final String key) {
-        dict.setObjectForKey(NSNumber.numberWithBoolean(value), key);
+        dict.setObject_forKey(NSNumber.numberWithBool(value).id(), NSString.stringWithString(key).id());
     }
 
     @Override

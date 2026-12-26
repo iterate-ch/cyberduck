@@ -1,8 +1,7 @@
 package ch.cyberduck.core;
 
-import ch.cyberduck.binding.foundation.NSString;
-
 import org.junit.Test;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.util.EnumSet;
 
@@ -22,10 +21,10 @@ public class NSObjectPathReferenceTest {
     @Test
     public void testEqualConstructors() {
         assertEquals(new NSObjectPathReference(NSString.stringWithString("[file]-/b")).hashCode(),
-            NSObjectPathReference.get(new Path("/b", EnumSet.of(Path.Type.file))).hashCode()
+            new NSObjectPathReference(NSObjectPathReference.get(new Path("/b", EnumSet.of(Path.Type.file)))).hashCode()
         );
         assertEquals(new NSObjectPathReference(NSString.stringWithString("[symboliclink]-/d")).hashCode(),
-            NSObjectPathReference.get(new Path("/d", EnumSet.of(Path.Type.directory, AbstractPath.Type.symboliclink))).hashCode()
+            new NSObjectPathReference(NSObjectPathReference.get(new Path("/d", EnumSet.of(Path.Type.directory, AbstractPath.Type.symboliclink)))).hashCode()
         );
     }
 

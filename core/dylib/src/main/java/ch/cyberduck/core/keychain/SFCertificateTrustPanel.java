@@ -15,12 +15,11 @@ package ch.cyberduck.core.keychain;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSWindow;
-
 import org.rococoa.ID;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSWindow;
 import org.rococoa.cocoa.foundation.NSInteger;
 
 import com.sun.jna.Library;

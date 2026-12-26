@@ -17,8 +17,6 @@ package ch.cyberduck.core.local;
  * Bug fixes, suggestions and comments should be sent to feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.features.Trash;
@@ -27,6 +25,11 @@ import ch.cyberduck.core.unicode.NFDNormalizer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSIntegerByReference;
+import org.rococoa.cocoa.foundation.NSString;
 
 public class WorkspaceTrashFeature implements Trash {
     private static final Logger log = LogManager.getLogger(WorkspaceTrashFeature.class);
@@ -34,7 +37,7 @@ public class WorkspaceTrashFeature implements Trash {
     private final NSWorkspace workspace = NSWorkspace.sharedWorkspace();
 
     /**
-     * Move file to trash on main interface thread using <code>NSWorkspace.RecycleOperation</code>.
+     * Move file to trash on main interface thread using <code>AppKitConstants.NSWorkspaceRecycleOperation().toString()</code>.
      */
     @Override
     public void trash(final Local file) throws LocalAccessDeniedException {
@@ -42,10 +45,7 @@ public class WorkspaceTrashFeature implements Trash {
             log.debug("Move {} to Trash", file);
             // Asynchronous operation. 0 if the operation is performed synchronously and succeeds, and a positive
             // integer if the operation is performed asynchronously and succeeds
-            if(!workspace.performFileOperation(
-                NSWorkspace.RecycleOperation,
-                new NFDNormalizer().normalize(file.getParent().getAbsolute()).toString(), StringUtils.EMPTY,
-                NSArray.arrayWithObject(new NFDNormalizer().normalize(file.getName()).toString()))) {
+            if(!workspace.performFileOperation_source_destination_files_tag(AppKitConstants.NSWorkspaceRecycleOperation().toString(), new NFDNormalizer().normalize(file.getParent().getAbsolute()).toString(), StringUtils.EMPTY, NSArray.arrayWithObject(NSString.stringWithString(new NFDNormalizer().normalize(file.getName()).toString()).id()), new NSIntegerByReference())) {
                 throw new LocalAccessDeniedException(String.format("Failed to move %s to Trash", file.getName()));
             }
         }

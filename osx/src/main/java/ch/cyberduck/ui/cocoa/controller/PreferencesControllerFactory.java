@@ -15,7 +15,7 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
+import org.rococoa.cocoa.appkit.NSApplication;
 
 public final class PreferencesControllerFactory {
 

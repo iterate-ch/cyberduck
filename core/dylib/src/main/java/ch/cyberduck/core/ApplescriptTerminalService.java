@@ -1,7 +1,5 @@
 package ch.cyberduck.core;
 
-import ch.cyberduck.binding.foundation.NSAppleScript;
-import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.core.exception.AccessDeniedException;
 import ch.cyberduck.core.exception.LocalAccessDeniedException;
 import ch.cyberduck.core.local.Application;
@@ -14,6 +12,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ObjCObjectByReference;
+import org.rococoa.cocoa.foundation.NSAppleScript;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.text.MessageFormat;
 
@@ -72,12 +73,12 @@ public class ApplescriptTerminalService implements TerminalService {
             + "\n"
             + "end tell";
         log.info("Execute AppleScript {}", command);
-        final NSAppleScript as = NSAppleScript.createWithSource(command);
+        final NSAppleScript as = NSAppleScript.alloc().initWithSource(command);
         final ObjCObjectByReference error = new ObjCObjectByReference();
         if(null == as.executeAndReturnError(error)) {
             final NSDictionary d = error.getValueAs(NSDictionary.class);
             throw new LocalAccessDeniedException(String.format("Failure running script in %s. %s",
-                application.getName(), d.objectForKey("NSAppleScriptErrorBriefMessage")));
+                application.getName(), d.objectForKey(NSString.stringWithString("NSAppleScriptErrorBriefMessage").id())));
         }
     }
 

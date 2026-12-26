@@ -19,9 +19,6 @@ package ch.cyberduck.ui.cocoa.delegate;
  */
 
 import ch.cyberduck.binding.Action;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSMenu;
-import ch.cyberduck.binding.application.NSMenuItem;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.BookmarkNameProvider;
 import ch.cyberduck.core.Host;
@@ -34,7 +31,13 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSMenu;
+import org.rococoa.cocoa.appkit.NSMenuItem;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSString;
+
+import java.util.Objects;
 
 public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
     private static final Logger log = LogManager.getLogger(RendezvousMenuDelegate.class);
@@ -47,7 +50,7 @@ public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
         this(new MenuCallback() {
             @Override
             public void selected(final NSMenuItem sender) {
-                MainController.newDocument().mount(RendezvousCollection.defaultCollection().lookup(sender.representedObject()));
+                MainController.newDocument().mount(RendezvousCollection.defaultCollection().lookup(Objects.toString(sender.representedObject(), null)));
             }
         });
     }
@@ -79,7 +82,7 @@ public class RendezvousMenuDelegate extends CollectionMenuDelegate<Host> {
             item.setImage(IconCacheFactory.<NSImage>get().iconNamed(h.getProtocol().icon(), 16));
             item.setTarget(this.id());
             item.setAction(this.getDefaultAction());
-            item.setRepresentedObject(h.getUuid());
+            item.setRepresentedObject(NSString.stringWithString(h.getUuid()).id());
         }
         return super.menuUpdateItemAtIndex(menu, item, index, cancel);
     }

@@ -18,12 +18,6 @@ package ch.cyberduck.core.importer;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSData;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSEnumerator;
-import ch.cyberduck.binding.foundation.NSKeyedUnarchiver;
-import ch.cyberduck.binding.foundation.NSObject;
 import ch.cyberduck.core.Credentials;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
@@ -40,6 +34,13 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.ObjCClass;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSData;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSEnumerator;
+import org.rococoa.cocoa.foundation.NSKeyedUnarchiver;
+import org.rococoa.cocoa.foundation.NSObject;
+import org.rococoa.cocoa.foundation.NSString;
 
 public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
     private static final Logger log = LogManager.getLogger(Transmit3BookmarkCollection.class);
@@ -72,11 +73,11 @@ public class Transmit3BookmarkCollection extends ThirdpartyBookmarkCollection {
         final TransmitFavoriteCollection c = Rococoa.createClass("TransmitFavoriteCollection", TransmitFavoriteCollection.class);
         final TransmitFavorite f = Rococoa.createClass("TransmitFavorite", TransmitFavorite.class);
 
-        final NSData collectionsData = Rococoa.cast(serialized.objectForKey("FavoriteCollections"), NSData.class);
+        final NSData collectionsData = Rococoa.cast(serialized.objectForKey(NSString.stringWithString("FavoriteCollections").id()), NSData.class);
         if(null == collectionsData) {
             throw new LocalAccessDeniedException(String.format("Error unarchiving bookmark file %s", file));
         }
-        final NSKeyedUnarchiver reader = NSKeyedUnarchiver.createForReadingWithData(collectionsData);
+        final NSKeyedUnarchiver reader = NSKeyedUnarchiver.alloc().initForReadingWithData(collectionsData);
         reader.setClass_forClassName(c, "FavoriteCollection");
         reader.setClass_forClassName(c, "HistoryCollection");
         reader.setClass_forClassName(f, "Favorite");

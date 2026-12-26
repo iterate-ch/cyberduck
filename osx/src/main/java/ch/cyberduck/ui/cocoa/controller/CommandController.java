@@ -16,23 +16,10 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.Action;
+import ch.cyberduck.binding.FoundationFactory;
+import ch.cyberduck.binding.LayoutManagerDelegate;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.SheetController;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.application.NSImageView;
-import ch.cyberduck.binding.application.NSLayoutManager;
-import ch.cyberduck.binding.application.NSProgressIndicator;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSTextView;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSDictionary;
-import ch.cyberduck.binding.foundation.NSObject;
-import ch.cyberduck.binding.foundation.NSRange;
 import ch.cyberduck.core.ProgressListener;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.TranscriptListener;
@@ -45,18 +32,32 @@ import ch.cyberduck.core.threading.RegistryBackgroundAction;
 import ch.cyberduck.core.threading.WindowMainAction;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.appkit.NSImageView;
+import org.rococoa.cocoa.appkit.NSLayoutManager;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
-public class CommandController extends SheetController implements TranscriptListener, NSLayoutManager.Delegate {
+public class CommandController extends SheetController implements TranscriptListener, LayoutManagerDelegate {
 
-    private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObjects(
-            NSFont.userFixedPitchFontOfSize(9.0f),
+    private static final NSDictionary FIXED_WITH_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(
+            NSFont.userFixedPitchFontOfSize(new CGFloat(9.0f)),
             NSColor.controlTextColor()
         ),
-        NSArray.arrayWithObjects(
-            NSAttributedString.FontAttributeName,
-            NSAttributedString.ForegroundColorAttributeName)
+        FoundationFactory.array(
+            AppKitConstants.NSFontAttributeName().toString(),
+            AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     @Outlet
@@ -109,7 +110,7 @@ public class CommandController extends SheetController implements TranscriptList
                                                                       boolean finished) {
         if(finished && this.responseField.window().isVisible()) {
             this.responseField.scrollRangeToVisible(
-                NSRange.NSMakeRange(this.responseField.textStorage().length(), new NSUInteger(0))
+                FoundationFactory.range(this.responseField.textStorage().length(), new NSUInteger(0))
             );
         }
     }
@@ -159,8 +160,8 @@ public class CommandController extends SheetController implements TranscriptList
             @Override
             public void run() {
                 responseField.textStorage().replaceCharactersInRange_withAttributedString(
-                    NSRange.NSMakeRange(responseField.textStorage().length(), new NSUInteger(0)),
-                    NSAttributedString.attributedStringWithAttributes(message + "\n", FIXED_WITH_FONT_ATTRIBUTES));
+                    FoundationFactory.range(responseField.textStorage().length(), new NSUInteger(0)),
+                    FoundationFactory.attributedString(message + "\n", FIXED_WITH_FONT_ATTRIBUTES));
             }
         });
     }

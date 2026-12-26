@@ -15,7 +15,7 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSAlert;
+import org.rococoa.cocoa.appkit.NSAlert;
 
 public class SystemAlertController extends AlertController {
 

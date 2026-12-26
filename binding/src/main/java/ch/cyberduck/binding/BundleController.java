@@ -15,27 +15,27 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSColor;
-import ch.cyberduck.binding.application.NSFont;
-import ch.cyberduck.binding.application.NSMutableParagraphStyle;
-import ch.cyberduck.binding.application.NSParagraphStyle;
-import ch.cyberduck.binding.application.NSText;
-import ch.cyberduck.binding.application.NSTextField;
-import ch.cyberduck.binding.application.NSTextView;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.foundation.NSArray;
-import ch.cyberduck.binding.foundation.NSAttributedString;
-import ch.cyberduck.binding.foundation.NSBundle;
-import ch.cyberduck.binding.foundation.NSDictionary;
 import ch.cyberduck.core.FactoryException;
-
 import ch.cyberduck.core.LocaleFactory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-
-import com.sun.jna.Platform;
+import org.rococoa.cocoa.CGFloat;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSBundleNibLoadingDeprecated;
+import org.rococoa.cocoa.appkit.NSColor;
+import org.rococoa.cocoa.appkit.NSFont;
+import org.rococoa.cocoa.appkit.NSLineBreakMode;
+import org.rococoa.cocoa.appkit.NSMutableParagraphStyle;
+import org.rococoa.cocoa.appkit.NSTextAlignment;
+import org.rococoa.cocoa.appkit.NSTextField;
+import org.rococoa.cocoa.appkit.NSTextView;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.foundation.NSArray;
+import org.rococoa.cocoa.foundation.NSDictionary;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public abstract class BundleController extends ProxyController {
     private static final Logger log = LogManager.getLogger(BundleController.class);
@@ -47,49 +47,40 @@ public abstract class BundleController extends ProxyController {
     public static final NSMutableParagraphStyle PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL;
 
     static {
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(NSText.NSTextAlignmentLeft);
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingMiddle);
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE = NSMutableParagraphStyle.new_();
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentLeft));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingMiddle));
     }
 
     static {
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(NSText.NSTextAlignmentLeft);
-        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingTail);
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.new_();
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentLeft));
+        PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
-
-    /**
-     * NSTextAlignment values depend on the architecture of the process (TARGET_ABI_USES_IOS_VALUES in
-     * TargetConditionals.h). x86_64 uses NSTextAlignmentRight = 1, NSTextAlignmentCenter = 2. arm64 uses the iOS values
-     * NSTextAlignmentRight = 2, NSTextAlignmentCenter = 1.
-     */
-    public static final int TEXT_ALIGNMENT_RIGHT = Platform.isARM() ? 2 : 1;
-
-    public static final int TEXT_ALIGNMENT_CENTER = Platform.isARM() ? 1 : 2;
 
     static {
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.paragraphStyle();
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(TEXT_ALIGNMENT_RIGHT);
-        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(NSParagraphStyle.NSLineBreakByTruncatingTail);
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL = NSMutableParagraphStyle.new_();
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setAlignment(new NSInteger(NSTextAlignment.NSTextAlignmentRight));
+        PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.setLineBreakMode(new NSUInteger(NSLineBreakMode.NSLineBreakByTruncatingTail));
     }
 
-    public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObject(PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE),
-        NSArray.arrayWithObject(NSAttributedString.ParagraphStyleAttributeName)
+    public static final NSDictionary TRUNCATE_MIDDLE_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        NSArray.arrayWithObject(PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE.id()),
+        NSArray.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
     );
 
-    public static final NSDictionary TRUNCATE_TAIL_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObject(PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL),
-        NSArray.arrayWithObject(NSAttributedString.ParagraphStyleAttributeName)
+    public static final NSDictionary TRUNCATE_TAIL_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        NSArray.arrayWithObject(PARAGRAPH_STYLE_RIGHT_ALIGNMENT_TRUNCATE_TAIL.id()),
+        NSArray.arrayWithObject(AppKitConstants.NSParagraphStyleAttributeName().id())
     );
 
-    public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjectsForKeys(
-        NSArray.arrayWithObjects(NSFont.menuFontOfSize(NSFont.smallSystemFontSize()),
+    public static final NSDictionary MENU_HELP_FONT_ATTRIBUTES = NSDictionary.dictionaryWithObjects_forKeys(
+        FoundationFactory.array(NSFont.menuFontOfSize(new CGFloat(NSFont.smallSystemFontSize().doubleValue())),
             PARAGRAPH_STYLE_LEFT_ALIGNMENT_TRUNCATE_MIDDLE,
             NSColor.secondaryLabelColor()),
-        NSArray.arrayWithObjects(NSAttributedString.FontAttributeName,
-            NSAttributedString.ParagraphStyleAttributeName,
-            NSAttributedString.ForegroundColorAttributeName)
+        FoundationFactory.array(AppKitConstants.NSFontAttributeName().toString(),
+            AppKitConstants.NSParagraphStyleAttributeName().toString(),
+            AppKitConstants.NSForegroundColorAttributeName().toString())
     );
 
     public void loadBundle() {
@@ -108,7 +99,7 @@ public abstract class BundleController extends ProxyController {
         }
         log.info("Loading bundle {}", bundleName);
         // Unarchives the contents of the nib file and links them to a specific owner object
-        if(!NSBundle.loadNibNamed(bundleName, this.id())) {
+        if(!NSBundleNibLoadingDeprecated.loadNibNamed_owner(bundleName, this.id())) {
             throw new FactoryException(String.format("Failure loading %s.xib", bundleName));
         }
         if(!awaked) {
@@ -133,7 +124,7 @@ public abstract class BundleController extends ProxyController {
     /**
      * @return The top level view object or null if unknown
      */
-    public NSView view() {
+    public org.rococoa.cocoa.appkit.NSView view() {
         return null;
     }
 
@@ -146,7 +137,7 @@ public abstract class BundleController extends ProxyController {
         f.setString(StringUtils.isNotBlank(value) ? value : StringUtils.EMPTY);
     }
 
-    protected void updateField(final NSTextField f, final String value) {
+    protected void updateField(final org.rococoa.cocoa.appkit.NSTextField f, final String value) {
         if(null == f) {
             return;
         }
@@ -157,6 +148,6 @@ public abstract class BundleController extends ProxyController {
         if(null == f) {
             return;
         }
-        f.setAttributedStringValue(NSAttributedString.attributedStringWithAttributes(StringUtils.isNotBlank(value) ? value : StringUtils.EMPTY, attributes));
+        f.setAttributedStringValue(FoundationFactory.attributedString(StringUtils.isNotBlank(value) ? value : StringUtils.EMPTY, attributes));
     }
 }

@@ -18,12 +18,9 @@ package ch.cyberduck.ui.cocoa.callback;
 import ch.cyberduck.binding.AlertRunner;
 import ch.cyberduck.binding.Outlet;
 import ch.cyberduck.binding.ProxyController;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.binding.SheetController;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.foundation.FoundationKitFunctions;
-import ch.cyberduck.binding.foundation.NSArray;
 import ch.cyberduck.core.CertificateIdentityCallback;
 import ch.cyberduck.core.KeychainCertificateStore;
 import ch.cyberduck.core.LocaleFactory;
@@ -36,12 +33,16 @@ import ch.cyberduck.core.keychain.SecurityFunctions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Rococoa;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSArray;
 
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+
+import com.sun.jna.platform.mac.CoreFoundation;
 
 public class PromptCertificateIdentityCallback implements CertificateIdentityCallback {
     private static final Logger log = LogManager.getLogger(PromptCertificateIdentityCallback.class);
@@ -78,7 +79,7 @@ public class PromptCertificateIdentityCallback implements CertificateIdentityCal
                 panel.setDomain(hostname);
                 final SecPolicyRef policyRef = SecurityFunctions.library.SecPolicyCreateSSL(true, hostname);
                 panel.setPolicies(policyRef);
-                FoundationKitFunctions.library.CFRelease(policyRef);
+                CoreFoundation.INSTANCE.CFRelease(policyRef);
                 panel.setShowsHelp(false);
                 panel.setAlternateButtonTitle(LocaleFactory.localizedString("Cancel"));
                 panel.setInformativeText(MessageFormat.format(LocaleFactory.localizedString(
@@ -87,7 +88,7 @@ public class PromptCertificateIdentityCallback implements CertificateIdentityCal
 
             @Override
             public NSWindow window() {
-                return panel;
+                return Rococoa.cast(panel, NSWindow.class);
             }
         }, new AlertRunner() {
             @Override

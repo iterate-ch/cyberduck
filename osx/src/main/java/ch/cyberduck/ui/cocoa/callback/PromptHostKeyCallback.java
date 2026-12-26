@@ -17,7 +17,7 @@ package ch.cyberduck.ui.cocoa.callback;
 
 import ch.cyberduck.binding.AlertController;
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.SheetCallback;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.LocalFactory;

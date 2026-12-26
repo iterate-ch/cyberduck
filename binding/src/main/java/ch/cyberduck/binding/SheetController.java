@@ -15,11 +15,6 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.AlertSheetReturnCodeMapper;
-import ch.cyberduck.binding.application.AppKitFunctionsLibrary;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.ui.InputValidator;
 
 import org.apache.logging.log4j.LogManager;
@@ -27,6 +22,9 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitLibrary;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSWindow;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -77,7 +75,7 @@ public abstract class SheetController extends WindowController implements InputV
         window.endEditingFor(null);
         if(!this.validate(option)) {
             log.warn("Failed validation with option {}", option);
-            AppKitFunctionsLibrary.beep();
+            AppKitLibrary.INSTANCE.NSBeep();
             return;
         }
         handlers.forEach(h -> h.closed(window, option));

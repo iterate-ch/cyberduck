@@ -19,8 +19,6 @@ package ch.cyberduck.core.editor;
  */
 
 import ch.cyberduck.binding.Proxy;
-import ch.cyberduck.binding.application.NSWorkspace;
-import ch.cyberduck.binding.foundation.NSNotification;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Path;
@@ -34,6 +32,10 @@ import ch.cyberduck.core.local.FileWatcherListener;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSWorkspace;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSString;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -58,12 +60,12 @@ public class FSEventWatchEditor extends DefaultWatchEditor {
     private final Proxy terminate = new Proxy() {
         public void terminated(final NSNotification notification) {
             log.debug("Received notification {} from workspace", notification.userInfo());
-            if(notification.userInfo().objectForKey("NSApplicationBundleIdentifier") == null) {
+            if(notification.userInfo().objectForKey(NSString.stringWithString("NSApplicationBundleIdentifier").id()) == null) {
                 log.warn("Missing NSApplicationBundleIdentifier in notification dictionary");
                 return;
             }
             final Application application = new Application(notification.userInfo().objectForKey(
-                    "NSApplicationBundleIdentifier").toString());
+                    NSString.stringWithString("NSApplicationBundleIdentifier").id()).toString());
             // Do cleanup if application matches
             for(ApplicationQuitCallback callback : registered.getOrDefault(application, Collections.emptySet())) {
                 log.info("Run quit callback {} for application {}", callback, application);
@@ -74,9 +76,9 @@ public class FSEventWatchEditor extends DefaultWatchEditor {
 
     public FSEventWatchEditor(final Host host, final Path file, final ProgressListener listener) {
         super(host, file, listener, new FileWatcher(new FSEventWatchService()));
-        workspace.notificationCenter().addObserver(terminate.id(),
+        workspace.notificationCenter().addObserver_selector_name_object(terminate.id(),
                 Foundation.selector("terminated:"),
-                NSWorkspace.WorkspaceDidTerminateApplicationNotification,
+                AppKitConstants.NSWorkspaceDidTerminateApplicationNotification().toString(),
                 null);
     }
 

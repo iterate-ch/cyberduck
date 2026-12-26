@@ -15,11 +15,7 @@ package ch.cyberduck.ui.cocoa.datasource;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSDraggingInfo;
-import ch.cyberduck.binding.application.NSTableColumn;
-import ch.cyberduck.binding.application.NSTableView;
-import ch.cyberduck.binding.foundation.NSIndexSet;
-import ch.cyberduck.binding.foundation.NSObject;
+import ch.cyberduck.binding.TableViewDataSource;
 import ch.cyberduck.core.AttributedList;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.Path;
@@ -27,14 +23,20 @@ import ch.cyberduck.ui.cocoa.controller.BrowserController;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.NSDraggingInfo;
+import org.rococoa.cocoa.appkit.NSTableColumn;
+import org.rococoa.cocoa.appkit.NSTableView;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSObject;
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class BrowserListViewDataSource extends BrowserTableDataSource implements NSTableView.DataSource {
+public class BrowserListViewDataSource extends BrowserTableDataSource implements TableViewDataSource {
     private static final Logger log = LogManager.getLogger(BrowserListViewDataSource.class);
 
     public BrowserListViewDataSource(final BrowserController controller, final Cache<Path> cache) {
@@ -141,7 +143,7 @@ public class BrowserListViewDataSource extends BrowserTableDataSource implements
         if(controller.isMounted()) {
             final AttributedList<Path> children = this.get(controller.workdir());
             final List<Path> selected = new ArrayList<>();
-            for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = rowIndexes.indexGreaterThanIndex(index)) {
+            for(NSUInteger index = rowIndexes.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = rowIndexes.indexGreaterThanIndex(index)) {
                 selected.add(children.get(index.intValue()));
             }
             this.draggingSessionWillBegin(selected);

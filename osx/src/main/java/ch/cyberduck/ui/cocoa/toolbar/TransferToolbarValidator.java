@@ -15,8 +15,6 @@ package ch.cyberduck.ui.cocoa.toolbar;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSToolbarItem;
-import ch.cyberduck.binding.foundation.NSIndexSet;
 import ch.cyberduck.core.Collection;
 import ch.cyberduck.core.pasteboard.PathPasteboardFactory;
 import ch.cyberduck.core.transfer.Transfer;
@@ -25,6 +23,9 @@ import ch.cyberduck.ui.cocoa.controller.TransferController;
 
 import org.rococoa.Foundation;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.NSToolbarItem;
+import org.rococoa.cocoa.foundation.FoundationConstants;
+import org.rococoa.cocoa.foundation.NSIndexSet;
 import org.rococoa.cocoa.foundation.NSUInteger;
 
 import static ch.cyberduck.ui.cocoa.toolbar.TransferToolbarFactory.TransferToolbarItem.*;
@@ -137,7 +138,7 @@ public class TransferToolbarValidator implements ToolbarValidator {
     private boolean validate(final InnerTransferValidator validator) {
         final NSIndexSet iterator = controller.getTransferTable().selectedRowIndexes();
         final Collection<Transfer> transfers = controller.getTransferTableModel().getSource();
-        for(NSUInteger index = iterator.firstIndex(); !index.equals(NSIndexSet.NSNotFound); index = iterator.indexGreaterThanIndex(index)) {
+        for(NSUInteger index = iterator.firstIndex(); !index.equals(new NSUInteger(FoundationConstants.NSNotFound)); index = iterator.indexGreaterThanIndex(index)) {
             final Transfer transfer = transfers.get(index.intValue());
             if(validator.validate(transfer)) {
                 return true;

@@ -1,0 +1,208 @@
+package ch.cyberduck.binding;
+
+/*
+ * Copyright (c) 2002-2026 iterate GmbH. All rights reserved.
+ * https://cyberduck.io/
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+import org.apache.logging.log4j.LogManager;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.foundation.NSNotification;
+import org.rococoa.cocoa.foundation.NSUInteger;
+
+public interface ApplicationDelegate {
+    /**
+     * Tells the delegate to open a single file.
+     * <p>
+     * Sent directly by theApplication to the delegate. The method should open the file filename, returning YES if
+     * the file is successfully opened, and NO otherwise. If the user started up the application by double-clicking
+     * a file, the delegate receives the application:openFile: message before receiving
+     * applicationDidFinishLaunching:. (applicationWillFinishLaunching: is sent before application:openFile:.)
+     *
+     * @param app      The application object associated with the delegate.
+     * @param filename The name of the file to open.
+     * @return YES if the file was successfully opened or NO if it was not.
+     */
+    boolean application_openFile(NSApplication app, String filename);
+
+    /**
+     * Tells the delegate to open a temporary file.
+     * <p>
+     * <p>
+     * Sent directly by theApplication to the delegate. The method should attempt to open the file filename,
+     * returning YES if the file is successfully opened, and NO otherwise.
+     * <p>
+     * By design, a file opened through this method is assumed to be temporary—it’s the application’s responsibility
+     * to remove the file at the appropriate time.
+     *
+     * @param app      The application object associated with the delegate.
+     * @param filename The name of the temporary file to open.
+     * @return YES if the file was successfully opened or NO if it was not.
+     */
+    boolean application_openTempFile(NSApplication app, String filename);
+
+    /**
+     * Invoked immediately before opening an untitled file.
+     * <p>
+     * Use this method to decide whether the application should open a new, untitled file. Note that
+     * applicationOpenUntitledFile: is invoked if this method returns YES.
+     *
+     * @param sender The application object associated with the delegate.
+     * @return YES if the application should open a new untitled file or NO if it should not.
+     */
+    boolean applicationShouldOpenUntitledFile(NSApplication sender);
+
+    /**
+     * Tells the delegate to open an untitled file.
+     * <p>
+     * Sent directly by theApplication to the delegate to request that a new, untitled file be opened.
+     *
+     * @param sender The application object associated with the delegate.
+     * @return YES if the file was successfully opened or NO if it was not.
+     */
+    boolean applicationOpenUntitledFile(NSApplication sender);
+
+    /**
+     * Sent by the application to the delegate prior to default behavior to reopen (rapp) AppleEvents.
+     * <p>
+     * These events are sent whenever the Finder reactivates an already running application because someone
+     * double-clicked it again or used the dock to activate it.
+     * <p>
+     * By default the Application Kit will handle this event by checking whether there are any visible NSWindow (not
+     * NSPanel) objects, and, if there are none, it goes through the standard untitled document creation (the same
+     * as it does if theApplication is launched without any document to open). For most document-based applications,
+     * an untitled document will be created.
+     * <p>
+     * The application delegate will also get a chance to respond to the normal untitled document delegate methods.
+     * If you implement this method in your application delegate, it will be called before any of the default
+     * behavior happens. If you return YES, then NSApplication will proceed as normal. If you return NO, then
+     * NSApplication will do nothing. So, you can either implement this method with a version that does nothing, and
+     * return NO if you do not want anything to happen at all (not recommended), or you can implement this method,
+     * handle the event yourself in some custom way, and return NO.
+     * <p>
+     * Miniaturized windows, windows in the Dock, are considered visible by this method, and cause flag to return
+     * YES, despite the fact that miniaturized windows return NO when sent an visible message.
+     *
+     * @param app                 The application object.
+     * @param visibleWindowsFound Indicates whether the NSApplication object found any visible windows in your
+     *                            application. You can use this value as an indication of whether the application
+     *                            would do anything if you return YES.
+     * @return YES if you want the application to perform its normal tasks or NO if you want the application to do
+     * nothing.
+     */
+    boolean applicationShouldHandleReopen_hasVisibleWindows(NSApplication app, boolean visibleWindowsFound);
+
+    /**
+     * Sent by the default notification center immediately before the application object is initialized.
+     *
+     * @param notification A notification named NSApplicationWillFinishLaunchingNotification. Calling the object
+     *                     method of this notification returns the NSApplication object itself.
+     */
+    default void applicationWillFinishLaunching(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+
+    /**
+     * Sent by the default notification center after the application has been launched and initialized but before it
+     * has received its first event.
+     * <p>
+     * Delegates can implement this method to perform further initialization. This method is called after the
+     * application’s main run loop has been started but before it has processed any events. If the application was
+     * launched by the user opening a file, the delegate’s application:openFile: method is called before this
+     * method. If you want to perform initialization before any files are opened, implement the
+     * applicationWillFinishLaunching: method in your delegate, which is called before application:openFile:.)
+     *
+     * @param notification A notification named NSApplicationDidFinishLaunchingNotification. Calling the object
+     *                     method of this notification returns the NSApplication object itself.
+     */
+    default void applicationDidFinishLaunching(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+
+    /**
+     * Sent to notify the delegate that the application is about to terminate.
+     * <p>
+     * This method is called after the application’s Quit menu item has been selected, or after the terminate:
+     * method has been called. Generally, you should return NSTerminateNow to allow the termination to complete, but
+     * you can cancel the termination process or delay it somewhat as needed. For example, you might delay
+     * termination to finish processing some critical data but then terminate the application as soon as you are
+     * done by calling the replyToApplicationShouldTerminate: method.
+     *
+     * @param app The application object that is about to be terminated.
+     * @return One of the values defined in NSApplicationTerminateReply constants indicating whether the application
+     * should terminate. For compatibility reasons, a return value of NO is equivalent to NSTerminateCancel, and a
+     * return value of YES is equivalent to NSTerminateNow.
+     */
+    NSUInteger applicationShouldTerminate(NSApplication app);
+
+    default void applicationWillTerminate(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+
+    /**
+     * Invoked when the user closes the last window the application has open.
+     * <p>
+     * The application sends this message to your delegate when the application’s last window is closed. It sends
+     * this message regardless of whether there are still panels open. (A panel in this case is defined as being an
+     * instance of NSPanel or one of its subclasses.)
+     * <p>
+     * If your implementation returns NO, control returns to the main event loop and the application is not
+     * terminated. If you return YES, your delegate’s applicationShouldTerminate: method is subsequently invoked to
+     * confirm that the application should be terminated.
+     *
+     * @param app The application object whose last window was closed.
+     * @return NO if the application should not be terminated when its last window is closed; otherwise, YES to
+     * terminate the application.
+     */
+    boolean applicationShouldTerminateAfterLastWindowClosed(NSApplication app);
+
+    /**
+     * Sent by the default notification center immediately before the application becomes active.
+     *
+     * @param notification A notification named NSApplicationWillBecomeActiveNotification. Calling the object method
+     *                     of this notification returns the NSApplication object itself.
+     */
+    default void applicationWillBecomeActive(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+
+    /**
+     * Sent by the default notification center immediately after the application becomes active.
+     *
+     * @param notification A notification named NSApplicationDidBecomeActiveNotification. Calling the object method
+     *                     of this notification returns the NSApplication object itself.
+     */
+    default void applicationDidBecomeActive(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+
+    /**
+     * Sent by the default notification center immediately before the application is deactivated.
+     *
+     * @param notification A notification named NSApplicationWillResignActiveNotification. Calling the object method
+     *                     of this notification returns the NSApplication object itself.
+     */
+    default void applicationWillResignActive(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+
+    /**
+     * Sent by the default notification center immediately after the application is deactivated.
+     *
+     * @param notification A notification named NSApplicationDidResignActiveNotification. Calling the object method
+     *                     of this notification returns the NSApplication object itself.
+     */
+    default void applicationDidResignActive(final NSNotification notification) {
+        LogManager.getLogger(ApplicationDelegate.class).debug(notification);
+    }
+}

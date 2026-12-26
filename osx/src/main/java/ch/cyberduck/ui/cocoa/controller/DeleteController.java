@@ -15,10 +15,10 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.binding.AppKitFactory;
 import ch.cyberduck.binding.ProxyController;
+import ch.cyberduck.binding.SheetCallback;
 import ch.cyberduck.binding.WindowController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.SheetCallback;
 import ch.cyberduck.core.Cache;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.LoginCallbackFactory;
@@ -29,6 +29,8 @@ import ch.cyberduck.core.pool.SessionPool;
 import ch.cyberduck.core.preferences.PreferencesFactory;
 import ch.cyberduck.core.threading.WorkerBackgroundAction;
 import ch.cyberduck.core.worker.DeleteWorker;
+
+import org.rococoa.cocoa.appkit.NSAlert;
 
 import java.text.MessageFormat;
 import java.util.Iterator;
@@ -76,7 +78,7 @@ public class DeleteController extends ProxyController {
         if(iter.hasNext()) {
             alertText.append('\n').append('\u2022').append(' ').append('…');
         }
-        final NSAlert alert = NSAlert.alert(LocaleFactory.localizedString("Delete"), //title
+        final NSAlert alert = AppKitFactory.alert(LocaleFactory.localizedString("Delete"), //title
                 alertText.toString(),
                 LocaleFactory.localizedString("Delete"), // defaultbutton
                 LocaleFactory.localizedString("Cancel"), //alternative button

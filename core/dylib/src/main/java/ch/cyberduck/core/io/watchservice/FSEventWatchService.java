@@ -18,13 +18,11 @@ package ch.cyberduck.core.io.watchservice;
  * feedback@cyberduck.io
  */
 
-import ch.cyberduck.binding.foundation.CFIndex;
-import ch.cyberduck.binding.foundation.CFRunLoopRef;
-import ch.cyberduck.binding.foundation.CFStringRef;
 import ch.cyberduck.core.threading.NamedThreadFactory;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.CFIndex;
 
 import java.io.File;
 import java.io.IOException;
@@ -48,6 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.google.common.util.concurrent.Uninterruptibles;
 import com.sun.jna.NativeLong;
 import com.sun.jna.Pointer;
+import com.sun.jna.platform.mac.CoreFoundation;
 
 /**
  * This class contains the bulk of my implementation of the Watch Service API.
@@ -86,7 +85,7 @@ public class FSEventWatchService extends AbstractWatchService {
         throws IOException {
         log.info("Register file {} for events {}", folder, Arrays.toString(events));
         final Pointer[] values = {
-            CFStringRef.toCFString(folder.toString()).getPointer()};
+            CoreFoundation.CFStringRef.createCFString(folder.toString()).getPointer()};
 
         final MacOSXWatchKey key = new MacOSXWatchKey(folder, this, events);
 
@@ -94,9 +93,11 @@ public class FSEventWatchService extends AbstractWatchService {
 
         final Map<File, Long> timestamps = createLastModifiedMap(new File(folder.toString()));
         final FSEvents.FSEventStreamCallback callback = new Callback(key, timestamps);
+        final CFIndex count = new CFIndex();
+        count.setValue(values.length);
         final FSEventStreamRef stream = library.FSEventStreamCreate(
             Pointer.NULL, callback, Pointer.NULL,
-            library.CFArrayCreate(null, values, CFIndex.valueOf(1), null),
+            library.CFArrayCreate(null, values, count, null),
             -1, latency,
             kFSEventStreamCreateFlagNoDefer);
         final CountDownLatch lock = new CountDownLatch(1);
@@ -124,7 +125,7 @@ public class FSEventWatchService extends AbstractWatchService {
             runLoop = FSEvents.library.CFRunLoopGetCurrent();
             // Schedule an FSEventStream on a runloop
             library.FSEventStreamScheduleWithRunLoop(streamRef, runLoop,
-                CFStringRef.toCFString("kCFRunLoopDefaultMode"));
+                CoreFoundation.CFStringRef.createCFString("kCFRunLoopDefaultMode"));
             // Start receiving events on the stream
             library.FSEventStreamStart(streamRef);
             lock.countDown();
@@ -171,7 +172,7 @@ public class FSEventWatchService extends AbstractWatchService {
             library.FSEventStreamStop(l.getStreamRef());
             // Removes the stream from the specified run loop
             library.FSEventStreamUnscheduleFromRunLoop(l.getStreamRef(), l.getRunLoop(),
-                CFStringRef.toCFString("kCFRunLoopDefaultMode"));
+                CoreFoundation.CFStringRef.createCFString("kCFRunLoopDefaultMode"));
             // Remove the stream from the run loops upon which it has been scheduled
             library.FSEventStreamInvalidate(l.getStreamRef());
             // Release reference to the stream

@@ -18,11 +18,11 @@ package ch.cyberduck.core.local;
  * feedback@cyberduck.ch
  */
 
-import ch.cyberduck.binding.application.NSWorkspace;
 import ch.cyberduck.core.Local;
 import ch.cyberduck.core.unicode.NFDNormalizer;
 
 import org.apache.commons.lang3.StringUtils;
+import org.rococoa.cocoa.appkit.NSWorkspace;
 
 public class WorkspaceRevealService implements RevealService {
 
@@ -34,15 +34,14 @@ public class WorkspaceRevealService implements RevealService {
             // If a second path argument is specified, a new file viewer is opened. If you specify an
             // empty string (@"") for this parameter, the file is selected in the main viewer.
             if(select) {
-                return workspace.selectFile(new NFDNormalizer().normalize(file.getAbsolute()).toString(),
-                        StringUtils.EMPTY);
+                return workspace.selectFile_inFileViewerRootedAtPath(new NFDNormalizer().normalize(file.getAbsolute()).toString(), StringUtils.EMPTY);
             }
             else {
                 if(file.isFile()) {
                     return new WorkspaceApplicationLauncher().open(file);
                 }
                 else {
-                    return workspace.selectFile(null, new NFDNormalizer().normalize(file.getAbsolute()).toString());
+                    return workspace.selectFile_inFileViewerRootedAtPath(null, new NFDNormalizer().normalize(file.getAbsolute()).toString());
                 }
             }
         }

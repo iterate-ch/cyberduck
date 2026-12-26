@@ -16,10 +16,6 @@ package ch.cyberduck.ui.cocoa.controller;
  */
 
 import ch.cyberduck.binding.AlertController;
-import ch.cyberduck.binding.application.NSAlert;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSProgressIndicator;
-import ch.cyberduck.binding.application.NSView;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Protocol;
 import ch.cyberduck.core.ProviderHelpServiceFactory;
@@ -27,7 +23,12 @@ import ch.cyberduck.core.StringAppender;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSAlert;
+import org.rococoa.cocoa.appkit.NSProgressIndicator;
+import org.rococoa.cocoa.appkit.NSView;
 import org.rococoa.cocoa.foundation.NSRect;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 public class ProgressAlertController extends AlertController {
     private static final Logger log = LogManager.getLogger(ProgressAlertController.class);
@@ -45,8 +46,8 @@ public class ProgressAlertController extends AlertController {
     @Override
     public NSAlert loadAlert() {
         log.debug("Load alert for message {}", message);
-        final NSAlert alert = NSAlert.alert();
-        alert.setAlertStyle(NSAlert.NSInformationalAlertStyle);
+        final NSAlert alert = NSAlert.new_();
+        alert.setAlertStyle(new NSUInteger(AppKitConstants.NSInformationalAlertStyle));
         alert.setMessageText(title);
         alert.setInformativeText(new StringAppender().append(message).toString());
         alert.addButtonWithTitle(LocaleFactory.localizedString("Cancel"));
@@ -56,12 +57,12 @@ public class ProgressAlertController extends AlertController {
     }
 
     @Override
-    public NSView getAccessoryView(final NSAlert alert) {
-        final NSProgressIndicator progress = NSProgressIndicator.progressIndicatorWithFrame(new NSRect(0, 18));
+    public org.rococoa.cocoa.appkit.NSView getAccessoryView(final NSAlert alert) {
+        final NSProgressIndicator progress = NSProgressIndicator.alloc().initWithFrame(new NSRect(0, 18));
         progress.setIndeterminate(true);
         progress.setDisplayedWhenStopped(false);
-        progress.setStyle(NSProgressIndicator.NSProgressIndicatorSpinningStyle);
-        progress.setControlSize(NSCell.NSRegularControlSize);
+        progress.setStyle(new NSUInteger(AppKitConstants.NSProgressIndicatorSpinningStyle));
+        progress.setControlSize(new NSUInteger(AppKitConstants.NSRegularControlSize));
         progress.startAnimation(this.id());
         return progress;
     }

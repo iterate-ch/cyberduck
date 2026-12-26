@@ -19,9 +19,6 @@ package ch.cyberduck.core.notification;
  */
 
 import ch.cyberduck.binding.ProxyController;
-import ch.cyberduck.binding.application.NSImage;
-import ch.cyberduck.binding.foundation.NSUserNotification;
-import ch.cyberduck.binding.foundation.NSUserNotificationCenter;
 import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Scheme;
@@ -31,12 +28,16 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
+import org.rococoa.cocoa.appkit.NSImage;
+import org.rococoa.cocoa.foundation.NSUserNotification;
+import org.rococoa.cocoa.foundation.NSUserNotificationCenter;
+import org.rococoa.cocoa.foundation.NSUserNotificationCenterDelegate;
 
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-public class NotificationCenter extends ProxyController implements NotificationService, NSUserNotificationCenter.Delegate {
+public class NotificationCenter extends ProxyController implements NotificationService, NSUserNotificationCenterDelegate {
     private static final Logger log = LogManager.getLogger(NotificationCenter.class);
 
     /**
@@ -82,14 +83,14 @@ public class NotificationCenter extends ProxyController implements NotificationS
             log.warn("Suppressing notification for {}, {}, {}, {}", group, identifier, title, description);
             return;
         }
-        final NSUserNotification notification = NSUserNotification.notification();
+        final NSUserNotification notification = NSUserNotification.new_();
         if(StringUtils.isNotBlank(identifier)) {
             if(notification.respondsToSelector(Foundation.selector("setIdentifier:"))) {
                 notification.setIdentifier(identifier);
             }
             if(!Scheme.isURL(identifier)) {
                 if(StringUtils.isNotBlank(Path.getExtension(identifier))) {
-                    notification.setContentImage(IconCacheFactory.<NSImage>get().documentIcon(Path.getExtension(identifier), 32));
+                    notification.setContentImage(IconCacheFactory.<NSImage>get().documentIcon(Path.getExtension(identifier), 32).id());
                 }
             }
         }
@@ -101,6 +102,11 @@ public class NotificationCenter extends ProxyController implements NotificationS
         }
         log.debug("Schedule notification {}", notification);
         center.scheduleNotification(notification);
+    }
+
+    @Override
+    public void userNotificationCenter_didDeliverNotification(final NSUserNotificationCenter center, final NSUserNotification notification) {
+        log.debug("Did deliver notification {}", notification);
     }
 
     @Override

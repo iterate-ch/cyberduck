@@ -15,18 +15,6 @@ package ch.cyberduck.binding;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
-import ch.cyberduck.binding.application.NSButton;
-import ch.cyberduck.binding.application.NSCell;
-import ch.cyberduck.binding.application.NSPrintInfo;
-import ch.cyberduck.binding.application.NSPrintOperation;
-import ch.cyberduck.binding.application.NSPrintPanel;
-import ch.cyberduck.binding.application.NSView;
-import ch.cyberduck.binding.application.NSWindow;
-import ch.cyberduck.binding.application.SheetCallback;
-import ch.cyberduck.binding.application.WindowListener;
-import ch.cyberduck.binding.foundation.NSNotification;
-import ch.cyberduck.core.LocaleFactory;
 import ch.cyberduck.core.ProviderHelpServiceFactory;
 import ch.cyberduck.core.local.BrowserLauncherFactory;
 
@@ -36,16 +24,29 @@ import org.apache.logging.log4j.Logger;
 import org.rococoa.Foundation;
 import org.rococoa.ID;
 import org.rococoa.Selector;
+import org.rococoa.cocoa.appkit.AppKitConstants;
+import org.rococoa.cocoa.appkit.NSApplication;
+import org.rococoa.cocoa.appkit.NSButton;
+import org.rococoa.cocoa.appkit.NSPrintInfo;
+import org.rococoa.cocoa.appkit.NSPrintOperation;
+import org.rococoa.cocoa.appkit.NSPrintPanel;
+import org.rococoa.cocoa.appkit.NSPrintPanelOptions;
+import org.rococoa.cocoa.appkit.NSPrintingOrientation;
+import org.rococoa.cocoa.appkit.NSView;
+import org.rococoa.cocoa.appkit.NSWindow;
+import org.rococoa.cocoa.foundation.NSInteger;
+import org.rococoa.cocoa.foundation.NSNotification;
 import org.rococoa.cocoa.foundation.NSPoint;
 import org.rococoa.cocoa.foundation.NSRect;
 import org.rococoa.cocoa.foundation.NSSize;
+import org.rococoa.cocoa.foundation.NSUInteger;
 
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-public abstract class WindowController extends BundleController implements NSWindow.Delegate {
+public abstract class WindowController extends BundleController implements WindowDelegate {
     private static final Logger log = LogManager.getLogger(WindowController.class);
 
     protected final Set<WindowListener> listeners
@@ -215,7 +216,7 @@ public abstract class WindowController extends BundleController implements NSWin
     }
 
     /**
-     * @see ch.cyberduck.binding.application.NSWindow.Delegate
+     * @see ch.cyberduck.binding.WindowDelegate
      */
     @Override
     @Delegate
@@ -303,12 +304,12 @@ public abstract class WindowController extends BundleController implements NSWin
      * @param select Selected
      */
     protected void setState(final NSButton toggle, final boolean select) {
-        if(select && NSCell.NSOffState == toggle.state()
-                || !select && NSCell.NSOnState == toggle.state()) {
+        if(select && AppKitConstants.NSControlStateValueOff == toggle.state().intValue()
+                || !select && AppKitConstants.NSControlStateValueOn == toggle.state().intValue()) {
             // Synchronize state
             toggle.performClick(null);
         }
-        toggle.setState(select ? NSCell.NSOnState : NSCell.NSOffState);
+        toggle.setState(new NSInteger(select ? AppKitConstants.NSControlStateValueOn : AppKitConstants.NSControlStateValueOff));
     }
 
     @Action
@@ -316,16 +317,16 @@ public abstract class WindowController extends BundleController implements NSWin
         BrowserLauncherFactory.get().open(ProviderHelpServiceFactory.get().help());
     }
 
-    protected void print(NSView view) {
+    protected void print(org.rococoa.cocoa.appkit.NSView view) {
         NSPrintInfo print = NSPrintInfo.sharedPrintInfo();
-        print.setOrientation(NSPrintInfo.NSPrintingOrientation.NSLandscapeOrientation);
+        print.setOrientation(new NSInteger(NSPrintingOrientation.NSLandscapeOrientation));
         NSPrintOperation op = NSPrintOperation.printOperationWithView_printInfo(view, print);
         op.setShowsPrintPanel(true);
         final NSPrintPanel panel = op.printPanel();
-        panel.setOptions(panel.options() | NSPrintPanel.NSPrintPanelShowsOrientation
-                | NSPrintPanel.NSPrintPanelShowsPaperSize | NSPrintPanel.NSPrintPanelShowsScaling);
+        panel.setOptions(new NSUInteger(panel.options().longValue() | NSPrintPanelOptions.NSPrintPanelShowsOrientation
+                | NSPrintPanelOptions.NSPrintPanelShowsPaperSize | NSPrintPanelOptions.NSPrintPanelShowsScaling));
         op.runOperationModalForWindow_delegate_didRunSelector_contextInfo(window, this.id(),
-                Foundation.selector("printOperationDidRun:success:contextInfo:"), null);
+                Foundation.selector("printOperationDidRun:success:contextInfo:"), (com.sun.jna.Pointer) null);
     }
 
     public void printOperationDidRun_success_contextInfo(NSPrintOperation op, boolean success, ID contextInfo) {
@@ -363,7 +364,7 @@ public abstract class WindowController extends BundleController implements NSWin
             sheet.orderOut(null);
             // Ends a document modal session by specifying the sheet window
             log.debug("End sheet window for {}", controller);
-            NSApplication.sharedApplication().endSheet(controller.window(), returncode);
+            NSApplication.sharedApplication().endSheet_returnCode(controller.window(), new NSInteger(returncode));
         }
 
         /**
@@ -374,7 +375,7 @@ public abstract class WindowController extends BundleController implements NSWin
             final Proxy proxy = new SheetDidCloseReturnCodeDelegate(callback);
             reference.set(proxy);
             log.debug("Begin sheet {} for {}", sheet, controller);
-            NSApplication.sharedApplication().beginSheet(sheet, window,
+            NSApplication.sharedApplication().beginSheet_modalForWindow_modalDelegate_didEndSelector_contextInfo(sheet, window,
                     proxy.id(), SheetDidCloseReturnCodeDelegate.selector, null);
         }
     }

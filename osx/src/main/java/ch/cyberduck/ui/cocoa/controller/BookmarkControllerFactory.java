@@ -15,11 +15,12 @@ package ch.cyberduck.ui.cocoa.controller;
  * GNU General Public License for more details.
  */
 
-import ch.cyberduck.binding.application.NSApplication;
 import ch.cyberduck.core.AbstractHostCollection;
 import ch.cyberduck.core.Host;
 import ch.cyberduck.core.preferences.Preferences;
 import ch.cyberduck.core.preferences.PreferencesFactory;
+
+import org.rococoa.cocoa.appkit.NSApplication;
 
 import java.util.HashMap;
 import java.util.Map;
