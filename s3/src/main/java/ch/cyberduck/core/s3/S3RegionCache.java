@@ -15,6 +15,10 @@ package ch.cyberduck.core.s3;
  * GNU General Public License for more details.
  */
 
+import ch.cyberduck.core.Host;
+
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -37,6 +41,25 @@ public class S3RegionCache {
             return;
         }
         regions.put(bucket, region);
+    }
+
+    /**
+     * When the bucket name is part of the hostname the region is saved for both the name of the bucket and the empty name
+     * used for requests with no container in path.
+     *
+     * @param host   Bookmark
+     * @param bucket Bucket name or empty string
+     * @param region Region identifier
+     */
+    public void put(final Host host, final String bucket, final String region) {
+        this.put(bucket, region);
+        final String container = S3EndpointResolver.findBucketInHostname(host);
+        if(StringUtils.isNotBlank(container)) {
+            if(StringUtils.isBlank(bucket) || StringUtils.equals(container, bucket)) {
+                this.put(container, region);
+                this.put(StringUtils.EMPTY, region);
+            }
+        }
     }
 
     public boolean contains(final String bucket) {

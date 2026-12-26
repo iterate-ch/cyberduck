@@ -117,7 +117,7 @@ public class S3LocationFeature implements Location {
                         break;
                 }
             }
-            S3EndpointResolver.cacheRegion(session.getHost(), cache, bucketname, region.getIdentifier());
+            cache.put(session.getHost(), bucketname, region.getIdentifier());
             return region;
         }
         catch(SdkException e) {
