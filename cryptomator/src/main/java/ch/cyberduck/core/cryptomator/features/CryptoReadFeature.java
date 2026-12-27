@@ -21,12 +21,13 @@ import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
 import ch.cyberduck.core.cryptomator.CryptoInputStream;
+import ch.cyberduck.core.cryptomator.CryptoTransferStatus;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.transfer.TransferStatus;
 
 import org.apache.commons.io.IOUtils;
-import org.cryptomator.cryptolib.api.FileHeader;
+import org.cryptomator.cryptolib.api.VaultFile;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -51,21 +52,48 @@ public class CryptoReadFeature implements Read {
             final TransferStatus headerStatus = new TransferStatus(status);
             headerStatus.setOffset(0);
             final InputStream in = proxy.read(vault.encrypt(session, file), headerStatus.setLength(status.isAppend() ?
-                vault.getFileHeaderCryptor().headerSize() :
+                vault.getHeaderSize() :
                 vault.toCiphertextSize(0L, status.getLength())), callback);
-            final ByteBuffer headerBuffer = ByteBuffer.allocate(vault.getFileHeaderCryptor().headerSize());
-            final int read = IOUtils.read(in, headerBuffer.array());
-            final FileHeader header = vault.getFileHeaderCryptor().decryptHeader(headerBuffer);
+            final VaultFile header;
+            try {
+                final ByteBuffer headerBuffer = ByteBuffer.allocate(vault.getHeaderSize());
+                IOUtils.read(in, headerBuffer.array());
+                header = vault.openFile(headerBuffer);
+            }
+            catch(IOException | BackgroundException e) {
+                // Release connection when failing to read or decrypt file header
+                IOUtils.closeQuietly(in);
+                throw e;
+            }
             if(status.isAppend()) {
                 IOUtils.closeQuietly(in);
+                final long chunk = header.chunkIndex(status.getOffset());
+                final int position = header.offsetInChunk(status.getOffset());
                 final TransferStatus s = new TransferStatus(status).setLength(-1L);
-                s.setOffset(this.align(status.getOffset()));
-                final CryptoInputStream crypto = new CryptoInputStream(proxy.read(vault.encrypt(session, file), s, callback), vault.getFileContentCryptor(), header, this.chunk(status.getOffset()));
-                crypto.skip(this.position(status.getOffset()));
+                // Read from beginning of chunk containing offset
+                s.setOffset(header.ciphertextChunkOffset(chunk));
+                final InputStream ciphertext;
+                try {
+                    ciphertext = proxy.read(vault.encrypt(session, file), s, callback);
+                }
+                catch(BackgroundException e) {
+                    // Destroy file key
+                    header.close();
+                    throw e;
+                }
+                final CryptoInputStream crypto = new CryptoInputStream(ciphertext, vault, header, chunk, this.end(status, position));
+                try {
+                    crypto.skip(position);
+                }
+                catch(IOException e) {
+                    // Closes ciphertext and file
+                    IOUtils.closeQuietly(crypto);
+                    throw e;
+                }
                 return crypto;
             }
             else {
-                return new CryptoInputStream(in, vault.getFileContentCryptor(), header, vault.numberOfChunks(status.getOffset()));
+                return new CryptoInputStream(in, vault, header, header.chunkIndex(status.getOffset()), this.end(status, 0L));
             }
         }
         catch(IOException e) {
@@ -73,16 +101,20 @@ public class CryptoReadFeature implements Read {
         }
     }
 
-    protected long chunk(final long offset) {
-        return offset / vault.getFileContentCryptor().cleartextChunkSize();
-    }
-
-    protected long align(final long offset) {
-        return vault.getFileHeaderCryptor().headerSize() + this.chunk(offset) * vault.getFileContentCryptor().ciphertextChunkSize();
-    }
-
-    protected long position(final long offset) {
-        return offset % vault.getFileContentCryptor().cleartextChunkSize();
+    /**
+     * @param status   Read status
+     * @param position Cleartext bytes skipped at the beginning of the stream
+     * @return Position of the end of the file in the stream or unknown if the read ends before the end of the file
+     */
+    protected long end(final TransferStatus status, final long position) {
+        if(TransferStatus.UNKNOWN_LENGTH == status.getLength()) {
+            // Read until end of ciphertext
+            return TransferStatus.UNKNOWN_LENGTH;
+        }
+        if(!CryptoTransferStatus.isLastSegment(status)) {
+            return TransferStatus.UNKNOWN_LENGTH;
+        }
+        return position + status.getLength();
     }
 
     @Override

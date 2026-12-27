@@ -25,7 +25,7 @@
     <packaging>jar</packaging>
 
     <properties>
-        <cryptolib.version>2.3.0.uvfdraft1</cryptolib.version>
+        <cryptolib.version>3.0.0-SNAPSHOT</cryptolib.version>
     </properties>
 
     <dependencies>
@@ -49,6 +49,7 @@
         <dependency>
             <groupId>com.auth0</groupId>
             <artifactId>java-jwt</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

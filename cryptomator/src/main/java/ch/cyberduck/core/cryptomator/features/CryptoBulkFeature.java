@@ -20,16 +20,14 @@ import ch.cyberduck.core.Local;
 import ch.cyberduck.core.Path;
 import ch.cyberduck.core.Session;
 import ch.cyberduck.core.cryptomator.AbstractVault;
+import ch.cyberduck.core.cryptomator.random.ChunkIndexNonceGenerator;
 import ch.cyberduck.core.cryptomator.random.RandomNonceGenerator;
-import ch.cyberduck.core.cryptomator.random.RotatingNonceGenerator;
 import ch.cyberduck.core.exception.BackgroundException;
 import ch.cyberduck.core.features.Bulk;
 import ch.cyberduck.core.transfer.Transfer;
 import ch.cyberduck.core.transfer.TransferItem;
 import ch.cyberduck.core.transfer.TransferStatus;
 import ch.cyberduck.core.transfer.download.PathPriorityComparator;
-
-import org.cryptomator.cryptolib.api.FileHeader;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -90,13 +88,12 @@ public class CryptoBulkFeature<R> implements Bulk<R> {
         if(file.isFile()) {
             if(null == status.getHeader()) {
                 // Write header to be reused in writer
-                final FileHeader header = cryptomator.getFileHeaderCryptor().create();
-                status.setHeader(cryptomator.getFileHeaderCryptor().encryptHeader(header));
+                status.setHeader(cryptomator.createHeader());
             }
             if(null == status.getNonces()) {
                 status.setNonces(status.getLength() == TransferStatus.UNKNOWN_LENGTH ?
                         new RandomNonceGenerator(cryptomator.getNonceSize()) :
-                        new RotatingNonceGenerator(cryptomator.getNonceSize(), cryptomator.numberOfChunks(status.getLength())));
+                        new ChunkIndexNonceGenerator(cryptomator.getNonceSize()));
             }
             return new TransferItem(cryptomator.encrypt(session, file), local);
         }
@@ -104,7 +101,7 @@ public class CryptoBulkFeature<R> implements Bulk<R> {
             if(!status.isExists()) {
                 switch(type) {
                     case upload:
-                        cryptomator.getDirectoryProvider().createDirectoryId(file);
+                        cryptomator.getDirectoryProvider().createDirectory(file);
                         return new TransferItem(cryptomator.encrypt(session, file, false), local);
                     default:
                         return new TransferItem(cryptomator.encrypt(session, file), local);
