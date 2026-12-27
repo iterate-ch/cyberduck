@@ -26,6 +26,7 @@ import ch.cyberduck.core.preferences.HostPreferences;
 import ch.cyberduck.core.preferences.HostPreferencesFactory;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.client.utils.URIBuilder;
 import org.apache.http.conn.util.InetAddressUtils;
 import org.jets3t.service.utils.ServiceUtils;
 
@@ -73,7 +74,11 @@ public class S3PresignedUrlProvider {
         // Keep FIPS and access point endpoints
         final boolean regional = S3Session.isAwsStandardHostname(host.getHostname()) || S3Session.isAwsChinaHostname(host.getHostname());
         final String endpoint = regional ?
-                RequestEntityRestStorageService.createRegionSpecificEndpoint(host, region) : host.getHostname();
+                RequestEntityRestStorageService.createRegionSpecificEndpoint(host, region) : new URIBuilder()
+                        .setScheme(host.getProtocol().getScheme().name())
+                        .setHost(host.getHostname())
+                        .setPort(host.getPort() == host.getProtocol().getScheme().getPort() ? -1 : host.getPort())
+                        .toString();
         final String serviceEndpoint;
         final String signingKey;
         if(!preferences.getBoolean("s3.bucket.virtualhost.disable")
