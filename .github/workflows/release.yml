@@ -166,7 +166,7 @@ jobs:
           echo "version=${version//-/.}" >> "$GITHUB_OUTPUT"
 
       - name: Clean
-        run: rm -rf release
+        run: rm -rf release sbom
         shell: bash
 
       - name: Download App
@@ -183,6 +183,13 @@ jobs:
         with:
           pattern: '{duck-*,duck_*}'
           path: release
+          merge-multiple: true
+
+      - name: Download SBOM
+        uses: actions/download-artifact@v8
+        with:
+          pattern: sbom-*
+          path: sbom
           merge-multiple: true
 
       - name: Publish Release
@@ -205,6 +212,7 @@ jobs:
             release/duck_*.deb
             release/duck-*.rpm
             release/duck-*.tar.gz
+            sbom/**/*.cdx.json
 
   # Push to the Chocolatey community repository. Release only, so it lives here
   # rather than in the shared publish.yml.

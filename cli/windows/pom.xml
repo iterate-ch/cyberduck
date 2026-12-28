@@ -86,6 +86,18 @@
                             </execution>
                         </executions>
                     </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.cyclonedx</groupId>
+                        <artifactId>cyclonedx-maven-plugin</artifactId>
+                        <configuration>
+                            <outputName>duck-${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}.${git.commitsCount}-windows.cdx</outputName>
+                            <includeProvidedScope>true</includeProvidedScope>
+                        </configuration>
+                    </plugin>
                 </plugins>
             </build>
             <dependencies>
@@ -119,6 +131,39 @@
                     <artifactId>Cyberduck.Cli</artifactId>
                     <type>nupkg</type>
                     <version>${project.version}</version>
+                </dependency>
+                <!-- Java modules compiled into the .nupkg assemblies with IKVM. Declared for the SBOM only -->
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>core</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>protocols</artifactId>
+                    <type>pom</type>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>cryptomator</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>cryptomator-legacy</artifactId>
+                    <classifier>legacy</classifier>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>cli</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
                 </dependency>
             </dependencies>
         </profile>

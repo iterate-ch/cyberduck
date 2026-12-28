@@ -99,6 +99,14 @@
                             </execution>
                         </executions>
                     </plugin>
+                    <plugin>
+                        <groupId>org.cyclonedx</groupId>
+                        <artifactId>cyclonedx-maven-plugin</artifactId>
+                        <configuration>
+                            <outputName>Cyberduck-${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}.${git.commitsCount}-windows.cdx</outputName>
+                            <includeProvidedScope>true</includeProvidedScope>
+                        </configuration>
+                    </plugin>
                 </plugins>
             </build>
             <dependencies>
@@ -158,6 +166,45 @@
                     <classifier>native</classifier>
                     <type>dll</type>
                     <version>1.0.0.1</version>
+                </dependency>
+                <!-- Java modules compiled into the .nupkg assemblies with IKVM. Declared for the SBOM only -->
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>core</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>protocols</artifactId>
+                    <type>pom</type>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>cryptomator</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>cryptomator-legacy</artifactId>
+                    <classifier>legacy</classifier>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>bonjour</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+                <dependency>
+                    <groupId>ch.cyberduck</groupId>
+                    <artifactId>importer</artifactId>
+                    <version>${project.version}</version>
+                    <scope>provided</scope>
                 </dependency>
             </dependencies>
         </profile>

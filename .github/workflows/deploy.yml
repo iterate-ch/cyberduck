@@ -264,6 +264,15 @@ jobs:
           archive: false
           path: |-
             cli/linux/target/release/*.rpm
+      # CycloneDX SBOM of each installer built on this runner, written by the modules
+      # enabling cyclonedx-maven-plugin. Named artifact instead of archive:false so the
+      # Cyberduck-*/duck-* download patterns in publish.yml do not pick it up.
+      - name: Archive SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-${{ runner.os }}-${{ runner.arch }}
+          path: |-
+            **/target/sbom/*.cdx.json
 
       # Sign SLSA build provenance for the distributed files so downloads can be
       # checked with `gh attestation verify <file> --repo iterate-ch/cyberduck`.
