@@ -1441,23 +1441,29 @@ public class BrowserController extends WindowController implements NSToolbar.Del
              */
             @Override
             public boolean outlineView_shouldExpandItem(final NSOutlineView view, final NSObject item) {
-                NSEvent event = NSApplication.sharedApplication().currentEvent();
-                if(event != null) {
-                    if(NSEvent.NSLeftMouseDragged == event.type()) {
-                        if(!preferences.getBoolean("browser.view.autoexpand")) {
-                            log.debug("Returning false to #outlineViewShouldExpandItem while dragging because browser.view.autoexpand == false");
-                            // See tickets #98 and #633
-                            return false;
-                        }
-                        final NSInteger draggingColumn = view.columnAtPoint(view.convertPoint_fromView(event.locationInWindow(), null));
-                        if(draggingColumn.intValue() != 0) {
-                            log.debug("Returning false to #outlineViewShouldExpandItem for column {}", draggingColumn);
-                            // See ticket #60
-                            return false;
-                        }
+                if(browserOutlineModel.isDropping()) {
+                    if(!preferences.getBoolean("browser.view.autoexpand")) {
+                        log.debug("Returning false to #outlineViewShouldExpandItem while dragging because browser.view.autoexpand == false");
+                        // See tickets #98 and #633
+                        return false;
                     }
                 }
                 return true;
+            }
+
+            /**
+             * Sent by CDOutlineView before spring-loading a folder while dragging
+             *
+             * @return Delay in seconds before expanding item, zero for system default or negative value to disable
+             */
+            public CGFloat outlineView_autoExpandDelayForItem(final NSOutlineView view, final NSObject item) {
+                if(!preferences.getBoolean("browser.view.autoexpand")) {
+                    return new CGFloat(-1);
+                }
+                if(preferences.getBoolean("browser.view.autoexpand.delay.enable")) {
+                    return new CGFloat(preferences.getDouble("browser.view.autoexpand.delay"));
+                }
+                return new CGFloat(0);
             }
 
             @Override

@@ -18,9 +18,13 @@
 
 #import "CDOutlineView.h"
 
+@interface NSOutlineView (Private)
+// Private API of NSOutlineView scheduling to auto expand item when dragging over it
+- (void)_scheduleAutoExpandTimerForItem:(id)item dragInfo:(id<NSDraggingInfo>)info;
+@end
+
 @interface CDOutlineView (Private)
 + (NSTableColumn *)_localSelectionColumn;
-- (void)_scheduleAutoExpandTimerForItem:(id)object;
 @end
 
 @implementation CDOutlineView
@@ -32,45 +36,77 @@ static NSTableColumn *localSelectionColumn;
 	return YES;
 }
 
-- (void)_scheduleAutoExpandTimerForItem:(id)object
+- (void)_cancelAutoExpandTimer
 {
-	if(! [[NSUserDefaults standardUserDefaults] boolForKey:@"browser.view.autoexpand"]) {
-		return;
-	}
-	if(NSEventTypeLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
-		if([[NSUserDefaults standardUserDefaults] boolForKey:@"browser.view.autoexpand.delay.enable"]) {
-			if(nil == autoexpand_timer) {
-				autoexpand_timer = [[NSTimer scheduledTimerWithTimeInterval:[[NSUserDefaults standardUserDefaults] floatForKey:@"browser.view.autoexpand.delay"]
-																target:self
-															  selector:@selector(_scheduleAutoExpandTimerForItemDelayed:) 
-															  userInfo:[NSValue valueWithPoint:[self convertPoint:[[NSApp currentEvent] locationInWindow] fromView:nil]] 
-															   repeats:NO] retain];
-			}
-			return;
-		}
-	}
-	if([super respondsToSelector:@selector(_scheduleAutoExpandTimerForItem:)]) {
-		[super _scheduleAutoExpandTimerForItem:object];
-   		// Does not call super on < 10.5
-		// [super performSelector:@selector(_scheduleAutoExpandTimerForItem:) withObject:object];
-	}
+	[autoexpand_timer invalidate];
+	[autoexpand_timer release];
+	autoexpand_timer = nil;
 }
 
-- (void)_scheduleAutoExpandTimerForItemDelayed:(NSTimer *)sender
+- (void)_scheduleAutoExpandTimerForItem:(id)item dragInfo:(id<NSDraggingInfo>)info
 {
-	if(NSEventTypeLeftMouseDragged == [[[NSApplication sharedApplication] currentEvent] type]) {
-        NSInteger previousRow = [self rowAtPoint:[[sender userInfo] pointValue]];
-		if(previousRow == [self rowAtPoint:[self convertPoint:[[NSApp currentEvent] locationInWindow] fromView:nil]]) {
-			// Still dragging onto the same row; finally expand the item
-			if([super respondsToSelector:@selector(_scheduleAutoExpandTimerForItem:)]) {
-				[super _scheduleAutoExpandTimerForItem:[self itemAtRow:previousRow]];
-        		// Does not call super on < 10.5
-				// [super performSelector:@selector(_scheduleAutoExpandTimerForItem:) withObject:[self itemAtRow:previousRow]];
-			}
-		}
+	[self _cancelAutoExpandTimer];
+	CGFloat delay = 0;
+	if([[self delegate] respondsToSelector:@selector(outlineView:autoExpandDelayForItem:)]) {
+		delay = [(id)[self delegate] outlineView:self autoExpandDelayForItem:item];
+	}
+	if(delay < 0) {
+		// Spring-loaded folders disabled
+		return;
+	}
+	if(delay > 0 && nil != item) {
+		autoexpand_timer = [[NSTimer timerWithTimeInterval:delay
+													target:self
+												  selector:@selector(_autoExpandTimerFired:)
+												  userInfo:[NSDictionary dictionaryWithObjectsAndKeys:item, @"item", info, @"info", nil]
+												   repeats:NO] retain];
+		// Fire while dragging within the application in event tracking mode
+		[[NSRunLoop currentRunLoop] addTimer:autoexpand_timer forMode:NSRunLoopCommonModes];
+		return;
+	}
+	[super _scheduleAutoExpandTimerForItem:item dragInfo:info];
+}
+
+- (void)_autoExpandTimerFired:(NSTimer *)sender
+{
+	id item = [[sender userInfo] objectForKey:@"item"];
+	id<NSDraggingInfo> info = [[sender userInfo] objectForKey:@"info"];
+	// Still dragging onto the same row; finally schedule expanding the item
+	if([self rowAtPoint:[self convertPoint:[info draggingLocation] fromView:nil]] == [self rowForItem:item]) {
+		[super _scheduleAutoExpandTimerForItem:item dragInfo:info];
 	}
 	[autoexpand_timer release];
 	autoexpand_timer = nil;
+}
+
+- (void)_draggingDestinationEnded
+{
+	[self _cancelAutoExpandTimer];
+	if([[self dataSource] respondsToSelector:@selector(outlineViewDraggingDestinationEnded:)]) {
+		[(id)[self dataSource] outlineViewDraggingDestinationEnded:self];
+	}
+}
+
+- (void)draggingExited:(id<NSDraggingInfo>)sender
+{
+	[super draggingExited:sender];
+	[self _draggingDestinationEnded];
+}
+
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender
+{
+	if([NSOutlineView instancesRespondToSelector:@selector(concludeDragOperation:)]) {
+		[super concludeDragOperation:sender];
+	}
+	[self _draggingDestinationEnded];
+}
+
+- (void)draggingEnded:(id<NSDraggingInfo>)sender
+{
+	if([NSOutlineView instancesRespondToSelector:@selector(draggingEnded:)]) {
+		[super draggingEnded:sender];
+	}
+	[self _draggingDestinationEnded];
 }
 
 - (BOOL)shouldCollapseAutoExpandedItemsForDeposited:(BOOL)deposited
