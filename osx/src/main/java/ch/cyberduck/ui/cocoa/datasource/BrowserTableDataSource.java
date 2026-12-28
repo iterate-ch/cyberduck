@@ -441,6 +441,10 @@ public abstract class BrowserTableDataSource extends ProxyController {
                     // Do not allow dragging a directory into its own containing items
                     return NSDraggingInfo.NSDragOperationNone;
                 }
+                if(next.isChild(new Path(destination, next.getName(), next.getType()))) {
+                    // Do not allow replacing a parent directory of the dragged item
+                    return NSDraggingInfo.NSDragOperationNone;
+                }
                 if(next.isFile() && next.getParent().equals(destination)) {
                     // Moving a file to the same destination makes no sense
                     return NSDraggingInfo.NSDragOperationNone;
