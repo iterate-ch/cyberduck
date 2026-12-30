@@ -81,6 +81,8 @@ public class B2LargeCopyFeature implements Copy {
     public Path copy(final Path source, final Path target, final TransferStatus status, final ConnectionCallback callback, final StreamListener listener) throws BackgroundException {
         final ThreadPool pool = ThreadPoolFactory.get("largeupload", concurrency);
         try {
+            // Length in status is the cleartext size for files in vault. Make sure to always copy all of source
+            final long size = new B2AttributesFinderFeature(session, fileid).find(source).getSize();
             final Map<String, String> fileinfo = new HashMap<>(status.getMetadata());
             if(null != status.getModified()) {
                 fileinfo.put(X_BZ_INFO_SRC_LAST_MODIFIED_MILLIS, String.valueOf(status.getModified()));
@@ -96,10 +98,9 @@ public class B2LargeCopyFeature implements Copy {
             }
             final B2StartLargeFileResponse response = session.getClient().startLargeFileUpload(fileid.getVersionId(containerService.getContainer(target)),
                     containerService.getKey(target), status.getMime(), fileinfo);
-            final long size = status.getLength();
             // Submit file segments for concurrent upload
             final List<Future<B2UploadPartResponse>> parts = new ArrayList<Future<B2UploadPartResponse>>();
-            long remaining = status.getLength();
+            long remaining = size;
             long offset = 0;
             final List<B2UploadPartResponse> completed = new ArrayList<B2UploadPartResponse>();
             for(int partNumber = 1; remaining > 0; partNumber++) {

@@ -33,11 +33,15 @@ import ch.cyberduck.core.cryptomator.features.CryptoBulkFeature;
 import ch.cyberduck.core.cryptomator.features.CryptoReadFeature;
 import ch.cyberduck.core.cryptomator.features.CryptoTouchFeature;
 import ch.cyberduck.core.cryptomator.features.CryptoWriteFeature;
+import ch.cyberduck.core.features.AttributesFinder;
 import ch.cyberduck.core.features.Directory;
 import ch.cyberduck.core.features.Find;
+import ch.cyberduck.core.features.Read;
 import ch.cyberduck.core.features.Write;
 import ch.cyberduck.core.io.StreamCopier;
 import ch.cyberduck.core.pool.SessionPool;
+import ch.cyberduck.core.preferences.HostPreferences;
+import ch.cyberduck.core.preferences.HostPreferencesFactory;
 import ch.cyberduck.core.shared.DefaultFindFeature;
 import ch.cyberduck.core.shared.DefaultTouchFeature;
 import ch.cyberduck.core.shared.DisabledBulkFeature;
@@ -268,5 +272,39 @@ public class CopyWorkerTest extends AbstractB2Test {
         assertTrue(new B2FindFeature(session, fileid).find(fileRenamed));
         session.getRegistry().clear();
         new DeleteWorker(LoginCallback.noop, Arrays.asList(cleartextFolder, vault), ProgressListener.noop).run(session);
+    }
+
+    @Test
+    public void testCopyLargeFile() throws Exception {
+        // Copy in parts for file larger than 5MB
+        final HostPreferences preferences = HostPreferencesFactory.get(session.getHost());
+        preferences.setProperty("b2.copy.largeobject.threshold", "5000000");
+        preferences.setProperty("b2.upload.largeobject.size", "5000000");
+        preferences.setProperty("b2.copy.largeobject.size", "5000000");
+        final Path home = new Path("/test-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path vault = new Path(home, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.directory));
+        final Path source = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final Path target = new Path(vault, new AlphanumericRandomStringService().random(), EnumSet.of(Path.Type.file));
+        final DefaultVaultProvider provider = new DefaultVaultProvider(session);
+        provider.create(session, null, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        final AbstractVault cryptomator = provider.load(session, vault, new VaultVersion(vaultVersion), new VaultCredentials("test"));
+        session.withRegistry(new DefaultVaultRegistry(new DisabledPasswordCallback(), cryptomator));
+        final byte[] content = RandomUtils.nextBytes(6 * 1000 * 1000);
+        final TransferStatus status = new TransferStatus();
+        final B2VersionIdProvider fileid = new B2VersionIdProvider(session);
+        try {
+            new CryptoBulkFeature<>(session, new DisabledBulkFeature(), cryptomator).pre(Transfer.Type.upload, Collections.singletonMap(new TransferItem(source), status), ConnectionCallback.noop);
+            new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), new CryptoWriteFeature<>(session, new B2WriteFeature(session, fileid), cryptomator).write(source, status.setLength(content.length), ConnectionCallback.noop));
+            new CopyWorker(Collections.singletonMap(source, target), new SessionPool.SingleSessionPool(session, session.getRegistry()), PathCache.empty(), ProgressListener.noop, ConnectionCallback.noop).run(session);
+            assertTrue(session.getFeature(Find.class).find(source));
+            assertEquals(content.length, session.getFeature(AttributesFinder.class).find(target).getSize());
+            final ByteArrayOutputStream out = new ByteArrayOutputStream(content.length);
+            assertEquals(content.length, IOUtils.copy(session.getFeature(Read.class).read(target, new TransferStatus().setLength(content.length), ConnectionCallback.noop), out));
+            assertArrayEquals(content, out.toByteArray());
+        }
+        finally {
+            session.getRegistry().clear();
+            new DeleteWorker(LoginCallback.noop, Collections.singletonList(vault), ProgressListener.noop).run(session);
+        }
     }
 }

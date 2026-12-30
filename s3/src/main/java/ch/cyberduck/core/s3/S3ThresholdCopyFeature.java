@@ -51,7 +51,8 @@ public class S3ThresholdCopyFeature implements Copy {
     }
 
     public Path copy(final Path source, final Path copy, final TransferStatus status, final ConnectionCallback callback, final StreamListener listener) throws BackgroundException {
-        if(status.getLength() > multipartThreshold) {
+        // Length in status is the cleartext size for files in vault. The size of the encrypted file set in attributes may exceed the limit
+        if(Math.max(status.getLength(), source.attributes().getSize()) > multipartThreshold) {
             return new S3MultipartCopyFeature(session, accessControlListFeature).copy(source, copy, status, callback, listener);
         }
         else {
