@@ -37,6 +37,7 @@ public class S3ThresholdCopyFeature implements Copy {
     private final S3Session session;
     private final S3AccessControlListFeature accessControlListFeature;
     private final Long multipartThreshold;
+    private final Long partsize;
     private final PathContainerService containerService;
 
     public S3ThresholdCopyFeature(final S3Session session) {
@@ -44,20 +45,38 @@ public class S3ThresholdCopyFeature implements Copy {
     }
 
     public S3ThresholdCopyFeature(final S3Session session, final S3AccessControlListFeature accessControlListFeature) {
+        this(session, accessControlListFeature, HostPreferencesFactory.get(session.getHost()).getLong("s3.upload.multipart.required.threshold"),
+                HostPreferencesFactory.get(session.getHost()).getLong("s3.copy.multipart.size"));
+    }
+
+    public S3ThresholdCopyFeature(final S3Session session, final S3AccessControlListFeature accessControlListFeature, final Long multipartThreshold, final Long partsize) {
         this.session = session;
         this.accessControlListFeature = accessControlListFeature;
-        this.multipartThreshold = HostPreferencesFactory.get(session.getHost()).getLong("s3.upload.multipart.required.threshold");
+        this.multipartThreshold = multipartThreshold;
+        this.partsize = partsize;
         this.containerService = new S3PathContainerService(session.getHost());
     }
 
     public Path copy(final Path source, final Path copy, final TransferStatus status, final ConnectionCallback callback, final StreamListener listener) throws BackgroundException {
-        // Length in status is the cleartext size for files in vault. The size of the encrypted file set in attributes may exceed the limit
-        if(Math.max(status.getLength(), source.attributes().getSize()) > multipartThreshold) {
+        if(this.size(source, status) > multipartThreshold) {
             return new S3MultipartCopyFeature(session, accessControlListFeature).copy(source, copy, status, callback, listener);
         }
         else {
             return new S3CopyFeature(session, accessControlListFeature).copy(source, copy, status, callback, listener);
         }
+    }
+
+    /**
+     * Length in status is the cleartext size for files in vault. The size of the encrypted file may exceed the limit
+     *
+     * @return Size of source. Only read from server when unknown and larger than a single part
+     */
+    private long size(final Path source, final TransferStatus status) throws BackgroundException {
+        long size = source.attributes().getSize();
+        if(TransferStatus.UNKNOWN_LENGTH == size && status.getLength() > partsize) {
+            size = new S3AttributesFinderFeature(session, accessControlListFeature).find(source).getSize();
+        }
+        return Math.max(status.getLength(), size);
     }
 
     @Override
