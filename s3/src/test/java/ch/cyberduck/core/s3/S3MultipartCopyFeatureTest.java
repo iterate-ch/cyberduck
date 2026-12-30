@@ -33,6 +33,7 @@ import org.junit.experimental.categories.Category;
 
 import java.io.ByteArrayInputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.UUID;
@@ -113,5 +114,22 @@ public class S3MultipartCopyFeatureTest extends AbstractS3Test {
         assertTrue(new S3FindFeature(session, acl).find(copy));
         assertEquals(content.length, new S3AttributesFinderFeature(session, acl).find(copy).getSize());
         new S3DefaultDeleteFeature(session, acl).delete(Collections.singletonList(copy), LoginCallback.noop, new Delete.DisabledCallback());
+    }
+
+    @Test
+    public void testCopyLengthOfSource() throws Exception {
+        final Path container = new Path("test-eu-central-1-cyberduck", EnumSet.of(Path.Type.directory, Path.Type.volume));
+        final Path test = new Path(container, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
+        final byte[] content = RandomUtils.nextBytes(1023);
+        final S3AccessControlListFeature acl = new S3AccessControlListFeature(session);
+        final OutputStream out = new S3WriteFeature(session, acl).write(test, new TransferStatus().setLength(content.length), ConnectionCallback.noop);
+        assertNotNull(out);
+        new StreamCopier(new TransferStatus(), new TransferStatus()).transfer(new ByteArrayInputStream(content), out);
+        out.close();
+        final Path copy = new Path(container, UUID.randomUUID().toString(), EnumSet.of(Path.Type.file));
+        // Length in status less than size of source
+        new S3MultipartCopyFeature(session, acl).copy(test, copy, new TransferStatus().setLength(content.length - 96), ConnectionCallback.noop, StreamListener.noop);
+        assertEquals(content.length, new S3AttributesFinderFeature(session, acl).find(copy).getSize());
+        new S3DefaultDeleteFeature(session, acl).delete(Arrays.asList(test, copy), LoginCallback.noop, new Delete.DisabledCallback());
     }
 }

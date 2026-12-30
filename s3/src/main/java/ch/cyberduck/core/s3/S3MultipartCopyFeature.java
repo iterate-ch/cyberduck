@@ -18,6 +18,7 @@ package ch.cyberduck.core.s3;
  */
 
 import ch.cyberduck.core.Path;
+import ch.cyberduck.core.PathAttributes;
 import ch.cyberduck.core.PathContainerService;
 import ch.cyberduck.core.concurrency.Interruptibles;
 import ch.cyberduck.core.exception.BackgroundException;
@@ -71,12 +72,14 @@ public class S3MultipartCopyFeature extends S3CopyFeature {
     @Override
     protected CopyResult copy(final Path source, final S3Object destination, final TransferStatus status, final StreamListener listener) throws BackgroundException {
         try {
+            final PathAttributes attributes = new S3AttributesFinderFeature(session, acl).find(source);
+            // Length in status is the cleartext size for files in vault. Make sure to always copy all of source
+            final long size = attributes.getSize();
             final List<MultipartPart> completed = new ArrayList<>();
-            destination.replaceAllMetadata(new HashMap<>(new S3MetadataFeature(session, acl).getMetadata(source)));
+            destination.replaceAllMetadata(new HashMap<>(attributes.getMetadata()));
             // ID for the initiated multipart upload.
             final MultipartUpload multipart = session.getClient().multipartStartUpload(destination.getBucketName(), destination);
             log.debug("Multipart upload started for {} with ID {}", multipart.getObjectKey(), multipart.getUploadId());
-            final long size = status.getLength();
             long remaining = size;
             long offset = 0;
             final List<Future<MultipartPart>> parts = new ArrayList<>();
